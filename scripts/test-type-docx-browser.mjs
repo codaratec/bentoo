@@ -2,9 +2,9 @@
 // Copyright (c) 2026 The bentoo authors
 // Actual file chooser, packaged editor, offline save/reopen and one-step undo.
 import assert from 'node:assert/strict'
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve, dirname, basename } from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { makeDocxFixture, paragraph, declaredSize, EXPECTED } from './fixtures/type-docx.mjs'
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright')
@@ -119,4 +119,10 @@ try {
   await about(p)
   ok(await p.getByRole('button', { name: 'Import Word (.docx)…', exact: true }).isDisabled(), 'receive-only capabilities cannot open the importer')
   console.log(`\n${checks}/${checks} offline type DOCX browser checks passed`)
-} finally { for (const context of contexts) await context.close(); await browser.close() }
+} finally {
+  for (const context of contexts) await context.close()
+  await browser.close()
+  const target = resolve(dir)
+  assert(dirname(target) === resolve(tmpdir()) && basename(target).startsWith('bentoo-docx-browser-'))
+  rmSync(target, { recursive: true, force: true })
+}
