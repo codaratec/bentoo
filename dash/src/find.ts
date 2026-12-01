@@ -79,6 +79,7 @@ import { t } from './i18n.ts'
 // that decides what "1,200" means in a money column — is INJECTED instead,
 // which also leaves `planReplace` a pure function the rig can drive in node.
 import type { Grid } from './grid.ts'
+import { replacementOverride, hasContentOverride } from './cellcontents.ts'
 
 // --- what a query is ---------------------------------------------------------
 
@@ -447,7 +448,7 @@ export function planReplace(
     if (h.viaOverride) {
       const e = byOver.get(h.sheetId) ?? { sheet: h.sheetId, keys: [], v: [] }
       e.keys.push(key)
-      e.v.push({ ...(existing ?? {}), v: value })
+      e.v.push({ ...replacementOverride(existing), v: value })
       byOver.set(h.sheetId, e)
     } else {
       const k = `${h.sheetId}\u001F${h.colId}`
@@ -455,6 +456,11 @@ export function planReplace(
       e.rids.push(h.rid)
       e.v.push(value)
       byCol.set(k, e)
+      if (hasContentOverride(existing)) {
+        const over = byOver.get(h.sheetId) ?? { sheet: h.sheetId, keys: [], v: [] }
+        over.keys.push(key); over.v.push(replacementOverride(existing))
+        byOver.set(h.sheetId, over)
+      }
     }
   }
 
