@@ -254,13 +254,14 @@ pub fn check(root: &Path, apps: &[String]) -> io::Result<()> {
             json!({"width":1440,"height":1000,"deviceScaleFactor":1,"mobile":false}),
         )?;
         page.command("Emulation.setLocaleOverride", json!({"locale":"zh-CN"}))?;
-        page.command("Page.addScriptToEvaluateOnNewDocument",json!({"source":"window.__nativeModules=[];WebAssembly.Module=new Proxy(WebAssembly.Module,{construct(target,args){window.__nativeModules.push(args[0].byteLength);return Reflect.construct(target,args)}});"}))?;
+        page.command("Page.addScriptToEvaluateOnNewDocument",json!({"source":"Object.defineProperty(navigator,'language',{get:()=> 'zh-CN'});Object.defineProperty(navigator,'languages',{get:()=> ['zh-CN','zh']});window.__nativeModules=[];WebAssembly.Module=new Proxy(WebAssembly.Module,{construct(target,args){window.__nativeModules.push(args[0].byteLength);return Reflect.construct(target,args)}});"}))?;
         let url = reqwest::Url::from_file_path(&path)
             .map_err(|_| invalid("cannot form local artifact URL"))?;
         page.command("Page.navigate", json!({"url":url.as_str()}))?;
         page.wait("!!window.bentoo?.runtime && (!document.getElementById('bento-splash') || document.getElementById('bento-splash').hidden || getComputedStyle(document.getElementById('bento-splash')).display==='none')")?;
-        let state = page.evaluate("({runtime:window.bentoo.runtime,locale:window.bentoo.i18n?.locale(),alias:window.bentoo===window.bento,modules:window.__nativeModules})")?;
-        if state["runtime"]["app"] != *app
+        let state = page.evaluate("({runtime:window.bentoo.runtime,locale:window.bentoo.i18n?.locale(),language:navigator.language,alias:window.bentoo===window.bento,modules:window.__nativeModules})")?;
+        if state["language"] != "zh-CN"
+            || state["runtime"]["app"] != *app
             || state["runtime"]["name"] != format!("bentoo/{app}/runtime")
             || state["runtime"]["backend"] != "rust-wasm"
             || state["runtime"]["wasmSha256"] != expected_sha
