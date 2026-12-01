@@ -155,7 +155,8 @@ fn connection(root: &Path, mut stream: TcpStream) -> io::Result<()> {
     let mut chunk = [0; 1024];
     loop {
         match stream.read(&mut chunk) {
-            Ok(0) => return Ok(()),
+            Ok(0) if bytes.is_empty() => return Ok(()),
+            Ok(0) => return response(&mut stream, 400, TEXT, b"Bad request", false, None),
             Ok(count) => bytes.extend_from_slice(&chunk[..count]),
             Err(error)
                 if matches!(
@@ -196,7 +197,7 @@ fn connection(root: &Path, mut stream: TcpStream) -> io::Result<()> {
         Ok(request)
             if !request
                 .bytes()
-                .any(|byte| byte == 0 || (byte < 32 && ![b'\r', b'\n', b'\t'].contains(&byte))) =>
+                .any(|byte| byte == 0 || (byte < 32 && !b"\r\n\t".contains(&byte))) =>
         {
             request
         }
@@ -212,6 +213,28 @@ fn connection(root: &Path, mut stream: TcpStream) -> io::Result<()> {
         return response(&mut stream, 400, TEXT, b"Bad request", false, None);
     }
     let head = pieces[0] == "HEAD";
+    let mut hosts = 0;
+    for line in request
+        .split("\r\n")
+        .skip(1)
+        .filter(|line| !line.is_empty())
+    {
+        let Some((name, value)) = line.split_once(':') else {
+            return response(&mut stream, 400, TEXT, b"Bad request", head, None);
+        };
+        if name.is_empty() || !name.bytes().all(header_token) || value.contains(['\r', '\n']) {
+            return response(&mut stream, 400, TEXT, b"Bad request", head, None);
+        }
+        if name.eq_ignore_ascii_case("host") {
+            hosts += 1;
+            if hosts > 1 || value.trim().is_empty() {
+                return response(&mut stream, 400, TEXT, b"Bad request", head, None);
+            }
+        }
+    }
+    if pieces[2] == "HTTP/1.1" && hosts != 1 {
+        return response(&mut stream, 400, TEXT, b"Bad request", head, None);
+    }
     if pieces[0] != "GET" && !head {
         return response(
             &mut stream,
@@ -300,3 +323,10 @@ fn response(
     }
     Ok(())
 }
+
+fn header_token(byte: u8) -> bool {
+    byte.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&byte)
+}
+
+#[cfg(test)]
+mod tests;
