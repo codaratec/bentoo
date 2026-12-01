@@ -82,8 +82,13 @@ follows. In short:
   of steps that gives both its path and its `hull`, the polygon connectors
   meet. **Never give a hull to a kind that has shipped:** it would move the
   connectors of drawings that exist (`test-draw-router.ts` holds the first 21).
-- There is no PNG export. An exported SVG has no outside references, so a
-  browser can turn it into one.
+- The More menu exports the current page or selection as SVG or PNG. Both
+  include off-screen items, connector routes and labels, negative coordinates,
+  and 24 px of padding. PNG is rendered locally at one pixel per document
+  unit, rounded up; a page colour is retained, and an unset background stays
+  transparent. PNG is limited to 8192 px on either side and 16 megapixels in
+  total; larger drawings can still be exported as SVG. Exporting does not
+  change the drawing or its undo history and is available in reading copies.
 
 A small drawing, cut down from the welcome drawing (`src/starter.ts`):
 
@@ -130,6 +135,7 @@ save makes permanent. A file made by a newer build (a higher `version` or
 | `src/scene.ts` | Routes a page once, outside the canvas (the still, a paste). |
 | `src/spatial.ts` | A uniform-grid spatial index: which items are near this box, without scanning every item. |
 | `src/svg.ts` | Items to SVG markup. The one renderer, for the canvas and the SVG export, and where escaping is enforced. |
+| `src/png.ts` | Offline SVG-to-PNG browser adapter, with pixel budgets and no external resources. |
 | `src/store.ts` | The open drawing: its events, the selection, and undo that stores changes instead of whole documents. |
 | `src/canvas.ts` | The unbounded canvas seen through a camera, and every gesture on it. Only what is on screen is in the DOM. |
 | `src/main.ts` | Boot order, the password gate, the chrome around the canvas, save, and `window.bento`. |
@@ -160,6 +166,7 @@ install:
 ```sh
 node scripts/test-draw-boot-browser.mjs     # the quick headless load and save round trip
 node scripts/test-draw-editor-browser.mjs   # gestures, password, 5,000 shapes, refusals
+node scripts/test-draw-png-browser.mjs      # real offline PNG downloads, pixels, limits and access gates
 ```
 
 All of them are registered in `.github/actions/validate-draw/action.yml` and
@@ -246,6 +253,7 @@ script or a test harness can tell at once what state the file is in:
 | `importDrawio(blob)` | Add a draw.io file's pages. Resolves to `{ pages, items, lost }`, or `null` if the file was refused. |
 | `describe()` | The drawing as text: each shape and what it connects to. |
 | `exportSvg(selectionOnly = false)` | The current page, or the selection, as a standalone SVG document (a string). |
+| `exportPng(selectionOnly = false)` | The same complete page or selection as `Promise<Blob>` (`image/png`); rejects if it exceeds the raster limits or rendering fails. |
 | `add(kind, x, y, text?, extra?)` | Add a shape centred on a page point. Returns its id. |
 | `connect(from, to, extra?)` | Connect two shapes, each given as an id or `{ el, side }`. Returns the connector's id. |
 | `select(ids)` | Select the items with these ids. |
