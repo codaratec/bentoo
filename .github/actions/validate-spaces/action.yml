@@ -344,3 +344,9 @@ runs:
       # The last section is two real sessions over a real BroadcastChannel.
       shell: bento-step {0}
       run: node --no-warnings scripts/test-sync-spaces-session.ts
+
+    - name: Spaces Rust index parity
+      # The independent WASM agrees with the original tree/backlink rules,
+      # preserves live object references and does not transfer assets on input.
+      shell: bento-step {0}
+      run: node scripts/test-spaces-rust-runtime.ts

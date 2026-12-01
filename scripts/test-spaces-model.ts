@@ -1423,7 +1423,7 @@ function fsTable(f: string): string {
   //    page id that does not exist.
   ok(/private resolveAnchor\(/.test(ed), 'there is one anchor resolver')
   ok(/const id = this\.resolveAnchor\(href\)/.test(ed), '…and clicks go through it')
-  ok(/function linkTarget\(/.test(mod) && /linkTarget\(m\[1\], page\)/.test(mod),
+  ok(/function linkTarget\(/.test(mod) && /linkTarget\(target, page\)/.test(mod) && /scanBlockLinks\(b\)/.test(mod),
     'backlinks are keyed on the PAGE segment of a link target')
 }
 
