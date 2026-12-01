@@ -8,23 +8,24 @@ only reads one file, read this one, then follow the pointers.
 
 ## What this project is
 
-bento — office documents as single self-contained HTML files. One file = the
+bentoo — office documents as single self-contained HTML files. One file = the
 document + viewer + editor; it saves itself, updates itself over a signed
 channel, and optionally syncs E2EE through a blind relay. `slides/` is the
-shipped app. Starting now: **bento/spaces** (Notion/notes-like),
-**bento/dash** (spreadsheet + tables), **bento/vault** (document library).
+shipped app. Starting now: **bentoo/spaces** (Notion/notes-like),
+**bentoo/dash** (spreadsheet + tables), **bentoo/vault** (document library).
 
-**Naming and casing — lowercase everywhere.** The platform is `bento`, the
-wordmark is `bento/.`, and apps are `bento/slides`, `bento/spaces`,
-`bento/dash`, `bento/vault`. This applies to UI strings and prose as well as
-format constants — do not write "Bento Slides" in new copy. The `/` in the
-wordmark is decorative: anywhere a name is stored or typed (filenames, URLs,
-package names) it is plain `bento`. Full reasoning and the rejected candidates
-are in `docs/DECISIONS.md` — don't reopen them.
+**Naming and casing — lowercase everywhere.** The platform is `bentoo`, the
+wordmark is `bentoo/.`, and apps are `bentoo/slides`, `bentoo/spaces`,
+`bentoo/dash`, `bentoo/vault`. This applies to product UI and prose.
+The stored `bento/*` formats, `.bento.html` extension, `#bento-doc`,
+`window.bento`, storage keys, signing identities and existing `bento.page`
+URLs stay compatible with files already in use. New code may use the
+`window.bentoo` API alias. The `/` in the wordmark is decorative; use plain
+`bentoo` in new package names. See `docs/DECISIONS.md` for the rename decision.
 
 ## Read before writing code
 
-- `docs/PLATFORM.md` — invariants every Bento app must honor. Breaking these
+- `docs/PLATFORM.md` — invariants every bentoo app must honor. Breaking these
   bricks files already shipped to users.
 - `docs/PARALLEL-WORK.md` — branch/merge discipline when many agents work at
   once (you are probably one of them).
@@ -55,7 +56,7 @@ are in `docs/DECISIONS.md` — don't reopen them.
    call `t()` in module-level consts. **Never take the locale list from prose —
    including this file.** It is `LOCALES` in that app's `scripts/build-*-i18n.mjs`,
    and `ls <app>/src/i18n/` is the check. This rule said seven for a month after
-   Portuguese made it eight, and **bento/dash ships without Portuguese today**
+   Portuguese made it eight, and **bentoo/dash ships without Portuguese today**
    because a fourth copy of the list still says seven.
    - **Adding a locale touches three places**, not one: the catalogue file, the
      app's `LOCALES`, and any rig with its own copy of the list. Only
@@ -230,7 +231,7 @@ Needs Chrome (`BENTO_CHROME` to point at a binary) and the built shell
 
 ## The document schema
 
-The bento/slides format has a machine-readable schema, generated from the
+The `bento/slides` format used by bentoo/slides has a machine-readable schema, generated from the
 runtime's own validation tables (`slides/src/schema.ts` reads what
 `untrusted.ts` accepts; `scripts/build-schema.mjs` prints it; CI fails if
 `schema/slides.json` is stale). One source, reachable four ways:

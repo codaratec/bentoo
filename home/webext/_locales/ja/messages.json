@@ -1,6 +1,6 @@
 {
   "appDesc": {
-    "message": "開いた Bento ドキュメントを、保存先を尋ねられることなく元のファイルに保存します。",
+    "message": "開いた bentoo ドキュメントを、保存先を尋ねられることなく元のファイルに保存します。",
     "description": "Chrome Web Store listing description. 132 characters maximum — the store truncates."
   },
   "navAll": {
@@ -49,14 +49,14 @@
     "message": "次に Chrome が尋ねます。真ん中を選んでください:"
   },
   "actionTitle": {
-    "message": "bento/home"
+    "message": "bentoo/home"
   },
   "actionTitleLapsed": {
-    "message": "bento/home — フォルダの再接続が必要です",
+    "message": "bentoo/home — フォルダの再接続が必要です",
     "description": "REVIEW: explains a browser permission — a mistranslation costs the user their setup."
   },
   "notifyLapsedTitle": {
-    "message": "bento/home の再接続が必要です",
+    "message": "bentoo/home の再接続が必要です",
     "description": "REVIEW: explains a browser permission — a mistranslation costs the user their setup."
   },
   "notifyLapsedBody": {
@@ -67,10 +67,10 @@
     "message": "再接続"
   },
   "ctxOpenPanel": {
-    "message": "bento/home パネルを開く"
+    "message": "bentoo/home パネルを開く"
   },
   "panelEmpty": {
-    "message": "フォルダ内にまだ Bento ドキュメントがありません。"
+    "message": "フォルダ内にまだ bentoo ドキュメントがありません。"
   },
   "noMatches": {
     "message": "「$1」に一致するものはありません"
@@ -110,7 +110,7 @@
     "description": "REVIEW: explains a browser permission — a mistranslation costs the user their setup."
   },
   "fetchingLatest": {
-    "message": "最新の Bento を取得中…"
+    "message": "最新の bentoo を取得中…"
   },
   "created": {
     "message": "$1 を作成しました"
@@ -150,11 +150,11 @@
     "message": "<b>+ 新規ドキュメント</b>でここに 1 つ作成できます。"
   },
   "cardUnplacedTip": {
-    "message": "$1 がディスク上のどこにあるか、bento/home はまだ知りません。「フォルダを探す」を使うか、Finder からそのフォルダのドキュメントを一度開いてください。",
+    "message": "$1 がディスク上のどこにあるか、bentoo/home はまだ知りません。「フォルダを探す」を使うか、Finder からそのフォルダのドキュメントを一度開いてください。",
     "description": "REVIEW: explains a browser permission — a mistranslation costs the user their setup."
   },
   "cardRenamedTip": {
-    "message": "$1 は別名の Bento ドキュメントです。ここから開けますが、保存時に保存先を尋ねられます — 上書き保存は .bento.html で終わるファイルのみ認識します。"
+    "message": "$1 は別名の bentoo ドキュメントです。ここから開けますが、保存時に保存先を尋ねられます — 上書き保存は .bento.html で終わるファイルのみ認識します。"
   },
   "badgeRenamed": {
     "message": ".bento.html ではなく .html という名前です — ここから開けますが、保存時に保存先を尋ねられます。"
@@ -206,7 +206,7 @@
     "description": "REVIEW: explains a browser permission — a mistranslation costs the user their setup."
   },
   "setupStep2Note": {
-    "message": "<code>chrome://extensions</code> → bento/home → <b>ファイルの URL へのアクセスを許可する</b>。Chrome は拡張機能が自分でオンにすることを許しません。",
+    "message": "<code>chrome://extensions</code> → bentoo/home → <b>ファイルの URL へのアクセスを許可する</b>。Chrome は拡張機能が自分でオンにすることを許しません。",
     "description": "REVIEW: explains a browser permission — a mistranslation costs the user their setup."
   },
   "setupUpgradeNote": {
@@ -285,11 +285,11 @@
     "message": "不明"
   },
   "accessOnNote": {
-    "message": "ディスクから開いたページを bento/home が読み取れます。",
+    "message": "ディスクから開いたページを bentoo/home が読み取れます。",
     "description": "REVIEW: explains a browser permission — a mistranslation costs the user their setup."
   },
   "accessOffNote": {
-    "message": "chrome://extensions を開き、bento/home を探して「ファイルの URL へのアクセスを許可する」をオンにしてください。",
+    "message": "chrome://extensions を開き、bentoo/home を探して「ファイルの URL へのアクセスを許可する」をオンにしてください。",
     "description": "REVIEW: explains a browser permission — a mistranslation costs the user their setup."
   },
   "accessUnknownNote": {
@@ -336,7 +336,7 @@
     "description": "REVIEW: explains a browser permission — a mistranslation costs the user their setup."
   },
   "updateAvailable": {
-    "message": "<b>bento/home $1 が利用できます。</b>このコピーは展開して読み込まれたため、Chrome が更新することはありません。"
+    "message": "<b>bentoo/home $1 が利用できます。</b>このコピーは展開して読み込まれたため、Chrome が更新することはありません。"
   },
   "updateStep1": {
     "message": "GitHub からダウンロード"
@@ -346,7 +346,7 @@
     "description": "REVIEW: explains a browser permission — a mistranslation costs the user their setup."
   },
   "updateStep3": {
-    "message": "<code>chrome://extensions</code> を開き、bento/home の<b>更新</b>を押す"
+    "message": "<code>chrome://extensions</code> を開き、bentoo/home の<b>更新</b>を押す"
   },
   "fetchingApp": {
     "message": "$1 を取得中…"
@@ -358,10 +358,10 @@
     "message": "$1 へ"
   },
   "helpWhatTitle": {
-    "message": "bento/home でできること"
+    "message": "bentoo/home でできること"
   },
   "helpWhatSub": {
-    "message": "Bento ドキュメントは、エディタごと入った 1 つの HTML ファイルです。ディスクから直接開くと、ブラウザは自分自身への書き戻しを許さないため、保存のたびに保存先を尋ねられます。bento/home はその質問をなくします。"
+    "message": "bentoo ドキュメントは、エディタごと入った 1 つの HTML ファイルです。ディスクから直接開くと、ブラウザは自分自身への書き戻しを許さないため、保存のたびに保存先を尋ねられます。bentoo/home はその質問をなくします。"
   },
   "tourSaveTitle": {
     "message": "その場で保存"
@@ -373,7 +373,7 @@
     "message": "ドキュメントを見つける"
   },
   "tourFindBody": {
-    "message": "フォルダ内のすべての Bento ドキュメントを、本当のタイトルと 1 ページ目の画像付きで表示します。検索は中の文章も対象です。"
+    "message": "フォルダ内のすべての bentoo ドキュメントを、本当のタイトルと 1 ページ目の画像付きで表示します。検索は中の文章も対象です。"
   },
   "tourSwitchTitle": {
     "message": "作業しながら切り替える"
@@ -411,7 +411,7 @@
     "description": "REVIEW: explains a browser permission — a mistranslation costs the user their setup."
   },
   "helpAccessOn": {
-    "message": "オン — ディスクから開いたページを bento/home が読み取れます。",
+    "message": "オン — ディスクから開いたページを bentoo/home が読み取れます。",
     "description": "REVIEW: explains a browser permission — a mistranslation costs the user their setup."
   },
   "helpNeverTitle": {
@@ -426,7 +426,7 @@
     "message": "このアプリについて"
   },
   "helpAboutSub": {
-    "message": "bento/home $1 · Bento プロジェクトの一部 · MIT ライセンス"
+    "message": "bentoo/home $1 · bentoo プロジェクトの一部 · MIT ライセンス"
   },
   "linkSource": {
     "message": "GitHub のソース"
@@ -468,7 +468,7 @@
     "message": "拡張機能自体の名前と説明はブラウザーから来るため、変わりません。"
   },
   "aboutPromo": {
-    "message": "Bento は初めてですか？テンプレート、ギャラリー、AI 編集ガイドは $1 にあります。$2 でスターを付けることもできます。"
+    "message": "bentoo は初めてですか？テンプレート、ギャラリー、AI 編集ガイドは $1 にあります。$2 でスターを付けることもできます。"
   },
   "setThemeTitle": {
     "message": "外観"
@@ -492,7 +492,7 @@
     "message": "ドキュメントの場所を探す"
   },
   "surveySub": {
-    "message": "ブラウザーは、あなたが開いた Bento ドキュメントを把握しています。どのフォルダーにあるかを教えられます。"
+    "message": "ブラウザーは、あなたが開いた bentoo ドキュメントを把握しています。どのフォルダーにあるかを教えられます。"
   },
   "surveyDeclined": {
     "message": "問題ありません。フォルダーは手動でも追加できます。"
@@ -573,7 +573,7 @@
     "message": "このデバイスで使用できます。"
   },
   "asstBuiltinDownload": {
-    "message": "モデルはまだこのデバイスにありません。拡張機能 bento/home の設定で「モデルをダウンロード」を押してください。"
+    "message": "モデルはまだこのデバイスにありません。拡張機能 bentoo/home の設定で「モデルをダウンロード」を押してください。"
   },
   "asstBuiltinUnsupported": {
     "message": "この Chrome には内蔵モデルがありません。拡張機能の設定で別のプロバイダーを選んでください。"
@@ -582,7 +582,7 @@
     "message": "このデバイス"
   },
   "asstNotConfigured": {
-    "message": "アシスタントはまだ設定されていません — 拡張機能 bento/home の設定を開いてください。"
+    "message": "アシスタントはまだ設定されていません — 拡張機能 bentoo/home の設定を開いてください。"
   },
   "asstUnreachable": {
     "message": "$1 に到達できません。サーバーは起動していますか？ また、ブラウザー拡張機能からのリクエストを許可していますか（CORS）？"
@@ -732,13 +732,13 @@
     "message": "「$1」はすでに追加されています。"
   },
   "bentoFolderBtn": {
-    "message": "Bento フォルダーを作成…"
+    "message": "bentoo フォルダーを作成…"
   },
   "bentoFolderHow": {
-    "message": "ダイアログで「書類」の中に「Bento」という新しいフォルダーを作り、それを選んでください。"
+    "message": "ダイアログで「書類」の中に「bentoo」という新しいフォルダーを作り、それを選んでください。"
   },
   "bentoFolderMade": {
-    "message": "「$1」があなたの Bento フォルダーです。新しいドキュメントはそこに作られ、その場に保存されます。"
+    "message": "「$1」があなたの bentoo フォルダーです。新しいドキュメントはそこに作られ、その場に保存されます。"
   },
   "bentoFolderTip": {
     "message": "「書類」の中のフォルダーで、その場に保存し、新しいドキュメントの置き場になります。「書類」そのものは Chrome が渡してくれません。"
@@ -753,10 +753,10 @@
     "message": "「$1」を再接続しますか？"
   },
   "fgLead": {
-    "message": "bento/home はこのファイル一つの許可を保持するので、以降の保存は直接このファイルに書き込まれます。次のダイアログで同じファイルを選んでください。"
+    "message": "bentoo/home はこのファイル一つの許可を保持するので、以降の保存は直接このファイルに書き込まれます。次のダイアログで同じファイルを選んでください。"
   },
   "fgLeadLapsed": {
-    "message": "bento/home はこのファイルをすでに知っています。ブラウザーが再確認を求めています。"
+    "message": "bentoo/home はこのファイルをすでに知っています。ブラウザーが再確認を求めています。"
   },
   "fgChoose": {
     "message": "ファイルを選択…"
@@ -786,7 +786,7 @@
     "message": "「$1」: このドロップに対してブラウザーがファイルハンドルを渡しませんでした。"
   },
   "dropNotBento": {
-    "message": "「$1」は Bento ドキュメント（.bento.html）ではないため追加しませんでした。"
+    "message": "「$1」は bentoo ドキュメント（.bento.html）ではないため追加しませんでした。"
   },
   "setDownloadsTitle": {
     "message": "ダウンロード"
@@ -822,7 +822,7 @@
     "message": "保存のたびに保存先を尋ねます"
   },
   "badgeNotSavingTip": {
-    "message": "このドキュメントはまだその場に保存できません。bento/home パネルを開いて設定してください。"
+    "message": "このドキュメントはまだその場に保存できません。bentoo/home パネルを開いて設定してください。"
   },
   "noticeOsBlocked": {
     "message": "macOS がブラウザーの $1 へのアクセスを止めているため、許可するまでそこにあるドキュメントは一覧に出ません。システム設定 → プライバシーとセキュリティ → ファイルとフォルダ → Google Chrome で許可してください。"
@@ -882,25 +882,25 @@
     "message": "「$1」はすでにあります。別の名前を選んでください。"
   },
   "setIdTitle": {
-    "message": "Bento ID"
+    "message": "bentoo/id"
   },
   "setIdSub": {
     "message": "共有やライブドキュメントのためのあなたの ID です。このブラウザに保存され、設定時にパスキーと復元コードを作るので、あとで取り戻せます。"
   },
   "setIdNone": {
-    "message": "このブラウザにはまだ Bento ID がありません。"
+    "message": "このブラウザにはまだ bentoo/id がありません。"
   },
   "setIdCreate": {
-    "message": "Bento ID を作成…"
+    "message": "bentoo/id を作成…"
   },
   "setIdLocal": {
-    "message": "このブラウザで Bento ID を設定しました。次はメールアドレスの確認です。"
+    "message": "このブラウザで bentoo/id を設定しました。次はメールアドレスの確認です。"
   },
   "idSetupTitle": {
-    "message": "Bento ID を作成"
+    "message": "bentoo/id を作成"
   },
   "idSetupLead": {
-    "message": "Bento ID によって、共有相手はそれがあなただとわかります。設定時にパスキーと復元コードを作るので、別のデバイスでも取り戻せます。"
+    "message": "bentoo/id によって、共有相手はそれがあなただとわかります。設定時にパスキーと復元コードを作るので、別のデバイスでも取り戻せます。"
   },
   "idSetupLight": {
     "message": "ブラウザ拡張機能では、鍵はこのブラウザのプロファイルに保存されます。拡張機能を削除すると消えるので、パスキーと復元コードは大切に保管してください。"
@@ -942,13 +942,13 @@
     "message": "コードに入力ミスがあります。文字が間違っているか、欠けています。"
   },
   "idNoPrf": {
-    "message": "このパスキーでは他のデバイスで Bento ID のロックを解除できないため、この復元コードが唯一の取り戻す手段です。"
+    "message": "このパスキーでは他のデバイスで bentoo/id のロックを解除できないため、この復元コードが唯一の取り戻す手段です。"
   },
   "idNoCode": {
-    "message": "このデバイスでは復元コードを作れないため、パスキーが唯一の取り戻す手段です。パスキーを失くすと、この Bento ID も失われます。復元コードはあとで別のデバイスで作成できます。"
+    "message": "このデバイスでは復元コードを作れないため、パスキーが唯一の取り戻す手段です。パスキーを失くすと、この bentoo/id も失われます。復元コードはあとで別のデバイスで作成できます。"
   },
   "idDoneTitle": {
-    "message": "Bento ID を設定しました"
+    "message": "bentoo/id を設定しました"
   },
   "idDoneLead": {
     "message": "このブラウザで使えるようになりました。次はメールアドレスの確認です。"
@@ -966,55 +966,55 @@
     "message": "問題が発生し、何も保存されませんでした。もう一度お試しください。"
   },
   "idErrNoWayBack": {
-    "message": "何も設定されていません。このパスキーでは Bento ID のロックを解除できず、このデバイスでは復元コードも作れないため、取り戻す手段がなくなってしまいます。"
+    "message": "何も設定されていません。このパスキーでは bentoo/id のロックを解除できず、このデバイスでは復元コードも作れないため、取り戻す手段がなくなってしまいます。"
   },
   "setIdServe": {
-    "message": "Bento ID で開く(プレビュー)",
+    "message": "bentoo/id で開く(プレビュー)",
     "description": "Library settings, Bento ID section: checkbox, off by default; turns on the preview of opening documents with a Bento ID."
   },
   "setIdServeNote": {
-    "message": "書類のメニューに「Bento ID で開く」を追加します。書類は Bento ID を使える保護されたページで開きます。ファイルのダブルクリックは変わりません。",
+    "message": "書類のメニューに「bentoo/id で開く」を追加します。書類は bentoo/id を使える保護されたページで開きます。ファイルのダブルクリックは変わりません。",
     "description": "Library settings: note under that checkbox."
   },
   "menuOpenWithId": {
-    "message": "Bento ID で開く",
+    "message": "bentoo/id で開く",
     "description": "Library: an item in a document card's menu (only when the preview is on)."
   },
   "twMismatchTitle": {
-    "message": "bento/home が Bento のリリースを配信していません"
+    "message": "bentoo/home が bentoo のリリースを配信していません"
   },
   "twMismatchBody": {
-    "message": "home.bento.page がこのブラウザに送ったコードは、Bento が署名したどのリリースとも一致しません。そのタブを閉じ、そこでドキュメントを開かないでください。クリックすると詳細を表示します。"
+    "message": "home.bento.page がこのブラウザに送ったコードは、bentoo が署名したどのリリースとも一致しません。そのタブを閉じ、そこでドキュメントを開かないでください。クリックすると詳細を表示します。"
   },
   "twOldTitle": {
-    "message": "bento/home が古いリリースを配信しています"
+    "message": "bentoo/home が古いリリースを配信しています"
   },
   "twOldBody": {
-    "message": "home.bento.page がこのブラウザに送ったコードは本物の Bento のリリースですが、最新ではありません。"
+    "message": "home.bento.page がこのブラウザに送ったコードは本物の bentoo のリリースですが、最新ではありません。"
   },
   "twListTitle": {
-    "message": "bento/home のリリース一覧が本物ではありません"
+    "message": "bentoo/home のリリース一覧が本物ではありません"
   },
   "twListBody": {
-    "message": "bento.page が Bento の署名のないリリース一覧を送ったため、home.bento.page を確認できません。クリックすると詳細を表示します。"
+    "message": "bento.page が bentoo の署名のないリリース一覧を送ったため、home.bento.page を確認できません。クリックすると詳細を表示します。"
   },
   "twBadgeTitle": {
-    "message": "bento/home が署名済みのリリースと一致しませんでした"
+    "message": "bentoo/home が署名済みのリリースと一致しませんでした"
   },
   "twPageTitle": {
-    "message": "bento/home のコード確認"
+    "message": "bentoo/home のコード確認"
   },
   "twPageLead": {
-    "message": "この拡張機能は、home.bento.page がブラウザに送るコードを、Bento がオフラインのリリース鍵で署名したリリースと照合します。報告するだけで、何も変更・ブロックしていません。"
+    "message": "この拡張機能は、home.bento.page がブラウザに送るコードを、bentoo がオフラインのリリース鍵で署名したリリースと照合します。報告するだけで、何も変更・ブロックしていません。"
   },
   "twPageDo": {
-    "message": "bento/home のタブを閉じ、原因がわかるまでそこでドキュメントを開いたり編集・保存したりしないでください。この確認によってディスク上のファイルが変わることはありません。"
+    "message": "bentoo/home のタブを閉じ、原因がわかるまでそこでドキュメントを開いたり編集・保存したりしないでください。この確認によってディスク上のファイルが変わることはありません。"
   },
   "twPageReport": {
     "message": "以下の詳細を添えて、非公開で報告してください:"
   },
   "twPageReportLink": {
-    "message": "Bento に報告"
+    "message": "bentoo に報告"
   },
   "twPageCopy": {
     "message": "詳細をコピー"
@@ -1038,9 +1038,9 @@
     "message": "リリース一覧 #$1（$2 に取得）と照合しています。"
   },
   "twNeverTitle": {
-    "message": "bento/home は確認されていません"
+    "message": "bentoo/home は確認されていません"
   },
   "twNeverBody": {
-    "message": "この拡張機能は 3 日間 Bento の署名済みリリース一覧を取得できていないため、home.bento.page が送るコードは確認されていません。"
+    "message": "この拡張機能は 3 日間 bentoo の署名済みリリース一覧を取得できていないため、home.bento.page が送るコードは確認されていません。"
   }
 }

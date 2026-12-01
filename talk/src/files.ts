@@ -85,7 +85,7 @@ export function bentoInfo(name: string, bytes: Uint8Array): BentoInfo | null {
   const format = typeof doc.format === 'string' ? doc.format : ''
   if (!/^bento\/[a-z][a-z0-9-]{0,23}$/.test(format)) return null
   // a password-protected document says nothing about itself, by design
-  if (format === 'bento/enc') return { app: 'bento', title: '', sealed: true }
+  if (format === 'bento/enc') return { app: 'bentoo', title: '', sealed: true }
   return { app: format, title: shownFileName(doc.title), sealed: false }
 }
 

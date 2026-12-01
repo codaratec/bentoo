@@ -71,7 +71,7 @@ if (parsed.ok) {
   (window as unknown as { bento: unknown }).bento = { format: FORMAT, refused: true };
   // The throw is how a module stops here, before the chrome is built over the
   // message. A FIXED sentence: the detail (which quotes the file) is on screen.
-  throw new Error(`bento/mail: the document could not be read (${parsed.err})`);
+  throw new Error(`bentoo/mail: the document could not be read (${parsed.err})`);
 }
 
 const store = new Store(doc);
@@ -125,7 +125,7 @@ addEventListener('beforeunload', (e) => { if (store.dirty) { e.preventDefault();
       // The MESSAGE is a fixed sentence: whoever catches this may render it,
       // and `detail` can quote the file. The detail rides on its own property
       // for a scripting caller that wants it, as data.
-      const err = new Error(`bento/mail: the document could not be read (${next.err})`);
+      const err = new Error(`bentoo/mail: the document could not be read (${next.err})`);
       if (next.err !== 'empty') Object.assign(err, { detail: next.detail });
       throw err;
     }

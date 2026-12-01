@@ -57,7 +57,7 @@ export type GrantStoreErrorKind = 'unavailable' | 'blocked' | 'failed'
 export class GrantStoreError extends Error {
   readonly kind: GrantStoreErrorKind
   constructor(kind: GrantStoreErrorKind) {
-    super(`bento/mail: the sign-in store on this device is ${kind === 'failed' ? 'not answering' : kind}`)
+    super(`bentoo/mail: the sign-in store on this device is ${kind === 'failed' ? 'not answering' : kind}`)
     this.name = 'GrantStoreError'
     this.kind = kind
   }
@@ -93,7 +93,7 @@ export function cleanGrant(v: unknown): Grant | null {
 function mustBeGrant(g: unknown): Grant {
   const c = cleanGrant(g)
   // A fixed sentence: the value that failed is never quoted.
-  if (!c) throw new TypeError('bento/mail: not a grant')
+  if (!c) throw new TypeError('bentoo/mail: not a grant')
   return c
 }
 

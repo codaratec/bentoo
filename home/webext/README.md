@@ -1,6 +1,6 @@
-# bento/home — WebExtension
+# bentoo/home — WebExtension
 
-A browser host for Bento documents. Grant your decks folder once; after that a
+A browser host for bentoo documents. Grant your decks folder once; after that a
 deck you opened by **double-clicking** saves back to its own file with no
 destination prompt.
 
@@ -75,7 +75,7 @@ The safe procedure, which the notice spells out as numbered steps:
 
 1. Download the zip from the release.
 2. Replace the files **in the folder it was originally loaded from**.
-3. `chrome://extensions` → **Reload** on bento/home.
+3. `chrome://extensions` → **Reload** on bentoo/home.
 
 Same path, same id, so the grants and everything else survive. The first-run
 screen also carries a note for anyone who already got it wrong, because "an
@@ -351,12 +351,12 @@ rather than covering every local HTML file.
 Expected: it saves with no dialog. Today, without the extension, that first ⌘S
 asks where to put the file.
 
-## The tripwire: checking the code bento/home serves
+## The tripwire: checking the code bentoo/home serves
 
-bento/home in the browser (`home.bento.page`, and its frame site) runs code a
+bentoo/home in the browser (`home.bento.page`, and its frame site) runs code a
 server chooses, and no web page can pin its own code. The extension can check
 it from outside. On every visit it compares what the browser received with a
-list of releases signed with Bento's offline **release key** (the key every
+list of releases signed with bentoo's offline **release key** (the key every
 shipped shell trusts), and on a mismatch it warns loudly (a report tab, a
 notification that stays until dismissed, a red badge on the tab) and records
 the check. It never reloads the page, clears a cache or unregisters a worker:
@@ -524,13 +524,13 @@ home.bento.page has never been checked.
 
 ### The sign-in host
 
-The tripwire also watches the bento/id sign-in host
+The tripwire also watches the bentoo/id sign-in host
 (`https://signin.id.bento.page`), against a list of its own:
 `https://bento.page/releases/id-signin/served.json`, typed
 `bento/id-signin/served`, signed with the same release key
 (`scripts/lib/signin-served.mjs` writes it from `server/signin`, whose worker's
 file map is the whole site; `scripts/sign-signin-served.mjs` signs it). The
-host deploys on its own cadence, so it is never an entry in bento/home's list,
+host deploys on its own cadence, so it is never an entry in bentoo/home's list,
 and neither list is accepted in place of the other. It is judged as a top-level
 page, with the same parse, element-sequence, bytes, size, CSP and Cache-Control
 rules as the library; it has no worker (`worker-src 'none'`), so any worker

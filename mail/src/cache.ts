@@ -87,7 +87,7 @@ export class CacheError extends Error {
   readonly kind: CacheErrorKind
   constructor(kind: CacheErrorKind) {
     // A fixed sentence: never the record, never the underlying exception's text.
-    super(`bento/mail: ${SENTENCE[kind]}`)
+    super(`bentoo/mail: ${SENTENCE[kind]}`)
     this.name = 'CacheError'
     this.kind = kind
   }

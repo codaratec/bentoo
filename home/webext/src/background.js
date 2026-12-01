@@ -376,7 +376,7 @@ export function ensureCarried(path, deps = docstoreDeps()) {
   const carried = carriedBy.get(deps)
   if (!carried.has(path)) {
     carried.set(path, docstore.carry(path, deps).then((r) => {
-      if (r?.carried) console.info('[bento/home] recovery followed a moved document from', r.carried, 'to', path)
+      if (r?.carried) console.info('[bentoo/home] recovery followed a moved document from', r.carried, 'to', path)
       return r
     }, () => null))
   }

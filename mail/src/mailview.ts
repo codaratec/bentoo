@@ -682,7 +682,7 @@ export function mountMailView(root: HTMLElement, ctx: AppContext): View {
     store.commit((doc) => {
       let dest = role ? doc.folders.find((f) => f.role === role) : doc.folders.find((f) => f.id === folderId);
       if (!dest) {
-        if (!role) throw new Error('bento/mail: the folder is gone');
+        if (!role) throw new Error('bentoo/mail: the folder is gone');
         let id = `f-${role}`;
         while (doc.folders.some((f) => f.id === id)) id = uid('f');
         dest = { id, name: role[0].toUpperCase() + role.slice(1), role, messages: [] };
@@ -866,7 +866,7 @@ export function mountMailView(root: HTMLElement, ctx: AppContext): View {
       if (res.calendars) said.push(t('Open the calendar to import .ics'));
       if (said.length) ctx.toast(said.join(' · '));
     } catch (e) {
-      console.warn('bento/mail: import failed', e);
+      console.warn('bentoo/mail: import failed', e);
       ctx.toast(t('The import did not finish. Nothing was added.'));
     } finally {
       importing = false;

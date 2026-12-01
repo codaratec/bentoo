@@ -27,23 +27,23 @@ export class PasskeyError extends Error {
 }
 
 /** The ceremony; must run inside the person's click. `deps` for the rig. */
-export async function runPasskeyCeremony({ prfEval, label = 'Bento ID' }, deps = {}) {
+export async function runPasskeyCeremony({ prfEval, label = 'bentoo/id' }, deps = {}) {
   const perms = deps.permissions ?? chrome.permissions
   const creds = deps.credentials ?? navigator.credentials
   const rand = deps.rand ?? ((n) => crypto.getRandomValues(new Uint8Array(n)))
   let granted = false
   try { granted = await perms.request({ origins: [BENTO_PAGE] }) } catch { granted = false }
-  if (!granted) throw new PasskeyError('permission', 'Access to bento.page was not allowed, and a Bento ID passkey needs it.')
+  if (!granted) throw new PasskeyError('permission', 'Access to bento.page was not allowed, and a bentoo/id passkey needs it.')
   const map = (e) => {
     if (e?.name === 'NotAllowedError') return new PasskeyError('cancelled', 'The passkey request was cancelled, timed out, or the window lost focus.')
     if (e?.name === 'SecurityError') return new PasskeyError('permission', 'Chrome refused the passkey for bento.page; check the extension\'s site access.')
-    if (e?.name === 'InvalidStateError') return new PasskeyError('exists', 'This authenticator already has a Bento ID passkey for this account.')
+    if (e?.name === 'InvalidStateError') return new PasskeyError('exists', 'This authenticator already has a bentoo/id passkey for this account.')
     return new PasskeyError('failed', e?.message || String(e))
   }
   let created
   try {
     created = await creds.create({ publicKey: {
-      rp: { id: 'bento.page', name: 'Bento' },
+      rp: { id: 'bento.page', name: 'bentoo' },
       user: { id: rand(16), name: label, displayName: label },
       challenge: rand(32),
       pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],

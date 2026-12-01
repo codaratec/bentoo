@@ -63,7 +63,7 @@ function reauthButton(): HTMLButtonElement {
   b.type = 'button'
   b.hidden = true
   b.textContent = 'Confirm it’s you'
-  b.title = 'Your bento/id session in this browser needs you again before this document can sign as you'
+  b.title = 'Your bentoo/id session in this browser needs you again before this document can sign as you'
   b.addEventListener('click', () => { if (confirmItsYou()) b!.hidden = true })
   document.getElementById('close')!.before(b)
   return b
@@ -83,7 +83,7 @@ function inUse(): { box: HTMLElement; text: HTMLElement; stop: HTMLButtonElement
     box.id = 'id-in-use'
     box.className = 'id-in-use'
     box.hidden = true
-    box.title = 'This document was given your bento/id when you chose "Use here". Stop using it to take it back until you close the document.'
+    box.title = 'This document was given your bentoo/id when you chose "Use here". Stop using it to take it back until you close the document.'
     const text = document.createElement('span')
     text.id = 'id-in-use-text'
     const stop = document.createElement('button')
@@ -115,7 +115,7 @@ setIdentityHook(({ entry, docId, name, frame }) => {
   const chip = inUse()
   const showInUse = () => {
     if (closed) return
-    chip.text.textContent = `Your bento/id here: ${consentedAddress}`
+    chip.text.textContent = `Your bentoo/id here: ${consentedAddress}`
     chip.stop.onclick = () => { withdrawn = true; hideInUse() }
     chip.box.hidden = false
   }

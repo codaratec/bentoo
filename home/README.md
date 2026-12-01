@@ -1,4 +1,4 @@
-# bento/home
+# bentoo/home
 
 Thin native hosts that run **any self-contained HTML document** and let it
 **save itself in place**, on platforms where a browser will not.
@@ -12,13 +12,13 @@ Under `home/<platform>/`:
 | `webext/` | a directory grant, in the browser | `file://` pages get no persistent handle |
 | `web/` | a web page that runs a file's VERIFIED signed shell in a sandboxed frame (stage 1: view and present) | a browser with neither the extension nor an app, see `web/README.md` |
 
-Bento decks are the reason they exist, but nothing in the Swift or the Kotlin is
+bentoo decks are the reason they exist, but nothing in the Swift or the Kotlin is
 Bento-specific — neither ever parses the document, both are couriers. Any
 single-file HTML app that saves itself through the File System Access API works
 the same way.
 
 **The web-side half is ONE file, `home/bridge.js`,** shared by iOS and Android.
-It polyfills the single call Bento tests for, and the interesting part of it is
+It polyfills the single call bentoo tests for, and the interesting part of it is
 not the transport but the `FileSystemWritableFileStream` semantics — whose
 comments record a bug that wrote users' documents out as zero bytes. A second
 copy would be a second chance to reintroduce exactly that, so the per-platform
@@ -28,18 +28,18 @@ part is the ~15 lines of transport at the top and nothing else.
 
 Every browser on iOS is WebKit, so the File System Access API does not exist
 there — not in Safari, not in Chrome or Firefox, which are WKWebView underneath.
-Without it Bento can only hand back downloaded copies: no in-place save, no
+Without it bentoo can only hand back downloaded copies: no in-place save, no
 silent autosave write-back, no in-place self-update. `UIDocument` is the only
 way to write back to the user's actual file, and only a native app can use it.
 
 ## What it is, and what it deliberately is not
 
 The app supplies **file access and nothing else**. It bundles no runtime for
-rendering and has no opinion about which version of Bento a deck carries.
+rendering and has no opinion about which version of bentoo a deck carries.
 
 That is the decision everything else follows from. The deck runs **its own
 embedded runtime**, exactly as it would in Safari, so it self-updates through
-Bento's normal signed channel — iOS users get the same release as everyone else,
+bentoo's normal signed channel — iOS users get the same release as everyone else,
 the same day, with no App Store submission per release and no second release
 train to keep in step.
 
@@ -50,7 +50,7 @@ code that changes the features **of the app**, and the app here behaves
 identically whatever a document contains. What updates is user content, the same
 as any page a browser renders.
 
-## How saving works — no changes to Bento
+## How saving works — no changes to bentoo
 
 `kernel/src/save.ts` tests exactly one thing: `typeof
 window.showSaveFilePicker === 'function'`, and needs only
@@ -89,15 +89,15 @@ Access Framework on Android, from the one shared file. Two consequences:
   predates this app. A bespoke `window.__bentoHost` bridge would only have helped
   decks re-saved after it shipped — which is to say, none of the existing ones.
 
-### Saving from apps that are not Bento
+### Saving from apps that are not bentoo
 
 Two idioms, both supported, because "any self-contained HTML document" has to
-mean more than "any document that saves the way Bento does":
+mean more than "any document that saves the way bentoo does":
 
 - **File System Access.** The handle implements `kind`, `name`, `isSameEntry`,
   `queryPermission`, `requestPermission`, `getFile` and `createWritable`; the
   writable implements `write` (raw data AND the `{type:'write'|'seek'|'truncate'}`
-  params form), `seek`, `truncate`, `abort` and `close`. Bento only ever calls
+  params form), `seek`, `truncate`, `abort` and `close`. bentoo only ever calls
   `createWritable`/`write`/`close`, but a third-party page may reasonably call
   `queryPermission()` before saving or `truncate()` to overwrite in place — a
   live probe page reported those as `undefined` before this existed.
@@ -109,7 +109,7 @@ mean more than "any document that saves the way Bento does":
   "export this page" tools. WKWebView DROPS these silently without a download
   delegate, so the button appears to do nothing, which is the worst possible
   failure for a save. Downloads land in the app's Documents folder (visible in
-  Files under bento/home) with a collision-safe name and a confirmation. A
+  Files under bentoo/home) with a collision-safe name and a confirmation. A
   picker per save would punish an app that saves often, and a download cannot
   overwrite the user's original anyway — that is what the FSA path is for.
 
@@ -177,14 +177,14 @@ chore.
 
 ### Which file a save targets
 
-Bento only reaches a picker when it holds **no handle**; afterwards ⌘S, autosave
+bentoo only reaches a picker when it holds **no handle**; afterwards ⌘S, autosave
 and in-place update all reuse it. So the rule is deterministic:
 
 - **first** `begin` → the document already open in the app, resolved with no UI
 - **any later** `begin` → a genuine Save-As or export (read-only copy, invite,
   template), which gets a real picker and must never overwrite the open file
 
-Do **not** infer this by comparing `suggestedName` to the open filename. Bento
+Do **not** infer this by comparing `suggestedName` to the open filename. bentoo
 derives that name from the deck TITLE, so it rarely matches — an early version
 of this bridge did exactly that and prompted on every single save.
 
@@ -270,14 +270,14 @@ back to downloading the rollback copy, which is where it used to go.
   which is the authoritative account. (An earlier version of this list claimed
   the opt-in was enabled and credited #87 for finding the flag. The flag is real
   and the credit stands; the conclusion did not survive being measured.)
-- **`bridge.js` is injected at document start.** Bento decides whether it can
+- **`bridge.js` is injected at document start.** bentoo decides whether it can
   save during boot; injected later, the editor has already concluded it cannot.
 
 ## Getting documents in
 
 Four routes, all landing on the same in-place editing:
 
-1. **Files** — the app's folder appears under *On My iPhone → bento/home*, and
+1. **Files** — the app's folder appears under *On My iPhone → bentoo/home*, and
    the Browse tab navigates the whole Files hierarchy: iCloud Drive, Dropbox,
    Google Drive, anything with a File Provider. Tap a document to open it where
    it lives; edits go back to that file.
@@ -293,7 +293,7 @@ only makes the app *offered*, it does not deliver the file. Both cold launch
 a security-scoped accessor: without it the read fails silently and the document
 opens blank.
 
-`LSHandlerRank` is `Alternate`, so Safari stays the default for HTML and Bento
+`LSHandlerRank` is `Alternate`, so Safari stays the default for HTML and bentoo
 Tray appears as a choice rather than hijacking every `.html` on the device.
 
 ## Building
@@ -345,7 +345,7 @@ be re-signed; TestFlight and the App Store need the paid programme.
 
 ## State: runs, unsigned, untested on hardware
 
-Verified — the save contract, exercised against the **real** Bento build in a
+Verified — the save contract, exercised against the **real** bentoo build in a
 browser with the native side emulated (`begin`/`write` over the same protocol):
 
 - ⌘S writes the open document, no export prompt, 899KB of valid HTML with the
@@ -599,7 +599,7 @@ shared origin would let one document read another's `localStorage`.
 `androidx.webkit`, and it earns its place twice:
 
 - **`addDocumentStartJavaScript`** is the exact equivalent of
-  `WKUserScript(.atDocumentStart)`. Bento decides whether it can save *during
+  `WKUserScript(.atDocumentStart)`. bentoo decides whether it can save *during
   boot*, so a bridge injected from `onPageStarted`/`onPageFinished` races the
   page — and the symptom is not a crash, it is an editor that quietly believes
   it cannot save.
@@ -656,7 +656,7 @@ off and the navy frame that makes the mark read was never drawn at all.
 
 ### Document search
 
-Grant a folder once and every Bento document inside it is indexed, so a deck is
+Grant a folder once and every bentoo document inside it is indexed, so a deck is
 findable by **a phrase on one of its slides**. This is what `home/webext` has
 always had and what neither native host did.
 
@@ -717,9 +717,9 @@ rescan** — existing rows thumbnailed on the spot.
 
 ### New documents are fetched, never bundled
 
-Starter decks change often, and there are three Bento apps with more coming — so
+Starter decks change often, and there are three bentoo apps with more coming — so
 bundling one means picking arbitrarily, and bundling all of them means shipping
-several copies of Bento inside the app, each stale from the moment it was built.
+several copies of bentoo inside the app, each stale from the moment it was built.
 
 Measured on Android before this changed: the single bundled slides seed was
 **517,161 bytes, 81% of a 630,851-byte release APK**. Removing it took the
@@ -819,7 +819,7 @@ as the launcher icon, so the two cannot drift.
 The documents screen is Material 3 now, and the reason is specific: **dynamic
 colour** and **adaptive large-screen behaviour** are what Play's editorial
 surfaces reward, and neither can be hand-rolled. Dynamic colour means the app
-adopts the user's wallpaper palette on Android 12+ — so the Bento palette below
+adopts the user's wallpaper palette on Android 12+ — so the bentoo palette below
 is the FALLBACK for older devices rather than the intent. The brand stays present
 through the mark and the thumbnails, which is the right place for it.
 
@@ -886,7 +886,7 @@ Verified end to end on a Pixel 7 / Android 16 emulator, driven through the real
 UI rather than a harness:
 
 - **New** creates a document where the user chooses, seeds it from the bundled
-  shell, and opens it — the full Bento editor renders in the WebView
+  shell, and opens it — the full bentoo editor renders in the WebView
 - the document's own runtime is live: its update check reached the network and
   reported v1.0.18
 - **a save lands in place, with no picker** — 686,232 → 908,246 bytes, the

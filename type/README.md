@@ -1,8 +1,8 @@
-# bento/type
+# bentoo/type
 
 A word processor where **one HTML file is the whole document**: the text, the
 pages it flows into, the reader, and the editor. Same bargain as the rest of
-bento — no account, no server, no sidecar folder.
+bentoo — no account, no server, no sidecar folder.
 
 ## Status: in development. Not released.
 

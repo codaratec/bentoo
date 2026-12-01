@@ -1,4 +1,4 @@
-# bento/dash
+# bentoo/dash
 
 A spreadsheet where **one HTML file is the whole workbook**: the grid, the
 formulas, the charts built from them, the viewer, and the editor.
@@ -15,7 +15,7 @@ The shell does check `bento.page/releases/dash/` for updates, and there is
 nothing there today. That is worth knowing in both directions: no local build
 updates itself now, and when dash does ship, a file built today would offer the
 real release to itself — the signature and version checks are the same ones
-every shipped bento file uses.
+every shipped bentoo file uses.
 
 Its entry in the release registry (`scripts/apps.mjs`) exists so the channel is
 ready when it ships; it does not mean it has shipped. No release date. If you

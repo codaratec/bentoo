@@ -1,4 +1,4 @@
-# bento/dash — polish sweep
+# bentoo/dash — polish sweep
 
 A hands-on pass through the surfaces the rigs cannot see: charts, pivots,
 dashboards, stories, 3D, comments, find/replace, the save menu, print, sharing,

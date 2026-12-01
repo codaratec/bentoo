@@ -48,13 +48,13 @@
     "message": "Chrome vraagt het zo. Kies de middelste optie:"
   },
   "actionTitle": {
-    "message": "bento/home"
+    "message": "bentoo/home"
   },
   "actionTitleLapsed": {
-    "message": "bento/home — een map moet opnieuw worden verbonden"
+    "message": "bentoo/home — een map moet opnieuw worden verbonden"
   },
   "notifyLapsedTitle": {
-    "message": "bento/home moet opnieuw worden verbonden"
+    "message": "bentoo/home moet opnieuw worden verbonden"
   },
   "notifyLapsedBody": {
     "message": "Chrome heeft de toestemming voor een map ingetrokken. Tot die hersteld is, vraagt elk opslaan waar het bestand heen moet."
@@ -63,7 +63,7 @@
     "message": "Opnieuw verbinden"
   },
   "ctxOpenPanel": {
-    "message": "bento/home-paneel openen"
+    "message": "bentoo/home-paneel openen"
   },
   "panelEmpty": {
     "message": "Nog geen Bento-documenten in je mappen."
@@ -102,7 +102,7 @@
     "message": "Probeer het opnieuw nadat je Chrome hebt herstart"
   },
   "fetchingLatest": {
-    "message": "De nieuwste Bento ophalen…"
+    "message": "De nieuwste bentoo ophalen…"
   },
   "created": {
     "message": "$1 aangemaakt"
@@ -141,7 +141,7 @@
     "message": "<b>+ Nieuw document</b> zet er een verse neer."
   },
   "cardUnplacedTip": {
-    "message": "bento/home weet nog niet waar $1 op de schijf staat. Gebruik “Mijn mappen zoeken”, of open er één keer een document uit vanuit Finder."
+    "message": "bentoo/home weet nog niet waar $1 op de schijf staat. Gebruik “Mijn mappen zoeken”, of open er één keer een document uit vanuit Finder."
   },
   "cardRenamedTip": {
     "message": "$1 is een Bento-document onder een andere naam. Het opent hiervandaan, maar bij opslaan wordt om een bestemming gevraagd — ter plekke opslaan herkent alleen bestanden die op .bento.html eindigen."
@@ -195,7 +195,7 @@
     "message": "Zet toegang tot lokale bestanden aan"
   },
   "setupStep2Note": {
-    "message": "In <code>chrome://extensions</code> → bento/home → <b>Toegang tot bestands-URL's toestaan</b>. Chrome laat een extensie dit niet zelf aanzetten."
+    "message": "In <code>chrome://extensions</code> → bentoo/home → <b>Toegang tot bestands-URL's toestaan</b>. Chrome laat een extensie dit niet zelf aanzetten."
   },
   "setupUpgradeNote": {
     "message": "<b>Bijgewerkt en verwachtte je je mappen hier terug?</b> Een uitgepakte extensie wordt herkend aan haar mappad, dus een nieuwe kopie uit een andere map is voor Chrome een andere extensie. Je mappen horen nog bij de oude. Vervang in plaats daarvan de bestanden in de oorspronkelijke map en druk op <b>Opnieuw laden</b> in <code>chrome://extensions</code>."
@@ -264,10 +264,10 @@
     "message": "Onbekend"
   },
   "accessOnNote": {
-    "message": "bento/home kan pagina's lezen die je vanaf schijf hebt geopend."
+    "message": "bentoo/home kan pagina's lezen die je vanaf schijf hebt geopend."
   },
   "accessOffNote": {
-    "message": "Open chrome://extensions, zoek bento/home en zet “Toegang tot bestands-URL's toestaan” aan."
+    "message": "Open chrome://extensions, zoek bentoo/home en zet “Toegang tot bestands-URL's toestaan” aan."
   },
   "accessUnknownNote": {
     "message": "Deze browser meldt het niet. Als opslaan nog steeds vraagt, controleer het in chrome://extensions."
@@ -309,7 +309,7 @@
     "message": "Alleen de mappen hierboven, en alleen het bestand waaruit een pagina daadwerkelijk is geopend. Er wordt niets geüpload en nergens anders iets gelezen."
   },
   "updateAvailable": {
-    "message": "<b>bento/home $1 is beschikbaar.</b> Deze kopie is uitgepakt geladen, dus Chrome werkt hem nooit bij."
+    "message": "<b>bentoo/home $1 is beschikbaar.</b> Deze kopie is uitgepakt geladen, dus Chrome werkt hem nooit bij."
   },
   "updateStep1": {
     "message": "Download hem van GitHub"
@@ -318,7 +318,7 @@
     "message": "Vervang de bestanden <b>in de map waaruit je hem hebt geladen</b> — dezelfde map, anders ziet Chrome het als een andere extensie en gaan je toegestane mappen niet mee"
   },
   "updateStep3": {
-    "message": "Open <code>chrome://extensions</code> en druk op <b>Opnieuw laden</b> bij bento/home"
+    "message": "Open <code>chrome://extensions</code> en druk op <b>Opnieuw laden</b> bij bentoo/home"
   },
   "fetchingApp": {
     "message": "$1 ophalen…"
@@ -330,10 +330,10 @@
     "message": "in $1"
   },
   "helpWhatTitle": {
-    "message": "Wat bento/home doet"
+    "message": "Wat bentoo/home doet"
   },
   "helpWhatSub": {
-    "message": "Een Bento-document is één HTML-bestand dat zijn eigen editor meedraagt. Rechtstreeks vanaf schijf geopend laat een browser het niet naar zichzelf terugschrijven — dus vraagt elk opslaan waar het heen moet. bento/home haalt die vraag weg."
+    "message": "Een Bento-document is één HTML-bestand dat zijn eigen editor meedraagt. Rechtstreeks vanaf schijf geopend laat een browser het niet naar zichzelf terugschrijven — dus vraagt elk opslaan waar het heen moet. bentoo/home haalt die vraag weg."
   },
   "tourSaveTitle": {
     "message": "Ter plekke opslaan"
@@ -381,7 +381,7 @@
     "message": "Deze browser meldt het niet. Als opslaan nog steeds vraagt, controleer het in <code>chrome://extensions</code>."
   },
   "helpAccessOn": {
-    "message": "Aan — bento/home kan pagina's lezen die je vanaf schijf hebt geopend."
+    "message": "Aan — bentoo/home kan pagina's lezen die je vanaf schijf hebt geopend."
   },
   "helpNeverTitle": {
     "message": "Wat het nooit doet"
@@ -393,7 +393,7 @@
     "message": "Over"
   },
   "helpAboutSub": {
-    "message": "bento/home $1 · onderdeel van het Bento-project · MIT-licentie"
+    "message": "bentoo/home $1 · onderdeel van het Bento-project · MIT-licentie"
   },
   "linkSource": {
     "message": "Broncode op GitHub"
@@ -435,7 +435,7 @@
     "message": "De naam en beschrijving van de extensie zelf komen van de browser en veranderen niet."
   },
   "aboutPromo": {
-    "message": "Nieuw bij Bento? Sjablonen, de galerie en de AI-bewerkingsgids vind je op $1 — of geef het een ster op $2."
+    "message": "Nieuw bij bentoo? Sjablonen, de galerie en de AI-bewerkingsgids vind je op $1 — of geef het een ster op $2."
   },
   "setThemeTitle": {
     "message": "Weergave"
@@ -540,7 +540,7 @@
     "message": "Klaar op dit apparaat."
   },
   "asstBuiltinDownload": {
-    "message": "Het model staat nog niet op dit apparaat. Druk op “Model downloaden” in de instellingen van de extensie bento/home."
+    "message": "Het model staat nog niet op dit apparaat. Druk op “Model downloaden” in de instellingen van de extensie bentoo/home."
   },
   "asstBuiltinUnsupported": {
     "message": "Deze Chrome heeft geen ingebouwd model. Kies een andere aanbieder in de instellingen van de extensie."
@@ -549,7 +549,7 @@
     "message": "dit apparaat"
   },
   "asstNotConfigured": {
-    "message": "De assistent is nog niet ingesteld — open de instellingen van de extensie bento/home."
+    "message": "De assistent is nog niet ingesteld — open de instellingen van de extensie bentoo/home."
   },
   "asstUnreachable": {
     "message": "Kan $1 niet bereiken. Draait de server, en staat die verzoeken van browserextensies toe (CORS)?"
@@ -702,7 +702,7 @@
     "message": "Een Bento-map maken…"
   },
   "bentoFolderHow": {
-    "message": "Maak in het venster een nieuwe map met de naam “Bento” in Documenten en kies die."
+    "message": "Maak in het venster een nieuwe map met de naam “bentoo” in Documenten en kies die."
   },
   "bentoFolderMade": {
     "message": "“$1” is uw Bento-map — nieuwe documenten komen daar en worden ter plekke opgeslagen."
@@ -720,10 +720,10 @@
     "message": "“$1” opnieuw verbinden?"
   },
   "fgLead": {
-    "message": "bento/home houdt de toestemming voor dit ene bestand, zodat elke keer opslaan er direct in schrijft. Kies hetzelfde bestand in het volgende venster."
+    "message": "bentoo/home houdt de toestemming voor dit ene bestand, zodat elke keer opslaan er direct in schrijft. Kies hetzelfde bestand in het volgende venster."
   },
   "fgLeadLapsed": {
-    "message": "bento/home heeft dit bestand al; de browser wil dat u het opnieuw bevestigt."
+    "message": "bentoo/home heeft dit bestand al; de browser wil dat u het opnieuw bevestigt."
   },
   "fgChoose": {
     "message": "Bestand kiezen…"
@@ -789,7 +789,7 @@
     "message": "vraagt elke keer waar op te slaan"
   },
   "badgeNotSavingTip": {
-    "message": "Dit document kan nog niet ter plekke opslaan — open het bento/home-paneel om dat te regelen."
+    "message": "Dit document kan nog niet ter plekke opslaan — open het bentoo/home-paneel om dat te regelen."
   },
   "noticeOsBlocked": {
     "message": "macOS houdt de browser uit $1, dus documenten daar worden pas getoond als u het toestaat: Systeeminstellingen → Privacy en beveiliging → Bestanden en mappen → Google Chrome."
@@ -849,25 +849,25 @@
     "message": "‘$1’ bestaat al. Kies een andere naam."
   },
   "setIdTitle": {
-    "message": "Bento ID"
+    "message": "bentoo/id"
   },
   "setIdSub": {
     "message": "Je identiteit voor delen en live documenten. Die staat in deze browser; bij het instellen worden een toegangssleutel en een herstelcode gemaakt, zodat je hem terugkrijgt."
   },
   "setIdNone": {
-    "message": "Nog geen Bento ID in deze browser."
+    "message": "Nog geen bentoo/id in deze browser."
   },
   "setIdCreate": {
-    "message": "Je Bento ID maken…"
+    "message": "Je bentoo/id maken…"
   },
   "setIdLocal": {
-    "message": "Je Bento ID is ingesteld in deze browser. Hierna bevestig je je e-mailadres."
+    "message": "Je bentoo/id is ingesteld in deze browser. Hierna bevestig je je e-mailadres."
   },
   "idSetupTitle": {
-    "message": "Je Bento ID maken"
+    "message": "Je bentoo/id maken"
   },
   "idSetupLead": {
-    "message": "Aan je Bento ID zien de mensen met wie je deelt dat jij het bent. Bij het instellen worden een toegangssleutel en een herstelcode gemaakt, zodat je hem op een ander apparaat terugkrijgt."
+    "message": "Aan je bentoo/id zien de mensen met wie je deelt dat jij het bent. Bij het instellen worden een toegangssleutel en een herstelcode gemaakt, zodat je hem op een ander apparaat terugkrijgt."
   },
   "idSetupLight": {
     "message": "In de browserextensie staan je sleutels in dit browserprofiel. Als je de extensie verwijdert, zijn ze weg; bewaar je toegangssleutel en herstelcode dus goed."
@@ -909,13 +909,13 @@
     "message": "Die code bevat een typfout: er klopt een teken niet of er ontbreekt er een."
   },
   "idNoPrf": {
-    "message": "Je toegangssleutel kan je Bento ID op andere apparaten niet ontgrendelen, dus deze herstelcode is je enige weg terug."
+    "message": "Je toegangssleutel kan je bentoo/id op andere apparaten niet ontgrendelen, dus deze herstelcode is je enige weg terug."
   },
   "idNoCode": {
-    "message": "Dit apparaat kan geen herstelcode maken, dus je toegangssleutel is je enige weg terug: raak je hem kwijt, dan ben je deze Bento ID kwijt. Je kunt later op een ander apparaat een herstelcode maken."
+    "message": "Dit apparaat kan geen herstelcode maken, dus je toegangssleutel is je enige weg terug: raak je hem kwijt, dan ben je deze bentoo/id kwijt. Je kunt later op een ander apparaat een herstelcode maken."
   },
   "idDoneTitle": {
-    "message": "Je Bento ID is ingesteld"
+    "message": "Je bentoo/id is ingesteld"
   },
   "idDoneLead": {
     "message": "Hij is klaar in deze browser. Hierna bevestig je je e-mailadres."
@@ -933,55 +933,55 @@
     "message": "Er ging iets mis en er is niets opgeslagen. Probeer het opnieuw."
   },
   "idErrNoWayBack": {
-    "message": "Er is niets ingesteld: je toegangssleutel kan je Bento ID niet ontgrendelen en dit apparaat kan geen herstelcode maken, dus er zou geen weg terug zijn."
+    "message": "Er is niets ingesteld: je toegangssleutel kan je bentoo/id niet ontgrendelen en dit apparaat kan geen herstelcode maken, dus er zou geen weg terug zijn."
   },
   "setIdServe": {
-    "message": "Openen met Bento ID (preview)",
+    "message": "Openen met bentoo/id (preview)",
     "description": "Library settings, Bento ID section: checkbox, off by default; turns on the preview of opening documents with a Bento ID."
   },
   "setIdServeNote": {
-    "message": "Voegt ‘Openen met Bento ID’ toe aan het menu van een document: het document opent in een beschermde pagina die je Bento ID kan gebruiken. Dubbelklikken op een bestand verandert niet.",
+    "message": "Voegt ‘Openen met bentoo/id’ toe aan het menu van een document: het document opent in een beschermde pagina die je bentoo/id kan gebruiken. Dubbelklikken op een bestand verandert niet.",
     "description": "Library settings: note under that checkbox."
   },
   "menuOpenWithId": {
-    "message": "Openen met Bento ID",
+    "message": "Openen met bentoo/id",
     "description": "Library: an item in a document card's menu (only when the preview is on)."
   },
   "twMismatchTitle": {
-    "message": "bento/home levert geen Bento-release"
+    "message": "bentoo/home levert geen Bento-release"
   },
   "twMismatchBody": {
-    "message": "De code die home.bento.page naar deze browser stuurde, komt met geen enkele door Bento ondertekende release overeen. Sluit dat tabblad en open daar geen documenten. Klik voor details."
+    "message": "De code die home.bento.page naar deze browser stuurde, komt met geen enkele door bentoo ondertekende release overeen. Sluit dat tabblad en open daar geen documenten. Klik voor details."
   },
   "twOldTitle": {
-    "message": "bento/home levert een oudere release"
+    "message": "bentoo/home levert een oudere release"
   },
   "twOldBody": {
     "message": "De code die home.bento.page naar deze browser stuurde, is een echte Bento-release, maar niet de nieuwste."
   },
   "twListTitle": {
-    "message": "De releaselijst van bento/home is niet echt"
+    "message": "De releaselijst van bentoo/home is niet echt"
   },
   "twListBody": {
-    "message": "bento.page stuurde een releaselijst die niet door Bento is ondertekend, dus home.bento.page kan niet worden gecontroleerd. Klik voor details."
+    "message": "bento.page stuurde een releaselijst die niet door bentoo is ondertekend, dus home.bento.page kan niet worden gecontroleerd. Klik voor details."
   },
   "twBadgeTitle": {
-    "message": "bento/home komt niet overeen met een ondertekende release"
+    "message": "bentoo/home komt niet overeen met een ondertekende release"
   },
   "twPageTitle": {
-    "message": "Codecontrole van bento/home"
+    "message": "Codecontrole van bentoo/home"
   },
   "twPageLead": {
-    "message": "Deze extensie vergelijkt de code die home.bento.page naar je browser stuurt met de releases die Bento ondertekent met zijn offline releasesleutel. Ze meldt alleen: ze heeft niets veranderd of geblokkeerd."
+    "message": "Deze extensie vergelijkt de code die home.bento.page naar je browser stuurt met de releases die bentoo ondertekent met zijn offline releasesleutel. Ze meldt alleen: ze heeft niets veranderd of geblokkeerd."
   },
   "twPageDo": {
-    "message": "Sluit het tabblad van bento/home en open, bewerk of bewaar daar geen documenten totdat dit is opgehelderd. De controle verandert geen bestanden op je schijf."
+    "message": "Sluit het tabblad van bentoo/home en open, bewerk of bewaar daar geen documenten totdat dit is opgehelderd. De controle verandert geen bestanden op je schijf."
   },
   "twPageReport": {
     "message": "Meld het vertrouwelijk, met de details hieronder:"
   },
   "twPageReportLink": {
-    "message": "Melden bij Bento"
+    "message": "Melden bij bentoo"
   },
   "twPageCopy": {
     "message": "Details kopiëren"
@@ -1005,9 +1005,9 @@
     "message": "Gecontroleerd met releaselijst nr. $1, opgehaald op $2."
   },
   "twNeverTitle": {
-    "message": "bento/home is niet gecontroleerd"
+    "message": "bentoo/home is niet gecontroleerd"
   },
   "twNeverBody": {
-    "message": "Deze extensie kan de ondertekende releaselijst van Bento al 3 dagen niet ophalen, dus de code die home.bento.page stuurt is niet gecontroleerd."
+    "message": "Deze extensie kan de ondertekende releaselijst van bentoo al 3 dagen niet ophalen, dus de code die home.bento.page stuurt is niet gecontroleerd."
   }
 }

@@ -1,4 +1,4 @@
-# Releasing a Bento app
+# Releasing a bentoo app
 
 Releases are cut **locally** — the signing key never leaves the maintainer's
 machine, and the signed bytes are exactly the served bytes (no CI rebuild can
@@ -13,9 +13,9 @@ and manifest path:
 
 | app | `--app` | tag | manifest | GitHub release title |
 |---|---|---|---|---|
-| bento/slides | `slides` (default) | `vX.Y.Z` | `/releases/slides/manifest.json` | `bento/slides vX.Y.Z` |
-| bento/spaces | `spaces` | `spaces-vX.Y.Z` | `/releases/spaces/manifest.json` | `bento/spaces spaces-vX.Y.Z` |
-| bento/dash | `dash` | `dash-vX.Y.Z` | `/releases/dash/manifest.json` | `bento/dash dash-vX.Y.Z` |
+| bentoo/slides | `slides` (default) | `vX.Y.Z` | `/releases/slides/manifest.json` | `bento/slides vX.Y.Z` |
+| bentoo/spaces | `spaces` | `spaces-vX.Y.Z` | `/releases/spaces/manifest.json` | `bento/spaces spaces-vX.Y.Z` |
+| bentoo/dash | `dash` | `dash-vX.Y.Z` | `/releases/dash/manifest.json` | `bento/dash dash-vX.Y.Z` |
 
 The steps below are the same for all three; where an app differs, the registry
 says so rather than this file. `scripts/test-release-apps.mjs` pins the

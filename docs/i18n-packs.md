@@ -59,7 +59,7 @@ Two consequences worth recording, because both look like free wins and aren't:
   to precisely the audience most sensitive to it.
 - **Speaker counts are the wrong ranking metric.** What matters is the
   *English-proficiency gap in the segment that uses this tool* — professionals,
-  students, educators. Bento's users in India, the Netherlands or Scandinavia
+  students, educators. bentoo's users in India, the Netherlands or Scandinavia
   are largely served by English already and often prefer an English UI, since
   the technical vocabulary is English. Brazil, Russia and Indonesia are the
   opposite. Hindi's 610M headline overstates its value here more than any other
@@ -270,7 +270,7 @@ backed by `localStorage` — was **built and then removed**. The reasoning must
 survive, because the idea looks obviously good and will otherwise be proposed
 again.
 
-`localStorage` is scoped per **origin**. Bento's actual journey crosses
+`localStorage` is scoped per **origin**. bentoo's actual journey crosses
 origins: the download comes from `bento.page` (an `https` origin), and the
 file is then opened from disk (a `file://` origin, where every file is
 effectively its own storage bucket anyway). So a language added on the website
@@ -321,7 +321,7 @@ drifts back toward English one release at a time, silently, per string.
 - **The Languages dialog says when a pack is stale.** `packCoverage(pack)`
   counts how many of the *running app's* strings the pack does not cover
   (`PACKED`'s keys are exactly the strings the app asks for), and the row
-  reads "Built for v1.0.11 — 23 phrases still show in English. Updating Bento
+  reads "Built for v1.0.11 — 23 phrases still show in English. Updating bentoo
   refreshes it." Measured, not inferred from the version number: a pack built
   against an older release may still cover everything, and a same-version pack
   can be incomplete. Naming the number turns "why is some of this English?"

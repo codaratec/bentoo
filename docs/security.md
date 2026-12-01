@@ -1,10 +1,10 @@
-# Bento security, plainly
+# bentoo security, plainly
 
 *How live collaboration is encrypted, exactly what the relay can and cannot
 see, how keys live and die, and how to prove no bytes ever leave your machine.
 Written for the skeptic. Everything here matches the code; links point at it.*
 
-Bento is a slide app where **one HTML file is the whole document** — viewer,
+bentoo is a slide app where **one HTML file is the whole document** — viewer,
 editor, and content in a single file you own. Live collaboration is an
 **optional layer beside that file**, not a cloud it depends on. This page
 explains the security of that layer without hand-waving.
@@ -97,7 +97,7 @@ the current count.
 
 A subtle problem: if read-only were just a flag, it would be a lie. Anyone who
 can *decrypt* frames holds the key, and holding the key means being able to
-*encrypt and send* too. So Bento splits the single capability in two.
+*encrypt and send* too. So bentoo splits the single capability in two.
 
 - The **content key** is the read capability (everyone in the room has it).
 - The **ECDSA writer keypair** is the write capability. A **read-only copy is

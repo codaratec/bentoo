@@ -62,7 +62,7 @@ const APP_VERSION: string = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSI
 // Tell the kernel who this app is, before any kernel module is used.
 configureApp({
   appId: 'bento-form',
-  appName: 'bento/form',
+  appName: 'bentoo/form',
   manifestUrl: 'https://bento.page/releases/form/manifest.json',
 })
 
@@ -144,7 +144,7 @@ function brand(): HTMLElement {
   rect(14, 5, 13, 10, 2.5, '#FF9E8A')
   rect(14, 17, 13, 10, 2.5, '#F0EBE0')
   const word = h('b', 'fm-word')
-  word.append('bento', h('span', '', '/'), 'form')
+  word.append('bentoo', h('span', '', '/'), 'form')
   wrap.append(svg, word)
   return wrap
 }
@@ -205,7 +205,7 @@ function refuse(detail: string): void {
     h('p', '', t('Nothing has been changed. Close this tab rather than saving over it.')),
   )
   document.body.replaceChildren(card)
-  document.title = 'bento/form'
+  document.title = 'bentoo/form'
   // the loader's contract: a deliberate refusal is a started app
   publish({ format: FORMAT, refused: true })
 }
@@ -304,7 +304,7 @@ function bootFill(doc: FormDoc, frozen?: 'version'): void {
   const main = h('main', 'fm-fillmain')
   page.append(head, notices, main)
   app.replaceChildren(page)
-  document.title = doc.title || 'bento/form'
+  document.title = doc.title || 'bentoo/form'
 
   const base = fillOpts(doc, false)
   /** the response sealed in this window, kept so that a change of language on
@@ -380,7 +380,7 @@ function bootCollector(doc: FormDoc, repaired: string[], frozen?: 'version'): vo
   risk.hidden = true
   page.append(head, risk, notices, main)
   app.replaceChildren(page)
-  document.title = doc.title || 'bento/form'
+  document.title = doc.title || 'bentoo/form'
 
   let revision = 0
   let dirty = false
@@ -541,7 +541,7 @@ function bootCollector(doc: FormDoc, repaired: string[], frozen?: 'version'): vo
       adoptFileHandle(await picker.call(window, {
         suggestedName: openedFileName() ?? suggestedFileName(doc),
         id: pickerIdFor('in-place'),
-        types: [{ description: 'bento/form', accept: { 'text/html': ['.bento.html'] } }],
+        types: [{ description: 'bentoo/form', accept: { 'text/html': ['.bento.html'] } }],
       }))
       return true
     } catch (err) {
@@ -926,7 +926,7 @@ function bootOwner(doc: FormDoc, repaired: string[], frozen: 'version' | undefin
   const paintChrome = (): void => {
     title.textContent = store.doc.title || t('Untitled form')
     // neutral while sealed, like the saved file's own <title> and its file name
-    const name = isBodySealed() ? 'bento/form' : `${store.doc.title || t('Untitled form')} · bento/form`
+    const name = isBodySealed() ? 'bentoo/form' : `${store.doc.title || t('Untitled form')} · bentoo/form`
     document.title = `${store.dirty ? '• ' : ''}${name}`
     for (const tab of TABS) tabBtn[tab].textContent = tabLabel(tab)
     undoBtn.disabled = store.readOnly || !store.canUndo()
@@ -1387,7 +1387,7 @@ function bootOwner(doc: FormDoc, repaired: string[], frozen: 'version' | undefin
     // than hand a script the answers unencrypted inside bytes that look like a
     // save. `serializeAuto()` is the bytes a save writes, as in the other apps.
     serialize: () => {
-      if (isBodySealed()) throw new Error('bento/form: this form is password-protected, and serialize() is the unencrypted path. Use serializeAuto() for the bytes a save writes.')
+      if (isBodySealed()) throw new Error('bentoo/form: this form is password-protected, and serialize() is the unencrypted path. Use serializeAuto() for the bytes a save writes.')
       return serializeFile(store.doc)
     },
     serializeAuto: () => serializeAuto(store.doc),

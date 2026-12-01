@@ -31,7 +31,7 @@ export class HeldTokenError extends Error {
   /** Where it was found, like `folders[0].title`. Never the token. */
   readonly place: string
   constructor(place: string) {
-    super('bento/mail: a sign-in token is in what was about to be written, so nothing was written')
+    super('bentoo/mail: a sign-in token is in what was about to be written, so nothing was written')
     this.name = 'HeldTokenError'
     this.place = place
   }

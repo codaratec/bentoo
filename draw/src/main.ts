@@ -41,7 +41,7 @@ import { ImportError, readDrawio, type Imported, type Lost } from './io/drawio.t
 // save-picker label, the update manifest this shell will accept).
 configureApp({
   appId: 'bento-draw',
-  appName: 'bento/draw',
+  appName: 'bentoo/draw',
   manifestUrl: 'https://bento.page/releases/draw/manifest.json',
 })
 
@@ -134,7 +134,7 @@ else open(embedded)
 /** An encrypted drawing: ask for the password, hold it in memory, and keep
  *  every later save encrypted (kernel save.ts serializeAuto reads it). */
 function gate(env: EncEnvelope): void {
-  document.title = 'bento/draw'
+  document.title = 'bentoo/draw'
   if (env.kdf) {
     // sealed to a person's bento/id, not to a password: this build cannot open it
     app.replaceChildren(card(t('This drawing is sealed'), [
@@ -182,7 +182,7 @@ function open(text: string): void {
     parsed.detail,
     t('Nothing has been changed. Close this tab rather than saving over it.'),
   ]))
-  document.title = 'bento/draw'
+  document.title = 'bentoo/draw'
   publish({ format: FORMAT, refused: true })
 }
 
@@ -494,7 +494,7 @@ function mount(doc: DrawDoc, repaired: string[]): void {
   // ── painting the chrome
   const paintStatus = (): void => {
     const name = currentFileName()
-    document.title = `${store.dirty ? '• ' : ''}${store.doc.title} · bento/draw`
+    document.title = `${store.dirty ? '• ' : ''}${store.doc.title} · bentoo/draw`
     if (frozen) status.textContent = t('Made by a newer bento/draw: open read-only')
     else if (store.readOnly) status.textContent = t('Read-only')
     else status.textContent = store.dirty ? t('Edited') : name ? t('Saved') : ''
@@ -794,14 +794,14 @@ function mount(doc: DrawDoc, repaired: string[]): void {
     if (!parsed.ok) {
       // A fixed sentence: whoever catches this may show it, and `detail` can
       // quote the file. The detail rides on its own property, as data.
-      const err = new Error(`bento/draw: the document could not be read (${parsed.err})`)
+      const err = new Error(`bentoo/draw: the document could not be read (${parsed.err})`)
       if (parsed.err !== 'empty') Object.assign(err, { detail: parsed.detail })
       throw err
     }
     // A replaced drawing keeps the open FILE's identity and mode: replacing
     // the content must not turn this file into another one.
     if (!store.replaceDoc(keepIdentity(parsed.doc, store.doc))) {
-      throw Object.assign(new Error('bento/draw: the document is from a newer version (newer)'), {
+      throw Object.assign(new Error('bentoo/draw: the document is from a newer version (newer)'), {
         detail: t('That drawing was made by a newer bento/draw, so it cannot replace this one here. Nothing was changed. Opened as its own file, it can be viewed.'),
       })
     }

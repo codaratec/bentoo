@@ -1,6 +1,6 @@
 # Security Policy
 
-bento takes security seriously. The project is local-first, documents remain
+bentoo takes security seriously. The project is local-first, documents remain
 self-contained, and secret collaboration keys are generated and held
 client-side. This document explains how to report a vulnerability and summarizes
 the security posture so reports can be precise.
@@ -34,7 +34,7 @@ What to expect:
 
 In scope:
 
-- The current releases of bento’s document apps and their shared runtime (for
+- The current releases of bentoo’s document apps and their shared runtime (for
   example `slides` or `kernel`).
 - Document formats, parsing, sanitization, encryption, and saving.
 - Collaboration engine.
@@ -44,11 +44,11 @@ In scope:
 Out of scope:
 
 - Vulnerabilities solely in third-party code.
-- Arbitrary executable code in an HTML file that was not produced by bento and
+- Arbitrary executable code in an HTML file that was not produced by bentoo and
   has merely been presented or renamed as a `.bento.html` file.
 
 ## Security posture
 
-bento’s security guarantees, intended security boundary, known limitations,
+bentoo’s security guarantees, intended security boundary, known limitations,
 and threat model are documented in [docs/security.md](docs/security.md) and
 [docs/collab-design.md](docs/collab-design.md).

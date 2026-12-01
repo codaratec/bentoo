@@ -1,4 +1,4 @@
-# bento/form
+# bentoo/form
 
 Forms and surveys where **one HTML file is the form, its builder and its
 response collector**. No account, no server: the answers come back to the file
@@ -78,7 +78,7 @@ Answers are keyed by question id and option id, never by label, so renaming or
 reordering a question does not corrupt what was collected. Conditions ("show
 this when…") are plain data, never code.
 
-The responses leave as CSV or as a typed hand-off to bento/dash
+The responses leave as CSV or as a typed hand-off to bentoo/dash
 (`src/dashdoc.ts`): a complete `bento/dash` document with one dataset, a row
 per counted response and a typed column per question. form/ does not import
 dash/, so that shape is written by hand and `scripts/test-form-dashdoc.ts`

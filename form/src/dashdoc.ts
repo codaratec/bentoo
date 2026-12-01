@@ -198,7 +198,7 @@ export function toDashDoc(doc: FormDoc): object {
       rids: rows.length ? [[1, rows.length]] : [],
       columns,
       data,
-      steps: [{ op: 'import', from: `bento/form: ${title}`, at: now, rows: rows.length }],
+      steps: [{ op: 'import', from: `bentoo/form: ${title}`, at: now, rows: rows.length }],
     }],
   }
 }

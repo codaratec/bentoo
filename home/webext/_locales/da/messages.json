@@ -48,13 +48,13 @@
     "message": "Chrome spørger om lidt. Vælg den midterste mulighed:"
   },
   "actionTitle": {
-    "message": "bento/home"
+    "message": "bentoo/home"
   },
   "actionTitleLapsed": {
-    "message": "bento/home — en mappe skal forbindes igen"
+    "message": "bentoo/home — en mappe skal forbindes igen"
   },
   "notifyLapsedTitle": {
-    "message": "bento/home skal forbindes igen"
+    "message": "bentoo/home skal forbindes igen"
   },
   "notifyLapsedBody": {
     "message": "Chrome har trukket tilladelsen til en mappe tilbage. Indtil den er genoprettet, spørger hver gemning, hvor filen skal ligge."
@@ -63,7 +63,7 @@
     "message": "Forbind igen"
   },
   "ctxOpenPanel": {
-    "message": "Åbn bento/home-panelet"
+    "message": "Åbn bentoo/home-panelet"
   },
   "panelEmpty": {
     "message": "Endnu ingen Bento-dokumenter i dine mapper."
@@ -102,7 +102,7 @@
     "message": "Prøv igen efter at have genstartet Chrome"
   },
   "fetchingLatest": {
-    "message": "Henter den nyeste Bento…"
+    "message": "Henter den nyeste bentoo…"
   },
   "created": {
     "message": "$1 oprettet"
@@ -141,7 +141,7 @@
     "message": "<b>+ Nyt dokument</b> lægger et friskt her."
   },
   "cardUnplacedTip": {
-    "message": "bento/home ved endnu ikke, hvor $1 ligger på disken. Brug “Find mine mapper”, eller åbn et dokument derfra i Finder én gang."
+    "message": "bentoo/home ved endnu ikke, hvor $1 ligger på disken. Brug “Find mine mapper”, eller åbn et dokument derfra i Finder én gang."
   },
   "cardRenamedTip": {
     "message": "$1 er et Bento-dokument under et andet navn. Det åbner herfra, men gemning spørger om en placering — gemning på stedet genkender kun filer, der ender på .bento.html."
@@ -195,7 +195,7 @@
     "message": "Slå adgang til lokale filer til"
   },
   "setupStep2Note": {
-    "message": "I <code>chrome://extensions</code> → bento/home → <b>Tillad adgang til fil-URL'er</b>. Chrome lader ikke en udvidelse slå dette til selv."
+    "message": "I <code>chrome://extensions</code> → bentoo/home → <b>Tillad adgang til fil-URL'er</b>. Chrome lader ikke en udvidelse slå dette til selv."
   },
   "setupUpgradeNote": {
     "message": "<b>Opgraderet og forventede at finde dine mapper her?</b> En udpakket udvidelse identificeres ved sin mappesti, så en ny kopi indlæst fra en anden mappe er en anden udvidelse. Dine mapper hører stadig til den gamle. Udskift i stedet filerne i den oprindelige mappe og tryk <b>Genindlæs</b> i <code>chrome://extensions</code>."
@@ -264,10 +264,10 @@
     "message": "Ukendt"
   },
   "accessOnNote": {
-    "message": "bento/home kan læse sider, du har åbnet fra disken."
+    "message": "bentoo/home kan læse sider, du har åbnet fra disken."
   },
   "accessOffNote": {
-    "message": "Åbn chrome://extensions, find bento/home, og slå “Tillad adgang til fil-URL'er” til."
+    "message": "Åbn chrome://extensions, find bentoo/home, og slå “Tillad adgang til fil-URL'er” til."
   },
   "accessUnknownNote": {
     "message": "Denne browser oplyser det ikke. Hvis gemning stadig spørger, så tjek det i chrome://extensions."
@@ -309,7 +309,7 @@
     "message": "Kun mapperne ovenfor, og kun den fil, en side faktisk blev åbnet fra. Intet uploades, og intet læses andre steder."
   },
   "updateAvailable": {
-    "message": "<b>bento/home $1 er tilgængelig.</b> Denne kopi blev indlæst udpakket, så Chrome opdaterer den aldrig."
+    "message": "<b>bentoo/home $1 er tilgængelig.</b> Denne kopi blev indlæst udpakket, så Chrome opdaterer den aldrig."
   },
   "updateStep1": {
     "message": "Hent den fra GitHub"
@@ -318,7 +318,7 @@
     "message": "Udskift filerne <b>i den mappe, du indlæste den fra</b> — samme mappe, ellers behandler Chrome den som en anden udvidelse, og dine tilladte mapper følger ikke med"
   },
   "updateStep3": {
-    "message": "Åbn <code>chrome://extensions</code> og tryk <b>Genindlæs</b> på bento/home"
+    "message": "Åbn <code>chrome://extensions</code> og tryk <b>Genindlæs</b> på bentoo/home"
   },
   "fetchingApp": {
     "message": "Henter $1…"
@@ -330,10 +330,10 @@
     "message": "i $1"
   },
   "helpWhatTitle": {
-    "message": "Hvad bento/home gør"
+    "message": "Hvad bentoo/home gør"
   },
   "helpWhatSub": {
-    "message": "Et Bento-dokument er én HTML-fil, der bærer sin egen editor. Åbnet direkte fra disken vil en browser ikke lade den skrive tilbage til sig selv — så gemning spørger hver gang, hvor filen skal ligge. bento/home fjerner det spørgsmål."
+    "message": "Et Bento-dokument er én HTML-fil, der bærer sin egen editor. Åbnet direkte fra disken vil en browser ikke lade den skrive tilbage til sig selv — så gemning spørger hver gang, hvor filen skal ligge. bentoo/home fjerner det spørgsmål."
   },
   "tourSaveTitle": {
     "message": "Gem på stedet"
@@ -381,7 +381,7 @@
     "message": "Denne browser oplyser det ikke. Hvis gemning stadig spørger, så tjek det i <code>chrome://extensions</code>."
   },
   "helpAccessOn": {
-    "message": "Til — bento/home kan læse sider, du har åbnet fra disken."
+    "message": "Til — bentoo/home kan læse sider, du har åbnet fra disken."
   },
   "helpNeverTitle": {
     "message": "Hvad den aldrig gør"
@@ -393,7 +393,7 @@
     "message": "Om"
   },
   "helpAboutSub": {
-    "message": "bento/home $1 · del af Bento-projektet · MIT-licenseret"
+    "message": "bentoo/home $1 · del af Bento-projektet · MIT-licenseret"
   },
   "linkSource": {
     "message": "Kildekode på GitHub"
@@ -435,7 +435,7 @@
     "message": "Udvidelsens eget navn og beskrivelse kommer fra browseren og ændrer sig ikke."
   },
   "aboutPromo": {
-    "message": "Ny med Bento? Find skabeloner, galleriet og AI-redigeringsguiden på $1 — eller giv den en stjerne på $2."
+    "message": "Ny med bentoo? Find skabeloner, galleriet og AI-redigeringsguiden på $1 — eller giv den en stjerne på $2."
   },
   "setThemeTitle": {
     "message": "Udseende"
@@ -540,7 +540,7 @@
     "message": "Klar på denne enhed."
   },
   "asstBuiltinDownload": {
-    "message": "Modellen er ikke på denne enhed endnu. Tryk på “Hent model” i indstillingerne for udvidelsen bento/home."
+    "message": "Modellen er ikke på denne enhed endnu. Tryk på “Hent model” i indstillingerne for udvidelsen bentoo/home."
   },
   "asstBuiltinUnsupported": {
     "message": "Denne Chrome har ingen indbygget model. Vælg en anden udbyder i udvidelsens indstillinger."
@@ -549,7 +549,7 @@
     "message": "denne enhed"
   },
   "asstNotConfigured": {
-    "message": "Assistenten er ikke sat op endnu — åbn indstillingerne for udvidelsen bento/home."
+    "message": "Assistenten er ikke sat op endnu — åbn indstillingerne for udvidelsen bentoo/home."
   },
   "asstUnreachable": {
     "message": "Kunne ikke nå $1. Kører serveren, og tillader den forespørgsler fra browserudvidelser (CORS)?"
@@ -702,7 +702,7 @@
     "message": "Opret en Bento-mappe…"
   },
   "bentoFolderHow": {
-    "message": "Opret i dialogen en ny mappe kaldet “Bento” i Dokumenter, og vælg den."
+    "message": "Opret i dialogen en ny mappe kaldet “bentoo” i Dokumenter, og vælg den."
   },
   "bentoFolderMade": {
     "message": "“$1” er din Bento-mappe — nye dokumenter havner der og gemmes på stedet."
@@ -720,10 +720,10 @@
     "message": "Forbind “$1” igen?"
   },
   "fgLead": {
-    "message": "bento/home beholder tilladelsen til netop denne fil, så hver gemning skriver direkte til den. Vælg den samme fil i næste dialog."
+    "message": "bentoo/home beholder tilladelsen til netop denne fil, så hver gemning skriver direkte til den. Vælg den samme fil i næste dialog."
   },
   "fgLeadLapsed": {
-    "message": "bento/home har allerede denne fil; browseren vil have dig til at bekræfte den igen."
+    "message": "bentoo/home har allerede denne fil; browseren vil have dig til at bekræfte den igen."
   },
   "fgChoose": {
     "message": "Vælg filen…"
@@ -789,7 +789,7 @@
     "message": "spørger hvor der skal gemmes, hver gang"
   },
   "badgeNotSavingTip": {
-    "message": "Dette dokument kan endnu ikke gemme på stedet — åbn bento/home-panelet for at ordne det."
+    "message": "Dette dokument kan endnu ikke gemme på stedet — åbn bentoo/home-panelet for at ordne det."
   },
   "noticeOsBlocked": {
     "message": "macOS holder browseren ude af $1, så dokumenter der vises ikke, før du tillader det: Systemindstillinger → Anonymitet og sikkerhed → Filer og mapper → Google Chrome."
@@ -849,25 +849,25 @@
     "message": "“$1” findes allerede. Vælg et andet navn."
   },
   "setIdTitle": {
-    "message": "Bento ID"
+    "message": "bentoo/id"
   },
   "setIdSub": {
     "message": "Din identitet til deling og livedokumenter. Den ligger i denne browser; opsætningen laver en adgangsnøgle og en gendannelseskode, så du kan få den tilbage."
   },
   "setIdNone": {
-    "message": "Der er endnu ingen Bento ID i denne browser."
+    "message": "Der er endnu ingen bentoo/id i denne browser."
   },
   "setIdCreate": {
-    "message": "Opret dit Bento ID …"
+    "message": "Opret dit bentoo/id …"
   },
   "setIdLocal": {
-    "message": "Dit Bento ID er sat op i denne browser. Næste skridt er at bekræfte din e-mail."
+    "message": "Dit bentoo/id er sat op i denne browser. Næste skridt er at bekræfte din e-mail."
   },
   "idSetupTitle": {
-    "message": "Opret dit Bento ID"
+    "message": "Opret dit bentoo/id"
   },
   "idSetupLead": {
-    "message": "Dit Bento ID er måden, de personer du deler med, ved, at det er dig. Opsætningen laver en adgangsnøgle og en gendannelseskode, så du kan få det tilbage på en anden enhed."
+    "message": "Dit bentoo/id er måden, de personer du deler med, ved, at det er dig. Opsætningen laver en adgangsnøgle og en gendannelseskode, så du kan få det tilbage på en anden enhed."
   },
   "idSetupLight": {
     "message": "I browserudvidelsen ligger dine nøgler i denne browserprofil. Fjerner du udvidelsen, slettes de, så pas godt på din adgangsnøgle og gendannelseskode."
@@ -909,13 +909,13 @@
     "message": "Koden har en slåfejl: et tegn er forkert eller mangler."
   },
   "idNoPrf": {
-    "message": "Din adgangsnøgle kan ikke låse dit Bento ID op på andre enheder, så denne gendannelseskode er din eneste vej tilbage."
+    "message": "Din adgangsnøgle kan ikke låse dit bentoo/id op på andre enheder, så denne gendannelseskode er din eneste vej tilbage."
   },
   "idNoCode": {
-    "message": "Denne enhed kan ikke lave en gendannelseskode, så din adgangsnøgle er din eneste vej tilbage: mister du den, mister du dette Bento ID. Du kan lave en gendannelseskode senere på en anden enhed."
+    "message": "Denne enhed kan ikke lave en gendannelseskode, så din adgangsnøgle er din eneste vej tilbage: mister du den, mister du dette bentoo/id. Du kan lave en gendannelseskode senere på en anden enhed."
   },
   "idDoneTitle": {
-    "message": "Dit Bento ID er sat op"
+    "message": "Dit bentoo/id er sat op"
   },
   "idDoneLead": {
     "message": "Det er klar i denne browser. Næste skridt er at bekræfte din e-mailadresse."
@@ -933,55 +933,55 @@
     "message": "Noget gik galt, og intet blev gemt. Prøv igen."
   },
   "idErrNoWayBack": {
-    "message": "Intet blev sat op: din adgangsnøgle kan ikke låse dit Bento ID op, og denne enhed kan ikke lave en gendannelseskode, så der ville ikke være nogen vej tilbage."
+    "message": "Intet blev sat op: din adgangsnøgle kan ikke låse dit bentoo/id op, og denne enhed kan ikke lave en gendannelseskode, så der ville ikke være nogen vej tilbage."
   },
   "setIdServe": {
-    "message": "Åbn med Bento ID (forhåndsvisning)",
+    "message": "Åbn med bentoo/id (forhåndsvisning)",
     "description": "Library settings, Bento ID section: checkbox, off by default; turns on the preview of opening documents with a Bento ID."
   },
   "setIdServeNote": {
-    "message": "Tilføjer “Åbn med Bento ID” til et dokuments menu: dokumentet åbnes på en beskyttet side, der kan bruge dit Bento ID. Dobbeltklik på en fil påvirkes ikke.",
+    "message": "Tilføjer “Åbn med bentoo/id” til et dokuments menu: dokumentet åbnes på en beskyttet side, der kan bruge dit bentoo/id. Dobbeltklik på en fil påvirkes ikke.",
     "description": "Library settings: note under that checkbox."
   },
   "menuOpenWithId": {
-    "message": "Åbn med Bento ID",
+    "message": "Åbn med bentoo/id",
     "description": "Library: an item in a document card's menu (only when the preview is on)."
   },
   "twMismatchTitle": {
-    "message": "bento/home leverer ikke en Bento-udgivelse"
+    "message": "bentoo/home leverer ikke en Bento-udgivelse"
   },
   "twMismatchBody": {
     "message": "Den kode, home.bento.page sendte til denne browser, passer ikke med nogen udgivelse signeret af Bento. Luk fanen, og åbn ikke dokumenter der. Klik for detaljer."
   },
   "twOldTitle": {
-    "message": "bento/home leverer en ældre udgivelse"
+    "message": "bentoo/home leverer en ældre udgivelse"
   },
   "twOldBody": {
     "message": "Den kode, home.bento.page sendte til denne browser, er en ægte Bento-udgivelse, men ikke den nyeste."
   },
   "twListTitle": {
-    "message": "Udgivelseslisten for bento/home er ikke ægte"
+    "message": "Udgivelseslisten for bentoo/home er ikke ægte"
   },
   "twListBody": {
-    "message": "bento.page sendte en udgivelsesliste, der ikke er signeret af Bento, så home.bento.page kan ikke kontrolleres. Klik for detaljer."
+    "message": "bento.page sendte en udgivelsesliste, der ikke er signeret af bentoo, så home.bento.page kan ikke kontrolleres. Klik for detaljer."
   },
   "twBadgeTitle": {
-    "message": "bento/home passer ikke med en signeret udgivelse"
+    "message": "bentoo/home passer ikke med en signeret udgivelse"
   },
   "twPageTitle": {
-    "message": "Kodekontrol af bento/home"
+    "message": "Kodekontrol af bentoo/home"
   },
   "twPageLead": {
-    "message": "Denne udvidelse sammenligner den kode, home.bento.page sender til din browser, med de udgivelser, Bento signerer med sin offline udgivelsesnøgle. Den melder kun: Den har ikke ændret eller blokeret noget."
+    "message": "Denne udvidelse sammenligner den kode, home.bento.page sender til din browser, med de udgivelser, bentoo signerer med sin offline udgivelsesnøgle. Den melder kun: Den har ikke ændret eller blokeret noget."
   },
   "twPageDo": {
-    "message": "Luk fanen med bento/home, og åbn, rediger eller gem ikke dokumenter der, før det er forklaret. Kontrollen ændrer ikke filer på din disk."
+    "message": "Luk fanen med bentoo/home, og åbn, rediger eller gem ikke dokumenter der, før det er forklaret. Kontrollen ændrer ikke filer på din disk."
   },
   "twPageReport": {
     "message": "Rapportér det fortroligt med detaljerne nedenfor:"
   },
   "twPageReportLink": {
-    "message": "Rapportér til Bento"
+    "message": "Rapportér til bentoo"
   },
   "twPageCopy": {
     "message": "Kopiér detaljer"
@@ -1005,7 +1005,7 @@
     "message": "Kontrolleres mod udgivelsesliste nr. $1, hentet $2."
   },
   "twNeverTitle": {
-    "message": "bento/home er ikke blevet kontrolleret"
+    "message": "bentoo/home er ikke blevet kontrolleret"
   },
   "twNeverBody": {
     "message": "Denne udvidelse har ikke kunnet hente Bentos signerede udgivelsesliste i 3 dage, så den kode, home.bento.page sender, er ikke blevet kontrolleret."
