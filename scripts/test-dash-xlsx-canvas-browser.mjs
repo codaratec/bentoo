@@ -108,6 +108,63 @@ try {
   await load([canvas])
   await download()
   ok((await page.locator('.dx-findings').innerText()).includes('计算值'), 'new export findings honor an explicit Chinese locale')
+
+  // Whole-document API replacement has a different listener path from opening
+  // a file: no beforePatch hook can move off a sheet that just disappeared.
+  // Keep replaceDoc's existing history-reset contract; only subsequent edits
+  // are undoable. The explicit incoming identity must not be regenerated.
+  async function replace(sheets, id = 'api-input-identity') {
+    return page.evaluate(({ sheets, id }) => {
+      const doc = { ...window.bento.doc, docId: id, names: undefined, sheets, extension: { future: ['中文', 7] } }
+      const loaded = window.bento.loadDoc(JSON.stringify(doc))
+      return { loaded, id: window.bento.doc.docId, extension: window.bento.doc.extension, undo: window.bento.undo() }
+    }, { sheets, id })
+  }
+  const firstTable = structuredClone(table)
+  firstTable.id = 'transition'
+  let replaced = await replace([firstTable])
+  ok(replaced.loaded && replaced.id === 'api-input-identity' && replaced.extension.future[0] === '中文' && !replaced.undo, 'API canvas-to-new-dataset replacement preserves incoming identity and unknown fields, and clears prior history')
+  const firstCell = page.locator('.dg-row[data-rid="1"] .dg-cell[data-ci="0"]')
+  await firstCell.click()
+  await page.keyboard.type('99')
+  ok(await page.locator('.dg-editing').count() === 1, 'control: the old dataset has an unfinished cell editor')
+  replaced = await replace([{ id: 'transition', name: 'Empty canvas', kind: 'canvas', cells: {} }])
+  ok(replaced.loaded && !replaced.undo && await page.locator('.dx-grid.dg-canvas').count() === 1 && await page.locator('.dg-editing').count() === 0, 'same-id dataset-to-empty-canvas replacement cancels the old editor and paints the new kind')
+  ok(await page.locator('.dx-fx-input').inputValue() === '' && await page.locator('.dx-tab.active').getAttribute('data-sheet') === 'transition', 'formula bar and active tab reconcile to the empty replacement')
+  const emptyDownload = await download()
+  ok(emptyDownload.sheet(1).cells.length === 0, 'an empty canvas loaded through the API exports through the real button')
+  await page.locator('.dg-canvas .dg-cell[data-ci="0"]').first().click()
+  await page.keyboard.type('17')
+  await page.keyboard.press('Enter')
+  const afterEntry = await page.evaluate(() => {
+    const sheet = window.bento.doc.sheets[0]
+    const entered = sheet.cells.A1?.v
+    const undone = window.bento.undo()
+    const absent = window.bento.doc.sheets[0].cells.A1 === undefined
+    const redone = window.bento.redo()
+    return { entered, undone, absent, redone, restored: window.bento.doc.sheets[0].cells.A1?.v }
+  })
+  ok(afterEntry.entered === 17 && afterEntry.undone && afterEntry.absent && afterEntry.redone && afterEntry.restored === 17, 'first real canvas edit after replacement commits and undo/redo retain normal sparse-cell behavior')
+  const filled = { id: 'new-canvas-id', name: 'Populated canvas', kind: 'canvas', cells: { A1: { v: 'fresh 😀' }, B1: { f: '=1+2' } } }
+  replaced = await replace([filled], 'replacement-doc-id')
+  ok(replaced.loaded && replaced.id === 'replacement-doc-id' && !replaced.undo && await page.locator('.dx-fx-input').inputValue() === 'fresh 😀', 'new-id populated canvas replacement picks a live sheet and refreshes the formula bar')
+  const filledDownload = await download()
+  ok(filledDownload.sheet(1).cells.some((cell) => cell.col === 0 && cell.text === 'fresh 😀'), 'populated API replacement exports its fresh content')
+  const backTable = structuredClone(firstTable)
+  backTable.id = filled.id // replacing a kind under the same id is legal
+  backTable.data.value.v = [31, 41]
+  replaced = await replace([backTable], 'replacement-doc-id')
+  ok(replaced.loaded && !replaced.undo && await page.locator('.dx-grid.dg-canvas').count() === 0 && await page.locator('.dx-fx-input').inputValue() === '31', 'same-id canvas-to-dataset replacement restores table layout and current formula-bar value')
+  const tableDownload = await download()
+  ok(tableDownload.sheet(1).cells.some((cell) => cell.row === 1 && cell.col === 1 && cell.v === '62'), 'replacement dataset computed columns export fresh values, not the old workbook cache')
+  const datasetHistory = await page.evaluate(() => {
+    const id = window.bento.doc.sheets[0].id
+    window.bento.commit({ op: 'setCells', sheet: id, col: 'value', rids: [1], v: [51] })
+    const undone = window.bento.undo()
+    const restored = window.bento.doc.sheets[0].data.value.v[0]
+    return { undone, restored }
+  })
+  ok(datasetHistory.undone && datasetHistory.restored === 31, 'new dataset edits remain undoable after both kinds of API replacement')
   ok(errors.length === 0, `the complete UI export path has no page errors (${errors.join(' | ') || 'none'})`)
 } catch (error) {
   ok(false, `browser export scenario completed: ${error.stack || error}; page errors: ${errors.join(' | ')}`)
