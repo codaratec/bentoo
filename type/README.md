@@ -52,3 +52,23 @@ complete encrypted HTML file. Intentional print/PDF output remains available
 from the unlocked editor. Password controls are unavailable in read-only and
 receive-only copies. Identity-sealed envelopes still require a host that can open
 them; this password gate does not implement identity-key unlock.
+
+## Import a Word document offline
+
+Choose **About → Import Word (.docx)…**, select a file, review the findings, then
+choose **Import document**. The current document changes only after successful
+parsing and review, as one undoable replacement. Its `docId`, sharing capability,
+read-only mode, password and existing revision history stay with the open file.
+Read-only and receive-only copies cannot import. Cancelling or rejecting an input
+leaves both content and undo history untouched.
+
+The reader carries paragraphs, headings, basic inline formatting and colors,
+style-inherited fonts, lists, safe web/email links, rectangular tables, embedded
+PNG/JPEG/GIF/WebP images, text footnotes and page size/margins. Pictures become
+in-flow image blocks. Merged cells, nested tables, custom numbering, sections,
+fields, headers/footers and review metadata have explicit fidelity findings;
+this is not an exact Word layout or complete Word round trip. Encrypted Word,
+legacy `.doc`, macros, malformed packages and resource-limit violations are
+refused. Linked pictures, scripts and external document parts are never fetched.
+A legitimate empty Word document can be imported; an unsupported-only document
+cannot silently replace the current one.

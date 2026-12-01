@@ -24,7 +24,8 @@ import { initCollab } from './collab.ts';
 import { startTheme, setTheme, themeChoice, type ThemeChoice } from '../../kernel/src/theme.ts';
 import { parseDoc, emptyDoc, uid, wordCount, withoutEmbeddedCaps, FORMAT, type TypeDoc } from './model.ts';
 import { gateRestored } from './restoregate.ts';
-import { Store } from './store.ts';
+import { Store, keepLiveIdentity } from './store.ts';
+import { chooseDocx } from './import-docx.ts';
 import { keepLiveHistory } from './docclass.ts';
 import { Editor } from './editor.ts';
 import { paginate, drawPages, type Metrics } from './paginate.ts';
@@ -245,6 +246,15 @@ byId('mark').title = t('About bento/type — version, updates, language');
 const showAbout = () => openAbout({
   store,
   pages: metrics.pages.length,
+  onImportDocx: () => chooseDocx({
+    store,
+    replace: imported => {
+      keepLiveIdentity(imported, store.doc);
+      store.replace(keepLiveHistory(store.doc, imported));
+      editor.render(); schedule();
+    },
+    done: message => toast(message),
+  }),
   onPassword: () => passwordDialog({
     docId: () => store.doc.docId,
     readOnly: () => !!store.doc.readonly || store.locked,

@@ -9,3 +9,5 @@
 export * from './api.ts'
 export * from './export.ts'
 export { foldReport, slideRange, type FoldedEntry } from './report.ts'
+
+export { importDocx, DocxError, DOCX_LIMITS, type DocxImportResult } from './import-docx.ts'

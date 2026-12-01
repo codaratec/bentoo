@@ -13,6 +13,7 @@
 
 import { pptxToBento, LimitError } from './api.ts'
 import { bentoToPptx } from './export.ts'
+import { importDocx } from './import-docx.ts'
 import { extractDoc, spliceIntoShell, spliceVerbatim, fileApp, opensEncrypted, APPS } from './deliver.ts'
 import type { FidelityReport } from './report.ts'
 import type { BentoDoc } from '../../slides/src/model.ts'
@@ -40,6 +41,8 @@ export interface PptxInput {
   bytes: Uint8Array
 }
 
+export interface DocxInput { kind: 'docx'; name: string; bytes: Uint8Array }
+
 export interface UnknownInput {
   kind: 'unknown'
   name: string
@@ -47,17 +50,18 @@ export interface UnknownInput {
   reason: string
 }
 
-export type Detected = BentoInput | PptxInput | UnknownInput
+export type Detected = BentoInput | PptxInput | DocxInput | UnknownInput
 
 const ZIP_MAGIC = [0x50, 0x4b, 0x03, 0x04]
 const isZip = (b: Uint8Array) => ZIP_MAGIC.every((v, i) => b[i] === v)
 
 /** What a file is. Recognised by content, with the name only as a hint. */
 export function detect(name: string, bytes: Uint8Array): Detected {
+  if (/\.docx$/i.test(name) && ((bytes[0] === 0xd0 && bytes[1] === 0xcf) || isZip(bytes))) return { kind: 'docx', name, bytes }
   if (isZip(bytes)) {
     if (/\.pptx$/i.test(name)) return { kind: 'pptx', name, bytes }
-    return { kind: 'unknown', name, reason: /\.(xlsx|docx)$/i.test(name)
-      ? 'Excel and Word files are not converted yet. PowerPoint (.pptx) files are.'
+    return { kind: 'unknown', name, reason: /\.xlsx$/i.test(name)
+      ? 'Excel files are not converted here yet. PowerPoint (.pptx) and Word (.docx) files are.'
       : 'This is a zip archive, but not a PowerPoint (.pptx) file.' }
   }
   const text = new TextDecoder().decode(bytes)
@@ -85,6 +89,7 @@ export function detect(name: string, bytes: Uint8Array): Detected {
 
 /** A one-line description of a recognised input, for the "your file" card. */
 export function describe(d: Detected): { title: string; meta: string } {
+  if (d.kind === 'docx') return { title: d.name, meta: `Word document · ${size(d.bytes.length)}` }
   if (d.kind === 'pptx') return { title: d.name, meta: `PowerPoint presentation · ${size(d.bytes.length)}` }
   if (d.kind === 'unknown') return { title: d.name, meta: d.reason }
   const app = APP_NAMES[d.format] ?? d.format
@@ -151,11 +156,24 @@ export interface Conversion {
   run(d: Detected, env: Env, flags?: Record<string, boolean>): Promise<Converted>
 }
 
-const base = (name: string) => name.replace(/(\.bento)?\.(html?|json|pptx)$/i, '')
+const base = (name: string) => name.replace(/(\.bento)?\.(html?|json|pptx|docx)$/i, '')
 const emptyReport = (): FidelityReport => ({ entries: [], counts: { carried: 0, approximated: 0, dropped: 0 }, provenance: {} })
 const enc = new TextEncoder()
 
 export const CONVERSIONS: Conversion[] = [
+  {
+    id: 'docx-to-type-json', label: 'bentoo/type document JSON (.json)',
+    hint: 'Import this JSON in bentoo/type. Word import also works directly in the type editor, offline. Simplifications are listed in the report.',
+    network: false,
+    accepts: d => d.kind === 'docx',
+    async run(d) {
+      if (d.kind !== 'docx') throw new Error('not a Word file')
+      const result = await importDocx(d.bytes, { name: d.name })
+      return { bytes: enc.encode(JSON.stringify(result.doc, null, 2)), fileName: `${base(d.name)}.type.json`, mime: 'application/json', report: result.report,
+        stats: [{ label: 'paragraphs', value: result.stats.paragraphs }, { label: 'tables', value: result.stats.tables }, { label: 'images', value: result.stats.images }],
+        meta: 'Converted offline. No document or image was uploaded or fetched.' }
+    },
+  },
   {
     id: 'pptx-to-slides',
     label: 'bento/slides deck (.bento.html)',
