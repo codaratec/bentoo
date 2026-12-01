@@ -171,6 +171,24 @@ built from the packed table, so it cannot offer a different set.
 
 ## The model
 
+### Rust business core
+
+The independent `bentoo_talk_runtime.wasm` computes thread roots, membership
+and reply summaries, reaction groups, pin ordering, and reader unread/mention
+counts. The existing model and UI call it through `src/runtime-core.ts` using
+small projections; returned indices map to the original message objects.
+Attachment bytes and live credentials do not enter these requests. Missing
+WASM support or data that cannot safely cross the JSON ABI keeps the existing
+TypeScript implementation. This is a partial migration: message/channel writes,
+search, text rendering, reader storage, persistence and encrypted synchronization
+remain TypeScript.
+
+`node talk/tests/runtime-parity.mjs` compares the actual independently built
+module with the previous TypeScript algorithms, including duplicate ids,
+missing parents, cycles, UTF-16 pin sorting and deleted read marks. It also
+exercises the integrated wrappers with WASM unavailable. Build the talk module
+first with `node scripts/build-runtime.mjs --app talk`.
+
 `src/model.ts` is the format (`bento/talk`, version 1):
 
 ```jsonc

@@ -17,6 +17,7 @@
 
 import { lsGet, lsSet, lsJson, lsSetJson } from '../../kernel/src/storage.ts'
 import { uid, mentionsOf, type TalkDoc, type Author, type Message } from './model.ts'
+import { runtimeUnread } from './runtime-core.ts'
 
 const NAME_KEY = 'bento-author' // shared with the suite's comment author name
 const ID_KEY = 'bento-talk-author-id'
@@ -66,12 +67,18 @@ export function markRead(doc: TalkDoc, channelId: string): void {
  * the alternative is every old message lighting up at once.
  */
 export function unreadCount(doc: TalkDoc, channelId: string, self = authorId()): number {
+  const channel = doc.channels.find((c) => c.id === channelId)
+  const derived = channel && runtimeUnread(channel.messages, lastRead(doc.docId, channelId), self)
+  if (derived) return derived.unread
   return unread(doc, channelId, self).length
 }
 
 /** How many of those unread messages mention this reader. A mention is a
  *  claim by its sender (model.ts): it earns a stronger badge, nothing else. */
 export function mentionCount(doc: TalkDoc, channelId: string, self = authorId()): number {
+  const channel = doc.channels.find((c) => c.id === channelId)
+  const derived = channel && runtimeUnread(channel.messages, lastRead(doc.docId, channelId), self)
+  if (derived) return derived.mentions
   return unread(doc, channelId, self).filter((m) => mentionsOf(m).includes(self)).length
 }
 

@@ -34,6 +34,7 @@
 
 import type { CollabCreds, BlobRef } from '../../kernel/src/sync/crdt.ts'
 import { DOC_MAPS } from './docclass.ts'
+import { runtimePins, runtimeReactions, runtimeThreadIndices, runtimeThreadRoots } from './runtime-core.ts'
 
 export const FORMAT = 'bento/talk'
 export const VERSION = 1
@@ -338,6 +339,8 @@ export function toggleReact(doc: TalkDoc, messageId: string, emoji: string, by: 
 /** Reactions of one message: emoji → the author ids who chose it, in the
  *  fixed order of REACTIONS. */
 export function reactionsOf(doc: TalkDoc, messageId: string): Array<{ emoji: string; by: string[] }> {
+  const derived = runtimeReactions(Object.keys(doc.reacts ?? {}), messageId)
+  if (derived) return derived
   const out = new Map<string, string[]>()
   const pre = messageId + ' '
   for (const k of Object.keys(doc.reacts ?? {})) {
@@ -424,6 +427,8 @@ export function pinsOf(doc: TalkDoc, channelId: string): Pinned[] {
   const ch = channelOf(doc, channelId)
   const pins = doc.pins
   if (!ch || !pins || !isObj(pins)) return []
+  const derived = runtimePins(ch.messages, pins)
+  if (derived) return derived
   const out: Pinned[] = []
   for (const message of ch.messages) {
     if (!Object.hasOwn(pins, message.id)) continue
@@ -679,6 +684,8 @@ export function humanBytes(n: number): string {
  * one on every replica.
  */
 export function threadRoots(ch: Channel): Map<string, string> {
+  const derived = runtimeThreadRoots(ch.messages)
+  if (derived) return derived
   const at = new Map<string, number>()
   ch.messages.forEach((m, i) => at.set(m.id, i))
   const roots = new Map<string, string>()
@@ -719,6 +726,8 @@ export function threadRoot(doc: TalkDoc, id: string): string | undefined {
 export function threadOf(doc: TalkDoc, id: string): Message[] {
   const hit = findMessage(doc, id)
   if (!hit) return []
+  const derived = runtimeThreadIndices(hit.channel.messages, id)
+  if (derived) return derived.map((index) => hit.channel.messages[index])
   const roots = threadRoots(hit.channel)
   const root = roots.get(id)
   const out = hit.channel.messages.filter((m) => m.id !== root && roots.get(m.id) === root)
