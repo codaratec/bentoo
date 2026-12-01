@@ -41,6 +41,17 @@ for (const app of apps) {
   assert.equal(capabilities.protocol, 1)
   assert.ok(capabilities.features.includes('document-state'))
   assert.ok(capabilities.features.includes('history'))
+  const engines = [
+    { owner: 'dash', features: ['formula-engine'], request: { op: 'dash.formula.functions' } },
+    { owner: 'type', features: ['page-geometry', 'paragraph-layout', 'pagination', 'footnote-pagination'], request: { op: 'type.paginate.stats' } },
+    { owner: 'draw', features: ['connector-routing-1', 'connector-routing-2'], request: { op: 'draw.routing.distance', flat: [{ x: 0, y: 0 }, { x: 1, y: 1 }], point: { x: 0, y: 0 } } },
+  ]
+  for (const engine of engines) {
+    for (const feature of engine.features) assert.equal(capabilities.features.includes(feature), app === engine.owner, `${app}: ${feature} stays in its own application`)
+    const result = send(engine.request)
+    if (app === engine.owner) assert.equal(result.ok, true, `${app}: migrated engine is actually callable`)
+    else assert.equal(result.error.code, 'unknown_op', `${app}: refuses the ${engine.owner} engine`)
+  }
   const request = { doc: { slides: [{ id: 'a', elements: [] }] }, before: { slideIds: ['a'], currentIndex: 0, currentId: 'a' }, selection: [], index: 0 }
   for (const op of ['view', 'navigate']) {
     const response = send({ ...request, op })

@@ -76,7 +76,10 @@ for (const app of RUNTIME_APPS) {
   assert.throws(() => checkRuntime(append(other.constants.WASM_BASE64), app), /dormant/, `${app}: uninstantiated foreign payload is rejected`)
   // An empty custom section changes the bytes/hash but leaves a valid module.
   // It models a stale foreign artifact without relying on any fixed app hash.
-  const staleForeign = Buffer.concat([other.binary, Buffer.from([0, 1, 0])])
+  // Insert after the header: appending can leave the complete current base64
+  // as a prefix when its byte length is divisible by three. That would hit
+  // the exact-current guard above instead of exercising stale-module scanning.
+  const staleForeign = Buffer.concat([other.binary.subarray(0, 8), Buffer.from([0, 1, 0]), other.binary.subarray(8)])
   assert(WebAssembly.validate(staleForeign))
   assert.throws(() => checkRuntime(append(staleForeign.toString('base64')), app), /unexpected or stale/, `${app}: stale foreign payload is rejected too`)
   mutations += 4

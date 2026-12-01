@@ -834,3 +834,11 @@ runs:
     - name: dash — imported Excel function names and dynamic arrays
       shell: bento-step {0}
       run: node scripts/test-dash-excel-functions.ts
+
+    - name: dash Rust formula engine differential fixtures
+      shell: bento-step {0}
+      run: node scripts/test-dash-rust-formula.ts
+
+    - name: dash packaged Rust formula editing and save
+      shell: bento-step {0}
+      run: node scripts/test-dash-rust-formula-browser.mjs
