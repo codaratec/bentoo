@@ -144,7 +144,13 @@ function patchValidations(source: string, before: string, after: string, mapping
         if (existing.children.length || (formula === null && existing.attrs.some(a => a.name.includes(':') && !a.name.startsWith('xmlns')))) fail('validation', 'Changing this validation formula would discard opaque extensions.')
         const value = formula === null ? '' : existing.self ? `<${existing.name}${existing.attrs.map(a => ` ${a.name}="${escape(a.value)}"`).join('')}>${escape(formula)}</${existing.name}>` : x.opening(fragment, existing, {}) + escape(formula) + fragment.slice(existing.close, existing.end)
         fragment = x.replace(fragment, [{ start: existing.start, end: existing.end, value }])
-      } else if (formula !== null) fragment = x.append(fragment, node, `<${node.prefix}${name}>${escape(formula)}</${node.prefix}${name}>`)
+      } else if (formula !== null) {
+        const value = `<${node.prefix}${name}>${escape(formula)}</${node.prefix}${name}>`
+        const order = ['formula1', 'formula2', 'extLst']
+        const following = node.children.find(n => main(n, node, ...(container ? [container] : []), root) && order.indexOf(n.local) > order.indexOf(name))
+        if (node.self) fragment = x.append(fragment, node, value)
+        else fragment = x.replace(fragment, [{ start: following?.start ?? node.close, end: following?.start ?? node.close, value }])
+      }
     }
     if (old) edits.push({ start: old.start, end: old.end, value: fragment })
     else { additions.push(fragment); count++ }
@@ -250,8 +256,8 @@ function structuredReferences(parts: Map<string, Uint8Array>): boolean {
     try { value = dec.decode(bytes) } catch { return fail('table', 'Table headings cannot be renamed safely alongside unsupported XML encodings.') }
     // Only parse candidate formula-bearing parts, not arbitrary binary/opaque
     // objects. Numeric entities are decoded before checking the formula value.
-    if (!/<(?:[\w.-]+:)?(?:f|formula|calculatedColumnFormula|totalsRowFormula)\b/.test(value)) continue
-    const visit = (node: Node): boolean => ['f', 'formula', 'calculatedColumnFormula', 'totalsRowFormula'].includes(node.local)
+    if (!/<(?:[\w.-]+:)?(?:f|formula|formula1|formula2|definedName|calculatedColumnFormula|totalsRowFormula)\b/.test(value)) continue
+    const visit = (node: Node): boolean => ['f', 'formula', 'formula1', 'formula2', 'definedName', 'calculatedColumnFormula', 'totalsRowFormula'].includes(node.local)
       ? body(value, node).includes('[') : node.children.some(visit)
     if (visit(x.xml(value))) return true
   }
@@ -392,14 +398,18 @@ function widthChanges(before: Node, after: Node): Map<number, ColumnDelta> {
 function patchWidths(source: string, changes: Map<number, ColumnDelta>): string {
   if (!changes.size) return source
   const root = worksheet(source), cols = child(root, 'cols'), pending = new Map(changes), edits: Edit[] = []
+  const selectedColumns = [...changes.keys()].sort((a, b) => a - b)
+  let selectedAt = 0
   const ranges: Array<{ from: number; to: number; node: Node }> = []
   for (const node of cols?.children.filter(n => n.local === 'col' && main(n, cols!, root)) ?? []) {
     const from = number(x.attr(node, 'min'), 1, 16384, 'columns'), to = number(x.attr(node, 'max'), from, 16384, 'columns')
     if (!Number.isInteger(from) || !Number.isInteger(to)) fail('columns', 'Column ranges must use whole column indices.')
     if (ranges.length && ranges[ranges.length - 1].from > from) fail('columns', 'Unordered original column ranges cannot be split safely.')
-    if (ranges.some(r => from <= r.to && to >= r.from)) fail('columns', 'Overlapping original column ranges cannot be split safely.')
+    if (ranges.length && from <= ranges[ranges.length - 1].to) fail('columns', 'Overlapping original column ranges cannot be split safely.')
     ranges.push({ from, to, node })
-    const selected = [...changes.keys()].filter(c => c >= from && c <= to).sort((a, b) => a - b)
+    while (selectedAt < selectedColumns.length && selectedColumns[selectedAt] < from) selectedAt++
+    const selected: number[] = []
+    while (selectedAt < selectedColumns.length && selectedColumns[selectedAt] <= to) selected.push(selectedColumns[selectedAt++])
     if (!selected.length) continue
     if (node.children.length && (from !== to || selected.length !== 1)) fail('columns', 'A column range with opaque child metadata cannot be split safely.')
     let at = from, value = ''
@@ -410,8 +420,10 @@ function patchWidths(source: string, changes: Map<number, ColumnDelta>): string 
   }
   const attributes = (attrs: ColumnDelta) => Object.entries(attrs).map(([key, value]) => ` ${key}="${value}"`).join('')
   if (!cols) return setChild(source, 'cols', `<${root.prefix}cols>${[...pending].sort(([a], [b]) => a - b).map(([c, attrs]) => `<${root.prefix}col min="${c}" max="${c}"${attributes(attrs)}/>`).join('')}</${root.prefix}cols>`)
+  let rangeAt = 0
   for (const [c, attrs] of [...pending].sort(([a], [b]) => a - b)) {
-    const next = ranges.find(r => r.from > c)?.node
+    while (rangeAt < ranges.length && ranges[rangeAt].from <= c) rangeAt++
+    const next = ranges[rangeAt]?.node
     const at = next?.start ?? cols.close
     edits.push({ start: at, end: at, value: `<${cols.prefix}col min="${c}" max="${c}"${attributes(attrs)}/>` })
   }
