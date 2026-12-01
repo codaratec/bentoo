@@ -35,12 +35,16 @@ export interface XlsxPackageSource extends XlsxPackageInfo { dataUrl: string }
 export interface XlsxPackageCellEdit {
   /** ORIGINAL worksheet A1 coordinate, after the integration maps stable ids. */
   ref: string
-  /** A complete fresh writer <c> element; null removes the original cell. */
+  /** A complete fresh writer <c>; null clears value/formula, retaining format. */
   xml: string | null
+  /** Explicit structural deletion; ordinary Excel Delete retains metadata. */
+  remove?: boolean
   /** Value/formula edits retain unsupported original style details by default. */
   style?: 'preserve' | 'generated'
   /** Recalculation-only edits retain original shared/array formula metadata. */
   preserveFormula?: boolean
+  /** Formatting-only edit: retain the source value/formula payload verbatim. */
+  styleOnly?: boolean
 }
 export interface XlsxPackagePatch {
   sheets?: Array<{ part: string; name?: string; cells?: XlsxPackageCellEdit[] }>
@@ -182,6 +186,11 @@ function xml(text: string): Xml {
   return root
 }
 const attr = (node: Xml, name: string) => node.attrs.find(a => a.name === name)?.value
+function namespaceOf(node: Xml, ...ancestors: Xml[]): string | undefined {
+  const name = node.prefix ? `xmlns:${node.prefix.slice(0, -1)}` : 'xmlns'
+  for (const scope of [node, ...ancestors]) { const value = attr(scope, name); if (value !== undefined) return value }
+  return undefined
+}
 const child = (node: Xml, name: string) => node.children.find(n => n.local === name)
 const raw = (text: string, node: Xml) => text.slice(node.start, node.end)
 const inside = (text: string, node: Xml) => node.self ? '' : text.slice(node.open, node.close)
@@ -249,6 +258,7 @@ function readRelations(text: string, base: string, names: Map<string, string>): 
   if (root.local !== 'Relationships' || attr(root, root.prefix ? `xmlns:${root.prefix.slice(0, -1)}` : 'xmlns') !== REL) refuse('Invalid OPC relationships document')
   const ids = new Set<string>()
   return root.children.filter(n => n.local === 'Relationship').map(n => {
+    if (namespaceOf(n, root) !== REL) return refuse('Relationship element is not in the OPC relationships namespace')
     const id = attr(n, 'Id'), type = attr(n, 'Type'), target = attr(n, 'Target'), mode = attr(n, 'TargetMode')
     if (!id || !type || !target || ids.has(id) || (mode !== undefined && mode !== 'Internal' && mode !== 'External') || /[\x00-\x1f\x7f]/.test(target)) return refuse('Invalid OPC relationship')
     ids.add(id)
@@ -291,6 +301,7 @@ async function open(source: Uint8Array | string): Promise<Opened> {
   if (types.local !== 'Types' || attr(types, types.prefix ? `xmlns:${types.prefix.slice(0, -1)}` : 'xmlns') !== CT) refuse('Invalid OPC content types')
   const overrides = new Map<string, string>(), defaults = new Set<string>()
   for (const n of types.children) {
+    if (['Override', 'Default'].includes(n.local) && namespaceOf(n, types) !== CT) refuse('Content-type element has the wrong namespace')
     if (n.local === 'Override') {
       const name = attr(n, 'PartName'), type = attr(n, 'ContentType')
       if (!name?.startsWith('/') || !type || overrides.has(keyOf(name.slice(1))) || !names.has(keyOf(name.slice(1)))) refuse('Invalid or duplicate OPC content-type override')
@@ -394,7 +405,10 @@ function sharedItems(text?: string): string[] {
   return root.children.filter(n => n.local === 'si').map(n => inside(text, n))
 }
 function preparedCell(edit: XlsxPackageCellEdit, original: string | undefined, prefix: string, shared: string[], styles?: number[]): string {
-  if (edit.xml === null) return ''
+  if (edit.xml === null) {
+    if (edit.remove || !original) return ''
+    return preparedCell({ ...edit, xml: `<c r="${edit.ref}"/>`, preserveFormula: false }, original, prefix, shared, styles)
+  }
   const fresh = xml(edit.xml)
   if (fresh.local !== 'c') throw new XlsxPackageError('mapping', 'Cell patch must contain one c element')
   let cell = edit.xml
@@ -419,6 +433,7 @@ function preparedCell(edit: XlsxPackageCellEdit, original: string | undefined, p
   cell = setAttrs(cell, values)
   next = xml(cell)
   if (!prior) return adopt(cell, prefix)
+  if (edit.styleOnly) return opening(original!, prior, { s: keepStyle ? attr(prior, 's') ?? null : attr(next, 's') ?? null }) + original!.slice(prior.open)
   // Keep all original attributes and unsupported children. Replacing only the
   // f/v/is payload also keeps cell metadata (cm/vm), extensions and rich data.
   const attributes: Record<string, string | null> = { r: edit.ref, t: attr(next, 't') ?? null }
@@ -449,6 +464,23 @@ function patchWorksheet(text: string, edits: XlsxPackageCellEdit[], shared: stri
   }
   const allCells = data.children.flatMap(row => row.children.filter(c => c.local === 'c'))
   const sourceRefs = new Set<string>()
+  const groups = allCells.flatMap(cell => {
+    const f = child(cell, 'f'), type = f && attr(f, 't')
+    if (!f || (type !== 'array' && type !== 'dataTable')) return []
+    const refs = (attr(f, 'ref') ?? '').split(':')
+    if (refs.length > 2 || !refs[0]) throw new XlsxPackageError('formula', 'Source formula group has no safe range')
+    const low = address(refs[0]), high = address(refs[1] ?? refs[0])
+    return [{ low, high }]
+  })
+  if (groups.length * edits.length > 2_000_000) budget('Formula-group edit validation exceeds the preservation budget')
+  for (const group of groups) {
+    const members = edits.filter(edit => { const p = address(edit.ref); return p.row >= group.low.row && p.row <= group.high.row && p.col >= group.low.col && p.col <= group.high.col })
+    if (!members.some(edit => !edit.preserveFormula && !edit.styleOnly)) continue
+    const area = (group.high.row - group.low.row + 1) * (group.high.col - group.low.col + 1)
+    if (area !== members.length || members.some(edit => edit.preserveFormula || edit.styleOnly)) {
+      throw new XlsxPackageError('formula', 'Editing an array/data-table member requires an explicit complete-group rewrite')
+    }
+  }
   for (const cell of allCells) {
     const ref = attr(cell, 'r')
     if (!ref || sourceRefs.has(ref)) throw new XlsxPackageError('mapping', 'Implicit or duplicate source cell identities require an explicit mapping')
@@ -461,10 +493,13 @@ function patchWorksheet(text: string, edits: XlsxPackageCellEdit[], shared: stri
   }
   for (const cell of allCells) {
     const ref = attr(cell, 'r') ?? '', edit = pending.get(ref), f = child(cell, 'f')
-    if (!edit || edit.preserveFormula || !f) continue
+    if (!edit || edit.preserveFormula || edit.styleOnly || !f) continue
     const type = attr(f, 't')
-    if (type === 'array' || (type === 'shared' && masterShared.has(attr(f, 'si') ?? '') && inside(text, f).trim()
-      && allCells.some(other => other !== cell && attr(child(other, 'f') ?? other, 'si') === attr(f, 'si') && !pending.has(attr(other, 'r') ?? '')))) {
+    if (type === 'shared' && masterShared.has(attr(f, 'si') ?? '') && inside(text, f).trim()
+      && allCells.some(other => {
+        const next = pending.get(attr(other, 'r') ?? '')
+        return other !== cell && attr(child(other, 'f') ?? other, 'si') === attr(f, 'si') && (!next || next.preserveFormula || next.styleOnly)
+      })) {
       throw new XlsxPackageError('formula', 'Editing an array/shared formula master requires an explicit complete-group rewrite')
     }
   }
@@ -482,7 +517,7 @@ function patchWorksheet(text: string, edits: XlsxPackageCellEdit[], shared: stri
       changes.push({ start: cell.start - row.open, end: cell.end - row.open, value: preparedCell(edit, raw(text, cell), cell.prefix, shared, styles) })
       pending.delete(ref)
     }
-    for (const edit of byRow.get(rowNumber) ?? []) if (pending.has(edit.ref)) {
+    for (const edit of [...(byRow.get(rowNumber) ?? [])].sort((a, b) => address(a.ref).col - address(b.ref).col)) if (pending.has(edit.ref)) {
       const ref = edit.ref
       const content = preparedCell(edit, undefined, row.prefix, shared, styles)
       const next = cells.find(c => address(attr(c, 'r') ?? '').col > address(ref).col)
@@ -500,11 +535,11 @@ function patchWorksheet(text: string, edits: XlsxPackageCellEdit[], shared: stri
     const at = next?.start ?? data.close
     replacements.push({ start: at, end: at, value: `<${data.prefix}row r="${row}">${content}</${data.prefix}row>` })
   }
+  let changed: string
   if (data.self && newRows.size) {
     const body = replacements.map(e => e.value).join('')
-    return replace(text, [{ start: data.start, end: data.end, value: opening(text, data, {}, true) + body + `</${data.name}>` }])
-  }
-  const changed = replace(text, replacements)
+    changed = replace(text, [{ start: data.start, end: data.end, value: opening(text, data, {}, true) + body + `</${data.name}>` }])
+  } else changed = replace(text, replacements)
   if (!edits.some(e => e.xml !== null)) return changed
   // Do not shrink the source used range: it can include formatting and other
   // opaque content. Grow it when inserted cells extend beyond its old bounds.
@@ -579,6 +614,28 @@ export async function applyXlsxPackage(input: Uint8Array | string, patch: XlsxPa
     parts.set(name, data)
   }
   const shared = sharedItems(patch.sharedStringsXml)
+  const renames = new Map<string, string>()
+  for (const sheet of patch.sheets ?? []) {
+    const binding = source.sheets.find(s => s.part === sheet.part)
+    if (sheet.name !== undefined && binding && sheet.name !== binding.name) renames.set(binding.name.toLowerCase(), sheet.name)
+  }
+  for (const part of patch.removeSheets ?? []) {
+    const binding = source.sheets.find(s => s.part === part)
+    if (binding) renames.set(binding.name.toLowerCase(), '')
+  }
+  // Rewrite ORIGINAL formulas once, before fresh/current-model cell XML and
+  // new sheets are applied. Otherwise A→B/B→C would incorrectly rewrite a new
+  // formula targeting the current B into C a second time.
+  if (renames.size) for (const [part, data] of source.parts) {
+    if (!part.endsWith('.xml') || patch.removeSheets?.includes(part) || patch.parts?.some(p => p.name === part)) continue
+    let text: string
+    try { text = dec.decode(data) } catch { continue }
+    if (!/<(?:[A-Za-z_][\w.-]*:)?(?:worksheet|workbook|chartSpace|table)(?:\s|>)/.test(text.slice(0, 2048))) continue
+    const sheetEdits = patch.sheets?.find(s => s.part === part)?.cells ?? []
+    const skipCells = new Set(sheetEdits.filter(c => !c.preserveFormula && !c.styleOnly).map(c => c.ref))
+    const removedScopes = new Set(source.sheets.map((s, i) => patch.removeSheets?.includes(s.part) ? i : -1).filter(i => i >= 0))
+    put(part, renamePartReferences(text, renames, skipCells, removedScopes))
+  }
   const needsStyles = !!patch.newSheets?.length || (patch.sheets ?? []).some(s => {
     const root = xml(getText(s.part)), refs = new Set(child(root, 'sheetData')?.children.flatMap(row => row.children.map(c => attr(c, 'r'))) ?? [])
     return (s.cells ?? []).some(c => c.xml !== null && (c.style === 'generated' || !refs.has(c.ref)))
@@ -596,7 +653,6 @@ export async function applyXlsxPackage(input: Uint8Array | string, patch: XlsxPa
     put(stylesPart, merged.text); styles = merged.ids
   }
   let workbook = getText(source.workbookPart)
-  const renames = new Map<string, string>()
   for (const sheet of patch.sheets ?? []) {
     const binding = source.sheets.find(s => s.part === sheet.part && s.type === 'worksheet')
     if (!binding) throw new XlsxPackageError('mapping', 'A changed worksheet has no original relationship binding')
@@ -606,7 +662,6 @@ export async function applyXlsxPackage(input: Uint8Array | string, patch: XlsxPa
       const root = xml(workbook), sheets = child(root, 'sheets')!
       const node = sheets.children.find(n => n.attrs.some(a => a.name.endsWith(':id') && a.value === binding.relationshipId))!
       workbook = replace(workbook, [{ start: node.start, end: node.open, value: opening(workbook, node, { name: sheet.name }) }])
-      renames.set(binding.name.toLowerCase(), sheet.name)
     }
   }
   let rels = parts.has(source.workbookRels) ? getText(source.workbookRels) : `<Relationships xmlns="${REL}"/>`
@@ -670,12 +725,22 @@ export async function applyXlsxPackage(input: Uint8Array | string, patch: XlsxPa
       workbook = replace(workbook, [{ start: list.open, end: list.close, value: ordered.map(n => raw(workbook, n)).join('') + remainder }])
     }
   }
+  workbook = reindexWorkbook(workbook, source.sheets, workbookParts)
+  const finalSheets = child(xml(workbook), 'sheets')?.children.filter(n => n.local === 'sheet') ?? []
+  if (!finalSheets.length || !finalSheets.some(n => !['hidden', 'veryHidden'].includes(attr(n, 'state') ?? ''))) {
+    throw new XlsxPackageError('mapping', 'Excel output needs at least one visible worksheet or chartsheet')
+  }
   for (const name of patch.removeParts ?? []) { keyOf(name); if (source.sheets.some(s => s.part === name) || [source.workbookPart, source.workbookRels, '[Content_Types].xml', '_rels/.rels'].includes(name)) throw new XlsxPackageError('mapping', 'Removing a workbook identity part requires explicit workbook graph edits'); parts.delete(name) }
   const changedBeforeMeta = [...parts].some(([name, data]) => source.parts.get(name) !== data) || parts.size !== source.parts.size || workbook !== getText(source.workbookPart) || rels !== (source.parts.has(source.workbookRels) ? getText(source.workbookRels) : '')
   if (changedBeforeMeta) {
     const root = xml(workbook), calc = child(root, 'calcPr')
-    workbook = calc ? replace(workbook, [{ start: calc.start, end: calc.open, value: opening(workbook, calc, { fullCalcOnLoad: '1', forceFullCalc: '1', calcCompleted: '0' }) }])
-      : append(workbook, root, `<${root.prefix}calcPr fullCalcOnLoad="1" forceFullCalc="1" calcCompleted="0"/>`)
+    const attributes = { calcMode: 'auto', fullCalcOnLoad: '1', forceFullCalc: '1', calcCompleted: '0' }
+    if (calc) workbook = replace(workbook, [{ start: calc.start, end: calc.open, value: opening(workbook, calc, attributes) }])
+    else {
+      const afterCalc = new Set(['oleSize', 'customWorkbookViews', 'pivotCaches', 'smartTagPr', 'smartTagTypes', 'webPublishing', 'fileRecoveryPr', 'webPublishObjects', 'extLst'])
+      const at = root.children.find(n => afterCalc.has(n.local))?.start ?? root.close
+      workbook = replace(workbook, [{ start: at, end: at, value: `<${root.prefix}calcPr calcMode="auto" fullCalcOnLoad="1" forceFullCalc="1" calcCompleted="0"/>` }])
+    }
   }
   put(source.workbookPart, workbook); put(source.workbookRels, rels)
   let types = getText('[Content_Types].xml')
@@ -691,13 +756,6 @@ export async function applyXlsxPackage(input: Uint8Array | string, patch: XlsxPa
     } else types = append(types, root, `<${root.prefix}Override PartName="/${esc(override.part)}" ContentType="${esc(override.contentType)}"/>`)
   }
   put('[Content_Types].xml', types)
-  if (renames.size) for (const [part, data] of parts) {
-    if (!part.endsWith('.xml')) continue
-    let text: string
-    try { text = dec.decode(data) } catch { continue }
-    if (!/<(?:[A-Za-z_][\w.-]*:)?(?:worksheet|workbook|chartSpace|table)(?:\s|>)/.test(text.slice(0, 2048))) continue
-    put(part, renamePartReferences(text, renames))
-  }
   const changedParts = [...new Set([...source.parts.keys(), ...parts.keys()])].filter(name => source.parts.get(name) !== parts.get(name))
   if (!changedParts.length) return { ...info(source), bytes: source.bytes.slice(), changedParts, signaturesInvalidated: false }
   let total = 0
@@ -722,18 +780,59 @@ function renameFormula(text: string, names: Map<string, string>): string {
     const match = quoted ?? plain
     if (match) {
       const value = quoted ? quoted[1].replace(/''/g, "'") : match[0].slice(0, -1)
-      if (value.includes(':') && value.split(':').some(name => names.has(name.toLowerCase()))) throw new XlsxPackageError('mapping', 'Renaming a sheet used by a 3D reference needs an explicit reference rewrite')
-      const renamed = value.includes('[') || text[at - 1] === ']' ? undefined : names.get(value.toLowerCase())
+      const external = value.includes('[') || text[at - 1] === ']'
+      if (!external && value.includes(':') && value.split(':').some(name => names.has(name.toLowerCase()))) throw new XlsxPackageError('mapping', 'Renaming a sheet used by a 3D reference needs an explicit reference rewrite')
+      const renamed = external ? undefined : names.get(value.toLowerCase())
+      if (renamed === '') throw new XlsxPackageError('mapping', 'A remaining formula/name/chart still refers to the deleted source sheet')
       out += renamed === undefined ? match[0] : `'${renamed.replace(/'/g, "''")}'!`
       at += match[0].length
     } else out += text[at++]
   }
   return out
 }
-function renamePartReferences(text: string, names: Map<string, string>): string {
+
+function reindexWorkbook(text: string, source: XlsxPackageSheet[], parts: Map<string, string>): string {
+  const root = xml(text), list = child(root, 'sheets')
+  if (!list) throw new XlsxPackageError('mapping', 'Workbook sheets are missing')
+  const final = list.children.filter(n => n.local === 'sheet').map(n => n.attrs.find(a => a.name.endsWith(':id'))?.value ?? '')
+  const mapIndex = (old: number) => final.indexOf(source[old]?.relationshipId)
+  const edits: Array<{ start: number; end: number; value: string }> = []
+  for (const node of child(root, 'definedNames')?.children ?? []) {
+    const local = attr(node, 'localSheetId')
+    if (local === undefined) continue
+    const old = Number(local)
+    if (!Number.isSafeInteger(old) || old < 0 || old >= source.length) throw new XlsxPackageError('mapping', 'Local defined-name scope is ambiguous')
+    const next = mapIndex(old)
+    if (next < 0) edits.push({ start: node.start, end: node.end, value: '' })
+    else if (next !== old) edits.push({ start: node.start, end: node.open, value: opening(text, node, { localSheetId: String(next) }) })
+  }
+  for (const node of child(root, 'bookViews')?.children ?? []) {
+    const values: Record<string, string> = {}
+    for (const name of ['activeTab', 'firstSheet']) {
+      const value = attr(node, name)
+      if (value === undefined) continue
+      const old = Number(value), next = Math.max(0, mapIndex(old))
+      if (next !== old) values[name] = String(next)
+    }
+    if (Object.keys(values).length) edits.push({ start: node.start, end: node.open, value: opening(text, node, values) })
+  }
+  // Relationship membership is checked separately; this assertion also catches
+  // duplicate source/new identities before any output archive is allocated.
+  if (new Set(final).size !== final.length || final.some(id => !parts.has(id))) throw new XlsxPackageError('mapping', 'Workbook relationship order is ambiguous')
+  return replace(text, edits)
+}
+function renamePartReferences(text: string, names: Map<string, string>, skipCells = new Set<string>(), removedScopes = new Set<number>()): string {
   const root = xml(text), edits: Array<{ start: number; end: number; value: string }> = []
+  const namespace = attr(root, root.prefix ? `xmlns:${root.prefix.slice(0, -1)}` : 'xmlns')
+  const known = [MAIN, STRICT, 'http://schemas.openxmlformats.org/drawingml/2006/chart', 'http://purl.oclc.org/ooxml/drawingml/chart']
+  if (namespace && !known.includes(namespace)) {
+    if (root.local === 'chartSpace') throw new XlsxPackageError('mapping', 'Renaming references in this chart extension is not supported')
+    return text
+  }
   const formulaNodes = new Set(['f', 'definedName', 'formula', 'formula1', 'formula2', 'calculatedColumnFormula', 'totalsRowFormula'])
   const visit = (node: Xml) => {
+    if (node.local === 'extLst' || (node.local === 'c' && skipCells.has(attr(node, 'r') ?? ''))
+      || (node.local === 'definedName' && removedScopes.has(Number(attr(node, 'localSheetId'))))) return
     if (formulaNodes.has(node.local) && !node.children.length && !node.self) {
       const value = unescape(inside(text, node)), next = renameFormula(value, names)
       if (next !== value) edits.push({ start: node.open, end: node.close, value: esc(next) })
