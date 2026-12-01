@@ -1,0 +1,54 @@
+#!/usr/bin/env node
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 The bentoo authors
+// Import a committed openpyxl package, edit a real projected data cell, save
+// through the document intake and verify source features the grid cannot model.
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { importXlsx, exportXlsx } from '../dash/src/xlsx.ts'
+import { parseDoc, type DashDoc } from '../dash/src/model.ts'
+import { readZip } from '../dash/src/zip.ts'
+
+const source = new Uint8Array(readFileSync(new URL('./fixtures/dash-excel-independent.xlsx', import.meta.url)))
+const original = await readZip(source)
+const imported = await importXlsx(source, { names: true, source: 'Independent fixture', idPrefix: 'independent' })
+assert(imported.assets && Object.keys(imported.assets).length >= 1, 'source retention is the default')
+const doc: DashDoc = {
+  format: 'bento/dash', version: 1, docId: 'keep-this-identity', title: 'Independent import',
+  sheets: imported.sheets, assets: imported.assets, names: imported.names, excelSources: imported.sources,
+}
+const sales = doc.sheets.find(s => s.name === 'Sales 中文')!
+assert.equal(sales.kind, 'table')
+if (sales.kind !== 'table') throw new Error('fixture must project a dataset')
+const column = sales.columns.find(c => c.name === 'Amount')!
+assert(column, 'independent headers import correctly')
+const rid = sales.rids[0][0]
+const editedKey = `${column.id}:${rid}`
+sales.cells = { ...sales.cells, [editedKey]: { ...sales.cells?.[editedKey], v: 99 } }
+const read = parseDoc(JSON.stringify(doc))
+assert(read.ok, 'full source and baseline survive the real single-file intake')
+if (!read.ok) throw new Error('intake rejected independent workbook')
+assert.equal(read.doc.docId, doc.docId)
+let requests = 0
+const prior = globalThis.fetch
+globalThis.fetch = async () => { requests++; throw new Error('no network allowed') }
+try {
+  const result = await exportXlsx(read.doc)
+  assert.equal(result.extension, 'xlsx')
+  const output = await readZip(result.bytes)
+  const protectedParts = [...original.keys()].filter(name =>
+    /^(?:xl\/(?:charts|drawings|media|comments|tables)\/|xl\/styles\.xml$|xl\/worksheets\/_rels\/|xl\/worksheets\/sheet2\.xml$)/.test(name))
+  for (const name of protectedParts) assert.deepEqual(output.get(name), original.get(name), `${name} survives byte-for-byte`)
+  assert(protectedParts.some(name => name.startsWith('xl/charts/')), 'fixture actually contains native charts')
+  assert(protectedParts.some(name => name.startsWith('xl/media/')), 'fixture actually contains picture bytes')
+  assert(protectedParts.some(name => name.includes('comment')), 'fixture actually contains comments')
+  const text = (name: string) => new TextDecoder().decode(output.get(name)!)
+  const sheet = text('xl/worksheets/sheet1.xml')
+  const edited = /<c\b[^>]*\br="B2"[^>]*>([\s\S]*?)<\/c>/.exec(sheet)?.[1]
+  assert(edited?.includes('<v>99</v>'), 'edited model cell maps back to original B2')
+  assert(sheet.includes('STDEV.S(B2:B4)'), 'original prefixed formula source survives')
+  assert(sheet.includes('conditionalFormatting') && sheet.includes('tablePart'), 'conditional formatting and table binding remain present')
+  assert(text('xl/workbook.xml').includes('SalesAmounts'), 'defined names survive')
+  assert.equal(requests, 0, 'external image and hyperlink relationships are never fetched')
+  console.log(`Independent Excel round-trip: ${protectedParts.length} original object/style parts retained; edited B2, source formula, names and formatting verified`)
+} finally { globalThis.fetch = prior }
