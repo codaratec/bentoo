@@ -40,6 +40,8 @@ export const TIERS = ['fast', 'full', 'deep']
 
 /** @type {Entry[]} */
 export const ENTRIES = [
+  { rig: 'test-dash-rust-filter.ts', tier: 'fast', why: 'actual dash WASM predicates, ranks, distinct continuation and proven multi-key ordering with exact callback schedules and lost-reply recovery' },
+  { rig: 'test-dash-rust-filter-browser.mjs', tier: 'full', why: 'trusted checkbox/rank/multi-sort controls preserve unchanged document identity and the original view/data history behavior in one own WASM' },
   { rig: 'test-spaces-rust-query.ts', tier: 'fast', why: 'actual spaces WASM query metadata, all-any field predicates and local date windows with exact primitive tapes, resource limits and session recovery' },
   { rig: 'test-spaces-rust-query-browser.mjs', tier: 'full', why: 'standalone view filtering with real locale/week/timezone primitives, edit history, save/reopen and lost native reply cleanup' },
   { rig: 'test-mail-rust-search.ts', tier: 'fast', why: 'actual own mail WASM query/matcher/body/day-boundary decisions versus originals, exact lazy callback tapes, bounded batches and recovery' },
