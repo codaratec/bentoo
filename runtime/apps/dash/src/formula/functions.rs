@@ -268,6 +268,12 @@ fn nums(a: &[EvalValue], host: &mut Host) -> Vec<f64> {
     }
     out
 }
+fn nums_arg(a: &[EvalValue], index: usize, host: &mut Host) -> Vec<f64> {
+    nums(
+        std::slice::from_ref(a.get(index).unwrap_or(&EvalValue::Scalar(Cell::Undefined))),
+        host,
+    )
+}
 fn ordinal(n: f64) -> &'static str {
     let t = n % 100.0;
     if (11.0..=13.0).contains(&t) {
@@ -378,19 +384,16 @@ pub fn raw(name: &str, a: &[EvalValue], host: &mut Host) -> Option<Cell> {
             "PERCENTILE" | "QUARTILE" => {
                 let k = n!(1);
                 percentile(
-                    nums(a.get(..1).unwrap_or(&[]), host),
+                    nums_arg(a, 0, host),
                     if name == "QUARTILE" { k / 4.0 } else { k },
                 )
             }
-            "CORREL" => correl(
-                &nums(a.get(..1).unwrap_or(&[]), host),
-                &nums(a.get(1..2).unwrap_or(&[]), host),
-            ),
+            "CORREL" => correl(&nums_arg(a, 0, host), &nums_arg(a, 1, host)),
             "RANK" => {
                 let v = n!(0);
                 let desc = matches!(raw_arg(a, 2), Cell::Undefined)
                     || num(&raw_arg(a, 2), host) == Ok(0.0);
-                let list = sorted(nums(a.get(1..2).unwrap_or(&[]), host), desc);
+                let list = sorted(nums_arg(a, 1, host), desc);
                 list.iter()
                     .position(|x| *x == v)
                     .map(|i| number((i + 1) as f64))
@@ -421,7 +424,7 @@ pub fn raw(name: &str, a: &[EvalValue], host: &mut Host) -> Option<Cell> {
             }
             "LARGE" | "SMALL" => {
                 let k = n!(1).trunc();
-                let list = nums(a.get(..1).unwrap_or(&[]), host);
+                let list = nums_arg(a, 0, host);
                 if k < 1.0 || k > list.len() as f64 {
                     return error(
                         "#NUM!",
