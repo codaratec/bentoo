@@ -78,6 +78,7 @@ import { coerce } from './import.ts'
 import { APPEARANCE_FIELDS, type AppearanceField } from './model.ts'
 import type { CanvasCell, CellOverride, ColumnType } from './model.ts'
 import type { Patch } from './store.ts'
+import { replacementOverride, hasContentOverride } from './cellcontents.ts'
 
 // --- what a clip holds ---------------------------------------------------------
 
@@ -405,7 +406,7 @@ export function tablePastePatches(
       const dRow = plan.cut ? 0 : target.rowOf(rid) - p.sr
       const dCol = plan.cut ? 0 : col.index - p.sc
       keys.push(key)
-      overs.push({ ...(had ?? {}), ...(p.look ?? {}), f: translateCellFormula(p.f, dRow, dCol) })
+      overs.push({ ...replacementOverride(had, translateCellFormula(p.f, dRow, dCol)), ...(p.look ?? {}) })
       continue
     }
     const e = byCol.get(col.id) ?? { rids: [], v: [] }
@@ -414,9 +415,8 @@ export function tablePastePatches(
     byCol.set(col.id, e)
     // A pasted VALUE over a formula cell has to remove the formula, or the
     // formula simply recomputes and the paste appears to have done nothing.
-    if (had?.f !== undefined || p.look) {
-      const { f: _f, ...rest } = (had ?? {}) as Record<string, unknown>
-      const next = { ...rest, ...(p.look ?? {}) }
+    if (hasContentOverride(had) || p.look) {
+      const next = { ...replacementOverride(had), ...(p.look ?? {}) }
       keys.push(key)
       overs.push(Object.keys(next).length ? next : null)
     }
