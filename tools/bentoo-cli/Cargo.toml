@@ -6,6 +6,21 @@ rust-version = "1.90"
 license = "MIT"
 default-run = "bentoo"
 
+[dependencies]
+base64 = "=0.22.1"
+flate2 = "=1.1.9"
+miniz_oxide = "=0.9.1"
+p256 = { version = "=0.13.2", features = ["ecdsa"] }
+regex = "=1.12.3"
+reqwest = { version = "=0.12.28", default-features = false, features = ["blocking", "rustls-tls"] }
+serde_json = { version = "=1.0.154", features = ["preserve_order", "float_roundtrip"] }
+sha2 = "=0.10.9"
+tar = "=0.4.46"
+tungstenite = "=0.28.0"
+wasmi = "=0.46.0"
+zopfli = "=0.8.4"
+zip = { version = "=8.6.0", default-features = false, features = ["deflate"] }
+
 [[bin]]
 name = "bentoo"
 path = "src/main.rs"

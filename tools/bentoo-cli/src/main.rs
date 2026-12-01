@@ -1,5 +1,14 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The bentoo authors
+mod browser;
+mod commands;
+mod convert;
+mod deps;
+mod frontend;
+mod history;
+mod i18n;
+mod pack;
+mod runtime;
 mod serve;
 
 use std::{env, io, path::PathBuf, process::ExitCode};
@@ -16,12 +25,15 @@ fn main() -> ExitCode {
 
 fn run(args: Vec<String>) -> io::Result<()> {
     if args.is_empty() || matches!(args[0].as_str(), "help" | "--help" | "-h") {
-        println!("bentoo serve [--root PATH] [--host IP] [--port PORT]\n\nServe the eight local application builds. Defaults: loopback 127.0.0.1:4174.\nUse port 0 to choose an available port. No Node.js environment is needed.");
+        println!("bentoo build [--all | --app NAME] [--single]\nbentoo runtime [--all | --app NAME] [--check]\nbentoo i18n [--all | --app NAME] [--check]\nbentoo typecheck [--all | --app NAME]\nbentoo check [--all | --app NAME] [--browser]\nbentoo browser-check [--all | --app NAME]\nbentoo convert [--out DIRECTORY]\nbentoo release-history [--warn]\nbentoo tools\nbentoo serve [--host IP] [--port PORT]\n\nAll commands accept --root PATH. Builds and checks use native executables.\nServe defaults to loopback 127.0.0.1:4174; port 0 chooses an available port.\nNo Node.js/npm/Python environment is needed for these commands.");
         return Ok(());
     }
     if matches!(args[0].as_str(), "--version" | "-V") {
         println!("bentoo {}", env!("CARGO_PKG_VERSION"));
         return Ok(());
+    }
+    if commands::handles(&args[0]) {
+        return commands::run(args);
     }
     if args[0] != "serve" {
         return Err(io::Error::new(
@@ -63,10 +75,55 @@ fn run(args: Vec<String>) -> io::Result<()> {
     serve::serve(&root, &bind, port)
 }
 
+fn typecheck(root: &std::path::Path, app: &str, native: &deps::NativeDeps) -> io::Result<()> {
+    let config = root.join(format!("tools/bentoo-cli/.cache/{app}.tsconfig.json"));
+    let settings = serde_json::json!({
+        "extends": root.join(app).join("tsconfig.json"),
+        "files": [root.join("tools/bentoo-cli/browser-assets.d.ts")],
+        "compilerOptions": {
+            "paths": {
+                "reveal.js": [native.modules.join("@types/reveal.js/index.d.ts")],
+                "*": [format!("{}/*", native.modules.display()).replace('\\', "/")]
+            },
+            "typeRoots": [native.modules.join("@types")],
+            "types": []
+        }
+    });
+    std::fs::write(&config, serde_json::to_vec_pretty(&settings)?)?;
+    let status = std::process::Command::new(&native.typescript)
+        .arg("--project")
+        .arg(config)
+        .arg("--noEmit")
+        .current_dir(root)
+        .status()?;
+    if !status.success() {
+        return Err(io::Error::other(format!(
+            "bentoo/{app} native semantic typecheck failed"
+        )));
+    }
+    println!("bentoo/{app}: native semantic typecheck passed");
+    Ok(())
+}
+
 fn default_root() -> io::Result<PathBuf> {
     let cwd = env::current_dir()?;
     if cwd.join("home/local-preview/index.html").is_file() {
         return Ok(cwd);
     }
     Ok(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."))
+}
+
+fn canonical_root(path: PathBuf) -> io::Result<PathBuf> {
+    let path = path.canonicalize()?;
+    #[cfg(windows)]
+    {
+        let text = path.to_string_lossy();
+        if let Some(unc) = text.strip_prefix(r"\\?\UNC\") {
+            return Ok(PathBuf::from(format!(r"\\{unc}")));
+        }
+        if let Some(disk) = text.strip_prefix(r"\\?\") {
+            return Ok(PathBuf::from(disk));
+        }
+    }
+    Ok(path)
 }
