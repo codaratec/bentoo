@@ -110,7 +110,14 @@ pub fn check(root: &Path, page: &mut Page, browser: &Browser) -> io::Result<()> 
         "document.querySelector('.ed-present-pill .ed-pill-caret')",
     )?;
     click(page, "[...document.querySelectorAll('.ed-present-pill .ed-menu button')].find(b=>b.textContent.trim()==='Present in this tab')")?;
-    page.wait("!!document.querySelector('.bento-present-overlay .reveal.ready .slides > section.present [data-el-id=\"native-step\"].bento-step-hidden')")?;
+    let ready = "!!document.querySelector('.bento-present-overlay .reveal.ready .slides > section.present [data-el-id=\"native-step\"].bento-step-hidden')";
+    if let Err(error) = page.wait(ready) {
+        let state = page.evaluate("({overlay:!!document.querySelector('.bento-present-overlay'),revealClass:document.querySelector('.bento-present-overlay .reveal')?.className,sections:[...document.querySelectorAll('.bento-present-overlay .slides>section')].map(s=>({class:s.className,display:getComputedStyle(s).display,width:s.getBoundingClientRect().width,height:s.getBoundingClientRect().height}))})");
+        return Err(invalid(format!(
+            "slides presentation did not initialize: {error}; DOM {state:?}; exceptions {:?}",
+            page.exceptions
+        )));
+    }
     let first = page.evaluate("(()=>{const r=document.querySelector('.bento-present-overlay .reveal');const sections=[...r.querySelectorAll('.slides>section')];const active=r.querySelector('.slides>section.present');const box=active.getBoundingClientRect();return {count:sections.length,index:sections.indexOf(active),wide:box.width>500,tall:box.height>300,text:active.textContent.includes('Native slide one')}})()")?;
     require(
         first == json!({"count":2,"index":0,"wide":true,"tall":true,"text":true}),
