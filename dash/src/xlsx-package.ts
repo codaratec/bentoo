@@ -236,8 +236,8 @@ interface Relation { id: string; type: string; target: string; external: boolean
 interface Opened extends XlsxPackageInfo { bytes: Uint8Array; directory: Directory; parts: Map<string, Uint8Array>; workbookRels: string; mainNamespace: string; stylesPart?: string; signed: boolean }
 function relationshipsPart(part: string): string { const slash = part.lastIndexOf('/'); return `${part.slice(0, slash + 1)}_rels/${part.slice(slash + 1)}.rels` }
 function ownerOfRelationships(part: string): string {
-  if (part === '_rels/.rels') return ''
-  const m = /^(.*\/)?_rels\/([^/]+)\.rels$/.exec(part)
+  if (fold(part) === '_rels/.rels') return ''
+  const m = /^(.*\/)?_rels\/([^/]+)\.rels$/i.exec(part)
   if (!m) return refuse('Invalid OPC relationships part name')
   return (m[1] ?? '') + m[2]
 }
@@ -289,10 +289,10 @@ async function open(source: Uint8Array | string): Promise<Opened> {
   const names = new Map([...parts.keys()].map(name => [keyOf(name), name]))
   const text = (name: string) => { const data = parts.get(name); if (!data) return refuse(`Missing Excel package part: ${name}`); try { return dec.decode(data) } catch { return refuse('Excel XML metadata must be UTF-8') } }
   const allRels = new Map<string, Relation[]>()
-  for (const name of parts.keys()) if (name.endsWith('.rels')) allRels.set(name, readRelations(text(name), ownerOfRelationships(name), names))
-  const office = allRels.get('_rels/.rels')?.filter(r => !r.external && r.type.endsWith('/officeDocument'))
+  for (const name of parts.keys()) if (fold(name).endsWith('.rels')) allRels.set(name, readRelations(text(name), ownerOfRelationships(name), names))
+  const office = allRels.get(names.get(keyOf('_rels/.rels')) ?? '_rels/.rels')?.filter(r => !r.external && r.type.endsWith('/officeDocument'))
   if (!office || office.length !== 1) refuse('Excel package needs one internal officeDocument relationship')
-  const workbookPart = office[0].part!, workbookRels = relationshipsPart(workbookPart)
+  const workbookPart = office[0].part!, workbookRels = names.get(keyOf(relationshipsPart(workbookPart))) ?? relationshipsPart(workbookPart)
   const wb = xml(text(workbookPart)), rels = allRels.get(workbookRels) ?? []
   if (wb.local !== 'workbook') refuse('The original officeDocument is not an XML Excel workbook')
   const mainNamespace = attr(wb, wb.prefix ? `xmlns:${wb.prefix.slice(0, -1)}` : 'xmlns')
@@ -331,6 +331,11 @@ function info(source: Opened): XlsxPackageInfo {
 export async function captureXlsxPackage(bytes: Uint8Array): Promise<XlsxPackageSource> {
   const source = await open(bytes)
   return { ...info(source), dataUrl: `data:${source.mime};base64,${base64(bytes)}` }
+}
+/** Validated, bounded part reads for sibling metadata/drawing adapters. The
+ * returned buffers belong to this read; neither input nor stored asset changes. */
+export async function readXlsxPackageParts(bytes: Uint8Array): Promise<Map<string, Uint8Array>> {
+  return new Map((await open(bytes)).parts)
 }
 
 // Low-level package edits are completed below. Keeping all ZIP, XML and URI
@@ -407,12 +412,12 @@ function sharedItems(text?: string): string[] {
 function preparedCell(edit: XlsxPackageCellEdit, original: string | undefined, prefix: string, shared: string[], styles?: number[]): string {
   if (edit.xml === null) {
     if (edit.remove || !original) return ''
-    return preparedCell({ ...edit, xml: `<c r="${edit.ref}"/>`, preserveFormula: false }, original, prefix, shared, styles)
+    return preparedCell({ ...edit, xml: `<c r="${edit.ref}"/>` }, original, prefix, shared, styles)
   }
   const fresh = xml(edit.xml)
   if (fresh.local !== 'c') throw new XlsxPackageError('mapping', 'Cell patch must contain one c element')
   let cell = edit.xml
-  if (attr(fresh, 't') === 's') {
+  if (attr(fresh, 't') === 's' && !edit.styleOnly) {
     const value = child(fresh, 'v'), index = value && Number(inside(cell, value).trim())
     if (index === undefined || !Number.isSafeInteger(index) || index < 0 || index >= shared.length) throw new XlsxPackageError('mapping', 'Generated shared-string index is missing')
     cell = setAttrs(cell, { t: 'inlineStr' })
@@ -421,7 +426,7 @@ function preparedCell(edit: XlsxPackageCellEdit, original: string | undefined, p
   }
   let next = xml(cell)
   const prior = original ? xml(original) : undefined
-  const keepStyle = prior !== undefined && edit.style !== 'generated'
+  const keepStyle = prior !== undefined && edit.style !== 'generated' && !edit.styleOnly
   const values: Record<string, string | null> = { r: edit.ref }
   if (!keepStyle) {
     const index = Number(attr(next, 's') ?? '0')
@@ -457,6 +462,9 @@ function patchWorksheet(text: string, edits: XlsxPackageCellEdit[], shared: stri
   const pending = new Map<string, XlsxPackageCellEdit>()
   const byRow = new Map<number, XlsxPackageCellEdit[]>()
   for (const edit of edits) {
+    if ((edit.remove && (edit.xml !== null || edit.preserveFormula || edit.styleOnly)) || (edit.styleOnly && edit.xml === null)) {
+      throw new XlsxPackageError('mapping', 'Physical deletion, cache preservation and formatting-only flags conflict')
+    }
     const point = address(edit.ref)
     if (pending.has(edit.ref)) throw new XlsxPackageError('mapping', 'Duplicate cell patch address')
     pending.set(edit.ref, edit)
@@ -638,7 +646,7 @@ export async function applyXlsxPackage(input: Uint8Array | string, patch: XlsxPa
   }
   const needsStyles = !!patch.newSheets?.length || (patch.sheets ?? []).some(s => {
     const root = xml(getText(s.part)), refs = new Set(child(root, 'sheetData')?.children.flatMap(row => row.children.map(c => attr(c, 'r'))) ?? [])
-    return (s.cells ?? []).some(c => c.xml !== null && (c.style === 'generated' || !refs.has(c.ref)))
+    return (s.cells ?? []).some(c => c.xml !== null && (c.style === 'generated' || c.styleOnly || !refs.has(c.ref)))
   })
   let styles: number[] | undefined
   let stylesPart = source.stylesPart
@@ -821,6 +829,10 @@ function reindexWorkbook(text: string, source: XlsxPackageSheet[], parts: Map<st
   if (new Set(final).size !== final.length || final.some(id => !parts.has(id))) throw new XlsxPackageError('mapping', 'Workbook relationship order is ambiguous')
   return replace(text, edits)
 }
+
+/** App-internal XML spans shared by preservation/metadata/drawing adapters.
+ * This is deliberately not a window API and does not evaluate any XML. */
+export const xlsxXmlTools = Object.freeze({ xml, attr, child, raw, inside, replace, opening, append, adopt, relationshipsPart, namespaceOf })
 function renamePartReferences(text: string, names: Map<string, string>, skipCells = new Set<string>(), removedScopes = new Set<number>()): string {
   const root = xml(text), edits: Array<{ start: number; end: number; value: string }> = []
   const namespace = attr(root, root.prefix ? `xmlns:${root.prefix.slice(0, -1)}` : 'xmlns')
