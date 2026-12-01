@@ -18,6 +18,7 @@
 // Pure: no DOM, no clock. Coordinates may be negative, a box may have no area.
 
 import type { Box } from '../../kernel/src/geom.ts'
+import { invokeRuntime } from './runtime.ts'
 
 /** A box covering more cells than this is not rasterised: a frame the size of
  *  the whole drawing would otherwise write itself into every cell it covers,
@@ -31,7 +32,7 @@ interface Entry {
   cells: [number, number, number, number] | null
 }
 
-export class Grid {
+class JsGrid {
   private readonly cell: number
   private readonly items = new Map<string, Entry>()
   private readonly cells = new Map<string, Set<string>>()
@@ -154,4 +155,90 @@ export class Grid {
   get size(): number {
     return this.items.size
   }
+}
+
+
+// A grid is an independent app-local WASM resource. The copied projection is
+// also the recovery source: one failed/unsupported request atomically rebuilds
+// the JS index and permanently switches this Grid to it, including the edit
+// whose response failed. Boxes are copied just as the original index did.
+const gridFinalizer = typeof FinalizationRegistry === 'undefined' ? null
+  : new FinalizationRegistry<number>((handle) => {
+    try { invokeRuntime({ op: 'draw.grid.dispose', grid: handle }) } catch { /* host already stopped */ }
+  })
+
+export class Grid {
+  private readonly cell: number
+  private readonly boxes = new Map<string, Box>()
+  private handle = 0
+  private fallback: JsGrid | null = null
+
+  constructor(cell = 256) {
+    this.cell = Number.isFinite(cell) && cell > 0 ? cell : 256
+    const reply = gridFinalizer && invokeRuntime({ op: 'draw.grid.create', cell: this.cell })
+    if (reply?.ok && typeof reply.grid === 'number' && Number.isSafeInteger(reply.grid) && reply.grid > 0) {
+      this.handle = reply.grid
+      gridFinalizer!.register(this, this.handle, this)
+    } else this.fallback = new JsGrid(this.cell)
+  }
+
+  private recover(): JsGrid {
+    if (!this.fallback) {
+      const fallback = new JsGrid(this.cell)
+      for (const [id, box] of this.boxes) fallback.set(id, box)
+      this.fallback = fallback
+      gridFinalizer?.unregister(this)
+      try { invokeRuntime({ op: 'draw.grid.dispose', grid: this.handle }) } catch { /* recover without the host */ }
+      this.handle = 0
+    }
+    return this.fallback
+  }
+
+  private request(op: string, fields: Record<string, unknown> = {}): ReturnType<typeof invokeRuntime> {
+    if (this.fallback) return null
+    try { return invokeRuntime({ op: `draw.grid.${op}`, grid: this.handle, ...fields }) }
+    catch { return null }
+  }
+
+  set(id: string, box: Box): void {
+    const copy = { x: box.x, y: box.y, w: box.w, h: box.h }
+    this.boxes.set(id, copy)
+    if (this.fallback) { this.fallback.set(id, copy); return }
+    // JSON changes -0 to +0 and cannot carry nonfinite coordinates; the old
+    // index supports both and get() must retain their exact number semantics.
+    if ([copy.x, copy.y, copy.w, copy.h].some((n) => !Number.isFinite(n) || Object.is(n, -0))) { this.recover(); return }
+    if (!this.request('set', { id, box: copy })?.ok) this.recover()
+  }
+
+  delete(id: string): void {
+    this.boxes.delete(id)
+    if (this.fallback) { this.fallback.delete(id); return }
+    if (!this.request('delete', { id })?.ok) this.recover()
+  }
+
+  get(id: string): Box | undefined {
+    if (this.fallback) return this.fallback.get(id)
+    const reply = this.request('get', { id })
+    if (reply?.ok && reply.box === null) return undefined
+    const box = reply?.box as Box | undefined
+    if (reply?.ok && box && [box.x, box.y, box.w, box.h].every((n) => typeof n === 'number' && Number.isFinite(n))) return box
+    return this.recover().get(id)
+  }
+
+  has(id: string): boolean { return this.boxes.has(id) }
+
+  query(box: Box): string[] {
+    if (this.fallback) return this.fallback.query(box)
+    const reply = this.request('query', { box })
+    if (reply?.ok && Array.isArray(reply.ids) && reply.ids.every((id) => typeof id === 'string')) return reply.ids as string[]
+    return this.recover().query(box)
+  }
+
+  clear(): void {
+    this.boxes.clear()
+    if (this.fallback) { this.fallback.clear(); return }
+    if (!this.request('clear')?.ok) this.recover()
+  }
+
+  get size(): number { return this.boxes.size }
 }
