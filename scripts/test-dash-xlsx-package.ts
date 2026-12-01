@@ -40,6 +40,16 @@ ok(/\bs="1"/.test(cell(text(output, sheet), 'B2') ?? ''), 'value edits retain th
 for (const [name, data] of parts) if (name !== sheet && name !== workbook) {
   ok(Buffer.from(output.get(name) ?? []).equals(Buffer.from(data)), `${name}: original object/style/relationship bytes are untouched`)
 }
+const freshStyles = '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy-mm-dd"/></numFmts><fonts count="1"><font><name val="Calibri"/><sz val="11"/></font></fonts><fills count="1"><fill><patternFill patternType="none"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0"/></cellXfs></styleSheet>'
+const styled = await readZip((await applyXlsxPackage(bytes, { stylesXml: freshStyles, sheets: [{ part: sheet, cells: [{ ref: 'Z9', xml: '<c r="Z9" s="1"><v>46000</v></c>', style: 'generated' }] }] })).bytes)
+const styleText = text(styled, 'xl/styles.xml'), styledCell = cell(text(styled, sheet), 'Z9') ?? ''
+const styleIndex = Number(/\bs="(\d+)"/.exec(styledCell)?.[1])
+const xfs = [...(/<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/.exec(styleText)?.[1] ?? '').matchAll(/<xf\b[^>]*?(?:\/>|>[\s\S]*?<\/xf>)/g)]
+ok(styleText.includes('numFmtId="165" formatCode="yyyy-mm-dd"') && xfs[styleIndex]?.[0].includes('numFmtId="165"'), 'new custom formats remap collisions instead of replacing the source number format')
+ok(text(styled, sheet).includes('ref="A1:Z9"'), 'new cells grow the used range without shrinking original formatted content')
+const noCustom = await variant(map => put(map, 'xl/styles.xml', text(map, 'xl/styles.xml').replace(/<numFmts\b[^>]*>[\s\S]*?<\/numFmts>/, '').replace(/numFmtId="164"/g, 'numFmtId="0"')))
+const addedCustom = text(await readZip((await applyXlsxPackage(noCustom, { stylesXml: freshStyles, sheets: [{ part: sheet, cells: [{ ref: 'Z9', xml: '<c r="Z9" s="1"><v>46000</v></c>', style: 'generated' }] }] })).bytes), 'xl/styles.xml')
+ok(addedCustom.indexOf('<numFmts') < addedCustom.indexOf('<fonts'), 'a new style collection uses the required OOXML ordering')
 
 const extended = await variant(map => put(map, sheet, text(map, sheet).replace(/(<c\b[^>]*\br="B2")/, '$1 fixture="opaque"').replace(/(<c\b[^>]*\br="B2"[^>]*>[\s\S]*?)(<\/c>)/, '$1<extLst><ext uri="fixture"><keep:opaque xmlns:keep="urn:fixture">keep</keep:opaque></ext></extLst>$2')))
 const cleared = await readZip((await applyXlsxPackage(extended, { sheets: [{ part: sheet, cells: [{ ref: 'B2', xml: null }] }] })).bytes)
