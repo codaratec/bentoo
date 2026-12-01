@@ -1,0 +1,83 @@
+# bentoo/runtime
+
+A Rust document state and history engine for bento. It stores complete JSON
+objects without an app schema, preserving unknown fields and nested values.
+It does not generate a `docId`, render documents, access the network, or save
+files. The existing JavaScript app still owns editing controls, validation,
+view selection, timestamps, persistence and synchronization.
+
+## Build and test
+
+Requires Rust 1.90 or newer. No wasm-bindgen CLI is required.
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo fmt --manifest-path runtime/Cargo.toml --check
+cargo test --manifest-path runtime/Cargo.toml --locked
+cargo build --manifest-path runtime/Cargo.toml --locked --release --target wasm32-unknown-unknown
+node runtime/tests/abi.mjs
+```
+
+The module is `runtime/target/wasm32-unknown-unknown/release/bentoo_runtime.wasm`.
+Native users can call `bentoo_runtime::Runtime::dispatch_json(&bytes)` or
+`dispatch(serde_json::Value)` from the `rlib`.
+
+## JSON protocol 1
+
+Each request is one JSON object. Successful state operations return
+`{ok:true,handle,doc,undoDepth,redoDepth}`. An unavailable undo/redo returns
+`doc:null` and leaves the current document unchanged. Failures return
+`{ok:false,error:{code,message}}`; validation finishes before state changes.
+
+| Request | Effect |
+| --- | --- |
+| `{op:"capabilities"}` | Returns `protocol:1`, `name:"bentoo/runtime"`, `language:"rust"`, crate version and limits. |
+| `{op:"create",doc}` | Opens a document, returning a new nonzero handle and its full JSON. |
+| `{op:"get",handle}` | Returns the current complete document and history depths. |
+| `{op:"replace",handle,doc,checkpoint?:true}` | Imports content, keeping the current live identity. Takes a checkpoint by default. |
+| `{op:"commit",handle,doc,checkpoint?:false}` | Installs a complete locally edited document, including legitimate live identity changes. Does not checkpoint by default. A changed value invalidates redo. |
+| `{op:"checkpoint",handle,doc?}` | Optionally synchronizes the current live document, then snapshots it before an edit and clears redo. |
+| `{op:"reconcile",handle,doc}` | Synchronizes live state, including identity, without modifying either history stack. Use before undo/redo when browser code mutated its document in place. |
+| `{op:"undo",handle}` / `{op:"redo",handle}` | Restores content while keeping current live identity. |
+| `{op:"dispose",handle}` | Removes the document and history; returns `{ok:true,handle}`. Handles are never reused within an instance. |
+
+Identity means `docId`, `collab`, `readonly` and `template`, mirroring
+`kernel/src/docfields.ts`'s `FROM_LIVE`. When a live field is absent, a restore
+removes the snapshot's field too; explicit JSON null stays null. `commit` and
+`reconcile` accept authorized changes such as a duplicate's new identity,
+sharing changes or a new file mode. `replace`, `undo` and `redo` cannot bring
+back old identity or credentials. This engine validates only the document's
+object shape; the app must apply its existing untrusted input gate first.
+
+A typing group is `checkpoint` followed by multiple `commit` calls with the
+default `checkpoint:false`. One undo then restores the state before the group.
+Use `commit` with `checkpoint:true` for an atomic single edit. Both history
+stacks are limited to 100 snapshots per handle; assets are currently included
+in each full snapshot. `reconcile` is a trusted synchronization operation,
+not a replacement for a user's new edit, which should invalidate redo.
+
+## Raw WebAssembly ABI
+
+The wasm exports its linear `memory` and four functions:
+
+- `bentoo_alloc(len:u32) -> u32`: allocate a zeroed byte buffer; returns 0 for
+  zero length, requests over 64 MiB or allocation failure.
+- `bentoo_dispatch(ptr:u32,len:u32) -> u32`: read a request from a live buffer
+  returned by `bentoo_alloc`, without freeing it; return a newly allocated JSON
+  reply buffer, or 0 if the reply cannot be allocated. Reads are valid only
+  for the allocation's exact pointer and length.
+- `bentoo_result_len() -> u32`: byte length of the most recent dispatch reply;
+  0 on reply allocation failure. Earlier reply buffers remain allocated.
+- `bentoo_free(ptr:u32,len:u32)`: free an allocation with its original length.
+  Invalid pointers, wrong lengths and repeated frees are ignored.
+
+The caller owns both input and output buffers and must free them separately.
+Encode/decode UTF-8 with `TextEncoder` / `TextDecoder`. Recreate typed-array
+views after any wasm call that can grow memory; existing views can detach.
+Use one synchronous dispatch at a time per module instance, and copy the
+reply bytes before freeing them. A malformed JSON request or unknown buffer
+returns an ordinary JSON error. This ABI executes no code supplied in JSON.
+
+This crate is a state/history core, not a claim that every app or editor UI
+has been migrated to Rust. The app's runtime facade and browser integration
+must be verified separately.
