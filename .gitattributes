@@ -8,3 +8,9 @@ kernel/fixtures/** -text
 *.py text eol=lf
 *.js text eol=lf
 *.ps1 text eol=lf
+
+# This vendored file is verified byte-for-byte against the upstream tarball.
+# Git's Windows line-ending conversion must not change the pinned bytes.
+home/webext/src/id/vendor/noble-hashes/LICENSE text eol=lf
+# These generated tables are compared with deterministic generator output.
+**/src/i18n/packed.ts text eol=lf

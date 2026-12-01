@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The Bento authors
 import type { BentoDoc, Slide, SlideElement } from './model'
-import { DocumentRuntime, reconcileRuntimeView, navigateRuntime } from '../../kernel/src/runtime.ts'
+import { DocumentRuntime, reconcileRuntimeView, navigateRuntime, runtimeInfo } from '../../kernel/src/runtime.ts'
 
 export type StoreEvent =
   | 'doc'        // any document mutation
@@ -53,6 +53,8 @@ export class Store {
     this.doc = doc
     this.runtime = new DocumentRuntime(doc)
   }
+
+  get runtimeInfo() { return { ...runtimeInfo(), document: this.runtime.profile } }
 
   on(event: StoreEvent, fn: Listener): () => void {
     if (!this.listeners.has(event)) this.listeners.set(event, new Set())

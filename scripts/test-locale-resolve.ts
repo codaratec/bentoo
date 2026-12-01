@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The Bento authors
-// Locale resolution against a browser whose language is an ALIAS (pt-BR).
+// English by default; saved language aliases and explicit choices survive reload.
 //
 //   node scripts/test-locale-resolve.ts
 //
@@ -27,9 +27,18 @@ let failed = 0
 const ok = (cond: boolean, msg: string) => { console.log(`  ${cond ? 'ok  ' : 'FAIL'}  ${msg}`); if (!cond) failed++ }
 
 boot()
-ok(i18n.locale() === 'pt', `a pt-BR browser resolves to the picker code 'pt' (got ${i18n.locale()})`)
+ok(i18n.locale() === 'en', `a fresh pt-BR browser starts in English (got ${i18n.locale()})`)
 ok(i18n.localeChoices().some((c) => c.code === i18n.locale()), 'and that code is a picker choice')
-ok(i18n.t('Delete') === 'Excluir', 'and translates')
+ok(i18n.t('Delete') === 'Delete', 'the default is English copy')
+
+for (const language of ['zh-CN', 'zh-TW', 'ar', 'ja-JP', 'de-DE']) {
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { language } })
+  boot()
+  ok(i18n.locale() === 'en', `a fresh ${language} browser also starts in English`)
+}
+i18n.setLocale('pt')
+boot()
+ok(i18n.locale() === 'pt' && i18n.t('Delete') === 'Excluir', 'a saved language still translates after reload')
 
 i18n.setLocale('en')
 boot()
@@ -38,6 +47,10 @@ ok(i18n.locale() === 'en', `choosing English survives a reload on a pt-BR browse
 store.set('bento-lang', 'pt-BR') // an override written by an older build
 boot()
 ok(i18n.locale() === 'pt', 'a stored alias is canonicalised too')
+
+store.set('bento-lang', 'missing-language')
+boot()
+ok(i18n.locale() === 'en', 'an unavailable stored language falls back to English')
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1) }
 console.log('\nall checks passed')

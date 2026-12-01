@@ -407,7 +407,7 @@ export function buildOrder(
 
   let keep: number[] = []
   outer: for (let i = 0; i < rows; i++) {
-    for (const t of tests) if (!t(i)) continue outer
+    for (const test of tests) if (!test(i)) continue outer
     keep.push(i)
   }
 

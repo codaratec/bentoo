@@ -19,7 +19,7 @@ export interface RuntimeInfo {
 }
 
 type Doc = Record<string, unknown>
-type Reply = { ok: boolean; handle?: number; doc?: Doc | null; error?: { code: string; message: string }; undoDepth?: number; redoDepth?: number; protocol?: number; view?: RuntimeView; index?: number }
+type Reply = { ok: boolean; handle?: number; doc?: Doc | null; error?: { code: string; message: string }; undoDepth?: number; redoDepth?: number; historyBytes?: number; protocol?: number; view?: RuntimeView; index?: number }
 type Request = { op: string; handle?: number; doc?: Doc; checkpoint?: boolean; [key: string]: unknown }
 type Dispatch = (request: Request) => Reply
 type WasmExports = {
@@ -35,6 +35,22 @@ let info: RuntimeInfo | undefined
 const encoder = new TextEncoder()
 const decoder = new TextDecoder('utf-8', { fatal: true })
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
+
+function sameJson(left: unknown, right: unknown): boolean {
+  const pending: [unknown, unknown][] = [[left, right]]
+  while (pending.length) {
+    const [a, b] = pending.pop()!
+    if (a === b) continue
+    if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false
+    const keys = Object.keys(a)
+    if (keys.length !== Object.keys(b).length) return false
+    for (const key of keys) {
+      if (!Object.hasOwn(b, key)) return false
+      pending.push([(a as Doc)[key], (b as Doc)[key]])
+    }
+  }
+  return true
+}
 
 export interface RuntimeViewSnapshot {
   slideIds: string[]
@@ -95,7 +111,12 @@ function keepIdentity(next: Doc, live: Doc): Doc {
  * contract is tested against the Rust binary, not maintained as a new format. */
 function javascriptRuntime(): Dispatch {
   let sequence = 0
-  const documents = new Map<number, { doc: Doc; undo: Doc[]; redo: Doc[] }>()
+  type Snapshot = { json: string; bytes: number }
+  const snapshot = (doc: Doc): Snapshot => {
+    const json = JSON.stringify(doc)
+    return { json, bytes: encoder.encode(json).length }
+  }
+  const documents = new Map<number, { doc: Doc; undo: Snapshot[]; redo: Snapshot[] }>()
   return (request) => {
     if (request.op === 'capabilities') return { ok: true, protocol: 1 }
     if (request.op === 'view' || request.op === 'navigate') return compatibilityView(request)
@@ -112,7 +133,7 @@ function javascriptRuntime(): Dispatch {
     const state = documents.get(request.handle!)
     if (!state) throw new Error('unknown runtime document')
     const checkpoint = () => {
-      state.undo.push(clone(state.doc))
+      state.undo.push(snapshot(state.doc))
       if (state.undo.length > 100) state.undo.shift()
       state.redo.length = 0
     }
@@ -125,15 +146,20 @@ function javascriptRuntime(): Dispatch {
       case 'commit': {
         const next = validDoc()
         if (request.checkpoint) checkpoint()
-        if (JSON.stringify(state.doc) !== JSON.stringify(next)) state.redo.length = 0
+        if (!sameJson(state.doc, next)) state.redo.length = 0
         state.doc = next
         break
       }
       case 'replace': {
         const next = keepIdentity(validDoc(), state.doc)
         if (request.checkpoint !== false) checkpoint()
+        else if (!sameJson(state.doc, next)) state.redo.length = 0
         state.doc = next
-        state.redo.length = 0
+        break
+      }
+      case 'importSnapshot': {
+        const stack = request.stack === 'undo' ? state.undo : state.redo
+        stack.push(snapshot(validDoc()))
         break
       }
       case 'undo':
@@ -142,15 +168,17 @@ function javascriptRuntime(): Dispatch {
         const to = request.op === 'undo' ? state.redo : state.undo
         const next = from.pop()
         if (!next) return { ok: true, doc: null, undoDepth: state.undo.length, redoDepth: state.redo.length }
-        to.push(clone(state.doc))
-        state.doc = keepIdentity(next, state.doc)
+        to.push(snapshot(state.doc))
+        if (to.length > 100) to.shift()
+        state.doc = keepIdentity(JSON.parse(next.json) as Doc, state.doc)
         break
       }
       case 'dispose': documents.delete(request.handle!); return { ok: true }
       case 'get': break
       default: throw new Error('unknown runtime operation')
     }
-    return { ok: true, doc: clone(state.doc), undoDepth: state.undo.length, redoDepth: state.redo.length }
+    return { ok: true, doc: clone(state.doc), undoDepth: state.undo.length, redoDepth: state.redo.length,
+      historyBytes: [...state.undo, ...state.redo].reduce((sum, entry) => sum + entry.bytes, 0) }
   }
 }
 
@@ -211,11 +239,52 @@ export function runtimeInfo(): Readonly<RuntimeInfo> {
 }
 
 export function reconcileRuntimeView(doc: ViewDoc, before: RuntimeViewSnapshot, preferred: RuntimeViewSnapshot, selection: string[]): RuntimeView {
-  return initialize()({ op: 'view', doc: viewProjection(doc), before, preferred, selection }).view!
+  return dispatchView({ op: 'view', doc: viewProjection(doc), before, preferred, selection }).view!
 }
 
 export function navigateRuntime(doc: ViewDoc, index: number, dir?: 1 | -1): number {
-  return initialize()({ op: 'navigate', doc: viewProjection(doc), index, ...(dir ? { dir } : {}) }).index!
+  return dispatchView({ op: 'navigate', doc: viewProjection(doc), index, ...(dir ? { dir } : {}) }).index!
+}
+
+type DocumentFallback = 'engine' | 'document-size' | 'document-depth' | 'document-unicode' | 'document-structure' | 'history-budget'
+const DOCUMENT_BYTES = 16 * 1024 * 1024
+const HISTORY_BYTES = 32 * 1024 * 1024
+
+/** serde's bounded recursive parser cannot represent every value accepted by
+ * JavaScript JSON (notably lone UTF-16 surrogates). Preflight trusted app data
+ * before passing it to wasm, and keep oversized histories in the host rather
+ * than discovering a memory limit after a module has trapped. */
+function documentCost(doc: object): { bytes: number; fallback?: DocumentFallback } {
+  const json = JSON.stringify(doc)
+  if (json.length > DOCUMENT_BYTES) return { bytes: json.length, fallback: 'document-size' }
+  const bytes = encoder.encode(json).length
+  if (bytes > DOCUMENT_BYTES) return { bytes, fallback: 'document-size' }
+  // Conservative: a literal backslash-u sequence may choose compatibility too;
+  // it must never make an otherwise valid existing document fail to open.
+  if (/\\u[dD][89a-fA-F][0-9a-fA-F]{2}/.test(json)) return { bytes, fallback: 'document-unicode' }
+  let depth = 0, nodes = 0, quoted = false
+  for (let index = 0; index < json.length; index++) {
+    const char = json[index]
+    if (quoted) {
+      if (char === '\\') index++
+      else if (char === '"') quoted = false
+    } else if (char === '"') quoted = true
+    else if (char === '{' || char === '[') {
+      if (++depth > 96) return { bytes, fallback: 'document-depth' }
+      nodes++
+    } else if (char === '}' || char === ']') depth--
+    else if (char === ',' || char === ':') nodes++
+    if (nodes > 100_000) return { bytes, fallback: 'document-structure' }
+  }
+  return { bytes }
+}
+
+function dispatchView(request: Request): Reply {
+  const engine = initialize()
+  // A valid legacy file may contain lone UTF-16 units even in an id or an old
+  // selection. Its view must remain usable when its document uses compatibility.
+  return info!.backend === 'rust-wasm' && !documentCost(request).fallback
+    ? engine(request) : compatibilityView(request)
 }
 
 /** One file's in-memory document and history. Editor-specific selection and
@@ -223,17 +292,67 @@ export function navigateRuntime(doc: ViewDoc, index: number, dir?: 1 | -1): numb
  * history/foreign replacements never restore an old identity or capability. */
 export class DocumentRuntime<T extends object> {
   private handle: number
-  private readonly send: Dispatch
+  private send: Dispatch
   private closed = false
+  private wasm: boolean
+  private historyBytes = 0
+  private currentBytes: number
+  private fallback?: DocumentFallback
 
   constructor(doc: T) {
     this.send = initialize()
+    this.wasm = info!.backend === 'rust-wasm'
+    const cost = documentCost(doc)
+    this.currentBytes = cost.bytes
+    const fallback = this.wasm ? cost.fallback : 'engine'
+    if (fallback) {
+      this.send = javascriptRuntime()
+      this.wasm = false
+      this.fallback = fallback
+    }
     this.handle = this.send({ op: 'create', doc: doc as Doc }).handle!
+  }
+
+  get profile(): Readonly<{ backend: RuntimeInfo['backend']; fallback?: DocumentFallback }> {
+    return Object.freeze({ backend: this.wasm ? 'rust-wasm' : 'javascript', ...(this.fallback ? { fallback: this.fallback } : {}) })
+  }
+
+  private migrate(reason: DocumentFallback): void {
+    const source = this.send
+    const handle = this.handle
+    const current = source({ op: 'get', handle })
+    const target = javascriptRuntime()
+    const nextHandle = target({ op: 'create', doc: current.doc! }).handle!
+    // Read one bounded snapshot at a time. Materialising the entire history in
+    // a single ABI response would itself exceed the limit we are avoiding.
+    for (const stack of ['undo', 'redo'] as const) {
+      const count = (stack === 'undo' ? current.undoDepth : current.redoDepth) ?? 0
+      for (let index = 0; index < count; index++) {
+        const snapshot = source({ op: 'history', handle, stack, index })
+        target({ op: 'importSnapshot', handle: nextHandle, stack, doc: snapshot.doc! })
+      }
+    }
+    source({ op: 'dispose', handle })
+    this.send = target
+    this.handle = nextHandle
+    this.wasm = false
+    this.fallback = reason
   }
 
   private request(op: string, doc?: T, checkpoint?: boolean): Reply {
     if (this.closed) throw new Error('bentoo runtime document is disposed')
-    return this.send({ op, handle: this.handle, ...(doc ? { doc: doc as Doc } : {}), ...(checkpoint !== undefined ? { checkpoint } : {}) })
+    const cost = this.wasm && doc ? documentCost(doc) : undefined
+    if (this.wasm) {
+      const addsSnapshot = op === 'undo' || op === 'redo' || op === 'checkpoint' || (op === 'commit' && checkpoint) || (op === 'replace' && checkpoint !== false)
+      const snapshotBytes = op === 'checkpoint' ? cost?.bytes ?? this.currentBytes : this.currentBytes
+      const reason = cost?.fallback ?? (addsSnapshot && this.historyBytes + snapshotBytes >= HISTORY_BYTES ? 'history-budget' : undefined)
+      if (reason) this.migrate(reason)
+    }
+    const reply = this.send({ op, handle: this.handle, ...(doc ? { doc: doc as Doc } : {}), ...(checkpoint !== undefined ? { checkpoint } : {}) })
+    this.historyBytes = reply.historyBytes ?? this.historyBytes
+    if (this.wasm && (op === 'replace' || op === 'undo' || op === 'redo') && reply.doc) this.currentBytes = documentCost(reply.doc).bytes
+    else if (cost) this.currentBytes = cost.bytes
+    return reply
   }
 
   checkpoint(doc: T): void { this.request('checkpoint', doc) }

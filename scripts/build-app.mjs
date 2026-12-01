@@ -7,6 +7,7 @@ import { spawnSync } from 'node:child_process'
 import { copyFileSync, existsSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { legacyShellName, brandedShellName } from './lib/app-artifacts.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const app = basename(process.cwd())
@@ -31,7 +32,7 @@ run(join(appDir, 'node_modules/vite/bin/vite.js'), ['build', '--outDir', outputN
   BENTO_TEST_SEAL: sealed ? '1' : '',
 })
 if (single) {
-  const legacyName = `Bento_${app[0].toUpperCase() + app.slice(1)}.bento.html`
+  const legacyName = legacyShellName(app)
   const legacy = join(output, legacyName)
   // renameSync replaces an existing file on supported Node platforms; Vite
   // normally emptied this directory, but an interrupted build may leave one.
@@ -40,7 +41,8 @@ if (single) {
   const args = [legacy, '--generator', `bento-${app}`, '--title', `bentoo/${app}`]
   if (app === 'slides') args.push('--codec', 'lzma', '--encoding', 'b91')
   run(join(root, 'scripts/postbuild-compress.mjs'), args)
-  const renamed = join(output, `bentoo_${app}.bentoo.html`)
+  // The suffix is a file association and bridge contract, not display copy.
+  const renamed = join(output, brandedShellName(app))
   copyFileSync(legacy, renamed)
   if (sealed) writeFileSync(join(output, '.complete'), '')
   console.log(`bentoo/${app}: ${renamed}`)

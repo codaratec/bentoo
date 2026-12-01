@@ -5,7 +5,7 @@
 // through the compatibility host. No mocked wasm/provider and no network.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { DocumentRuntime, runtimeInfo } from '../kernel/src/runtime.ts'
+import { DocumentRuntime, runtimeInfo, navigateRuntime, reconcileRuntimeView } from '../kernel/src/runtime.ts'
 import { FROM_LIVE } from '../kernel/src/docfields.ts'
 
 assert.equal(runtimeInfo().backend, 'rust-wasm', 'the normal editor path actually instantiates Rust')
@@ -50,11 +50,69 @@ function story(Runtime: typeof DocumentRuntime): unknown[] {
   assert.equal(other.read().docId, 'original', 'documents have isolated handles')
   other.dispose()
   assert.throws(() => other.read(), /disposed/)
+  const order = new Runtime({ a: 1, b: 2 })
+  order.checkpoint({ a: 1, b: 2 })
+  order.commit({ a: 1, b: 3 })
+  order.undo({ a: 1, b: 3 })
+  order.commit({ b: 2, a: 1 })
+  assert.deepEqual(order.redo({ a: 1, b: 2 }), { a: 1, b: 3 }, 'key order alone does not invalidate redo')
+  order.dispose()
   runtime.dispose()
   return observed
 }
 
 const rust = story(DocumentRuntime)
+// Exact numbers matter for chart data and geometry. serde_json's fast parser
+// without float_roundtrip changed hundreds of these values by one ULP.
+let seed = 17
+const values = Array.from({ length: 2000 }, () => {
+  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+  return (seed / 0x100000000 - 0.5) * 2_000_000
+})
+values.push(112461.66913770139, 965809.3675971031, Number.MIN_VALUE, Number.MAX_VALUE)
+const numbers = new DocumentRuntime({ values })
+assert.deepEqual(numbers.read().values, values, 'Rust JSON preserves every floating-point value exactly')
+numbers.dispose()
+
+const oversized = new DocumentRuntime({ docId: 'large', title: 'A', asset: 'x'.repeat(17 * 1024 * 1024) })
+assert.equal(oversized.profile.fallback, 'document-size')
+assert.equal(oversized.read().asset.length, 17 * 1024 * 1024)
+oversized.dispose()
+let nested: unknown = 'leaf'
+for (let n = 0; n < 140; n++) nested = { future: nested }
+const deep = new DocumentRuntime({ nested })
+assert.equal(deep.profile.fallback, 'document-depth')
+assert.deepEqual(deep.read().nested, nested)
+deep.dispose()
+const surrogate = new DocumentRuntime({ title: String.fromCharCode(0xd800) })
+assert.equal(surrogate.profile.fallback, 'document-unicode')
+assert.equal(surrogate.read().title.charCodeAt(0), 0xd800)
+surrogate.dispose()
+const oddId = String.fromCharCode(0xd800)
+const oddView = { slides: [{ id: oddId, elements: [{ id: 'a' }] }] }
+assert.equal(navigateRuntime(oddView, 0), 0, 'compatibility also covers view projection ids')
+assert.deepEqual(reconcileRuntimeView(oddView, { slideIds: [oddId], currentId: oddId, currentIndex: 0 }, { slideIds: [oddId], currentId: oddId, currentIndex: 0 }, ['a']).selection, ['a'])
+
+const migrating = new DocumentRuntime<{ title: string; nested?: unknown }>({ title: 'before' })
+migrating.checkpoint({ title: 'before' })
+migrating.commit({ title: 'after' })
+assert.equal(migrating.undo({ title: 'after' })!.title, 'before')
+migrating.reconcile({ title: 'before', nested })
+assert.equal(migrating.profile.fallback, 'document-depth')
+assert.equal(migrating.redo({ title: 'before', nested })!.title, 'after', 'backend migration keeps redo')
+assert.equal(migrating.undo({ title: 'after' })!.title, 'before', 'backend migration keeps undo')
+migrating.dispose()
+
+const budget = new DocumentRuntime({ title: '0', asset: 'x'.repeat(1024 * 1024) })
+let budgetDoc = budget.read()
+for (let n = 0; n < 34; n++) {
+  budget.checkpoint(budgetDoc)
+  budgetDoc = { ...budgetDoc, title: String(n + 1) }
+}
+assert.equal(budget.profile.fallback, 'history-budget', 'migrate before cumulative Rust history exhausts memory')
+assert.equal(budget.undo(budgetDoc)!.title, '33', 'budget migration retains history order')
+budget.dispose()
+
 const history = new DocumentRuntime(initial())
 let live = initial()
 for (let n = 0; n < 110; n++) {

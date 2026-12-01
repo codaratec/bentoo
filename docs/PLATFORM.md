@@ -152,6 +152,11 @@ templates, never code).
 
 ## 8. i18n
 
+The default interface language is English. A viewer's explicitly saved language
+choice takes precedence and survives reloads; browser language does not override
+a fresh installation's English default. Catalogs, packs and language switching
+remain available, and the locale never changes document content.
+
 ~1KB `t()` with English-string-as-key (missing key = English). Never call
 `t()` at module scope (frozen at import). `select()` localizes display labels
 only — model values stay English words. Audit with `setLocale('x-pseudo')`.

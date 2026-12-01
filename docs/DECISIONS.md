@@ -18312,3 +18312,29 @@ section O of `scripts/test-draw-editor-browser.mjs`.
 
 Guarded by `scripts/test-draw-router.ts`, `scripts/test-draw-store.ts` and
 section P of `scripts/test-draw-editor-browser.mjs`.
+
+## 2026-12-01 — bentoo branding, Rust runtime and English default
+
+The maintainer requested the product name `bentoo`, a Rust/WebAssembly editor
+runtime and internationalization with English as the default. This supersedes
+the earlier product spelling for presentation copy. Existing format, MIME,
+DOM/storage/transport identities, cryptographic domains, file associations,
+published service URLs and signed release identifiers remain compatibility
+contracts. `window.bentoo` is the preferred API; `window.bento` remains a live
+alias. New download basenames use `bentoo_`, retaining `.bento.html` for hosts.
+
+Rust modules are built into the existing signed JS runtime payload, never
+fetched externally or executed from mutable document JSON/assets. No new shell
+block types are introduced. Document-host CSPs may include the narrow
+`wasm-unsafe-eval` capability, while JavaScript eval, Workers and network rules
+remain restricted. Library and privileged extension-page CSPs are unchanged.
+
+The migration is incremental: slides history, view reconciliation and navigation
+currently execute in Rust, with the existing editor UI and other app engines
+still TypeScript. No full-editor port or automatic performance improvement is
+claimed. Signed self-save/update and old-file compatibility remain required.
+See docs/RUST-RUNTIME.md for the implemented boundary and verification commands.
+
+A fresh viewer starts in English. Explicit language choices persist and take
+precedence; all existing catalogs and the language picker remain available.
+Locale is a viewer preference and never enters document data.

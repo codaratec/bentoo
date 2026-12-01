@@ -636,9 +636,8 @@ async function boot(language: string) {
 setNav('en')
 const probe = ['Save', 'Workbook', 'Pivot', 'Grand total']
 
-// Resolution, including the two ways a full tag has to reach a column: the
-// kernel's base-language fallback (fr-CA -> fr) and this app's zh aliases,
-// without which a Taiwanese reader lands on English with zh-Hant right there.
+// Browser language never overrides the English first-run default. Every
+// language remains available when the person explicitly selects it.
 const RESOLVE: Array<[string, string]> = [
   ['en-GB', 'en'], ['ja-JP', 'ja'], ['fr-CA', 'fr'], ['de-AT', 'de'],
   ['it-CH', 'it'], ['es-MX', 'es'],
@@ -654,16 +653,21 @@ const RESOLVE: Array<[string, string]> = [
 let resolveBad = 0
 for (const [nav, want] of RESOLVE) {
   const m = await boot(nav)
+  if (m.locale() !== 'en' || probe.some((k) => m.t(k) !== k)) {
+    resolveBad++; fail(`a fresh ${nav} browser must start in English`)
+  }
+  m.setLocale(want)
   // The active code may be the tag itself (an alias column) — compare by what
   // it actually SPEAKS, which is the only thing a reader can tell apart.
   const spoken = probe.map((k) => m.t(k)).join('|')
   const expected = want === 'en' ? probe.join('|') : probe.map((k) => catalogs[want][k] ?? k).join('|')
-  if (spoken !== expected) { resolveBad++; fail(`navigator.language "${nav}" should speak ${want} — got ${JSON.stringify(spoken)}`) }
+  if (spoken !== expected) { resolveBad++; fail(`explicit language ${want} on ${nav} should translate — got ${JSON.stringify(spoken)}`) }
 }
-if (!resolveBad) ok(`every navigator.language reaches the right catalog (${RESOLVE.length} tags, incl. the zh aliases)`)
+if (!resolveBad) ok(`English default and explicit multilingual selection work (${RESOLVE.length} browser tags)`)
 
 {
   const m = await boot('ja-JP')
+  m.setLocale('ja')
   const k = '{n} of {all} rows'
   const got = m.t(k, { n: 3, all: 9 })
   if (got === k || /\{n\}|\{all\}/.test(got)) fail(`interpolation into a TRANSLATED string is broken: ${JSON.stringify(got)}`)
