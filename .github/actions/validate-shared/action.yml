@@ -23,14 +23,26 @@ runs:
     - name: Embedded Rust runtime and branding compatibility
       shell: bento-step {0}
       run: |
-        cargo test --manifest-path runtime/Cargo.toml --locked
+        cargo test --manifest-path runtime/Cargo.toml --workspace --locked
         node scripts/build-runtime.mjs --check
+        node runtime/tests/abi.mjs
+        node runtime/tests/apps.mjs
+        node runtime/tests/draw-spatial.mjs
+        node talk/tests/runtime-parity.mjs
+        node mail/tests/runtime-threads-parity.mjs
         node scripts/test-rust-runtime.ts
+        node scripts/test-rust-apps.ts
         node scripts/test-bentoo-brand.ts
 
     - name: Rust editor runtime in a browser
       shell: bento-step {0}
       run: node scripts/test-rust-runtime-browser.mjs
+    - name: Independent app runtimes offline
+      shell: bento-step {0}
+      run: node scripts/test-rust-suite-browser.mjs
+    - name: One app payload per packaged file
+      shell: bento-step {0}
+      run: node scripts/test-runtime-isolation.mjs
     - name: Product branding and compatible identifiers
       shell: bento-step {0}
       run: node scripts/test-branding.mjs

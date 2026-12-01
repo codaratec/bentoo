@@ -1,3 +1,4 @@
+import { runtimeInfo } from './runtime.ts'
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The Bento authors
 //
@@ -40,6 +41,7 @@ import { ImportError, readDrawio, type Imported, type Lost } from './io/drawio.t
 // Tell the kernel who this app is: must precede any kernel module use (the
 // save-picker label, the update manifest this shell will accept).
 configureApp({
+  runtimeInfo,
   appId: 'bento-draw',
   appName: 'bentoo/draw',
   manifestUrl: 'https://bento.page/releases/draw/manifest.json',

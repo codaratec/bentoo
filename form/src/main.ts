@@ -1,3 +1,4 @@
+import { runtimeInfo } from './runtime.ts'
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The Bento authors
 //
@@ -61,6 +62,7 @@ const APP_VERSION: string = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSI
 
 // Tell the kernel who this app is, before any kernel module is used.
 configureApp({
+  runtimeInfo,
   appId: 'bento-form',
   appName: 'bentoo/form',
   manifestUrl: 'https://bento.page/releases/form/manifest.json',

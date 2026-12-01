@@ -1,91 +1,140 @@
-# bentoo Rust / WebAssembly runtime
+# bentoo Rust / WebAssembly migration
 
-The editor runtime is being migrated to Rust while its existing documents keep
-opening, editing and saving as a single self-contained HTML file. This is an
-active integration, not a complete port of every editor feature to Rust.
+Each of the eight applications now compiles and embeds its own independent
+WebAssembly module. This is an ongoing migration of the existing editors;
+the DOM editor, rendering and several business engines still use TypeScript.
+Keeping the current features is a requirement, not a claim that their entire
+implementations have already moved to Rust.
 
-## Implemented
+## Independent applications
 
-- `runtime/` builds a Rust `cdylib` for `wasm32-unknown-unknown`, with a small
-  owned-buffer JSON ABI and no browser imports, WASI, Worker or model download.
-- `kernel/src/runtime.ts` hosts the module. Its bytes are embedded in the
-  existing signed, compressed runtime payload. Opening a file fetches no `.wasm`.
-- slides uses Rust for document snapshots, undo/redo, view reconciliation and
-  slide navigation. Selection after deletion/reordering and live identity across
-  history are covered by the existing Store rig and differential Rust fixtures.
-- Exact floating-point round trips, unknown JSON fields and Unicode are covered
-  by tests. `docId`, collaboration credentials and file modes remain live across
-  history restoration; history cannot revive removed credentials.
-- Old hosts which prohibit WASM can still open a document using the compatibility
-  host. Large, deep or otherwise incompatible JavaScript JSON documents and a
-  growing history switch safely to that host, exporting both history stacks
-  before disposing of the Rust handle. `window.bentoo.runtime.document` reports
-  the actual slides document backend and the reason for a fallback.
-- Web, extension sandbox and native document hosts permit WASM compilation with
-  `wasm-unsafe-eval`. This does not permit JavaScript `eval`, new Workers or new
-  network destinations. The library and privileged extension pages keep their
-  original policies.
+`runtime/` is a virtual Cargo workspace. `runtime/core/` is an `rlib`: shared
+source linked into each app, with no shared suite `.wasm` product. Every
+`runtime/apps/<app>/` is its own `cdylib`, producing
+`bentoo_<app>_runtime.wasm`. App-specific code stays in that app's crate.
+The slides view/navigation implementation is absent from the other seven
+binaries, which reject those commands.
 
-## Still implemented in TypeScript
+Each `<app>/src/runtime.ts` imports only its own
+`runtime-bytes.generated.ts`. The shared `kernel/src/runtime.ts` imports no
+payload and uses `createRuntime(payload)` to own one independent WASM instance,
+capabilities, document handles and compatibility state. There is no registry
+importing all eight binaries. The build checks the module's app/name/protocol
+and the hashes of the app sources, shared Rust sources and binary. A binary
+renamed as another app is refused.
 
-The editor controls, DOM/SVG renderer, rich-text/input-method handling, animation
-and presentation controllers, app-specific validators, persistence and live
-collaboration are still TypeScript. Other apps retain their own state engines.
-The shared `kernel/` is not itself a fully ported Rust kernel. Completing the
-whole-editor migration means moving these behaviors behind Rust commands and
-browser bindings while keeping their existing behavior and tests.
+The bytes travel inside the existing signed/compressed JavaScript payload.
+Opening the document never fetches a `.wasm` file, uses WASI, creates a Worker
+or downloads a model. The product remains one self-contained HTML file per
+document. Build outputs also retain the old release filename for existing tools.
 
-WASM is an execution implementation, not a new document format. The plaintext
-`#bento-doc`, existing MIME/format identifiers, `docId`, signed block grammar and
-self-save splice contract remain unchanged. The preferred scripting name is
-`window.bentoo`; `window.bento` is a live compatibility alias.
+## Actual Rust integration
+
+The following table describes actual application call sites, not unused Rust
+helpers. It is intentionally narrower than the applications' full feature list
+in [FEATURES.md](FEATURES.md).
+
+| App | Executing in its own Rust module | Still in the existing TypeScript implementation |
+| --- | --- | --- |
+| slides | Full-document snapshot history, undo/redo, view reconciliation and slide navigation. | Editing commands and controls, rich text/IME, render/animation/presentation, validation, persistence and collaboration. |
+| spaces | Page/block indexes, backlinks, parent resolution and descendants with cached identity/link projections. Browser Maps retain original page/block objects. | Link lexing, scoped history and typing runs, block editor, Markdown, rendering, persistence and collaboration. |
+| dash | Visible-cell status summaries: count, blanks, numeric count, sum, average, min/max with original accumulation order and IEEE overflow. | Numeric input lexing, formulas/recalculation, filters/sort, pivots, SQL, grid, patch history, import/export and collaboration. |
+| type | Structural units and block movement/drop planning, keeping tables, mixed lists and captions together. Plans map back to original blocks. | Pagination, text input, tracked changes/comments, citations/math, scoped history, persistence and collaboration. |
+| draw | Stateful uniform-grid spatial index used by canvas culling/hit testing and scene obstacle lookup; insert/move/delete/get/query/clear with original UTF-16 order. | SVG/DOM editing, routing, geometry outside this index, patch history, formats, persistence and password UI. |
+| form | Conditional display/visible pages and questions, answer cleaning, quiz scoring, validation and builder lint. | Exact ECMAScript lexical normalization, browser URL validation, results/export UI, encryption, collector and Store history. |
+| mail | Reference-based conversation union/find and stable ordering, including missing references and separate trash/spam namespaces. Browser maps plans to original message/folder objects. | MIME/mbox/ICS handling, reader/compose/calendar, search, structural history and persistence. |
+| talk | Thread roots/membership/summaries, reaction groups, pins and unread/mention counts. File pools and message bodies do not cross the bridge. | Message authoring/formatting/search, DOM UI, timestamps, persistence, crypto and live transport. |
+
+The common document-state/history ABI is compiled into all app crates, but
+only slides currently uses that history engine. Other apps' scoped/diff/structural
+history implementations remain intact: replacing them with full-document JSON
+snapshots would regress memory usage and undo semantics. No existing UI feature
+has been removed to simulate a complete migration.
+
+## Compatibility and budgets
+
+Existing `bento/*` formats, plaintext `#bento-doc`, MIME identifiers, `docId`,
+signed shell grammar and self-save splice contract remain unchanged.
+`window.bentoo` is the preferred live alias of `window.bento`.
+`window.bentoo.runtime` reports the specific app, active host backend, hashes
+and compiled capabilities. It does not imply every feature runs in Rust.
+
+Old hosts that prohibit WASM retain their existing JavaScript behavior. The
+owned-buffer ABI validates allocation ownership, UTF-8 and JSON, preserving
+unknown document fields and exact finite floating-point values. Host preflight
+routes oversized/deep/structurally large JSON and lone UTF-16 surrogates through
+compatibility. Slides exports both history stacks, in order, before migrating a
+live document away from Rust when its 32 MiB history budget is reached.
+
+Draw keeps a copied box projection for complete index recovery. A failed
+operation, including a mutation whose response was lost, permanently rebuilds
+the original JS index from that projection. Rust enforces cumulative entry and
+membership budgets before mutation. Large dash selections keep their original
+streaming aggregate implementation; smaller selections cross the ABI once.
+JSON-incompatible business inputs retain their original behavior.
 
 ## Build and verification
 
 ```sh
 rustup target add wasm32-unknown-unknown
-cargo test --manifest-path runtime/Cargo.toml --locked
-node scripts/build-runtime.mjs
+cargo test --manifest-path runtime/Cargo.toml --workspace --locked
+node scripts/build-runtime.mjs --all
+node scripts/build-runtime.mjs --app draw
 node scripts/build-runtime.mjs --check
 node runtime/tests/abi.mjs
+node runtime/tests/apps.mjs
+node runtime/tests/draw-spatial.mjs
 node scripts/test-rust-runtime.ts
+node scripts/test-rust-apps.ts
+node scripts/test-form-rust-runtime.ts
+node scripts/test-spaces-rust-runtime.ts
+node talk/tests/runtime-parity.mjs
+node mail/tests/runtime-threads-parity.mjs
 cd slides
 npm ci
 npm run build:single
 ```
 
-The checked-in generated bytes let an ordinary app build use Node without
-installing Rust; changing Rust requires rebuilding them. Builds reject stale
-source hashes or an invalid embedded ABI. Source hashes normalize line endings;
-the runtime binary has its own SHA-256. The single-file build also writes
-`bentoo_slides.bento.html` beside the historical release filename. The `.bento.html`
-suffix remains the file-association contract with existing hosts.
+Ordinary app builds use checked-in generated bytes and need no Rust toolchain;
+they verify only that application's payload. Rust changes require regeneration.
+Source hashes normalize line endings. Browser rigs use `PLAYWRIGHT_MODULE` and
+`CHROME_PATH` when Playwright/Chrome are installed outside the repository.
 
-`scripts/test-rust-runtime-browser.mjs` exercises the packaged editor: Rust
-history, a JSON import, offline save/reopen, default English under a Chinese
-browser locale and a saved Chinese selection. Set `PLAYWRIGHT_MODULE` and
-`CHROME_PATH` when using an externally installed Playwright or Chrome.
+`test-rust-suite-browser.mjs` opens all eight packaged files offline, verifies
+the expected app-specific hash, exactly one WASM compilation per editor,
+English default, compatible API and no uncaught page error. The slides runtime
+browser rig also covers editing, undo/redo, JSON import, offline save/reopen,
+identity preservation and a persisted Chinese selection. Existing app rigs
+remain in place; native/mobile hosts are not implied by desktop browser results.
 
-## Languages
+WASM is not automatically faster or smaller. These modules are separate to
+avoid shipping another editor's business code in each file. Their sizes and the
+compressed HTML sizes still include Rust/JSON and browser bridge costs. Measure
+serialization and hot input paths before moving more work across the ABI.
 
-Every app keeps its existing i18n catalogs and language picker. A fresh document
-viewer defaults to English independently of the browser language; an explicit
-saved choice wins and persists across reloads. An unavailable language falls
-back to English. Language remains viewer-local and never changes document data.
-The extension also defaults to English and keeps an explicit browser-language
-option. Product copy is `bentoo` in every language; user-supplied text is never
-rewritten by branding.
+Measured local build on 2026-12-01 (KiB rounded, excluding later user assets):
 
-## Verification scope
+| App | Own WASM | Single compressed HTML |
+| --- | ---: | ---: |
+| slides | 242 KiB | 801 KiB |
+| spaces | 250 KiB | 567 KiB |
+| dash | 225 KiB | 663 KiB |
+| type | 243 KiB | 400 KiB |
+| draw | 298 KiB | 296 KiB |
+| form | 299 KiB | 304 KiB |
+| talk | 298 KiB | 299 KiB |
+| mail | 254 KiB | 278 KiB |
 
-Verified on Windows with Rust 1.100, Node 24 and Chrome: all eight app
-typechecks, single-file builds, compressed-shell conformance and fresh browser
-startup; the Rust native/ABI/differential tests; slides editing, undo/redo and
-offline save/reopen; translation coverage, English defaults and saved Chinese.
-The document-host policy was also exercised under its real CSP: WASM allowed,
-JavaScript evaluation refused. iOS and Android builds were not run here.
+The integrated workspace passed 46 native Rust tests and strict clippy, all
+eight app typechecks/builds/shell gates, actual embedded ABI/host/differential
+fixtures, the eight offline browser loads and packaged-payload isolation with
+32 negative variants. Existing interaction checks include slides save/reopen,
+draw drag/connector/undo (22), form password flow (35), and the full talk browser
+suite (191). Existing spaces scoped undo and restore rigs also remain green.
 
-This changes size and startup costs as well as implementation language. The
-current Rust module is 231,542 bytes and the compressed slides artifact is about
-796 KiB before document assets; WASM is not presented as an automatic speed or
-size improvement. Browser/JS transfer and serialization costs still matter.
+One broader browser check remains unresolved locally: the mail reader's frame
+link/dialog test times out under this Chrome environment. The same failure
+reproduces with WASM disabled and the original TypeScript conversation path;
+the thread differential tests and mail boot/reader startup check pass. This is
+not reported as a fully green reader suite. Mobile/native host builds were not
+run for this change.

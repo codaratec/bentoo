@@ -1,3 +1,4 @@
+import { runtimeInfo } from './runtime.ts'
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The Bento authors
 // Boot sequence for bento/dash.
@@ -177,6 +178,7 @@ const iconBtn = (act: string, icon: string, tip: string): string =>
   `<button class="dx-btn" data-act="${act}" title="${esc(tip)}" aria-label="${esc(tip.split('(')[0].trim())}">${icon}</button>`
 
 configureApp({
+  runtimeInfo,
   appId: 'bento-dash',
   appName: 'bentoo/dash',
   manifestUrl: 'https://bento.page/releases/dash/manifest.json',

@@ -42,6 +42,7 @@
 // accessor, so the whole surface is provable in node.
 
 import { compareTemporal } from './datetime.ts'
+import { invokeRuntime, runtimeInfo } from './runtime.ts'
 
 /**
  * What a filter menu offers.
@@ -599,6 +600,30 @@ export interface Summary {
  * being independently more accurate.
  */
 export function summarize(get: Get, col: string, order: number[]): Summary {
+  // Keep large selections streaming. Ordinary selections cross the ABI once,
+  // after the same JS numeric lexer used everywhere else in this spreadsheet.
+  if (order.length > 20_000 || runtimeInfo().backend !== 'rust-wasm') return summarizeFallback(get, col, order)
+  const values = order.map(row => get(col, row))
+  const cells = values.map(v => {
+    const n = asNumber(v)
+    return [isBlank(v), Object.is(n, -0) ? '-0' : n]
+  })
+  const reply = invokeRuntime({ op: 'dash.summarize', cells })
+  if (!reply) return summarizeFallback((_c, row) => values[row], col, values.map((_v, i) => i))
+  const summary = reply.summary as Summary
+  // JSON cannot encode these IEEE results, but an overflowing SUM must keep
+  // the original engine's result rather than silently becoming a blank cell.
+  for (const key of ['sum', 'avg', 'min', 'max'] as const) {
+    const value = summary[key] as unknown
+    if (value === 'Infinity') summary[key] = Infinity
+    else if (value === '-Infinity') summary[key] = -Infinity
+    else if (value === 'NaN') summary[key] = NaN
+  }
+  return summary
+}
+
+/** Exact compatibility implementation, also used for streaming large ranges. */
+export function summarizeFallback(get: Get, col: string, order: number[]): Summary {
   let count = 0
   let numeric = 0
   let blanks = 0

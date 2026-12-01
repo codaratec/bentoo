@@ -1,3 +1,4 @@
+import { runtimeInfo } from './runtime.ts'
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The Bento authors
 //
@@ -30,6 +31,7 @@ import { sign as signDoc, verifyAll, sigId, latestSignature, newKey, newHistoryS
 // Tell the kernel who this app is — must precede any kernel module use
 // (window title suffix, save-picker label, update manifest).
 configureApp({
+  runtimeInfo,
   appId: 'bento-type',
   appName: 'bentoo/type',
   manifestUrl: 'https://bento.page/releases/type/manifest.json',

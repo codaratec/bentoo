@@ -125,7 +125,7 @@ H('every current item type: the document dash reads')
   ok(petData.enc === 'dict' && J(petData.dict) === J(['Cat', 'Dog', 'Fish']), 'a category\'s values are the option labels in the question\'s order, an unchosen one included')
   ok(J(pet.validate) === J({ kind: 'list', list: ['Cat', 'Dog', 'Fish'], on: 'warn' }), 'and the same list is the column\'s permitted values')
   const step = l.sheet.steps[0] as { op: string; from: string; rows: number }
-  ok(l.sheet.steps.length === 1 && step.op === 'import' && step.from === 'bento/form: Pets' && step.rows === 4, 'steps[0] says where the rows came from')
+  ok(l.sheet.steps.length === 1 && step.op === 'import' && step.from === 'bentoo/form: Pets' && step.rows === 4, 'steps[0] says where the rows came from')
 
   // rule 5: the same headers the CSV has, plus the one extra time column
   const csvHeads = toCSV(d).split('\r\n')[0].split(',')

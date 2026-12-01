@@ -327,8 +327,9 @@ function paintGrips(ctx: FeatureContext, _metrics: unknown, paper: HTMLElement):
 
   // Which unit any block belongs to — the pointer lands on a `td` or an `li`
   // and the grip it should light is the one on that unit's first block.
-  const owner = new Map<string, string>();
-  for (const u of units(body)) {
+    const owner = new Map<string, string>();
+    const bodyUnits = units(body);
+    for (const u of bodyUnits) {
     for (let k = u.start; k < u.end; k++) owner.set(body[k].id, body[u.start].id);
   }
   unitOf = (id) => (id ? owner.get(id) : undefined);
@@ -342,7 +343,7 @@ function paintGrips(ctx: FeatureContext, _metrics: unknown, paper: HTMLElement):
   const x = Math.max(4, ctx.store.doc.page.marginX - 34);
   const frag = document.createDocumentFragment();
 
-  for (const u of units(body)) {
+    for (const u of bodyUnits) {
     const first = body[u.start];
     const node = paper.querySelector<HTMLElement>(`[data-id="${CSS.escape(first.id)}"]`);
     if (!node) continue;

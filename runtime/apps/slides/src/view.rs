@@ -19,8 +19,8 @@ fn fault(code: &'static str, message: &'static str) -> Fault {
 
 pub(crate) fn dispatch(request: &Value) -> Option<Value> {
     let result = match request.get("op").and_then(Value::as_str)? {
-        "view" => reconcile(request),
-        "navigate" => navigate(request),
+        "view" | "slides.view" => reconcile(request),
+        "navigate" | "slides.navigate" => navigate(request),
         _ => return None,
     };
     Some(match result {

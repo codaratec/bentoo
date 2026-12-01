@@ -242,7 +242,7 @@ try {
   })
   ok(gate.locked === true && gate.keys === 'format,locked,version' && gate.builder === 0,
     `reopening shows the gate: window.bento is { ${gate.keys} }, and there is no builder, form or tab in the page`)
-  ok(!gate.text.includes('Quince') && !gate.title.includes('Quince') && gate.title === 'bento/form',
+  ok(!gate.text.includes('Quince') && !gate.title.includes('Quince') && gate.title === 'bentoo/form',
     `nothing of the form is on screen or in the tab before unlocking ("${gate.title}")`)
   ok(gate.label === 'Password' && gate.focused && gate.unlock === 'Unlock' && gate.live === '',
     `the gate is one labelled password field with focus, an Unlock button and an empty live message (${JSON.stringify([gate.label, gate.focused, gate.unlock])})`)

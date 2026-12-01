@@ -4,8 +4,10 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { stripTypeScriptTypes } from 'node:module'
+import { embeddedRuntime } from '../../scripts/lib/runtime-artifacts.mjs'
 
-const { instance } = await WebAssembly.instantiate(await readFile(new URL('../target/wasm32-unknown-unknown/release/bentoo_draw_runtime.wasm', import.meta.url)), {})
+const { binary } = embeddedRuntime(await readFile(new URL('../../draw/src/runtime-bytes.generated.ts', import.meta.url), 'utf8'))
+const { instance } = await WebAssembly.instantiate(binary, {})
 const wasm = instance.exports
 const encoder = new TextEncoder(), decoder = new TextDecoder('utf-8', { fatal: true })
 const counts = new Map()

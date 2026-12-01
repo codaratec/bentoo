@@ -1,3 +1,4 @@
+import { runtimeInfo } from './runtime.ts'
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The Bento authors
 //
@@ -43,6 +44,7 @@ import { me, authorId } from './viewer.ts'
 
 // Tell the kernel who this app is — before any kernel module is used.
 configureApp({
+  runtimeInfo,
   appId: 'bento-talk',
   appName: 'bentoo/talk',
   manifestUrl: 'https://bento.page/releases/talk/manifest.json',

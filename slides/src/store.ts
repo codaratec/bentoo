@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The Bento authors
 import type { BentoDoc, Slide, SlideElement } from './model'
-import { DocumentRuntime, reconcileRuntimeView, navigateRuntime, runtimeInfo } from '../../kernel/src/runtime.ts'
+import { DocumentRuntime, reconcileRuntimeView, navigateRuntime, runtimeInfo } from './runtime.ts'
 
 export type StoreEvent =
   | 'doc'        // any document mutation

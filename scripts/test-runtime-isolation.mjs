@@ -15,6 +15,15 @@ import { RUNTIME_APPS, embeddedRuntime } from './lib/runtime-artifacts.mjs'
 
 if (process.argv.length > 3) throw new Error('usage: node scripts/test-runtime-isolation.mjs [repository-root]')
 const root = process.argv[2] ? resolve(process.argv[2]) : resolve(dirname(fileURLToPath(import.meta.url)), '..')
+// Explicit inputs let the affected-check planner discover all build providers.
+// Compare with the canonical app set so this list cannot silently omit an app.
+const shells = [
+  'slides/dist-single/bentoo_slides.bento.html', 'spaces/dist-single/bentoo_spaces.bento.html',
+  'dash/dist-single/bentoo_dash.bento.html', 'type/dist-single/bentoo_type.bento.html',
+  'draw/dist-single/bentoo_draw.bento.html', 'form/dist-single/bentoo_form.bento.html',
+  'talk/dist-single/bentoo_talk.bento.html', 'mail/dist-single/bentoo_mail.bento.html',
+]
+assert.deepEqual(shells, RUNTIME_APPS.map(app => `${app}/dist-single/${brandedShellName(app)}`))
 const expected = new Map(RUNTIME_APPS.map(app => [app, embeddedRuntime(readFileSync(join(root, app, 'src/runtime-bytes.generated.ts'), 'utf8'))]))
 
 function attribute(attributes, name) {
@@ -56,7 +65,7 @@ function checkRuntime(js, app) {
 
 let mutations = 0
 for (const app of RUNTIME_APPS) {
-  const shell = join(root, app, 'dist-single', brandedShellName(app))
+  const shell = join(root, shells[RUNTIME_APPS.indexOf(app)])
   const js = runtimeOf(readFileSync(shell, 'utf8'), app)
   checkRuntime(js, app)
   const own = expected.get(app).constants.WASM_BASE64

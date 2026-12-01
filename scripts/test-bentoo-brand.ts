@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The bentoo authors
 import assert from 'node:assert/strict'
+import { runtimeInfo } from '../slides/src/runtime.ts'
 import { brandText } from '../kernel/src/brand.ts'
 import { configureApp, appConfig } from '../kernel/src/app.ts'
 import { registerI18n, setLocale, t } from '../kernel/src/i18n.ts'
@@ -20,7 +21,7 @@ const previous = Object.getOwnPropertyDescriptor(globalThis, 'window')
 try {
   const host: Record<string, unknown> = {}
   Object.defineProperty(globalThis, 'window', { value: host, configurable: true })
-  configureApp({ appId: 'bento-slides', appName: 'bento/slides', manifestUrl: 'https://bento.page/releases/slides/manifest.json' })
+  configureApp({ runtimeInfo, appId: 'bento-slides', appName: 'bento/slides', manifestUrl: 'https://bento.page/releases/slides/manifest.json' })
   assert.equal(appConfig().appName, 'bentoo/slides')
   assert.equal(appConfig().appId, 'bento-slides', 'release identity remains compatible')
   host.bento = { locked: true }

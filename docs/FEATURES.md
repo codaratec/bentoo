@@ -5,6 +5,11 @@ the behavior has an application entry point; it does not mean every edge case
 or an application's whole development roadmap is complete. slides and spaces
 have released versions; the other six apps are development builds.
 
+Each app now embeds its own independent Rust/WASM binary. The actual migrated
+business logic and remaining TypeScript boundaries are tracked in
+[RUST-RUNTIME.md](RUST-RUNTIME.md); a WASM payload does not mean the complete
+editor has already been ported. Existing feature paths remain available.
+
 | App | Implemented and connected | Missing, not connected or limited |
 | --- | --- | --- |
 | **bentoo/slides** | Rich text, shapes/paths, images/media, tables/charts, layouts/components/tokens; morph, interactive states, presenter/broadcast modes; comments and E2EE collaboration; single-file save, password, recovery/history; PDF printing, images and JSON exchange. Rust handles history, navigation and view reconciliation. | No complete in-editor AI chat frontend. PPTX conversion opens the separate online converter, rather than an embedded offline converter. Collaboration snapshot undo can overwrite concurrent changes to the same property. Rich text, rendering and most other behavior remain TypeScript. |

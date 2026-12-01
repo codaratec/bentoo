@@ -6,9 +6,10 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { embeddedRuntime } from '../../scripts/lib/runtime-artifacts.mjs'
 
-const path = process.env.BENTOO_MAIL_WASM || new URL('../../runtime/target/wasm32-unknown-unknown/release/bentoo_mail_runtime.wasm', import.meta.url)
-const wasm = new WebAssembly.Instance(new WebAssembly.Module(readFileSync(path)), {}).exports
+const binary = process.env.BENTOO_MAIL_WASM ? readFileSync(process.env.BENTOO_MAIL_WASM) : embeddedRuntime(readFileSync(new URL('../src/runtime-bytes.generated.ts', import.meta.url), 'utf8')).binary
+const wasm = new WebAssembly.Instance(new WebAssembly.Module(binary), {}).exports
 const encoder = new TextEncoder(), decoder = new TextDecoder()
 let calls = 0
 function send(request) {

@@ -18,7 +18,7 @@
 // would make importing it before configureApp() throw.
 
 import { brandText } from './brand.ts'
-import { runtimeInfo } from './runtime.ts'
+import type { RuntimeInfo } from './runtime.ts'
 
 export interface AppConfig {
   /** Manifest `app` field this shell will accept — e.g. 'bento-slides'.
@@ -29,6 +29,9 @@ export interface AppConfig {
   appName: string
   /** Release manifest URL. Dev override: localStorage 'bento-update-url'. */
   manifestUrl: string
+  /** The active app's independent embedded WASM host. No app payload is
+   * imported by the shared kernel. */
+  runtimeInfo?: () => Readonly<RuntimeInfo>
   /** Release-signing PUBLIC key (P-256 JWK) that manifests and pack indexes
    *  are verified against. Optional: absent, the kernel uses the platform key
    *  embedded in update.ts. A fork that publishes its own signed channel sets
@@ -86,8 +89,8 @@ function announceRuntime(): void {
       configurable: true,
       get() {
         const api = (window as unknown as { bento?: Record<string, unknown> }).bento
-        if (api && !Object.hasOwn(api, 'runtime')) {
-          Object.defineProperty(api, 'runtime', { value: runtimeInfo(), configurable: true })
+        if (api && !Object.hasOwn(api, 'runtime') && config?.runtimeInfo) {
+          Object.defineProperty(api, 'runtime', { get: config.runtimeInfo, configurable: true })
         }
         return api
       },
