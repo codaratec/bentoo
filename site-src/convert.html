@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!--CONVERT_CSP-->
 <title>Convert a file — bento.page</title>
-<meta name="description" content="Open a PowerPoint deck in bentoo/slides, or save a bentoo/slides deck as PowerPoint. Converted on your device — nothing is uploaded.">
+<meta name="description" content="Convert PowerPoint decks and import Word documents into bentoo. Converted on your device — nothing is uploaded.">
 <link rel="canonical" href="https://bento.page/convert">
 <meta name="theme-color" content="#0D1B2E">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="bentoo">
 <meta property="og:url" content="https://bento.page/convert">
 <meta property="og:title" content="Convert to and from bentoo">
-<meta property="og:description" content="PowerPoint in, PowerPoint out. Converted on your device — nothing is uploaded.">
+<meta property="og:description" content="PowerPoint conversion and Word import. Converted on your device — nothing is uploaded.">
 <meta property="og:image" content="https://bento.page/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2316273E'/%3E%3Crect x='5' y='5' width='7' height='22' rx='2.5' fill='%235E7699'/%3E%3Crect x='14' y='5' width='13' height='10' rx='2.5' fill='%23FF9E8A'/%3E%3Crect x='14' y='17' width='13' height='10' rx='2.5' fill='%23F0EBE0'/%3E%3C/svg%3E">
@@ -104,7 +104,7 @@ footer{border-top:1px solid var(--line);margin-top:56px;padding:22px 0;color:var
 
 <main class="wrap">
   <h1 id="title">Convert to and from bentoo</h1>
-  <p class="lede" id="lede">Open a PowerPoint deck in bentoo/slides, or save a bentoo/slides deck as PowerPoint. Drop a file and choose what to make of it.</p>
+  <p class="lede" id="lede">Convert PowerPoint decks, or import a Word document into bentoo/type. Drop a file and choose what to make of it.</p>
 
   <p class="private"><span aria-hidden="true">🔒</span><span><strong>Your file never leaves this device.</strong>
     Conversion runs entirely in this browser tab. Nothing is uploaded, and this page runs no analytics.
@@ -113,8 +113,8 @@ footer{border-top:1px solid var(--line);margin-top:56px;padding:22px 0;color:var
   <h2 class="step"><span class="num">1</span> Choose a file</h2>
   <label id="drop">
     <strong id="drop-title">Drop a file here, or choose one</strong>
-    <span class="hint" id="drop-hint">A PowerPoint deck (.pptx), any bentoo file (.bento.html), including one that won’t open, or a deck’s document JSON. Up to <span id="limit">100 MB</span>.</span>
-    <input id="file" type="file" accept=".pptx,.html,.htm,.json,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/html,application/json">
+    <span class="hint" id="drop-hint">A PowerPoint deck (.pptx), a Word document (.docx), any bentoo file (.bento.html), including one that won’t open, or a document’s JSON. Up to <span id="limit">100 MB</span>.</span>
+    <input id="file" type="file" accept=".pptx,.docx,.html,.htm,.json,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/html,application/json">
   </label>
   <p class="sample">Just looking? <button type="button" class="linkbtn" id="sample">Try it with a sample deck</button></p>
   <div id="source" hidden><strong id="source-title"></strong><p id="source-meta"></p></div>
@@ -128,7 +128,7 @@ footer{border-top:1px solid var(--line);margin-top:56px;padding:22px 0;color:var
   <div id="status" role="status" aria-live="polite" hidden></div>
   <section id="result" aria-live="polite" hidden></section>
 
-  <p class="hint">Every conversion comes with a list of what changed and on which slides, so you know what to check before you share it.</p>
+  <p class="hint">Every conversion comes with a list of what changed and where, so you know what to check before you share it. Word import is also available directly in bentoo/type.</p>
 </main>
 
 <footer><div class="wrap">bentoo — self-contained office documents · <a href="/help">Help</a> · <a href="https://github.com/nyblnet/bento">Source</a></div></footer>
