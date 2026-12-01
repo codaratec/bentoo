@@ -426,7 +426,7 @@
     "message": "Kieli"
   },
   "setLangSub": {
-    "message": "Millä kielellä tämä laajennus puhuu. Yleensä se seuraa selainta."
+    "message": "Oletuskieli on englanti. Kielivalintasi tallennetaan."
   },
   "langAutomatic": {
     "message": "Automaattinen — seuraa selainta"

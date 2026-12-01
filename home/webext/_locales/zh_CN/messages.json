@@ -459,7 +459,7 @@
     "message": "语言"
   },
   "setLangSub": {
-    "message": "此扩展程序使用的语言。通常跟随浏览器。"
+    "message": "默认使用英语。你选择的语言会被保存。"
   },
   "langAutomatic": {
     "message": "自动 — 跟随浏览器"

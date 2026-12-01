@@ -459,7 +459,7 @@
     "message": "Lingua"
   },
   "setLangSub": {
-    "message": "In quale lingua parla questa estensione. Di norma segue il browser."
+    "message": "La lingua predefinita è l’inglese. La scelta della lingua viene salvata."
   },
   "langAutomatic": {
     "message": "Automatico — segui il browser"

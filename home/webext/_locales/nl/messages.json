@@ -426,7 +426,7 @@
     "message": "Taal"
   },
   "setLangSub": {
-    "message": "Welke taal deze extensie spreekt. Normaal volgt ze de browser."
+    "message": "Standaard Engels. Je taalkeuze wordt opgeslagen."
   },
   "langAutomatic": {
     "message": "Automatisch — de browser volgen"

@@ -426,7 +426,7 @@
     "message": "Język"
   },
   "setLangSub": {
-    "message": "W jakim języku mówi to rozszerzenie. Zwykle podąża za przeglądarką."
+    "message": "Domyślnym językiem jest angielski. Wybór języka jest zapisywany."
   },
   "langAutomatic": {
     "message": "Automatycznie — podążaj za przeglądarką"

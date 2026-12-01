@@ -797,8 +797,9 @@ The **theme override** is offered only on API 31+, where
 override the system theme without AndroidX, so the control is not shown at all.
 A button that silently does nothing is worse than no button. Both this and the
 view mode are VIEWER preferences kept on the device — the same shape as the
-runtime's own locale and reduce-motion settings, which default to the OS and
-never enter a document.
+runtime's own locale and reduce-motion settings, which never enter a document.
+The interface starts in English until a language is selected; reduced motion
+continues to follow the OS unless the reader changes it.
 
 ### Typography and the mark
 

@@ -426,7 +426,7 @@
     "message": "Sprog"
   },
   "setLangSub": {
-    "message": "Hvilket sprog denne udvidelse taler. Normalt følger den browseren."
+    "message": "Engelsk som standard. Dit sprogvalg gemmes."
   },
   "langAutomatic": {
     "message": "Automatisk — følg browseren"

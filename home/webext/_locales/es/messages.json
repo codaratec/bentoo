@@ -459,7 +459,7 @@
     "message": "Idioma"
   },
   "setLangSub": {
-    "message": "En qué idioma habla esta extensión. Normalmente sigue al navegador."
+    "message": "Inglés de forma predeterminada. Tu elección de idioma se guarda."
   },
   "langAutomatic": {
     "message": "Automático: seguir el navegador"
