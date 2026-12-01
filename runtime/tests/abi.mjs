@@ -77,6 +77,33 @@ assert.deepEqual(send({ op: 'get', handle: exported }), beforeExport)
 assert.equal(send({ op: 'redo', handle: exported }).doc.n, 3)
 send({ op: 'dispose', handle: exported })
 
+// Compare IEEE-754 bits across both incoming JSON and string-backed snapshots.
+// This includes the decimal that drifted with serde_json's default parser.
+const numberView = new DataView(new ArrayBuffer(8))
+const bitsOf = (value) => { numberView.setFloat64(0, value); return numberView.getBigUint64(0) }
+const floats = [112461.66913770139]
+let floatSeed = 0x9197139123814527n
+while (floats.length < 2000) {
+  floatSeed = BigInt.asUintN(64, floatSeed * 6364136223846793005n + 1442695040888963407n)
+  numberView.setBigUint64(0, floatSeed)
+  const value = numberView.getFloat64(0)
+  if (Number.isFinite(value)) floats.push(value)
+}
+const assertFloatBits = (doc) => doc.values.forEach((value, index) => assert.equal(bitsOf(value), bitsOf(floats[index]), `f64 bits ${index}`))
+const floatDoc = send({ op: 'create', doc: { values: floats } })
+assertFloatBits(floatDoc.doc)
+assert.equal(floatDoc.historyBytes, 0)
+const floatCheckpoint = send({ op: 'checkpoint', handle: floatDoc.handle })
+assert.ok(floatCheckpoint.historyBytes > 0)
+send({ op: 'commit', handle: floatDoc.handle, doc: { values: [] } })
+const floatHistory = send({ op: 'history', handle: floatDoc.handle, stack: 'undo', index: 0 })
+assertFloatBits(floatHistory.doc)
+assert.equal(floatHistory.historyBytes, floatCheckpoint.historyBytes)
+assertFloatBits(send({ op: 'undo', handle: floatDoc.handle }).doc)
+send({ op: 'redo', handle: floatDoc.handle })
+assertFloatBits(send({ op: 'undo', handle: floatDoc.handle }).doc)
+send({ op: 'dispose', handle: floatDoc.handle })
+
 // The pre-migration Store algorithm is the differential oracle, exercised
 // against the actual Rust wasm exports with duplicate ids and empty documents.
 function referenceView(slides, before, preferred, selection) {
@@ -137,4 +164,4 @@ for (let fixture = 0; fixture < 250; fixture++) {
   assert.equal(send({ op: 'navigate', doc: { slides }, index: 200 }).index, Math.max(0, slides.length - 1))
 }
 assert.equal(send({ op: 'navigate', doc: { slides: [] }, index: null }).ok, false)
-console.log('bentoo/runtime wasm ABI: ownership, UTF-8, history and 250 differential view/navigation fixtures passed')
+console.log('bentoo/runtime wasm ABI: ownership, UTF-8, JSON history, 2000 f64 bit patterns and 250 differential view/navigation fixtures passed')

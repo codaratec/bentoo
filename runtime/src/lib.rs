@@ -58,18 +58,39 @@ fn keep_live_identity(mut incoming: Value, live: &Value) -> Value {
     incoming
 }
 
-fn push_history(stack: &mut VecDeque<Value>, doc: Value) {
+fn serialize_snapshot(doc: &Value) -> Result<String> {
+    serde_json::to_string(doc).map_err(|_| {
+        fault(
+            "snapshot_serialization",
+            "document snapshot could not be serialized",
+        )
+    })
+}
+
+fn parse_snapshot(snapshot: &str) -> Result<Value> {
+    let doc: Value = serde_json::from_str(snapshot)
+        .map_err(|_| fault("invalid_snapshot", "document snapshot could not be read"))?;
+    if !doc.is_object() {
+        return Err(fault(
+            "invalid_snapshot",
+            "document snapshot must be an object",
+        ));
+    }
+    Ok(doc)
+}
+
+fn push_history(stack: &mut VecDeque<String>, snapshot: String) {
     if stack.len() == MAX_HISTORY {
         stack.pop_front();
     }
-    stack.push_back(doc);
+    stack.push_back(snapshot);
 }
 
 #[derive(Debug)]
 struct Document {
     doc: Value,
-    undo: VecDeque<Value>,
-    redo: VecDeque<Value>,
+    undo: VecDeque<String>,
+    redo: VecDeque<String>,
 }
 
 impl Document {
@@ -81,9 +102,17 @@ impl Document {
         }
     }
 
-    fn checkpoint(&mut self) {
-        push_history(&mut self.undo, self.doc.clone());
+    fn checkpoint(&mut self, live: Option<&Value>) -> Result<()> {
+        // Retain compact JSON strings like the original browser history,
+        // instead of retaining a full allocation-heavy Value tree per entry.
+        // Serialization completes before changing the live doc or either stack.
+        let snapshot = serialize_snapshot(live.unwrap_or(&self.doc))?;
+        if let Some(doc) = live {
+            self.doc = doc.clone();
+        }
+        push_history(&mut self.undo, snapshot);
         self.redo.clear();
+        Ok(())
     }
 
     fn response(&self, handle: u32, doc: Value) -> Value {
@@ -93,19 +122,27 @@ impl Document {
             "doc": doc,
             "undoDepth": self.undo.len(),
             "redoDepth": self.redo.len(),
+            "historyBytes": self.undo.iter().chain(self.redo.iter()).map(|snapshot| snapshot.len() as u64).sum::<u64>(),
         })
     }
 
-    fn restore(&mut self, undo: bool) -> Option<Value> {
+    fn restore(&mut self, undo: bool) -> Result<Option<Value>> {
         let (from, to) = if undo {
             (&mut self.undo, &mut self.redo)
         } else {
             (&mut self.redo, &mut self.undo)
         };
-        let snapshot = from.pop_back()?;
-        let restored = keep_live_identity(snapshot, &self.doc);
-        push_history(to, std::mem::replace(&mut self.doc, restored));
-        Some(self.doc.clone())
+        let Some(snapshot) = from.back() else {
+            return Ok(None);
+        };
+        // Parse the trusted snapshot and serialize the state to redo BEFORE
+        // popping history, so any failure leaves live state and both stacks intact.
+        let restored = keep_live_identity(parse_snapshot(snapshot)?, &self.doc);
+        let current = serialize_snapshot(&self.doc)?;
+        from.pop_back();
+        push_history(to, current);
+        self.doc = restored;
+        Ok(Some(self.doc.clone()))
     }
 }
 
@@ -246,7 +283,7 @@ impl Runtime {
                 let snapshot = stack.get(index).ok_or_else(|| {
                     fault("history_index_out_of_range", "history index does not exist")
                 })?;
-                return Ok(document.response(handle, snapshot.clone()));
+                return Ok(document.response(handle, parse_snapshot(snapshot)?));
             }
             "dispose" => {
                 self.documents.remove(&handle);
@@ -260,7 +297,7 @@ impl Runtime {
                     incoming
                 };
                 if checkpoint {
-                    document.checkpoint();
+                    document.checkpoint(None)?;
                 } else if next != document.doc {
                     document.redo.clear();
                 }
@@ -273,13 +310,10 @@ impl Runtime {
                 document.doc = incoming.expect("document already validated").clone();
             }
             "checkpoint" => {
-                if let Some(doc) = incoming {
-                    document.doc = doc.clone();
-                }
-                document.checkpoint();
+                document.checkpoint(incoming)?;
             }
             "undo" | "redo" => {
-                let restored = document.restore(op == "undo");
+                let restored = document.restore(op == "undo")?;
                 return Ok(document.response(handle, restored.unwrap_or(Value::Null)));
             }
             "get" => {}
@@ -584,6 +618,105 @@ mod tests {
         }
         assert_eq!(send(&mut runtime, "get", handle), before);
         assert_eq!(send(&mut runtime, "redo", handle)["doc"], json!({"n":1}));
+    }
+
+    #[test]
+    fn float_roundtrip_preserves_two_thousand_deterministic_f64_bit_patterns() {
+        let mut values = vec![112461.66913770139_f64];
+        let mut state = 0x9197_1391_2381_4527_u64;
+        while values.len() < 2000 {
+            state = state
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            let value = f64::from_bits(state);
+            if value.is_finite() {
+                values.push(value);
+            }
+        }
+        let mut runtime = Runtime::new();
+        // Enter through the actual JSON parser, not only a Value constructed
+        // natively: float_roundtrip corrects parsing of certain decimal strings.
+        let request = serde_json::to_vec(&json!({"op":"create", "doc":{"values":values}})).unwrap();
+        let created = runtime.dispatch_json(&request);
+        let handle = created["handle"].as_u64().unwrap() as u32;
+        let verify = |doc: &Value| {
+            let encoded = serde_json::to_vec(doc).unwrap();
+            let decoded: Value = serde_json::from_slice(&encoded).unwrap();
+            for (index, original) in values.iter().enumerate() {
+                let actual = decoded["values"][index].as_f64().unwrap();
+                assert_eq!(actual.to_bits(), original.to_bits(), "f64 index {index}");
+            }
+        };
+        verify(&created["doc"]);
+        send(&mut runtime, "checkpoint", handle);
+        runtime.dispatch(json!({"op":"commit", "handle":handle, "doc":{"values":[]}}));
+        let history =
+            runtime.dispatch(json!({"op":"history", "handle":handle, "stack":"undo", "index":0}));
+        verify(&history["doc"]);
+        verify(&send(&mut runtime, "undo", handle)["doc"]);
+        send(&mut runtime, "redo", handle);
+        verify(&send(&mut runtime, "undo", handle)["doc"]);
+    }
+
+    #[test]
+    fn history_bytes_count_utf8_snapshot_strings_in_both_stacks() {
+        let mut runtime = Runtime::new();
+        let original = json!({"title":"中文👩‍💻"});
+        let first_bytes = serde_json::to_string(&original).unwrap().len() as u64;
+        let handle = create(&mut runtime, original);
+        assert_eq!(send(&mut runtime, "get", handle)["historyBytes"], 0);
+        runtime.dispatch(json!({"op":"replace", "handle":handle, "doc":{"title":"second"}}));
+        let second_bytes = serde_json::to_string(&json!({"title":"second"}))
+            .unwrap()
+            .len() as u64;
+        assert_eq!(
+            send(&mut runtime, "get", handle)["historyBytes"],
+            first_bytes
+        );
+        runtime.dispatch(json!({"op":"replace", "handle":handle, "doc":{"title":"third"}}));
+        let third_bytes = serde_json::to_string(&json!({"title":"third"}))
+            .unwrap()
+            .len() as u64;
+        assert_eq!(
+            send(&mut runtime, "get", handle)["historyBytes"],
+            first_bytes + second_bytes
+        );
+        let undone = send(&mut runtime, "undo", handle);
+        assert_eq!(undone["historyBytes"], first_bytes + third_bytes);
+        assert_eq!(
+            runtime.dispatch(json!({"op":"history", "handle":handle, "stack":"redo", "index":0}))
+                ["historyBytes"],
+            first_bytes + third_bytes
+        );
+        runtime.dispatch(json!({"op":"commit", "handle":handle, "doc":{"title":"fourth"}}));
+        assert_eq!(
+            send(&mut runtime, "get", handle)["historyBytes"],
+            first_bytes
+        );
+    }
+
+    #[test]
+    fn unreadable_snapshot_does_not_pop_history_or_modify_live_state() {
+        let mut runtime = Runtime::new();
+        let handle = create(&mut runtime, json!({"title":"live"}));
+        // Fault injection stands for an unreadable/deeper-than-parser snapshot.
+        runtime
+            .documents
+            .get_mut(&handle)
+            .unwrap()
+            .undo
+            .push_back("{".to_owned());
+        let before = send(&mut runtime, "get", handle);
+        assert_eq!(
+            send(&mut runtime, "undo", handle)["error"]["code"],
+            "invalid_snapshot"
+        );
+        assert_eq!(
+            runtime.dispatch(json!({"op":"history", "handle":handle, "stack":"undo", "index":0}))
+                ["error"]["code"],
+            "invalid_snapshot"
+        );
+        assert_eq!(send(&mut runtime, "get", handle), before);
     }
 
     #[test]
