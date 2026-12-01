@@ -106,6 +106,15 @@ language picker and saved preferences.
 Local single-file builds also produce `slides/dist-single/bentoo_slides.bento.html`;
 the existing published upstream download URLs and legacy filenames remain valid.
 
+## Preview all eight apps locally
+
+After building the app shells, run `node scripts/preview-suite.mjs` from the
+repository root and open `http://127.0.0.1:4174/`. The local launcher links to
+documents, spreadsheets, presentations, notes, diagrams, forms, mail/calendar
+and chat. It supports English and Simplified Chinese, with English by default.
+See [implemented features and known gaps](docs/FEATURES.md) and the
+[launcher instructions](home/local-preview/README.md).
+
 ## Build from source
 
 Node 20+ and npm are all you need — the app is a single-page build with no

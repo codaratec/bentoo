@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Open the locally built bentoo office apps.">
+  <title>bentoo/. · All apps</title>
+  <style>
+    :root{font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#17263e;background:#f5f7fb;font-synthesis:none;line-height:1.5}
+    *{box-sizing:border-box}body{margin:0}a{color:inherit}button,select{font:inherit}
+    .shell{max-width:1200px;margin:0 auto;padding:0 32px}header{height:86px;border-bottom:1px solid #dfe5ee;display:flex;align-items:center;justify-content:space-between;gap:24px}
+    .brand{display:flex;align-items:center;gap:12px;text-decoration:none;font-size:24px;font-weight:750;letter-spacing:-1px}.mark{position:relative;width:34px;height:34px;background:#172b45;border-radius:9px;flex:none}.mark i{position:absolute;border-radius:3px}.mark i:nth-child(1){left:6px;top:6px;width:8px;height:22px;background:#738ca9}.mark i:nth-child(2){left:17px;top:6px;width:11px;height:9px;background:#ff9d87}.mark i:nth-child(3){left:17px;top:18px;width:11px;height:10px;background:#e8e9e4}.brand .slash{color:#ed856e}
+    .language{display:flex;gap:12px;align-items:center;font-size:14px;color:#53627a}.select-wrap{position:relative}.select-wrap:after{content:"";position:absolute;right:13px;top:14px;width:6px;height:6px;border:solid #60708a;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);pointer-events:none}select{appearance:none;-webkit-appearance:none;background:#fff;border:1px solid #dce2ec;border-radius:9px;padding:8px 34px 8px 13px;min-width:132px;color:#17263e}
+    .hero{padding:45px 0 31px}.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:#556881;font-weight:600}.eyebrow:before{content:"";width:7px;height:7px;border-radius:50%;background:#73a68c}h1{font-size:clamp(32px,4vw,49px);line-height:1.14;letter-spacing:-1.8px;margin:14px 0 13px;font-weight:720}.hero p{margin:0;color:#63718a;font-size:17px}
+    .section-heading{display:flex;align-items:end;justify-content:space-between;gap:18px;margin:8px 0 17px}.section-heading strong{font-size:16px;font-weight:650}.section-heading span{font-size:14px;color:#69768b}
+    .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:17px}.app-card{--tint:#eaf0ff;--ink:#4567a5;display:flex;flex-direction:column;min-height:261px;background:#fff;border:1px solid #e0e6ef;border-radius:16px;padding:21px;text-decoration:none;box-shadow:0 3px 12px #17263e03;transition:border-color .15s,box-shadow .15s,transform .15s}.app-card:hover{border-color:#a9bbd2;box-shadow:0 8px 25px #17263e0b;transform:translateY(-2px)}.app-card:focus-visible,select:focus-visible{outline:3px solid #7f9cce;outline-offset:4px}
+    .green{--tint:#e8f3ed;--ink:#458366}.coral{--tint:#fff0e9;--ink:#b86248}.purple{--tint:#f0ecf9;--ink:#8165a7}.teal{--tint:#e8f3f3;--ink:#3e8587}.amber{--tint:#fff5df;--ink:#a37f37}.pink{--tint:#fbeef4;--ink:#a96785}.slate{--tint:#edf0f5;--ink:#677b93}
+    .app-icon{width:42px;height:42px;display:grid;place-items:center;background:var(--tint);color:var(--ink);border-radius:11px;font-size:24px;font-weight:650;line-height:1}.app-product{font-size:14px;color:#758198;margin-top:15px}h2{font-size:20px;letter-spacing:-.5px;line-height:1.2;margin:3px 0 9px}.app-description{font-size:14px;line-height:1.55;color:#647188;margin:0 0 20px}.app-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:13px;border-top:1px solid #edf0f5}.status{font-size:14px;color:#8791a1}.status.released{color:#58836c}.open-app{font-size:14px;font-weight:650;color:#334b6b;white-space:nowrap}
+    .notice{display:flex;align-items:start;gap:12px;margin:24px 0 0;border:1px solid #e0e6ef;background:#edf2f8;border-radius:12px;padding:14px 17px;color:#64738a;font-size:14px}.notice b{font-weight:600;color:#455872}.bottom{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:23px 0 28px;font-size:14px;color:#7b879a}.bottom span:last-child{white-space:nowrap}
+    @media(max-width:920px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.app-card{min-height:245px}.hero{padding-top:32px}}@media(max-width:520px){.shell{padding:0 19px}header{height:76px}.language>span{display:none}.grid{grid-template-columns:1fr}.app-card{min-height:230px}.section-heading{align-items:start;flex-direction:column;gap:5px}.bottom{align-items:start;flex-direction:column;gap:7px}h1{letter-spacing:-1px}}
+    @media(prefers-reduced-motion:reduce){.app-card{transition:none}.app-card:hover{transform:none}}
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <a class="brand" href="/" aria-label="bentoo home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span>bentoo<span class="slash">/</span>.</span></a>
+      <label class="language"><span data-i18n="Language">Language</span><span class="select-wrap"><select id="language" aria-label="Language"></select></span></label>
+    </header>
+    <main>
+      <section class="hero"><div class="eyebrow" data-i18n="Local preview">Local preview</div><h1 data-i18n="Your office, in one place.">Your office, in one place.</h1><p data-i18n="Choose a tool. Open a self-contained document.">Choose a tool. Open a self-contained document.</p></section>
+      <div class="section-heading"><strong data-i18n="Eight tools. Independent documents.">Eight tools. Independent documents.</strong><span data-i18n="Each app opens in a new tab.">Each app opens in a new tab.</span></div>
+      <section id="apps" class="grid" aria-label="Applications"></section>
+      <div class="notice"><b aria-hidden="true">i</b><span data-i18n="Development apps are functional previews. Some features and file compatibility are incomplete.">Development apps are functional previews. Some features and file compatibility are incomplete.</span></div>
+    </main>
+    <footer class="bottom"><span data-i18n="This launcher serves your local builds. Your documents stay in their own files.">This launcher serves your local builds. Your documents stay in their own files.</span><span>bentoo/.</span></footer>
+  </div>
+  <script type="module" src="/preview.mjs"></script>
+</body>
+</html>

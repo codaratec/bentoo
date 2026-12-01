@@ -16,6 +16,10 @@ description: validate, shared slice (runs inside the required validate job)
 runs:
   using: composite
   steps:
+    - name: Local suite launcher and app routes
+      shell: bento-step {0}
+      run: node scripts/test-suite-preview.mjs
+
     - name: Embedded Rust runtime and branding compatibility
       shell: bento-step {0}
       run: |
