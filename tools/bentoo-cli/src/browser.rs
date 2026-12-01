@@ -49,7 +49,14 @@ impl Browser {
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
-            .spawn()?;
+            .spawn();
+        let process = match process {
+            Ok(process) => process,
+            Err(error) => {
+                let _ = fs::remove_dir(&profile);
+                return Err(error);
+            }
+        };
         let mut browser = Self {
             process,
             profile,
@@ -326,7 +333,8 @@ fn check_loader(root: &Path, browser: &Browser) -> io::Result<()> {
 }
 
 fn chrome_path() -> io::Result<PathBuf> {
-    if let Some(path) = std::env::var_os("CHROME_PATH") {
+    if let Some(path) = std::env::var_os("CHROME_PATH").or_else(|| std::env::var_os("BENTO_CHROME"))
+    {
         let path = PathBuf::from(path);
         if path.is_file() {
             return Ok(path);
