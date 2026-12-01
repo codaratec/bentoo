@@ -27,7 +27,7 @@
 // choice kept in this browser). It never enters the talk.
 
 import { PACKED, PACKED_LOCALES } from './i18n/packed.ts'
-import { registerI18n } from '../../kernel/src/i18n.ts'
+import { registerI18n, locale } from '../../kernel/src/i18n.ts'
 import type { LocaleChoice } from '../../kernel/src/i18n.ts'
 
 export type { Catalog } from '../../kernel/src/i18n.ts'
@@ -77,3 +77,11 @@ registerI18n({
 
 export { t, locale, setLocale, localeChoices } from '../../kernel/src/i18n.ts'
 export type { LocaleChoice } from '../../kernel/src/i18n.ts'
+
+/** Intl follows the selected interface language, including English on a fresh
+ * Chinese browser. Pseudo/unsupported tags retain usable English formatting. */
+export function intlLocale(): string {
+  const code = locale() === 'pt' ? 'pt-BR' : locale()
+  if (code === 'x-pseudo') return 'en'
+  try { return Intl.DateTimeFormat.supportedLocalesOf([code]).length ? code : 'en' } catch { return 'en' }
+}

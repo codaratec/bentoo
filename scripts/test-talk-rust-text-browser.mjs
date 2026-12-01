@@ -53,6 +53,16 @@ try{
     d.assets={secret:'POOL_BYTES_MUST_STAY_OUT_OF_TEXT_REQUESTS'}
     window.bentoo.loadDoc(d)
   })
+  const displayDates=async()=>page.evaluate(()=>[document.querySelector('.tk-day')?.textContent,document.querySelector('#tkList time')?.textContent,document.querySelector('#tkList time')?.title])
+  const expectedDates=async code=>page.evaluate(code=>{const d=new Date(1);return[d.toLocaleDateString(code,{weekday:'short',day:'numeric',month:'short',year:'numeric'}),d.toLocaleTimeString(code,{hour:'2-digit',minute:'2-digit'}),d.toLocaleString(code)]},code)
+  assert.deepEqual(await displayDates(),await expectedDates('en'));checks++
+  const beforeLocale=await page.evaluate(()=>JSON.stringify(window.bentoo.doc))
+  await page.evaluate(()=>window.bentoo.i18n.setLocale('de'))
+  assert.deepEqual(await displayDates(),await expectedDates('de'));checks++
+  await page.evaluate(()=>window.bentoo.i18n.setLocale('x-pseudo'))
+  assert.deepEqual(await displayDates(),await expectedDates('en'));checks++
+  await page.evaluate(()=>window.bentoo.i18n.setLocale('en'))
+  ok(await page.evaluate(()=>JSON.stringify(window.bentoo.doc))===beforeLocale,'date locale changes neither document nor identity')
   const text='native **bold** and *italic* ~~strike~~ `code` https://example.test/a_(b). <img src=x onerror=window.__pwned=1>'
   await page.fill('#tkInput',text);await page.press('#tkInput','Enter')
   await page.waitForSelector('.bkd-card input')
@@ -102,6 +112,7 @@ try{
   await reopened.fill('#tkSearch','edited native')
   ok(await reopened.locator('.tk-hit').count()===1,'offline reopened file searches through Rust')
   ok(await reopened.evaluate(()=>window.__textModules.length===1&&window.bentoo.textRuntime().compatibilityCalls===0),'reopened ordinary messages need no fallback or extra module')
+  ok(await reopened.evaluate(()=>window.bentoo.i18n.locale()==='en'),'English selection persists across reopening')
   ok(network.length===0&&errors.length===0,JSON.stringify({network,errors}))
   console.log(`talk Rust text browser: ${checks} checks passed; trusted formatting/mentions/search/edit/save/reopen and lost-reply recovery`)
 }finally{await browser.close()}
