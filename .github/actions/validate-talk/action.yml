@@ -73,3 +73,11 @@ runs:
       # back and must hold exactly the real channels and days.
       shell: bento-step {0}
       run: node scripts/test-talk-export.ts
+
+    - name: Talk Rust message parsing and search differential fixtures
+      shell: bento-step {0}
+      run: node scripts/test-talk-rust-text.ts
+
+    - name: Talk packaged Rust formatting, mentions and search
+      shell: bento-step {0}
+      run: node scripts/test-talk-rust-text-browser.mjs

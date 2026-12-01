@@ -40,6 +40,8 @@ export const TIERS = ['fast', 'full', 'deep']
 
 /** @type {Entry[]} */
 export const ENTRIES = [
+  { rig: 'test-talk-rust-text.ts', tier: 'fast', why: 'actual own talk WASM versus original formatting, Unicode mention boundaries, people and identity-preserving search with explicit budget controls' },
+  { rig: 'test-talk-rust-text-browser.mjs', tier: 'full', why: 'trusted standalone message formatting, mention selection, search/edit/save/reopen and lost native reply recovery with one module and no network' },
   { rig: 'test-dash-rust-formula.ts', tier: 'fast', why: 'actual independent dash WASM compared with the original parser/evaluator/recalc engine, shaped values and explicit budget/recovery controls' },
   { rig: 'test-dash-rust-formula-browser.mjs', tier: 'full', why: 'packaged spreadsheet trusted edits, live Rust diagnostics, formulas, history and self-save/reopen with one own WASM and no network' },
   { rig: 'test-type-rust-pagination.ts', tier: 'fast', why: 'actual independent type WASM preserves layout geometry, exact footnote fixpoint measurement order, deferral, guards and lost-reply cleanup' },
