@@ -109,6 +109,26 @@ pub const SCALAR_NAMES: &[&str] = &[
 fn number(n: f64) -> Cell {
     Cell::Number(n)
 }
+const MAX_TEXT_UNITS: usize = 4 * 1024 * 1024;
+const MAX_MATCH_WORK: usize = 4 * 1024 * 1024;
+fn compatibility(host: &mut Host) -> Cell {
+    host.get(
+        "compatibility",
+        json!({"reason":"formula text resource budget"}),
+    );
+    simple_error("#HOST!")
+}
+fn append(out: &mut Vec<u16>, part: &[u16]) -> bool {
+    if out
+        .len()
+        .checked_add(part.len())
+        .is_none_or(|n| n > MAX_TEXT_UNITS)
+    {
+        return false;
+    }
+    out.extend_from_slice(part);
+    true
+}
 fn blank(v: &Cell) -> bool {
     v.is_nullish()
         || matches!(v,Cell::Text(s) if s.is_empty())
@@ -158,8 +178,11 @@ fn sqrt_cell(c: Cell) -> Cell {
         e => e,
     }
 }
-pub fn aggregate(name: &str, v: &[Cell], _host: &mut Host) -> Option<Cell> {
+pub fn aggregate(name: &str, v: &[Cell], host: &mut Host) -> Option<Cell> {
     let n = numbers_in(v);
+    if name == "MEDIAN" && n.iter().any(|n| n.is_nan()) {
+        return Some(compatibility(host));
+    }
     Some(match name {
         "VAR" => variance(&n, true),
         "VARP" => variance(&n, false),
@@ -287,12 +310,15 @@ fn ordinal(n: f64) -> &'static str {
         }
     }
 }
-fn percentile(n: Vec<f64>, k: f64) -> Cell {
+fn percentile(n: Vec<f64>, k: f64, host: &mut Host) -> Cell {
     if n.is_empty() {
         return simple_error("#DIV/0!");
     }
     if !(0.0..=1.0).contains(&k) {
         return error("#NUM!", "percentile takes a fraction between 0 and 1");
+    }
+    if n.iter().any(|n| n.is_nan()) {
+        return compatibility(host);
     }
     let n = sorted(n, false);
     let pos = k * (n.len() - 1) as f64;
@@ -386,6 +412,7 @@ pub fn raw(name: &str, a: &[EvalValue], host: &mut Host) -> Option<Cell> {
                 percentile(
                     nums_arg(a, 0, host),
                     if name == "QUARTILE" { k / 4.0 } else { k },
+                    host,
                 )
             }
             "CORREL" => correl(&nums_arg(a, 0, host), &nums_arg(a, 1, host)),
@@ -393,7 +420,11 @@ pub fn raw(name: &str, a: &[EvalValue], host: &mut Host) -> Option<Cell> {
                 let v = n!(0);
                 let desc = matches!(raw_arg(a, 2), Cell::Undefined)
                     || num(&raw_arg(a, 2), host) == Ok(0.0);
-                let list = sorted(nums_arg(a, 1, host), desc);
+                let list = nums_arg(a, 1, host);
+                if list.iter().any(|n| n.is_nan()) {
+                    return compatibility(host);
+                }
+                let list = sorted(list, desc);
                 list.iter()
                     .position(|x| *x == v)
                     .map(|i| number((i + 1) as f64))
@@ -443,25 +474,32 @@ pub fn raw(name: &str, a: &[EvalValue], host: &mut Host) -> Option<Cell> {
                 if k.is_nan() {
                     Cell::Undefined
                 } else {
+                    if list.iter().any(|n| n.is_nan()) {
+                        return compatibility(host);
+                    }
                     number(sorted(list, name == "LARGE")[k as usize - 1])
                 }
             }
             "TEXTJOIN" => {
                 let sep = utf16(&raw_arg(a, 0));
                 let skip = boolean(&raw_arg(a, 1));
-                let parts = a
-                    .iter()
-                    .skip(2)
-                    .flat_map(|v| as_vec(v).values)
-                    .map(|v| utf16(&v))
-                    .filter(|v| !skip || !v.is_empty())
-                    .collect::<Vec<_>>();
                 let mut out = Vec::new();
-                for (i, p) in parts.iter().enumerate() {
-                    if i > 0 {
-                        out.extend(&sep);
+                let mut count = 0;
+                for arg in a.iter().skip(2) {
+                    let values = match arg {
+                        EvalValue::Vector(v) => v.values.as_slice(),
+                        EvalValue::Scalar(c) => std::slice::from_ref(c),
+                    };
+                    for value in values {
+                        let part = utf16(value);
+                        if skip && part.is_empty() {
+                            continue;
+                        }
+                        if count > 0 && !append(&mut out, &sep) || !append(&mut out, &part) {
+                            return compatibility(host);
+                        }
+                        count += 1;
                     }
-                    out.extend(p);
                 }
                 from_utf16(out)
             }
@@ -522,7 +560,30 @@ fn substring_find(hay: &[u16], needle: &[u16]) -> Option<usize> {
     } else if needle.len() > hay.len() {
         None
     } else {
-        hay.windows(needle.len()).position(|v| v == needle)
+        let mut prefix = vec![0; needle.len()];
+        let mut matched = 0;
+        for i in 1..needle.len() {
+            while matched > 0 && needle[i] != needle[matched] {
+                matched = prefix[matched - 1];
+            }
+            if needle[i] == needle[matched] {
+                matched += 1;
+            }
+            prefix[i] = matched;
+        }
+        matched = 0;
+        for (i, c) in hay.iter().enumerate() {
+            while matched > 0 && *c != needle[matched] {
+                matched = prefix[matched - 1];
+            }
+            if *c == needle[matched] {
+                matched += 1;
+            }
+            if matched == needle.len() {
+                return Some(i + 1 - needle.len());
+            }
+        }
+        None
     }
 }
 fn canonical(units: &[u16], host: &mut Host) -> Vec<u16> {
@@ -566,6 +627,27 @@ fn search(hay: &[u16], needle: &[u16], host: &mut Host) -> Option<usize> {
             });
         }
         i += 1;
+    }
+    if ts.iter().all(|t| matches!(t, Wild::Text(_))) {
+        let literal = ts
+            .iter()
+            .filter_map(|t| {
+                if let Wild::Text(c) = t {
+                    Some(*c)
+                } else {
+                    None
+                }
+            })
+            .collect::<Vec<_>>();
+        return substring_find(&hay, &literal);
+    }
+    if ts
+        .len()
+        .checked_mul(hay.len() + 1)
+        .is_none_or(|n| n > MAX_MATCH_WORK)
+    {
+        compatibility(host);
+        return None;
     }
     // Search all starting positions in O(text * pattern), with bounded memory;
     // unlike regex backtracking this remains safe on repeated star groups.
@@ -614,6 +696,9 @@ fn proper(v: &Cell, host: &mut Host) -> Cell {
     let mut i = 0;
     while i < u.len() {
         if !word(u[i]) {
+            if out.len() == MAX_TEXT_UNITS {
+                return compatibility(host);
+            }
             out.push(u[i]);
             i += 1;
             continue;
@@ -623,16 +708,26 @@ fn proper(v: &Cell, host: &mut Host) -> Cell {
         while i < u.len() && !space(u[i]) {
             i += 1;
         }
-        out.extend(utf16(&case_text(&from_utf16(vec![u[start]]), true, host)));
-        out.extend(utf16(&case_text(
-            &from_utf16(u[start + 1..i].to_vec()),
-            false,
-            host,
-        )));
+        if !append(
+            &mut out,
+            &utf16(&case_text(&from_utf16(vec![u[start]]), true, host)),
+        ) {
+            return compatibility(host);
+        }
+        if !append(
+            &mut out,
+            &utf16(&case_text(
+                &from_utf16(u[start + 1..i].to_vec()),
+                false,
+                host,
+            )),
+        ) {
+            return compatibility(host);
+        }
     }
     from_utf16(out)
 }
-fn power(b: f64, e: f64) -> f64 {
+pub fn power(b: f64, e: f64) -> f64 {
     if e == 0.0 {
         1.0
     } else if b.abs() == 1.0 && !e.is_finite() {
@@ -868,8 +963,11 @@ pub fn scalar(name: &str, a: &[Cell], host: &mut Host) -> Option<Cell> {
                 }
                 let u = utf16(&first);
                 let mut out = slice(&u, 0.0, start - 1.0);
-                out.extend(utf16(&arg(a, 3)));
-                out.extend(slice(&u, start - 1.0 + n, f64::INFINITY));
+                if !append(&mut out, &utf16(&arg(a, 3)))
+                    || !append(&mut out, &slice(&u, start - 1.0 + n, f64::INFINITY))
+                {
+                    return compatibility(host);
+                }
                 from_utf16(out)
             }
             "PROPER" => proper(&first, host),
@@ -885,9 +983,9 @@ pub fn scalar(name: &str, a: &[Cell], host: &mut Host) -> Option<Cell> {
                 let n = if n.is_nan() { 0 } else { n.floor() as usize };
                 if u.len()
                     .checked_mul(n)
-                    .is_none_or(|len| len > 16 * 1024 * 1024)
+                    .is_none_or(|len| len > MAX_TEXT_UNITS)
                 {
-                    return value_error("Invalid string length");
+                    return compatibility(host);
                 }
                 from_utf16(u.repeat(n))
             }
@@ -1117,7 +1215,15 @@ pub fn scalar(name: &str, a: &[Cell], host: &mut Host) -> Option<Cell> {
                     number(if name == "LN" { n.ln() } else { n.log10() })
                 }
             }
-            "CONCAT" | "CONCATENATE" => from_utf16(a.iter().flat_map(utf16).collect()),
+            "CONCAT" | "CONCATENATE" => {
+                let mut out = Vec::new();
+                for v in a {
+                    if !append(&mut out, &utf16(v)) {
+                        return compatibility(host);
+                    }
+                }
+                from_utf16(out)
+            }
             "LEN" => number(utf16(&first).len() as f64),
             "LEFT" => {
                 let n = num(&default_arg(a, 1, number(1.0)), host).unwrap_or(1.0);
@@ -1147,18 +1253,26 @@ pub fn scalar(name: &str, a: &[Cell], host: &mut Host) -> Option<Cell> {
                 if needle.is_empty() {
                     for (i, c) in s.iter().enumerate() {
                         if i > 0 {
-                            out.extend(&with);
+                            if !append(&mut out, &with) {
+                                return compatibility(host);
+                            }
+                        }
+                        if out.len() == MAX_TEXT_UNITS {
+                            return compatibility(host);
                         }
                         out.push(*c);
                     }
                 } else {
                     let mut at = 0;
                     while let Some(i) = substring_find(&s[at..], &needle) {
-                        out.extend(&s[at..at + i]);
-                        out.extend(&with);
+                        if !append(&mut out, &s[at..at + i]) || !append(&mut out, &with) {
+                            return compatibility(host);
+                        }
                         at += i + needle.len();
                     }
-                    out.extend(&s[at..]);
+                    if !append(&mut out, &s[at..]) {
+                        return compatibility(host);
+                    }
                 }
                 from_utf16(out)
             }
@@ -1239,5 +1353,68 @@ mod tests {
             ),
             number(0.0)
         );
+    }
+    #[test]
+    fn nan_numeric_sort_uses_atomic_compatibility() {
+        let mut h = host();
+        let values = [
+            691.0,
+            838.0,
+            877.0,
+            f64::NAN,
+            484.0,
+            505.0,
+            768.0,
+            562.0,
+            765.0,
+            48.0,
+            773.0,
+            734.0,
+            700.0,
+            409.0,
+            720.0,
+            974.0,
+            876.0,
+            737.0,
+            954.0,
+            80.0,
+            519.0,
+        ]
+        .into_iter()
+        .map(number)
+        .collect::<Vec<_>>();
+        assert_eq!(
+            aggregate("MEDIAN", &values, &mut h),
+            Some(simple_error("#HOST!"))
+        );
+        assert_eq!(h.requests[0]["kind"], "compatibility");
+        assert!(power(-1.0, f64::INFINITY).is_nan());
+        assert!(power(1.0, f64::NEG_INFINITY).is_nan());
+    }
+    #[test]
+    fn expanded_text_and_wildcard_work_are_bounded_before_allocations() {
+        let mut h = host();
+        scalar(
+            "REPT",
+            &[Cell::Text("x".into()), number((MAX_TEXT_UNITS + 1) as f64)],
+            &mut h,
+        );
+        assert_eq!(h.requests[0]["kind"], "compatibility");
+        let mut h = host();
+        scalar(
+            "SUBSTITUTE",
+            &[
+                Cell::Text("a".repeat(2000)),
+                Cell::Text("a".into()),
+                Cell::Text("x".repeat(3000)),
+            ],
+            &mut h,
+        );
+        assert_eq!(h.requests[0]["kind"], "compatibility");
+        let mut h = host();
+        assert_eq!(search(&vec![98; 30000], &vec![97; 30000], &mut h), None);
+        assert!(h.requests.is_empty());
+        assert_eq!(search(&vec![98; 4096], &vec![63; 4096], &mut h), None);
+        assert_eq!(h.requests[0]["kind"], "compatibility");
     }
 }
