@@ -40,6 +40,8 @@ export const TIERS = ['fast', 'full', 'deep']
 
 /** @type {Entry[]} */
 export const ENTRIES = [
+  { rig: 'test-mail-rust-search.ts', tier: 'fast', why: 'actual own mail WASM query/matcher/body/day-boundary decisions versus originals, exact lazy callback tapes, bounded batches and recovery' },
+  { rig: 'test-mail-rust-search-browser.mjs', tier: 'full', why: 'real standalone mailbox search across folders, body/name/label/date queries, original threads and one own offline WASM' },
   { rig: 'test-talk-rust-text.ts', tier: 'fast', why: 'actual own talk WASM versus original formatting, Unicode mention boundaries, people and identity-preserving search with explicit budget controls' },
   { rig: 'test-talk-rust-text-browser.mjs', tier: 'full', why: 'trusted standalone message formatting, mention selection, search/edit/save/reopen and lost native reply recovery with one module and no network' },
   { rig: 'test-dash-rust-formula.ts', tier: 'fast', why: 'actual independent dash WASM compared with the original parser/evaluator/recalc engine, shaped values and explicit budget/recovery controls' },
