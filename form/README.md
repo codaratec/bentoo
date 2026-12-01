@@ -95,6 +95,20 @@ no such route yet; the wire it is to be built to is written out at the top of
 
 ## Run it
 
+The app's independent Rust/WASM module now runs compatible condition branching,
+answer cleaning, quiz grading, validation and builder warnings. The existing UI
+calls it through `src/logic.ts`; `src/logic-fallback.ts` preserves the original
+rules for restricted hosts or incompatible data. JavaScript supplies its exact
+Unicode trim/lowercase and numeric-input lexical semantics. WHATWG URL
+validation stays in the browser, so a form containing a URL question uses the
+original validator. Response encryption, collection, summaries/CSV and the
+editor's history remain their existing implementations. This is a business-core
+port, not a claim that the whole application or every helper is Rust.
+
+`node scripts/test-form-rust-runtime.ts` compares the real form WASM with the
+original rules, including all question types, Unicode, malformed conditions,
+quiz scores, and compatibility paths.
+
 ```sh
 cd form
 npm install

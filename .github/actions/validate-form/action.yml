@@ -81,3 +81,9 @@ runs:
       # key and the catalogue file it belongs in.
       shell: bento-step {0}
       run: node scripts/test-form-i18n.ts
+
+    - name: Form Rust business-core parity
+      # The real independent WASM must agree with the original implementation
+      # on branching, every answer type, validation, quiz scoring and lint.
+      shell: bento-step {0}
+      run: node scripts/test-form-rust-runtime.ts
