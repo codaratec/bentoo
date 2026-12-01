@@ -128,6 +128,11 @@ const signed = await variant(map => {
 const signedNoop = await applyXlsxPackage(signed)
 ok(!signedNoop.signaturesInvalidated && Buffer.from(signedNoop.bytes).equals(Buffer.from(signed)), 'no-op does not claim to invalidate an opaque signed package')
 ok((await applyXlsxPackage(signed, { sheets: valuePatch })).signaturesInvalidated, 'edited signed packages report that their original signatures are invalidated')
+const folders = await variant(map => { map.set('xl/', new Uint8Array()); map.set('xl/media/', new Uint8Array()) })
+ok(Buffer.from((await applyXlsxPackage(folders)).bytes).equals(Buffer.from(folders)), 'valid zero-length ZIP folder records survive an exact no-op')
+const folderEdit = await applyXlsxPackage(folders, { sheets: valuePatch })
+const folderParts = await readZip(folderEdit.bytes)
+ok(folderParts.has('xl/') && folderParts.has('xl/media/') && !folderEdit.changedParts.includes('xl/media/'), 'folder container records survive changed exports without becoming document parts')
 
 const duplicate = await variant(map => map.set('XL/styles.xml', map.get('xl/styles.xml')!))
 await refused(() => captureXlsxPackage(duplicate), 'package', 'case-equivalent duplicate OPC paths are refused')
