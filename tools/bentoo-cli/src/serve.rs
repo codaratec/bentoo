@@ -4,11 +4,11 @@
 use std::{
     fs::{self, File},
     io::{self, Read, Write},
-    net::{IpAddr, SocketAddr, TcpListener, TcpStream},
+    net::{IpAddr, Shutdown, SocketAddr, TcpListener, TcpStream},
     path::{Path, PathBuf},
     sync::{mpsc, Arc, Mutex},
     thread,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 pub const APPS: [&str; 8] = [
@@ -87,7 +87,7 @@ impl PreviewServer {
             let stream = stream?;
             if let Err(mpsc::TrySendError::Full(mut stream)) = send.try_send(stream) {
                 let _ = stream.set_write_timeout(Some(Duration::from_secs(1)));
-                let _ = response(
+                let result = response(
                     &mut stream,
                     503,
                     TEXT,
@@ -95,6 +95,9 @@ impl PreviewServer {
                     false,
                     None,
                 );
+                if result.is_ok() {
+                    finish_connection(&mut stream);
+                }
             }
         }
         Ok(())
@@ -149,6 +152,40 @@ fn allowed_file(root: &Path, relative: &str) -> io::Result<File> {
 }
 
 fn connection(root: &Path, mut stream: TcpStream) -> io::Result<()> {
+    let result = respond_connection(root, &mut stream);
+    if result.is_ok() {
+        finish_connection(&mut stream);
+    }
+    result
+}
+
+fn finish_connection(stream: &mut TcpStream) {
+    // Dropping a socket with unread request bytes can send RST on Windows,
+    // discarding even a fully written HTTP error. Send FIN after the response
+    // first, then drain a bounded amount while the peer consumes it and closes.
+    // A client that never closes must not retain a worker indefinitely.
+    if stream.flush().is_err() {
+        return;
+    }
+    let _ = stream.shutdown(Shutdown::Write);
+    let deadline = Instant::now() + Duration::from_millis(500);
+    let mut drained = 0;
+    let mut buffer = [0; 4096];
+    while drained < 64 * 1024 {
+        let Some(remaining) = deadline.checked_duration_since(Instant::now()) else {
+            break;
+        };
+        if stream.set_read_timeout(Some(remaining)).is_err() {
+            break;
+        }
+        match stream.read(&mut buffer) {
+            Ok(0) | Err(_) => break,
+            Ok(count) => drained += count,
+        }
+    }
+}
+
+fn respond_connection(root: &Path, stream: &mut TcpStream) -> io::Result<()> {
     stream.set_read_timeout(Some(Duration::from_secs(3)))?;
     stream.set_write_timeout(Some(Duration::from_secs(10)))?;
     let mut bytes = Vec::with_capacity(1024);
@@ -156,7 +193,7 @@ fn connection(root: &Path, mut stream: TcpStream) -> io::Result<()> {
     loop {
         match stream.read(&mut chunk) {
             Ok(0) if bytes.is_empty() => return Ok(()),
-            Ok(0) => return response(&mut stream, 400, TEXT, b"Bad request", false, None),
+            Ok(0) => return response(stream, 400, TEXT, b"Bad request", false, None),
             Ok(count) => bytes.extend_from_slice(&chunk[..count]),
             Err(error)
                 if matches!(
@@ -164,7 +201,7 @@ fn connection(root: &Path, mut stream: TcpStream) -> io::Result<()> {
                     io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock
                 ) =>
             {
-                return response(&mut stream, 408, TEXT, b"Request timed out", false, None)
+                return response(stream, 408, TEXT, b"Request timed out", false, None)
             }
             Err(error) => return Err(error),
         }
@@ -173,25 +210,11 @@ fn connection(root: &Path, mut stream: TcpStream) -> io::Result<()> {
             break;
         }
         if bytes.len() >= HEADER_LIMIT {
-            return response(
-                &mut stream,
-                431,
-                TEXT,
-                b"Request headers too large",
-                false,
-                None,
-            );
+            return response(stream, 431, TEXT, b"Request headers too large", false, None);
         }
     }
     if bytes.len() > HEADER_LIMIT {
-        return response(
-            &mut stream,
-            431,
-            TEXT,
-            b"Request headers too large",
-            false,
-            None,
-        );
+        return response(stream, 431, TEXT, b"Request headers too large", false, None);
     }
     let request = match std::str::from_utf8(&bytes) {
         Ok(request)
@@ -201,7 +224,7 @@ fn connection(root: &Path, mut stream: TcpStream) -> io::Result<()> {
         {
             request
         }
-        _ => return response(&mut stream, 400, TEXT, b"Bad request", false, None),
+        _ => return response(stream, 400, TEXT, b"Bad request", false, None),
     };
     let line = request.split("\r\n").next().unwrap_or("");
     let pieces: Vec<_> = line.split(' ').collect();
@@ -210,7 +233,7 @@ fn connection(root: &Path, mut stream: TcpStream) -> io::Result<()> {
         || !pieces[1].starts_with('/')
         || pieces[1].contains('#')
     {
-        return response(&mut stream, 400, TEXT, b"Bad request", false, None);
+        return response(stream, 400, TEXT, b"Bad request", false, None);
     }
     let head = pieces[0] == "HEAD";
     let mut hosts = 0;
@@ -220,24 +243,24 @@ fn connection(root: &Path, mut stream: TcpStream) -> io::Result<()> {
         .filter(|line| !line.is_empty())
     {
         let Some((name, value)) = line.split_once(':') else {
-            return response(&mut stream, 400, TEXT, b"Bad request", head, None);
+            return response(stream, 400, TEXT, b"Bad request", head, None);
         };
         if name.is_empty() || !name.bytes().all(header_token) || value.contains(['\r', '\n']) {
-            return response(&mut stream, 400, TEXT, b"Bad request", head, None);
+            return response(stream, 400, TEXT, b"Bad request", head, None);
         }
         if name.eq_ignore_ascii_case("host") {
             hosts += 1;
             if hosts > 1 || value.trim().is_empty() {
-                return response(&mut stream, 400, TEXT, b"Bad request", head, None);
+                return response(stream, 400, TEXT, b"Bad request", head, None);
             }
         }
     }
     if pieces[2] == "HTTP/1.1" && hosts != 1 {
-        return response(&mut stream, 400, TEXT, b"Bad request", head, None);
+        return response(stream, 400, TEXT, b"Bad request", head, None);
     }
     if pieces[0] != "GET" && !head {
         return response(
-            &mut stream,
+            stream,
             405,
             TEXT,
             b"Method not allowed",
@@ -247,7 +270,7 @@ fn connection(root: &Path, mut stream: TcpStream) -> io::Result<()> {
     }
     let path = pieces[1].split('?').next().unwrap_or("");
     if path == "/favicon.ico" {
-        return response(&mut stream, 204, TEXT, b"", head, None);
+        return response(stream, 204, TEXT, b"", head, None);
     }
     if path == "/api/apps" {
         let apps: Vec<_> = APPS
@@ -260,7 +283,7 @@ fn connection(root: &Path, mut stream: TcpStream) -> io::Result<()> {
             })
             .collect();
         return response(
-            &mut stream,
+            stream,
             200,
             "application/json; charset=utf-8",
             format!("[{}]", apps.join(",")).as_bytes(),
@@ -269,18 +292,18 @@ fn connection(root: &Path, mut stream: TcpStream) -> io::Result<()> {
         );
     }
     let Some((relative, mime)) = asset(path) else {
-        return response(&mut stream, 404, TEXT, b"Not found", head, None);
+        return response(stream, 404, TEXT, b"Not found", head, None);
     };
     match allowed_file(root, &relative) {
         Ok(mut file) => {
-            headers(&mut stream, 200, mime, file.metadata()?.len(), None)?;
+            headers(stream, 200, mime, file.metadata()?.len(), None)?;
             if !head {
-                io::copy(&mut file, &mut stream)?;
+                io::copy(&mut file, stream)?;
             }
             Ok(())
         }
         Err(_) => response(
-            &mut stream,
+            stream,
             503,
             TEXT,
             b"This app needs a local build. Build it with bentoo, then refresh.",
