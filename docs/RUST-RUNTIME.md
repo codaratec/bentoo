@@ -132,9 +132,12 @@ fixtures, the eight offline browser loads and packaged-payload isolation with
 draw drag/connector/undo (22), form password flow (35), and the full talk browser
 suite (191). Existing spaces scoped undo and restore rigs also remain green.
 
-One broader browser check remains unresolved locally: the mail reader's frame
+Broader UI suites are not fully green locally. The mail reader's frame
 link/dialog test times out under this Chrome environment. The same failure
 reproduces with WASM disabled and the original TypeScript conversation path;
 the thread differential tests and mail boot/reader startup check pass. This is
-not reported as a fully green reader suite. Mobile/native host builds were not
-run for this change.
+not reported as a fully green reader suite. The spaces chrome rig also has a
+pre-existing button-height assertion (31 px measured against 30 px expected);
+the relevant UI/CSS sources are unchanged by the index port. Its actual offline
+index workflow passed link/backlink edits, nested page navigation and undo/redo,
+without page errors. Mobile/native host builds were not run for this change.
