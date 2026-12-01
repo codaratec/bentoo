@@ -471,7 +471,38 @@ function patchPane(source: string, before: Node | undefined, desired: Node | und
     return setChild(source, 'sheetViews', `<${root.prefix}sheetViews><${root.prefix}sheetView workbookViewId="0">${node}</${root.prefix}sheetView></${root.prefix}sheetViews>`)
   }
   const selections = view.children.filter(n => n.local === 'selection' && main(n, view, views!, root)), edits: Edit[] = []
-  if (selections.length > 1) fail('views', 'A multi-selection pane layout cannot be rewritten safely.')
+  const paneNames = ['topLeft', 'topRight', 'bottomLeft', 'bottomRight']
+  const identities = selections.map(n => x.attr(n, 'pane') ?? 'topLeft')
+  if (identities.some(name => !paneNames.includes(name)) || new Set(identities).size !== identities.length) fail('views', 'Duplicate or unknown selection pane identities cannot be mapped safely.')
+  const collapse = (pane: string): string => {
+    const right = !!values?.xSplit && pane.endsWith('Right'), bottom = !!values?.ySplit && pane.startsWith('bottom')
+    return bottom ? right ? 'bottomRight' : 'bottomLeft' : right ? 'topRight' : 'topLeft'
+  }
+  const priorActive = old ? x.attr(old, 'activePane') ?? 'topLeft' : undefined
+  if (priorActive !== undefined && !paneNames.includes(priorActive)) fail('views', 'The original active pane identity cannot be mapped safely.')
+  if (values && priorActive !== undefined) values.activePane = collapse(priorActive)
+  // Excel normally has one selection for EACH visible pane. Keep all of them
+  // when both split axes remain. Removing an axis collapses pane identities;
+  // the previous active pane wins, preserving its selected cells and metadata.
+  // Inactive view-only anchors can disappear with their pane, opaque data cannot.
+  const groups = new Map<string, Node[]>()
+  selections.forEach((selection, i) => {
+    const pane = collapse(identities[i]), group = groups.get(pane) ?? []
+    group.push(selection); groups.set(pane, group)
+  })
+  for (const [pane, group] of groups) {
+    const chosen = group.find(n => (x.attr(n, 'pane') ?? 'topLeft') === priorActive)
+      ?? group.find(n => (x.attr(n, 'pane') ?? 'topLeft') === pane) ?? group[0]
+    for (const selection of group) {
+      if (selection !== chosen) {
+        if (selection.children.length || selection.attrs.some(a => !['pane', 'activeCell', 'activeCellId', 'sqref'].includes(a.name) && !a.name.startsWith('xmlns'))) fail('views', 'Collapsing these panes would discard opaque selection metadata.')
+        edits.push({ start: selection.start, end: selection.end, value: '' })
+      } else {
+        const oldPane = x.attr(selection, 'pane'), nextPane = values ? pane : null
+        if (oldPane !== nextPane && !(oldPane === undefined && (nextPane === 'topLeft' || nextPane === null))) edits.push({ start: selection.start, end: selection.open, value: x.opening(source, selection, { pane: nextPane }) })
+      }
+    }
+  }
   if (!values && old && (old.children.length || old.attrs.some(a => !PANE.includes(a.name as typeof PANE[number]) && !a.name.startsWith('xmlns')))) fail('views', 'Removing a pane would discard opaque metadata.')
   const value = values ? old ? setElement(source, old, values) : x.opening(`<${view.prefix}pane/>`, x.xml(`<${view.prefix}pane/>`), values) : ''
   if (old) edits.push({ start: old.start, end: old.end, value })
@@ -479,7 +510,6 @@ function patchPane(source: string, before: Node | undefined, desired: Node | und
     if (view.self) return x.replace(source, [{ start: view.start, end: view.end, value: x.opening(source, view, {}, true) + value + `</${view.name}>` }])
     edits.push({ start: view.open, end: view.open, value })
   }
-  for (const selection of selections) edits.push({ start: selection.start, end: selection.open, value: x.opening(source, selection, { pane: values?.activePane ?? null }) })
   return x.replace(source, edits)
 }
 
