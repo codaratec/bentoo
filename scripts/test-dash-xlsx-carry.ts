@@ -100,7 +100,8 @@ async function build(opts: {
 
   add('[Content_Types].xml', `<?xml version="1.0"?><Types xmlns="${CT}">` +
     '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
-    '<Default Extension="xml" ContentType="application/xml"/></Types>')
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/></Types>')
   add('_rels/.rels', `<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`)
   add('xl/workbook.xml', `<?xml version="1.0"?><workbook xmlns="${M}" xmlns:r="${R}"><workbookPr/>` +
     `<sheets>${opts.sheets.map((s, i) => `<sheet name="${s.name}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>` +
@@ -500,7 +501,7 @@ const over = (s: TableSheet, key: string): Record<string, unknown> =>
   })
   const first = await importXlsx(bytes, { idPrefix: 'rt' })
   const doc = {
-    format: 'bento/dash', version: 1, docId: 'x', title: 'T', sheets: first.sheets,
+    format: 'bento/dash', version: 1, docId: 'x', title: 'T', sheets: first.sheets, assets: first.assets, excelSources: first.sources,
   } as unknown as DashDoc
   const out = await exportXlsx(doc, { store: true })
   const back = await importXlsx(out.bytes, { idPrefix: 'rt2' })
@@ -527,7 +528,9 @@ const over = (s: TableSheet, key: string): Record<string, unknown> =>
         row(3, sc('A3', 3) + nc('B3', 749050)),
     }],
   })
-  const first = await importXlsx(bytes, { idPrefix: 'tt' })
+  // This case authors a new native ListObject from a projected dataset. The
+  // source-preserving path is covered independently with real package fixtures.
+  const first = await importXlsx(bytes, { idPrefix: 'tt', preservePackage: false })
   const sheet = { ...first.sheets[0], totals: { [first.sheets[0].columns[1].id]: 'sum' as const } }
   const out = await exportXlsx({
     format: 'bento/dash', version: 1, docId: 'x', title: 'T', sheets: [sheet],

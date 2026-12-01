@@ -309,12 +309,34 @@ export interface TableSheet {
  * the wrong one for 100k rows. In the format from commit one, because an escape
  * hatch added later is permanently second-class (PLATFORM §3).
  */
+/** Embedded canvas picture, positioned in CSS pixels. External references are
+ * retained as document data; offline Excel export requires embedded rasters. */
+export interface CanvasImage {
+  id?: string; src: string; alt?: string
+  x?: number; y?: number; w?: number; h?: number
+  [extra: string]: unknown
+}
+
+/** Opaque source and compressed model-baseline packages live once in assets.
+ * Stable row/column ids map proven edits back to ORIGINAL Excel coordinates. */
+export interface ExcelSourceRef {
+  source: string; baseline: string; part: string; generatedPart: string
+  rowOffset: number; columns: string[]; rids: Array<[number, number]>
+  name: string
+}
+
+export interface ExcelSourceGroup {
+  baseline: string
+  sheets: Array<{ id: string; part: string; generatedPart: string }>
+}
+
 export interface CanvasSheet {
   /** discussion threads — see the comments block at the foot of this file */
   comments?: Comment[]
   id: string
   name: string
   kind: 'canvas'
+  images?: CanvasImage[]
   cells: Record<string, CanvasCell>
   cols?: Record<string, number>
   rows?: Record<string, number>
@@ -640,6 +662,7 @@ export interface DashDoc {
    * reads as data.
    */
   assets?: Record<string, string>
+  excelSources?: Record<string, ExcelSourceGroup>
   collab?: unknown
   blobs?: Record<string, { key: string; mime: string; size: number }>
   readonly?: boolean

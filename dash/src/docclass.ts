@@ -51,6 +51,7 @@ export const DASH_FIELDS = {
   views: 'content',
   theme: 'content',
   assets: 'content',
+  excelSources: 'content',
   // the relay's offload map — content, exactly as slides classes it
   blobs: 'content',
 } satisfies Record<DeclaredKeys<DashDoc>, FieldClass>

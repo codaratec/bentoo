@@ -8,6 +8,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { readZip } from '../dash/src/zip.ts'
 import { _internals } from '../dash/src/xlsx.ts'
+import { macroPackage, VBA_BYTES } from './fixtures/dash-excel-package.mjs'
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright')
 
 let checks = 0, failures = 0
@@ -79,9 +80,9 @@ try {
   ok(xlsx.name.endsWith('.xlsx') && xlsx.pkg.has('xl/workbook.xml') && [...xlsx.pkg.keys()].filter((key) => /^xl\/worksheets\/sheet\d+\.xml$/.test(key)).length === 1, 'the actual export button downloads a valid canvas-only XLSX package offline')
   ok(at(3, 3)?.text === '中文 😀' && at(3, 4)?.v === '12.5' && at(3, 5)?.t === 'b' && !at(1, 1), 'UI download preserves sparse positions and typed values without adding a header')
   ok(at(4, 3)?.f === 'D3*2' && at(4, 3)?.v === '25' && at(4, 4)?.t === 's' && !at(4, 4)?.f, 'UI preserves a compatible formula while formula-looking ordinary text remains inert')
-  ok(Number(at(4, 5)?.v) === 46357 && !at(5, 3)?.f && at(6, 3)?.t === 'b', 'UI export carries date serial and calculated spill outputs')
+  ok(Number(at(4, 5)?.v) === 46357 && at(5, 3)?.f === 'TRANSPOSE(D3:E3)' && at(6, 3)?.t === 'b', 'UI export carries date serial, array formula source and calculated spill outputs')
   ok(xlsx.sheet(1).pane.rows === 2 && xlsx.sheet(1).widths.get(2) === 145 && xlsx.part('xl/styles.xml').includes('<b/>'), 'UI export carries frozen panes, widths and appearance')
-  ok((await page.locator('.dx-findings').innerText()).includes('calculated values'), 'unsupported array formula export is explained in the UI')
+  ok((await page.locator('.dx-findings').innerText()).includes('retained for Excel'), 'formula compatibility limits are explained while their source is retained')
 
   const table = {
     id: 'dataset-export', name: 'Dataset', kind: 'table', rids: [[1, 2]], steps: [],
@@ -107,7 +108,7 @@ try {
   await page.waitForFunction(() => window.bento?.doc)
   await load([canvas])
   await download()
-  ok((await page.locator('.dx-findings').innerText()).includes('计算值'), 'new export findings honor an explicit Chinese locale')
+  ok((await page.locator('.dx-findings').innerText()).includes('已保留'), 'new export findings honor an explicit Chinese locale')
 
   // Whole-document API replacement has a different listener path from opening
   // a file: no beforePatch hook can move off a sheet that just disappeared.
@@ -165,6 +166,62 @@ try {
     return { undone, restored }
   })
   ok(datasetHistory.undone && datasetHistory.restored === 31, 'new dataset edits remain undoable after both kinds of API replacement')
+
+  await page.evaluate(() => localStorage.setItem('bento-lang', 'en'))
+  await load([{ id: 'before-excel', name: 'Before Excel', kind: 'canvas', cells: {} }])
+  const independent = new Uint8Array(await readFile(new URL('./fixtures/dash-excel-independent.xlsx', import.meta.url)))
+  const originalParts = await readZip(independent)
+  const originalIdentity = await page.evaluate(() => window.bento.doc.docId)
+  const [picker] = await Promise.all([page.waitForEvent('filechooser'), page.evaluate(() => document.querySelector('[data-act="import-xlsx"]').click())])
+  await picker.setFiles({ name: 'Independent.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from(independent) })
+  await page.waitForFunction(() => Object.keys(window.bento.doc.excelSources ?? {}).length === 1)
+  const installed = await page.evaluate(() => ({ identity: window.bento.doc.docId, assets: Object.keys(window.bento.doc.assets ?? {}).length, sources: Object.keys(window.bento.doc.excelSources ?? {}).length }))
+  ok(installed.identity === originalIdentity && installed.assets === 2 && installed.sources === 1, 'actual Excel file chooser installs source assets and baseline once while retaining workbook identity')
+  const importedValue = page.locator('.dg-row[data-row="0"] .dg-cell[data-ci="1"]')
+  await importedValue.click()
+  await page.keyboard.type('777')
+  await page.keyboard.press('Enter')
+  const retained = await download()
+  const keep = [...originalParts.keys()].filter((name) => /\/(charts|drawings|media|tables)\/|comments|\.vml$/i.test(name))
+  ok(keep.length >= 6 && keep.every((name) => Buffer.from(retained.pkg.get(name) ?? []).equals(Buffer.from(originalParts.get(name)))), 'actual chooser → cell edit → export keeps original chart, picture, comments, VML and table parts byte exact')
+  const edited = _internals.readSheetCells(retained.part('xl/worksheets/sheet1.xml'), _internals.readSharedStrings(retained.part('xl/sharedStrings.xml'))).cells.find((cell) => cell.row === 1 && cell.col === 1)
+  ok(edited?.v === '777', 'actual UI edit maps dataset B1 back to original Excel B2')
+  const reopened = await page.evaluate(async () => {
+    const serialized = await window.bento.serialize()
+    const saved = new DOMParser().parseFromString(serialized, 'text/html')
+    const loaded = window.bento.loadDoc(saved.querySelector('#bento-doc').textContent)
+    return { loaded, assets: Object.keys(window.bento.doc.assets ?? {}).length, sources: Object.keys(window.bento.doc.excelSources ?? {}).length }
+  })
+  ok(reopened.loaded && reopened.assets === 2 && reopened.sources === 1, 'actual document serializer and reopen API retain Excel assets and the source index')
+  const afterReopen = await download()
+  ok(keep.every((name) => Buffer.from(afterReopen.pkg.get(name) ?? []).equals(Buffer.from(originalParts.get(name)))), 'source objects still survive export after document save/reopen')
+
+  await load([{ id: 'before-macro', name: 'Before macro', kind: 'canvas', cells: {} }])
+  const macro = await macroPackage(independent)
+  await page.evaluate((bytes) => {
+    const transfer = new DataTransfer()
+    transfer.items.add(new File([Uint8Array.from(bytes)], 'Book.xlsm', { type: 'application/vnd.ms-excel.sheet.macroEnabled.12' }))
+    document.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: transfer }))
+    document.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: transfer }))
+  }, [...macro])
+  await page.waitForFunction(() => Object.keys(window.bento.doc.excelSources ?? {}).length === 1)
+  await page.evaluate(() => {
+    const create = URL.createObjectURL
+    URL.createObjectURL = function (blob) { window.__xlsxExportMime = blob.type; return create.call(URL, blob) }
+  })
+  const macroOut = await download()
+  ok(macroOut.name.endsWith('.xlsm') && (await page.evaluate(() => window.__xlsxExportMime)).toLowerCase() === 'application/vnd.ms-excel.sheet.macroenabled.12', 'actual macro drop/export uses .xlsm filename and macro-enabled Blob MIME')
+  ok(Buffer.from(macroOut.pkg.get('xl/vbaProject.bin') ?? []).equals(Buffer.from(VBA_BYTES)) && Object.keys(await page.evaluate(() => window.bento.doc.assets ?? {})).length === 2, 'drop import wires the source registry and retains opaque VBA bytes without executing them')
+  let refusedDownloads = 0
+  const countDownload = () => refusedDownloads++
+  page.on('download', countDownload)
+  await page.evaluate(() => {
+    window.bento.commit({ op: 'setDocProps', props: { assets: {} } })
+    document.querySelector('[data-act="export-xlsx"]').click()
+  })
+  await page.waitForFunction(() => document.querySelector('.dx-findings')?.textContent.includes('could not be exported'))
+  page.off('download', countDownload)
+  ok(refusedDownloads === 0 && (await page.locator('.dx-findings').innerText()).includes('missing'), 'missing retained source produces a visible export refusal and no lossy download')
   ok(errors.length === 0, `the complete UI export path has no page errors (${errors.join(' | ') || 'none'})`)
 } catch (error) {
   ok(false, `browser export scenario completed: ${error.stack || error}; page errors: ${errors.join(' | ')}`)

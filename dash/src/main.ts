@@ -45,7 +45,7 @@ import { installTopbar, shutMenus } from './topbar.ts'
 import { ICONS as SHARED } from './icons.ts'
 import { ridBase, ridBlockFor, docForExport } from './model.ts'
 import { setRidBlock } from './rowcol.ts'
-import { importXlsx, installNames, exportXlsx, xlsxFileName } from './xlsx.ts'
+import { importXlsx, installNames, installXlsxAssets, exportXlsx, xlsxFileName } from './xlsx.ts'
 import { runPivot, mountPivot, defaultPivot, newPivotSheet, isPivotSheet, readPivotSpec, type PivotSheet, type PivotSpec } from './pivot.ts'
 import { buildPivotFields } from './pivotfields.ts'
 import { buildSheetPreview } from './preview.ts'
@@ -1441,7 +1441,11 @@ function boot(doc: DashDoc, repaired: number, frozen?: 'policy' | 'version', sav
     const shown = shownSheet()
     void saveXlsx(store, findingsEl, shown && shown.kind === 'table'
       ? { id: shown.id, computed: grid.computed as Map<string, unknown[]> }
-      : null)
+      : null).catch((error) => {
+        showFindings(findingsEl, [{ message: t('That Excel workbook could not be exported. {reason}', {
+          reason: error instanceof Error ? error.message : String(error),
+        }) }])
+      })
   })
 
   app.querySelector('[data-act="pivot"]')!.addEventListener('click', () => {
@@ -3041,7 +3045,7 @@ function askForm(opts: {
 async function pickXlsx(store: Store, host: HTMLElement, grid: Grid): Promise<void> {
   const input = document.createElement('input')
   input.type = 'file'
-  input.accept = '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  input.accept = '.xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12'
   input.addEventListener('change', () => {
     const f = input.files?.[0]
     if (!f) return
@@ -3057,6 +3061,7 @@ async function pickXlsx(store: Store, host: HTMLElement, grid: Grid): Promise<vo
         })
         store.doc.sheets.push(...r.sheets)
         installNames(store.doc, r.names)
+        installXlsxAssets(store.doc, r)
         store.replaceDoc(store.doc)
         if (r.sheets.length) grid.setSheet(r.sheets[0].id)
         showFindings(host, r.findings as never)
@@ -3096,9 +3101,9 @@ async function saveXlsx(
   })
   const a = document.createElement('a')
   a.href = URL.createObjectURL(new Blob([r.bytes as BlobPart], {
-    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    type: r.mime,
   }))
-  a.download = xlsxFileName(store.doc.title)
+  a.download = xlsxFileName(store.doc.title, r.extension)
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   showFindings(host, r.findings as unknown as Notice[])

@@ -348,6 +348,22 @@ runs:
       shell: bento-step {0}
       run: node scripts/test-dash-xlsx-canvas-browser.mjs
 
+    - name: bentoo/dash native Excel charts and embedded pictures
+      shell: bento-step {0}
+      run: node scripts/test-dash-xlsx-drawings.ts
+
+    - name: bentoo/dash retained Excel import and export integration
+      shell: bento-step {0}
+      run: node scripts/test-dash-xlsx-roundtrip.ts
+
+    - name: bentoo/dash independent Excel object fidelity
+      shell: bento-step {0}
+      run: node scripts/test-dash-xlsx-independent.ts
+
+    - name: bentoo/dash original Excel package safety
+      shell: bento-step {0}
+      run: node scripts/test-dash-xlsx-package.ts
+
     - name: bento/dash WebGL
       shell: bento-step {0}
       run: node scripts/test-dash-gl.ts
