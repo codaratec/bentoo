@@ -667,6 +667,33 @@ function wildcardRe(pattern: string): RegExp {
   return new RegExp(out, 'i')
 }
 
+/** Whole-cell wildcards without regexp backtracking on repeated `*` groups. */
+function lookupWildcard(pattern: string): (value: string) => boolean {
+  const tokens: Array<{ kind: 'many' | 'one' | 'text'; text?: string }> = []
+  const folded = pattern.toLowerCase()
+  for (let i = 0; i < folded.length; i++) {
+    const ch = folded[i]
+    if (ch === '~' && i + 1 < folded.length && '~?*'.includes(folded[i + 1])) {
+      tokens.push({ kind: 'text', text: folded[++i] })
+    } else if (ch === '*') {
+      if (tokens.at(-1)?.kind !== 'many') tokens.push({ kind: 'many' })
+    } else tokens.push(ch === '?' ? { kind: 'one' } : { kind: 'text', text: ch })
+  }
+  return (value) => {
+    const text = value.toLowerCase()
+    let at = 0, token = 0, star = -1, retry = 0
+    while (at < text.length) {
+      const next = tokens[token]
+      if (next?.kind === 'one' || (next?.kind === 'text' && next.text === text[at])) { at++; token++ }
+      else if (next?.kind === 'many') { star = token++; retry = at }
+      else if (star >= 0) { token = star + 1; at = ++retry }
+      else return false
+    }
+    while (tokens[token]?.kind === 'many') token++
+    return token === tokens.length
+  }
+}
+
 const SCALAR: Record<string, (a: Cell[]) => Cell> = {
   // --- logic
   // TRUE()/FALSE() are functions in Excel, and people type them. Their absence
@@ -1270,14 +1297,14 @@ function modernMatch(hay: Vec, needle: Cell, match: Cell, search: Cell): number 
     }
   }
   // SEARCH() accepts a substring; lookup wildcard matches the entire cell.
-  const wildcard = mm === 2 ? new RegExp(`^(?:${wildcardRe(str(needle)).source})$`, 'i') : null
+  const wildcard = mm === 2 ? lookupWildcard(str(needle)) : null
   let best = -1
   const reverse = sm < 0
   for (let step = 0; step < hay.length; step++) {
     const i = reverse ? hay.length - step - 1 : step
     const x = hay[i]
     if (isErr(x)) return x
-    if (wildcard ? wildcard.test(str(x)) : looseEq(x, needle)) return i
+    if (wildcard ? wildcard(str(x)) : looseEq(x, needle)) return i
     if (mm !== -1 && mm !== 1) continue
     const c = order(x, needle)
     if (isErr(c)) continue // text/number types with no ordering cannot be a neighbour

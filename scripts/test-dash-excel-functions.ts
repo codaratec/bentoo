@@ -44,6 +44,8 @@ ok(ev('XMATCH("alp*",text,2,-1)') === 4, 'wildcard lookup is case insensitive an
 ok(ev('XMATCH("a~*b",text,2)') === 3, 'tilde escapes a wildcard')
 ok(ev('XMATCH("alpha",text,2)') === 1, 'a literal wildcard pattern matches a whole cell')
 ok(err(ev('XMATCH("tail",text,2)'), '#N/A'), 'wildcards match the whole cell rather than a substring')
+cols.set('longtext', ['a'.repeat(20_000)])
+ok(err(ev(`XMATCH("${'a*'.repeat(40)}b",longtext,2)`), '#N/A'), 'many wildcard groups on a long nonmatch finish without regexp backtracking')
 ok(err(ev('XMATCH(99,keys)'), '#N/A'), 'a miss is explicit')
 ok(err(ev('XMATCH(20,keys,0,2)'), '#VALUE!'), 'binary mode refuses an unsorted range')
 ok(err(ev('XMATCH(20,keys,3)'), '#VALUE!'), 'unknown match modes are not ignored')
