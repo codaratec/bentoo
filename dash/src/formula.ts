@@ -75,6 +75,21 @@ type Tok =
   | { t: 'num'; v: number } | { t: 'str'; v: string } | { t: 'id'; v: string }
   | { t: 'op'; v: string } | { t: 'punc'; v: string } | { t: 'err'; v: string }
 
+// OOXML stores newer Excel functions with compatibility prefixes. Interpret
+// them at CALL sites only: quoted text and names beginning `_xlfn.` are data.
+// Modern statistical spellings below have the same definitions as their
+// compatibility counterparts (PERCENTILE.EXC, for example, deliberately does
+// not alias PERCENTILE).
+const FUNCTION_ALIASES: Readonly<Record<string, string>> = {
+  'STDEV.S': 'STDEV', 'STDEV.P': 'STDEVP', 'VAR.S': 'VAR', 'VAR.P': 'VARP',
+  'PERCENTILE.INC': 'PERCENTILE', 'QUARTILE.INC': 'QUARTILE',
+  'RANK.EQ': 'RANK', 'MODE.SNGL': 'MODE',
+}
+export function canonicalFunctionName(name: string): string {
+  const bare = name.toUpperCase().replace(/^(?:(?:_XLFN|_XLWS)\.)+/, '')
+  return Object.hasOwn(FUNCTION_ALIASES, bare) ? FUNCTION_ALIASES[bare] : bare
+}
+
 /**
  * Excel's error LITERALS — `=IFERROR(#N/A, 0)`, `=IF(A1>0, A1, #N/A)`, and what
  * a structured reference with no address desugars to (structured.ts). Without
@@ -187,7 +202,7 @@ function parse(src: string): Node {
           }
         }
         if (peek()?.t === 'punc' && peek()!.v === ')') eat()
-        return { k: 'call', name: tk.v.toUpperCase(), args }
+        return { k: 'call', name: canonicalFunctionName(tk.v), args }
       }
       const up = tk.v.toUpperCase()
       if (up === 'TRUE') return { k: 'lit', v: true }
@@ -512,7 +527,7 @@ const CONDITIONAL = new Set(['SUMIF', 'COUNTIF', 'AVERAGEIF'])
 const MULTI = new Set(['SUMIFS', 'COUNTIFS', 'AVERAGEIFS', 'MINIFS', 'MAXIFS'])
 
 /** Lookups. Vector-shaped, because dash is column-shaped — see LOOKUP_NOTE. */
-const LOOKUPS = new Set(['XLOOKUP', 'VLOOKUP', 'HLOOKUP', 'INDEX', 'MATCH', 'LOOKUP'])
+const LOOKUPS = new Set(['XLOOKUP', 'XMATCH', 'VLOOKUP', 'HLOOKUP', 'INDEX', 'MATCH', 'LOOKUP'])
 
 const round = (x: number, dp: number) => {
   const f = 10 ** dp
@@ -1217,6 +1232,64 @@ function findIndex(hay: Vec, needle: Cell, approx = false): number {
   return best
 }
 
+/** XLOOKUP/XMATCH's match/search modes, shared so they cannot drift.
+ * https://support.microsoft.com/en-gb/excel/functions/xmatch-function
+ * Binary modes validate their required sort order instead of returning a
+ * plausible wrong position on an unsorted input. The scan is bounded by the
+ * bound range, as are all the other lookup functions here.
+ */
+function modernMatch(hay: Vec, needle: Cell, match: Cell, search: Cell): number | FormulaError {
+  if (isErr(needle)) return needle
+  const mm = num(match ?? 0), sm = num(search ?? 1)
+  if (isErr(mm)) return mm
+  if (isErr(sm)) return sm
+  if (![0, -1, 1, 2].includes(mm) || ![1, -1, 2, -2].includes(sm)) {
+    return ERR.value('lookup match mode must be 0, -1, 1 or 2, and search mode 1, -1, 2 or -2')
+  }
+  const order = (x: Cell, y: Cell): number | FormulaError => {
+    if (isErr(x)) return x
+    if (isErr(y)) return y
+    const temporal = compareTemporal(x, y)
+    if (temporal !== null) return Math.sign(temporal)
+    if (typeof x === 'string' && typeof y === 'string') {
+      const a = x.toLowerCase(), b = y.toLowerCase()
+      return a === b ? 0 : a < b ? -1 : 1
+    }
+    const a = num(x), b = num(y)
+    if (isErr(a)) return a
+    if (isErr(b)) return b
+    return Math.sign(a - b)
+  }
+  if (Math.abs(sm) === 2) {
+    for (let i = 1; i < hay.length; i++) {
+      const c = order(hay[i - 1], hay[i])
+      if (isErr(c)) return c
+      if ((sm === 2 && c > 0) || (sm === -2 && c < 0)) {
+        return ERR.value('binary lookup needs a sorted lookup range')
+      }
+    }
+  }
+  // SEARCH() accepts a substring; lookup wildcard matches the entire cell.
+  const wildcard = mm === 2 ? new RegExp(`^(?:${wildcardRe(str(needle)).source})$`, 'i') : null
+  let best = -1
+  const reverse = sm < 0
+  for (let step = 0; step < hay.length; step++) {
+    const i = reverse ? hay.length - step - 1 : step
+    const x = hay[i]
+    if (isErr(x)) return x
+    if (wildcard ? wildcard.test(str(x)) : looseEq(x, needle)) return i
+    if (mm !== -1 && mm !== 1) continue
+    const c = order(x, needle)
+    if (isErr(c)) continue // text/number types with no ordering cannot be a neighbour
+    if ((mm === -1 && c < 0) || (mm === 1 && c > 0)) {
+      if (best < 0) { best = i; continue }
+      const better = order(x, hay[best])
+      if (!isErr(better) && (mm === -1 ? better > 0 : better < 0)) best = i
+    }
+  }
+  return best
+}
+
 const asVec = (v: Cell | Vec): Vec => (Array.isArray(v) ? v : [v])
 
 // --- SUBTOTAL, and the totals row Excel writes ------------------------------
@@ -1264,7 +1337,82 @@ const SUBTOTAL_FNS: Record<number, string> = {
  * return its first value, which is the failure mode a spilling engine exists to
  * end. These see the vectors as they were bound — shape, view mask and all.
  */
+/** Reassemble row/column units without discarding the spill orientation. */
+function arrayUnits(v: Vec, byColumn: boolean): Vec[] {
+  const { rows, cols } = shapeOf(v)
+  return Array.from({ length: byColumn ? cols : rows }, (_, i) =>
+    Array.from({ length: byColumn ? rows : cols }, (_, j) =>
+      byColumn ? cellAt(v, j, i) : cellAt(v, i, j)))
+}
+function joinUnits(units: Vec[], byColumn: boolean): Vec {
+  if (!units.length) return []
+  const width = byColumn ? units.length : units[0].length
+  const out: Vec = byColumn
+    ? Array.from({ length: units[0].length * width }, (_, i) => units[i % width][Math.floor(i / width)])
+    : units.flat()
+  if (width > 1) (out as Vec & Shaped).__cols = width
+  return out
+}
+const emptyArray = (): FormulaError => new FormulaError('#CALC!', 'the array has no results')
+
 const SHAPED: Record<string, (a: Array<Cell | Vec>) => Cell | Vec> = {
+  // Dynamic arrays use the same shaped path as TRANSPOSE: callers can compose
+  // SORT(UNIQUE(FILTER(...))) and the cell engine places the final rectangle.
+  FILTER: (a) => {
+    if (a.length < 2) return ERR.value('FILTER needs an array and an include mask')
+    const v = asVec(a[0]), mask = asVec(a[1])
+    const bad = mask.find(isErr)
+    if (bad) return bad
+    const shape = shapeOf(v), ms = shapeOf(mask)
+    const byColumn = ms.rows === 1 && ms.cols === shape.cols && !(ms.cols === 1 && ms.rows === shape.rows)
+    if (!byColumn && !(ms.cols === 1 && ms.rows === shape.rows)) return ERR.value('FILTER mask must match the array height or width')
+    const selected: Vec[] = []
+    const units = arrayUnits(v, byColumn)
+    for (let i = 0; i < mask.length; i++) {
+      const keep = typeof mask[i] === 'boolean' ? mask[i] : num(mask[i])
+      if (isErr(keep)) return keep
+      if (keep) selected.push(units[i])
+    }
+    return selected.length ? joinUnits(selected, byColumn) : a[2] ?? emptyArray()
+  },
+  UNIQUE: (a) => {
+    if (!a.length) return ERR.value('UNIQUE needs an array')
+    const v = asVec(a[0]), byColumn = bool(a[1] as Cell), once = bool(a[2] as Cell)
+    const bad = v.find(isErr) ?? a.slice(1).find(isErr)
+    if (bad) return bad
+    const groups = new Map<string, { unit: Vec; count: number }>()
+    for (const unit of arrayUnits(v, byColumn)) {
+      const key = JSON.stringify(unit.map((x) => typeof x === 'string' ? ['s', x.toLowerCase()] : [typeof x, x]))
+      const old = groups.get(key)
+      if (old) old.count++
+      else groups.set(key, { unit, count: 1 })
+    }
+    const kept = [...groups.values()].filter((g) => !once || g.count === 1).map((g) => g.unit)
+    return kept.length ? joinUnits(kept, byColumn) : emptyArray()
+  },
+  SORT: (a) => {
+    if (!a.length) return ERR.value('SORT needs an array')
+    const v = asVec(a[0]), index = num((a[1] ?? 1) as Cell), order = num((a[2] ?? 1) as Cell)
+    if (isErr(index)) return index
+    if (isErr(order)) return order
+    const bad = v.find(isErr) ?? a.slice(3).find(isErr)
+    if (bad) return bad
+    const byColumn = bool(a[3] as Cell), shape = shapeOf(v)
+    if (!Number.isInteger(index) || index < 1 || index > (byColumn ? shape.rows : shape.cols) || (order !== 1 && order !== -1)) {
+      return ERR.value('SORT needs a valid sort index and order 1 or -1')
+    }
+    const rank = (x: Cell) => x == null || x === '' ? 3 : typeof x === 'number' ? 0 : typeof x === 'string' ? 1 : 2
+    const units = arrayUnits(v, byColumn)
+    units.sort((left, right) => {
+      const x = left[index - 1], y = right[index - 1], rx = rank(x), ry = rank(y)
+      if (rx !== ry) return (rx - ry) * order
+      if (rx === 3) return 0
+      const xx = typeof x === 'string' ? x.toLowerCase() : x as number | boolean
+      const yy = typeof y === 'string' ? y.toLowerCase() : y as number | boolean
+      return (xx === yy ? 0 : xx < yy ? -1 : 1) * order
+    })
+    return units.length ? joinUnits(units, byColumn) : emptyArray()
+  },
   SUBTOTAL: (a) => {
     const k = num(a[0] as Cell)
     if (isErr(k)) return k
@@ -1617,10 +1765,27 @@ function callFn(node: Node & { k: 'call' }, ctx: EvalCtx): Cell | Vec {
       }
       return n >= 1 && n <= v.length ? v[n - 1] : new FormulaError(REF, 'index is outside the range')
     }
-    if (name === 'XLOOKUP') {
-      const i = findIndex(asVec(a[1]), a[0] as Cell)
-      if (i < 0) return a[3] !== undefined ? (a[3] as Cell) : ERR.na()
-      return asVec(a[2])[i] ?? null
+    if (name === 'XLOOKUP' || name === 'XMATCH') {
+      if (a.length < (name === 'XMATCH' ? 2 : 3)) return ERR.value(`${name} needs a lookup value and ranges`)
+      const lookup = asVec(a[1]), shape = shapeOf(lookup)
+      if (shape.rows > 1 && shape.cols > 1) return ERR.value('lookup range must be one row or one column')
+      const i = modernMatch(lookup, a[0] as Cell,
+        (name === 'XMATCH' ? a[2] : a[4]) as Cell,
+        (name === 'XMATCH' ? a[3] : a[5]) as Cell)
+      if (isErr(i)) return i
+      if (name === 'XMATCH') return i < 0 ? ERR.na() : i + 1
+      const result = asVec(a[2]), resultShape = shapeOf(result)
+      const vertical = shape.cols === 1
+      if ((vertical ? resultShape.rows : resultShape.cols) !== lookup.length) {
+        return ERR.value('lookup and return ranges must have matching lengths')
+      }
+      if (i < 0) return a[3] !== undefined ? a[3] : ERR.na()
+      const out: Vec = vertical
+        ? result.slice(i * resultShape.cols, (i + 1) * resultShape.cols)
+        : Array.from({ length: resultShape.rows }, (_, r) => cellAt(result, r, i))
+      if (out.length === 1) return out[0]
+      if (vertical) (out as Vec & Shaped).__cols = resultShape.cols
+      return out
     }
     if (name === 'LOOKUP') {
       const i = findIndex(asVec(a[1]), a[0] as Cell, true)
@@ -1807,6 +1972,7 @@ export function recalc(sheet: TableSheet, now?: string): RecalcResult {
 export const FUNCTIONS: string[] = [
   ...Object.keys(AGG), ...CONDITIONAL, ...MULTI, ...LOOKUPS,
   ...Object.keys(RAW), ...Object.keys(SCALAR), ...Object.keys(SHAPED), ...VOLATILE, ...WORKDAYS,
+  ...Object.keys(FUNCTION_ALIASES),
 ].sort()
 
 // --- strict syntax check (the formula dialog) --------------------------------
@@ -1925,7 +2091,7 @@ export function formulaSyntax(src: string): FormulaSyntaxProblem | null {
     // an identifier: a column, TRUE/FALSE, or a function call
     p++
     if (!isP(peek(), '(')) return
-    const fn = tk.v.toUpperCase()
+    const fn = canonicalFunctionName(tk.v)
     if (!known.has(fn)) return stop({ kind: 'function', name: tk.v })
     p++
     if (isP(peek(), ')')) { p++; return }

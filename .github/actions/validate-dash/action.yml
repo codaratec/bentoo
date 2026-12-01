@@ -798,3 +798,7 @@ runs:
       # escaping hold at the paint site. Every row has a control.
       shell: bento-step {0}
       run: node scripts/test-dash-attrs.ts
+
+    - name: dash — imported Excel function names and dynamic arrays
+      shell: bento-step {0}
+      run: node scripts/test-dash-excel-functions.ts
