@@ -40,6 +40,10 @@ export const TIERS = ['fast', 'full', 'deep']
 
 /** @type {Entry[]} */
 export const ENTRIES = [
+  { rig: 'test-type-docx-import-fixtures.ts', tier: 'fast', why: 'detached DOCX reader over independent compressed Word fixtures, fidelity reports and malformed/encrypted input refusals' },
+  { rig: 'test-type-docx-browser.mjs', tier: 'full', why: 'actual offline Word file chooser, review/apply, undo, sharing/readonly restrictions and encrypted save/reopen' },
+  { rig: 'docx-page.mjs', tier: 'full', why: 'actual CSP-protected converter page imports Word and downloads type JSON with no network requests' },
+  { rig: 'test-dash-excel-functions.ts', tier: 'fast', why: 'Excel compatibility function prefixes, modern lookups and shaped dynamic arrays against independently specified results' },
   { rig: 'test-dash-xlsx-canvas-browser.mjs', tier: 'full', why: 'real packaged canvas/mixed XLSX downloads, formula mapping, sparse cells and localized findings' },
   { rig: 'test-mail-reader-local-browser.mjs', tier: 'full', why: 'real loopback server verifies opaque-frame network consent and native keyboard scrolling in the built mail reader' },
   { rig: 'test-mail-i18n-browser.mjs', tier: 'full', why: 'real mail/calendar translation switching, unsaved state and modal preservation, subscription/timer cleanup and persisted choice' },
