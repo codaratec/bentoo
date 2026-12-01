@@ -395,7 +395,7 @@ export async function verify(doc: Signable, entry: Signature):
   // and is not accepted as one (ruling 7)
   if (!isLowS(raw)) return { ok: false, why: 'bad-signature', history };
   let pub: CryptoKey;
-  try { pub = await crypto.subtle.importKey('raw', unb64u(entry.pub), EC, false, ['verify']); }
+  try { pub = await crypto.subtle.importKey('raw', unb64u(entry.pub).slice(), EC, false, ['verify']); }
   catch { return { ok: false, why: 'bad-signature', history }; }
   const text = sigText(doc.docId, entry.content, entry.history, entry.prev, entry.name ?? '');
   const ok = await crypto.subtle.verify(SIG, pub, raw as BufferSource, enc.encode(text));

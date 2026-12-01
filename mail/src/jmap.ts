@@ -366,7 +366,7 @@ async function request(c: Ctx, url: string, req: Req): Promise<Response> {
     const init: RequestInit = {
       method: req.method, headers, redirect: 'manual', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer',
     };
-    if (req.body !== undefined) init.body = req.body;
+    if (req.body !== undefined) init.body = typeof req.body === 'string' ? req.body : req.body.slice();
     if (c.signal) init.signal = c.signal;
     let res: Response;
     try {
