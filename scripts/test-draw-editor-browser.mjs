@@ -1032,7 +1032,7 @@ try {
     }))
     const before = await doc()
     await p.click('button.bkm-trigger[aria-label="More"]')
-    await p.getByRole('menuitem', { name: 'About bento/draw' }).click()
+    await p.getByRole('menuitem', { name: 'About bentoo/draw' }).click()
     await p.selectOption('.d-lang select', 'de')
     await frames(p)
     const de = await names()
@@ -1238,7 +1238,7 @@ try {
       await p.getByRole('menuitem', { name }).click()
       await p.waitForSelector(card)
     }
-    await dialog('About bento/draw'); seen.about = await words(p, card); await shut()
+    await dialog('About bentoo/draw'); seen.about = await words(p, card); await shut()
     await dialog('Replace from JSON…'); seen.replace = await words(p, card); await shut()
     await dialog('Protect with a password…')
     await p.locator(`${card} .d-primary`).click()
@@ -1737,7 +1737,7 @@ try {
     await p.keyboard.press('Escape')
     const threw = await p.evaluate((j) => { try { window.bento.loadDoc(j); return 'took it' } catch (e) { return e.message } }, newer)
     const s1 = await state(p)
-    ok(/newer bento\/draw/.test(told) && /newer/.test(threw) && await p.evaluate(() => JSON.stringify(window.bento.doc)) === open && s1.depth === depth0 && !s1.ro,
+    ok(/newer bentoo\/draw/.test(told) && /newer/.test(threw) && await p.evaluate(() => JSON.stringify(window.bento.doc)) === open && s1.depth === depth0 && !s1.ro,
       `Replace from JSON and bento.loadDoc refuse it, say why, and change nothing (${JSON.stringify([told, threw, s1])})`)
     const file3 = join(dir, 'rules3.bento.html')
     const own = await p.evaluate(() => window.bento.file())
