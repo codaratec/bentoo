@@ -20,6 +20,7 @@ import '../../kernel/src/ui/menu.css'
 import { createDialog } from '../../kernel/src/ui/dialog.ts'
 import '../../kernel/src/ui/dialog.css'
 import { isBodySealed } from '../../kernel/src/save.ts'
+import { runtimeThreadSummary } from './runtime-core.ts'
 import { parse, plain, type Block, type Inline } from './md.ts'
 import {
   REACTIONS, channelOf, post, editMessage, deleteMessage, toggleReact, reactionsOf, addChannel,
@@ -1110,6 +1111,8 @@ export class View {
   /** root id → how many replies and when the last one was written, for the
    *  roots of a channel that have any. */
   private threadsOf(ch: Channel): Map<string, { n: number; last: number }> {
+    const derived = runtimeThreadSummary(ch.messages)
+    if (derived) return derived
     const out = new Map<string, { n: number; last: number }>()
     const roots = threadRoots(ch)
     for (const m of ch.messages) {
