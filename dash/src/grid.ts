@@ -655,6 +655,24 @@ export class Grid {
       store: this.store, grid: this, el: this.host, coerce: coerceForColumn,
     })
     this.store.on('doc', () => {
+      // A wholesale load bypasses beforePatch, and can remove every old sheet.
+      // Reconcile here, before this first doc listener reads the old .sheet.
+      // Reusing an id still replaces its view: stale filters, selection and an
+      // open editor belong to the previous document, including a changed kind.
+      const current = this.store.doc.sheets.find((sheet) => sheet.id === this.sheetId)
+      if (this.store.lastTouched.all || !current || (current.kind !== 'table' && current.kind !== 'canvas')) {
+        const next = current && (current.kind === 'table' || current.kind === 'canvas') ? current
+          : this.store.doc.sheets.find((sheet) => sheet.kind === 'table' || sheet.kind === 'canvas')
+        if (next) {
+          this.copyMark = null
+          this.editing = null
+          this.dropRefusalTip()
+          this.mistyped.clear()
+          this.setSheet(next.id)
+          this.announce() // setSheet paints fresh formula values after applyView
+          return
+        }
+      }
       // The next edit ends the copy marks, as in every spreadsheet: what the
       // ants outline is "what a paste would bring", and an edit (a paste
       // included) is the moment that stops being a promise worth drawing.
