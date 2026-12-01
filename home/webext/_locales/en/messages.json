@@ -474,8 +474,8 @@
     "description": "Settings section heading for the language picker."
   },
   "setLangSub": {
-    "message": "Which language this extension speaks. It normally follows the browser.",
-    "description": "Sub-line under the Language heading. REVIEW: \"the browser\" means Chrome/Edge itself."
+    "message": "English by default. Your language choice is saved.",
+    "description": "Sub-line under the Language heading. English is the first-run default; a saved choice takes precedence."
   },
   "langAutomatic": {
     "message": "Automatic — follow the browser",

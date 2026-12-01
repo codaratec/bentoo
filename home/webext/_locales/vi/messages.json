@@ -426,7 +426,7 @@
     "message": "Ngôn ngữ"
   },
   "setLangSub": {
-    "message": "Ngôn ngữ mà tiện ích này sử dụng. Thường thì nó theo trình duyệt."
+    "message": "Mặc định là tiếng Anh. Lựa chọn ngôn ngữ của bạn được lưu."
   },
   "langAutomatic": {
     "message": "Tự động — theo trình duyệt"

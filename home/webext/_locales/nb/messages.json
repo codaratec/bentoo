@@ -426,7 +426,7 @@
     "message": "Språk"
   },
   "setLangSub": {
-    "message": "Hvilket språk denne utvidelsen snakker. Normalt følger den nettleseren."
+    "message": "Engelsk som standard. Språkvalget ditt lagres."
   },
   "langAutomatic": {
     "message": "Automatisk — følg nettleseren"

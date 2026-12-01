@@ -426,7 +426,7 @@
     "message": "Dil"
   },
   "setLangSub": {
-    "message": "Bu uzantının konuştuğu dil. Normalde tarayıcıyı izler."
+    "message": "Varsayılan dil İngilizcedir. Dil seçiminiz kaydedilir."
   },
   "langAutomatic": {
     "message": "Otomatik — tarayıcıyı izle"

@@ -1600,13 +1600,8 @@ async function renderSettings() {
     }
   }
 
-  // --- the language, which Chrome will not let you change on macOS
-  //
-  // `chrome.i18n` follows the browser's UI language and cannot be redirected,
-  // and on macOS that language comes from the SYSTEM — so without this the only
-  // way to read the extension in Japanese was to run the whole computer in it.
-  // bento/slides has had a picker in its About dialog all along; this is the
-  // same control, in the place a tray preference belongs.
+  // English is the initial choice. Every bundled language and an explicit
+  // follow-the-browser choice remain available and are saved on this device.
   const lang = section(t('setLangTitle'), t('setLangSub'))
   const lrow = document.createElement('div')
   lrow.className = 'row'

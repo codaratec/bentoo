@@ -459,7 +459,7 @@
     "message": "言語"
   },
   "setLangSub": {
-    "message": "この拡張機能が話す言語です。通常はブラウザーに従います。"
+    "message": "既定の言語は英語です。選択した言語は保存されます。"
   },
   "langAutomatic": {
     "message": "自動 — ブラウザーに従う"

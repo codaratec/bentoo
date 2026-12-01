@@ -3,21 +3,10 @@
 //
 // Every word the extension says, in the reader's language.
 //
-// WHERE THE LANGUAGE COMES FROM. `chrome.i18n` resolves the catalogue once, at
-// load, from the BROWSER'S UI LANGUAGE — and offers no way to change it. That
-// is the right default (browser chrome should speak the browser's language, and
-// it is the only mechanism that can also localise the store listing) but on
-// macOS the browser's UI language is the system's, so a user who wants the
-// extension in another language has to restart their whole computer in it.
-// bento/slides has a picker; this had nothing.
-//
-// So there are two paths now:
-//
-//   · AUTOMATIC (the default, and what every existing install keeps doing) —
-//     `chrome.i18n.getMessage`, exactly as before.
-//   · AN EXPLICIT CHOICE — we fetch `_locales/<code>/messages.json` out of our
-//     own package and read from that instead. `getMessage` cannot be pointed at
-//     another locale, so serving the catalogue ourselves is the only way.
+// English is the first-run default. A saved language wins; following Chrome's
+// language is still available as an explicit, saved choice. We load the bundled
+// English catalog ourselves because chrome.i18n cannot override the browser's
+// language. Missing translated messages fall back to that same English catalog.
 //
 // WHAT A CHOICE CANNOT REACH. `__MSG_appName__` and `__MSG_appDesc__` live in
 // the manifest and are resolved by Chrome, not by us — so the extension's name
@@ -61,8 +50,9 @@ export function localeLabel(code) {
   }
 }
 
-let catalogue = null   // the fetched override catalogue, or null when automatic
-let activeCode = null  // the override's code, or null when automatic
+let english = null
+let catalogue = null   // selected catalog, or null for explicitly automatic
+let activeCode = 'en'
 
 /** The language actually in use — the override, else whatever Chrome resolved. */
 export function currentLocale() {
@@ -84,17 +74,22 @@ async function fetchCatalogue(code) {
  * page paints in one language and switches to another a moment later.
  */
 export async function initI18n() {
+  // Read English even if storage is unavailable, so first run never inherits
+  // the browser language merely because permission or a preference read failed.
+  try { english = await fetchCatalogue('en') } catch { english = null }
+  catalogue = english
+  activeCode = 'en'
   try {
     const saved = await get(GRANT, 'lang')
-    if (saved && LOCALES.includes(saved)) {
-      catalogue = await fetchCatalogue(saved)
+    if (saved === 'auto') {
+      catalogue = null
+      activeCode = null
+    } else if (saved && LOCALES.includes(saved)) {
+      catalogue = saved === 'en' ? english : await fetchCatalogue(saved)
       activeCode = saved
     }
   } catch {
-    // An unreadable store or a missing catalogue is not worth a broken page:
-    // fall back to the browser's own resolution, which always works.
-    catalogue = null
-    activeCode = null
+    // The bundled English default is already usable.
   }
 }
 
@@ -106,11 +101,11 @@ export async function setLocale(code) {
   if (!code) {
     catalogue = null
     activeCode = null
-    await put(GRANT, 'lang', null)
+    await put(GRANT, 'lang', 'auto')
     return
   }
   if (!LOCALES.includes(code)) return
-  catalogue = await fetchCatalogue(code)
+  catalogue = code === 'en' && english ? english : await fetchCatalogue(code)
   activeCode = code
   await put(GRANT, 'lang', code)
 }
@@ -126,15 +121,14 @@ export async function setLocale(code) {
  */
 export const t = (key, ...subs) => {
   const s = subs.map((x) => String(x))
-  const own = catalogue?.[key]?.message
+  const own = catalogue?.[key]?.message ?? (activeCode ? english?.[key]?.message : undefined)
   // `$$` is Chrome's escape for a literal dollar; expand placeholders first and
   // unescape after, so a translated "$$5" cannot be read as a substitution.
   if (own) return own.replace(/\$(\d)/g, (_, n) => s[Number(n) - 1] ?? '').replace(/\$\$/g, '$')
-  try {
-    return chrome.i18n.getMessage(key, s) || key
-  } catch {
-    return key // no chrome.i18n: a test rig, or a page loaded outside the extension
+  if (activeCode === null) {
+    try { return chrome.i18n.getMessage(key, s) || key } catch { /* unavailable */ }
   }
+  return key
 }
 
 /**

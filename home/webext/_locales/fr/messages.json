@@ -459,7 +459,7 @@
     "message": "Langue"
   },
   "setLangSub": {
-    "message": "La langue dans laquelle cette extension s'exprime. Elle suit normalement le navigateur."
+    "message": "L’anglais est la langue par défaut. Votre choix de langue est enregistré."
   },
   "langAutomatic": {
     "message": "Automatique — suivre le navigateur"

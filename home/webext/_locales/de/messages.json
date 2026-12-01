@@ -459,7 +459,7 @@
     "message": "Sprache"
   },
   "setLangSub": {
-    "message": "In welcher Sprache diese Erweiterung spricht. Normalerweise folgt sie dem Browser."
+    "message": "Standardmäßig Englisch. Deine Sprachauswahl wird gespeichert."
   },
   "langAutomatic": {
     "message": "Automatisch — dem Browser folgen"

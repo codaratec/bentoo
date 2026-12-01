@@ -187,3 +187,9 @@ runs:
       # ci-home.yml.
       shell: bento-step {0}
       run: node scripts/test-webext-tripwire.ts
+
+    - name: WebExtension language defaults
+      # A new installation starts in English; saved translations and explicit
+      # browser-following choices still survive a restart.
+      shell: bento-step {0}
+      run: node scripts/test-webext-i18n-runtime.mjs

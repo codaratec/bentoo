@@ -4,6 +4,11 @@ A browser host for bentoo documents. Grant your decks folder once; after that a
 deck you opened by **double-clicking** saves back to its own file with no
 destination prompt.
 
+The interface starts in English and remembers the language selected in
+Settings. All bundled translations remain available. Following the browser's
+language is an explicit choice in the same picker, and that choice is saved
+too. Chrome still controls the extension name and store listing language.
+
 Status: **works end to end.** Chrome 150 / macOS, 2026-08-02, against a shell
 built from #213:
 
