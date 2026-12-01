@@ -1,28 +1,18 @@
 // SPDX-License-Identifier: MIT
-// Copyright (c) 2026 The Bento authors
-//
-// Facade: the i18n ENGINE lives in the shared kernel. This module registers
-// the app with it at import time and re-exports the engine, so registration
-// precedes the first t() call by ES module evaluation order, the arrangement
-// every Bento app uses.
-//
-// ENGLISH-STRING-AS-KEY (gettext style): the source sentence IS the key, so a
-// missing entry falls back to readable English. Never call t() in a
-// module-level const: it would freeze at import time, before the viewer's
-// locale is resolved.
-//
-// NO CATALOGS YET, on purpose. The string set is still moving, and translating
-// it now would mean translating it twice. Every interface string already goes
-// through t(), so catalogs can land later (in ./i18n/, registered here)
-// without touching a call site. Until then the kernel resolves every key to
-// its English source.
-
-import { registerI18n } from '../../kernel/src/i18n.ts';
-import type { LocaleChoice } from '../../kernel/src/i18n.ts';
-
-const CHOICES: LocaleChoice[] = [{ code: 'en', label: 'English' }];
-
-registerI18n({ choices: CHOICES });
-
-export { t, locale, setLocale, localeChoices, i18nApi } from '../../kernel/src/i18n.ts';
-export type { LocaleChoice } from '../../kernel/src/i18n.ts';
+// Copyright (c) 2026 The bentoo authors
+// Catalogs are embedded; the viewer preference never changes document data.
+import { registerI18n, setLocale as setKernelLocale, locale } from '../../kernel/src/i18n.ts'
+import { PACKED, PACKED_LOCALES } from './i18n/packed.ts'
+export type Catalog = Record<string, string>
+const labels: Record<string, string> = { 'zh-Hans': '简体中文' }
+registerI18n({ choices: [{ code: 'en', label: 'English' }, ...PACKED_LOCALES.map(code => ({ code, label: labels[code] || code }))], packed: { locales: PACKED_LOCALES, table: PACKED } })
+export function setLocale(code: string): void {
+  if (typeof window !== 'undefined' && !window.dispatchEvent(new Event('bentoo-mail-before-locale', { cancelable: true }))) return
+  const before = locale()
+  setKernelLocale(code)
+  if (before !== locale() && typeof window !== 'undefined') window.dispatchEvent(new Event('bentoo-mail-locale'))
+}
+import { i18nApi as kernelApi } from '../../kernel/src/i18n.ts'
+export const i18nApi = { ...kernelApi, setLocale }
+export { t, locale, localeChoices } from '../../kernel/src/i18n.ts'
+export type { LocaleChoice } from '../../kernel/src/i18n.ts'

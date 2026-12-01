@@ -2,14 +2,14 @@
 
 A mail and calendar client where **one HTML file is the whole mailbox**: the
 messages, the folders and labels that organise them, the calendars beside them,
-the reader, and the editor. Same bargain as the rest of bento: local first, no
+the reader, and the editor. Same bargain as the rest of bentoo: local first, no
 account with us, no server of ours, no sidecar folder.
 
-## Status: a scaffold. Not released.
+## Status: in development. Not released.
 
 **This directory is a construction site, not a product.** What is here is the
-platform floor: the document format, the load contract, the store, self-save,
-and an empty chrome for the views to be built into. There is no release, no
+document format, local mail reader/composer/import/export, conversation views,
+calendar and invitation workflows, the store and self-save. There is no release, no
 version on [bento.page](https://bento.page), and no entry in the release
 registry (`scripts/apps.mjs`). A file built from this source is an unsigned
 local build: its shell looks for updates at `bento.page/releases/mail/`, where
@@ -88,8 +88,12 @@ coverage and the integrated unavailable-engine path.
   the file's identity.
 - `src/chrome.ts`: the bar (mark, title, theme, Save) and the empty
   `<main id="m-main">` the views mount into. DOM APIs and `textContent` only.
-- `src/i18n.ts`: the kernel's i18n engine with no catalogs yet; every interface
-  string already goes through `t()`.
+- `src/i18n.ts`: embedded English and Simplified Chinese mail/calendar UI.
+  The language picker switches without reloading or changing document data;
+  current search, reader and calendar positions survive. An unfinished modal,
+  drag or import must finish first. Fresh viewers default to English; explicit
+  choices persist. `scripts/build-mail-i18n.mjs --check` verifies source keys,
+  invitation/link messages and placeholders against the generated packed table.
 - `src/main.ts`: boot order (configure, capture the pristine shell, theme, read,
   parse), save wiring, and the `window.bento` scripting surface
   (`doc`, `store`, `save()`, `serialize()`, `loadDoc(json)`, `i18n`).
@@ -98,8 +102,15 @@ coverage and the integrated unavailable-engine path.
 
 Stated rather than implied (`docs/PLATFORM.md` section 10): no autosave, no
 `bento/enc` password envelope (an encrypted file is refused, not opened), no
-collaboration, no signed-update check wired into the chrome, no translated
-catalogs, and no starter content beyond the empty mailbox.
+collaboration or signed-update check wired into the chrome. Mailbox accounts
+and network sending/receiving remain unconnected. Starter mail and calendar
+content, offline import/export and English/Chinese interfaces are available.
+
+Reader action dialogs use the browser's modal top layer above opaque message
+frames. The controlled frame body is keyboard-focusable, so Tab/Page Down can
+read a long message while the empty sandbox, CSP and per-render image consent
+remain enforced. `test-mail-reader-local-browser.mjs` verifies actual image
+requests against a loopback fixture server without contacting the internet.
 
 ## What is stored on the device
 

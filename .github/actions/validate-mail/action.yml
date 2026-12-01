@@ -103,3 +103,15 @@ runs:
       # listed. Reading one changes nothing. Also the day shown beside it.
       shell: bento-step {0}
       run: node scripts/test-mail-invite.ts
+
+    - name: Mail core translations
+      shell: bento-step {0}
+      run: node scripts/build-mail-i18n.mjs --check
+
+    - name: Mail actual image consent and keyboard reader
+      shell: bento-step {0}
+      run: node scripts/test-mail-reader-local-browser.mjs
+
+    - name: Mail live language switching
+      shell: bento-step {0}
+      run: node scripts/test-mail-i18n-browser.mjs

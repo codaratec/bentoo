@@ -65,6 +65,7 @@ export function mountMailView(root: HTMLElement, ctx: AppContext): View {
   let cursorMsg = '';
   let openMsg = '';
   let importing = false;
+  let disposed = false;
   let tz = ctx.viewerTz();
 
   // Role names are the app's words, in the viewer's language; other folders
@@ -132,6 +133,7 @@ export function mountMailView(root: HTMLElement, ctx: AppContext): View {
     indexing = true;
     let fi = 0, mi = 0, added = 0;
     const step = (deadline?: { timeRemaining(): number }) => {
+      if (disposed) return;
       const started = performance.now();
       const more = () => (deadline ? deadline.timeRemaining() > 2 : true) && performance.now() - started < 12;
       const folders = store.doc.folders;
@@ -922,7 +924,7 @@ export function mountMailView(root: HTMLElement, ctx: AppContext): View {
     indexBodies();
   }
 
-  store.on((_doc, why) => {
+  const unsubscribe = store.on((_doc, why) => {
     if (why === 'saved') return;
     if (why === 'replace') { openMsg = ''; cursorMsg = ''; parsed.clear(); bodies.clear(); }
     refresh();
@@ -932,6 +934,20 @@ export function mountMailView(root: HTMLElement, ctx: AppContext): View {
   refresh();
 
   return {
+    canRepaint: () => !importing,
+    dispose() { disposed = true; unsubscribe(); clearTimeout(searchTimer); bodies.clear(); parsed.clear(); },
+    snapshot: () => ({ sel, queryText: search.value, cursorMsg, openMsg, limit, pane: view.dataset.pane,
+      listScroll: rowsBox.scrollTop, readScroll: scroller.scrollTop }),
+    restore(state) {
+      if (!state || typeof state !== 'object') return;
+      const s = state as { sel: Selection; queryText: string; cursorMsg: string; openMsg: string; limit: number; pane: Pane; listScroll: number; readScroll: number };
+      sel = s.sel; queryText = s.queryText.trim(); cursorMsg = s.cursorMsg; openMsg = s.openMsg;
+      search.value = s.queryText;
+      const q = queryText ? parseQuery(queryText) : null;
+      query = q && q.terms.length ? q : null;
+      limit = s.limit;
+      refresh(); setPane(s.pane); rowsBox.scrollTop = s.listScroll; scroller.scrollTop = s.readScroll;
+    },
     shown() {
       // dates are relative to now, and the viewer's zone may have changed
       tz = ctx.viewerTz();

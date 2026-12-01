@@ -10,7 +10,7 @@
 
 import { currentFileName, canWriteInPlace } from '../../kernel/src/save.ts';
 import { setTheme, themeChoice, THEME_CHOICES, type ThemeChoice } from '../../kernel/src/theme.ts';
-import { t } from './i18n.ts';
+import { t, locale, localeChoices, setLocale } from './i18n.ts';
 import type { Store } from './store.ts';
 
 export const APP_NAME = 'bentoo/mail';
@@ -30,6 +30,7 @@ export interface Chrome {
   paintSave(): void;
   /** repaint the theme button */
   paintTheme(): void;
+  dispose?(): void;
 }
 
 /** `<tag class=cls>` with text, never markup. */
@@ -71,7 +72,17 @@ export function mountChrome(store: Store, save: (forcePicker?: boolean) => void 
     paintTheme();
   });
   const saveBtn = button('m-save', () => void save());
-  tools.append(themeBtn, saveBtn);
+  const language = el('select', 'm-btn m-language');
+  language.setAttribute('aria-label', t('Language'));
+  language.title = t('Language');
+  for (const choice of localeChoices()) {
+    const option = el('option', '', choice.label);
+    option.value = choice.code;
+    language.append(option);
+  }
+  language.value = locale();
+  language.addEventListener('change', () => { setLocale(language.value); language.value = locale(); });
+  tools.append(language, themeBtn, saveBtn);
   bar.append(mark, title, tools);
 
   const main = el('main', 'm-main');
@@ -84,12 +95,19 @@ export function mountChrome(store: Store, save: (forcePicker?: boolean) => void 
   alertBox.setAttribute('role', 'alert');
   alertBox.hidden = true;
   const alertText = el('span', 'm-alert-text');
-  const dismiss = button('m-alert-x', () => { alertBox.hidden = true; });
+  const dismiss = button('m-alert-x', () => { alertBox.hidden = true; placeAlert(); });
   dismiss.textContent = t('Dismiss');
   alertBox.append(alertText, dismiss);
   document.body.append(alertBox);
   /** Show a message, or clear it with ''. */
-  function alert(text: string) { alertText.textContent = text; alertBox.hidden = text === ''; }
+  function placeAlert() {
+    // A fixed z-index cannot rise above a native modal. Keep write failures
+    // inside its top-layer card so they remain visible and keyboard-reachable.
+    const modal = !alertBox.hidden ? [...document.querySelectorAll('dialog.mv-overlay[open]')].at(-1)?.querySelector('.mv-dialog') : null;
+    (modal ?? document.body).append(alertBox);
+  }
+  function alert(text: string) { alertText.textContent = text; alertBox.hidden = text === ''; placeAlert(); }
+  addEventListener('bentoo-mail-overlays', placeAlert);
 
   function setTitle() {
     const name = store.doc.title || t('Untitled');
@@ -113,8 +131,9 @@ export function mountChrome(store: Store, save: (forcePicker?: boolean) => void 
     themeBtn.title = t('Theme: {mode} — click to cycle auto/light/dark', { mode });
   }
 
-  store.on(() => { setTitle(); paintSave(); });
+  const unsubscribe = store.on(() => { setTitle(); paintSave(); });
   setTitle(); paintSave(); paintTheme();
 
-  return { bar, tools, main, alert, setTitle, paintSave, paintTheme };
+  return { bar, tools, main, alert, setTitle, paintSave, paintTheme,
+    dispose() { unsubscribe(); removeEventListener('bentoo-mail-overlays', placeAlert); alertBox.remove(); } };
 }

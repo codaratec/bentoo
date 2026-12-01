@@ -3,9 +3,9 @@
 // Drive the actual offline file. The FSA stub captures the bytes the real Save
 // writes; encrypted fixtures are those bytes, reopened in a fresh context.
 import assert from 'node:assert/strict'
-import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, dirname, basename, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { scanIndexedDB } from './lib/sealed-boot.mjs'
 import { encodeDocBody, setEncryptionPassword } from '../kernel/src/save.ts'
@@ -225,4 +225,11 @@ try {
   ok(await f.locator('#save .t-lbl').textContent() === 'Saved', 'only the current protected revision is acknowledged as saved')
   for (const state of [main, locked, changedOpen, plainOpen, download, race, inFlight]) ok(state.errors.length === 0, 'no page errors in offline edit/unlock/save mode')
   console.log(`\n${checks}/${checks} type password browser checks passed`)
-} finally { for (const context of contexts) await context.close(); await browser.close() }
+} finally {
+  try { for (const context of contexts) await context.close(); await browser.close() }
+  finally {
+    const target = resolve(dir)
+    if (dirname(target) !== resolve(tmpdir()) || !basename(target).startsWith('bentoo-type-password-')) throw new Error('unexpected test directory')
+    rmSync(target, { recursive: true, force: true })
+  }
+}

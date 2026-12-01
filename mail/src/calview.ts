@@ -929,7 +929,13 @@ export function mountCalendarView(root: HTMLElement, ctx: AppContext): View {
   }
 
   // ─────────────────────────────────────────────────────── import and export
+  let activeImports = 0;
   async function importFiles(files: File[]) {
+    activeImports++;
+    try { await importCalendarFiles(files); }
+    finally { activeImports--; }
+  }
+  async function importCalendarFiles(files: File[]) {
     const ics = files.filter((f) => f.size <= 64 * 1024 * 1024).slice(0, 50);
     if (!ics.length) { if (files.length) ctx.toast(t('That file is too large to import.')); return; }
     const incoming: CalEvent[] = [];
@@ -1081,26 +1087,36 @@ export function mountCalendarView(root: HTMLElement, ctx: AppContext): View {
     paintChrome();          // the title and the "not all shown" notice depend on what was gathered
   }
 
-  store.on(() => { cacheKey = ''; if (!dragging) render(); });
+  const unsubscribe = store.on(() => { cacheKey = ''; if (!dragging) render(); });
 
   let sized = 0;
   let lastW = 0, lastH = 0;
+  let observer: ResizeObserver | undefined;
   if (typeof ResizeObserver !== 'undefined') {
-    new ResizeObserver(() => {
+    observer = new ResizeObserver(() => {
       const w = root.clientWidth, h = root.clientHeight;
       if (!w || (w === lastW && h === lastH)) return;
       lastW = w; lastH = h;
       cancelAnimationFrame(sized);
       sized = requestAnimationFrame(() => { if (!dragging && !overlayOpen()) render(); });
-    }).observe(root);
+    });
+    observer.observe(root);
   }
   // the now line, and "today" at midnight
-  window.setInterval(() => {
+  const clock = window.setInterval(() => {
     if (root.hidden || dragging || overlayOpen() || document.visibilityState === 'hidden') return;
     if (mode === 'week' || mode === 'month') render();
   }, 60000);
 
   return {
+    canRepaint: () => !dragging && activeImports === 0,
+    dispose() { unsubscribe(); observer?.disconnect(); clearInterval(clock); cancelAnimationFrame(sized); },
+    snapshot: () => ({ anchor, miniMonth, agendaDays }),
+    restore(state) {
+      if (!state || typeof state !== 'object') return;
+      const s = state as { anchor: number; miniMonth: number; agendaDays: number };
+      anchor = s.anchor; miniMonth = s.miniMonth; agendaDays = s.agendaDays;
+    },
     shown() { render(); },
     key(e) {
       if (e.key === 'Escape') {

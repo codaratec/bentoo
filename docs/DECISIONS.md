@@ -18356,3 +18356,26 @@ semantics are ported; whole-document snapshots are not a substitute. Do not
 remove existing editing, import/export, encryption or collaboration paths to
 make a partial implementation appear complete. The actual boundary is tracked
 in docs/RUST-RUNTIME.md. Owner: Codex, at the maintainer's request.
+
+## 2026-12-01 — offline export, protection and mail language upgrades
+
+The next missing-feature pass connects type password set/change/remove and
+offline unlock through the existing kernel envelope, with queued-save revision
+acknowledgement and recovery/version privacy. It keeps the signed-shell and
+document identity contracts unchanged. Identity-key sealed envelopes retain
+their explicit refusal.
+
+Dash XLSX export now includes sparse canvas worksheets and datasets in workbook
+order. Only formulas whose references and functions can be exported safely stay
+live; other expressions export calculated values with findings. Ordinary text
+never becomes a formula. XLSX import remains dataset-based. Draw PNG rasterizes
+the app's own geometry-only SVG offline with bounded dimensions and pixels;
+it does not fetch fonts/images or add another WASM.
+
+Mail embeds English and Simplified Chinese. Viewer-only language changes remount
+and dispose UI views while keeping the live Store and its undo history, open
+reader/search and calendar position. Busy modals/imports/drags finish first.
+Message action dialogs use the native modal top layer; the opaque scriptless
+frame body has a controlled keyboard focus stop. Empty sandbox and explicit
+per-render image consent remain in force. Owner: Codex, maintainer-authorized
+feature completion.

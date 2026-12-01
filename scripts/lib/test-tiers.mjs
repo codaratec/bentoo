@@ -40,6 +40,11 @@ export const TIERS = ['fast', 'full', 'deep']
 
 /** @type {Entry[]} */
 export const ENTRIES = [
+  { rig: 'test-dash-xlsx-canvas-browser.mjs', tier: 'full', why: 'real packaged canvas/mixed XLSX downloads, formula mapping, sparse cells and localized findings' },
+  { rig: 'test-mail-reader-local-browser.mjs', tier: 'full', why: 'real loopback server verifies opaque-frame network consent and native keyboard scrolling in the built mail reader' },
+  { rig: 'test-mail-i18n-browser.mjs', tier: 'full', why: 'real mail/calendar translation switching, unsaved state and modal preservation, subscription/timer cleanup and persisted choice' },
+  { rig: 'test-type-password-browser.mjs', tier: 'full', why: 'encrypted word-processor save/unlock flows, recovery privacy and queued-write protection revisions' },
+  { rig: 'test-draw-png-browser.mjs', tier: 'full', why: 'actual offline PNG downloads and pixel/dimension inspection over active pages, selections and export limits' },
   { rig: 'test-spaces-rust-runtime.ts', tier: 'fast', why: 'deterministic page index/parent/backlink projections compared against the original engine and actual embedded WASM' },
   { rig: 'test-runtime-isolation.mjs', tier: 'full', why: 'decodes and checks all eight built compressed app shells and rejects dormant foreign WASM payloads' },
   { rig: 'test-form-rust-runtime.ts', tier: 'fast', why: 'actual embedded form module compared with original logic over deterministic fixtures and compatibility boundaries' },

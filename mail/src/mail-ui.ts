@@ -123,11 +123,12 @@ export function openDialog(opts: {
   /** asked before Esc or a press outside closes it; return false to stay open */
   mayDismiss?: () => boolean;
 }): Dialog {
-  const back = el('div', 'mv-overlay');
+  // A native modal uses the browser's top layer, above opaque message frames.
+  // It also makes the underlying mailbox inert while an action is pending.
+  const back = el('dialog', 'mv-overlay');
   const box = el('div', `mv-dialog ${opts.cls ?? ''}`.trim());
-  box.setAttribute('role', 'dialog');
-  box.setAttribute('aria-modal', 'true');
-  box.setAttribute('aria-label', opts.title);
+  back.setAttribute('aria-modal', 'true');
+  back.setAttribute('aria-label', opts.title);
   const head = el('div', 'mv-dialog-head');
   head.append(el('h2', 'mv-dialog-title', opts.title));
   const body = el('div', 'mv-dialog-body');
@@ -140,7 +141,9 @@ export function openDialog(opts: {
     open = false;
     const i = overlays.indexOf(dismiss);
     if (i >= 0) overlays.splice(i, 1);
+    if (back.open && typeof back.close === 'function') back.close();
     back.remove();
+    dispatchEvent(new Event('bentoo-mail-overlays'));
     opts.onClose?.();
     try { before?.focus?.(); } catch { /* gone */ }
   };
@@ -155,6 +158,8 @@ export function openDialog(opts: {
   box.append(head, body, foot);
   back.append(box);
   const dismiss = () => { if (!opts.mayDismiss || opts.mayDismiss()) close(); };
+  back.addEventListener('cancel', e => { e.preventDefault(); dismiss(); });
+  back.addEventListener('close', close);
   back.addEventListener('mousedown', (e) => { if (e.target === back) dismiss(); });
   back.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); dismiss(); return; }
@@ -169,6 +174,9 @@ export function openDialog(opts: {
   });
   document.body.append(back);
   overlays.push(dismiss);
+  if (typeof back.showModal === 'function') back.showModal();
+  else back.setAttribute('open', '');
+  dispatchEvent(new Event('bentoo-mail-overlays'));
   const focus = box.querySelector<HTMLElement>('[data-autofocus]')
     ?? box.querySelector<HTMLElement>('input, textarea')
     ?? foot.querySelector<HTMLElement>('.mv-primary')

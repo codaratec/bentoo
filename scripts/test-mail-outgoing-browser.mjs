@@ -121,13 +121,18 @@ try {
     ok(quiet && s.up && s.text.includes(place) && !leaked && s.dirty, `${what}: nothing is written, the document stays unsaved, and the message names ${JSON.stringify(place)} and never the token`)
   }
   const settle = (p) => p.waitForTimeout(300)
+  const downloaded = async (p, run) => {
+    // Successful downloads are asynchronous browser events; a fixed delay can
+    // inspect the counter before Chrome has announced a larger saved shell.
+    await Promise.all([p.waitForEvent('download'), run()])
+  }
 
   H(`save as a download (${ENGINE.name()})`)
   let p = await start(false)
   await hold(p)
   await plant(p, 'account')
   const inMemory = await p.evaluate((t) => JSON.stringify(window.bento.doc).includes(JSON.stringify(t).slice(1, -1)), TOKEN)
-  await p.evaluate(() => window.bento.save()); await settle(p)
+  await downloaded(p, () => p.evaluate(() => window.bento.save()))
   const first = p.downloads.length ? readFileSync(await p.downloads[0].path(), 'utf8') : ''
   ok(inMemory && first.includes('Planted account') && !PIECES.some((x) => first.includes(x)), 'a token on an account is in memory (control), is removed, and the save goes on')
   await plant(p, 'title')
@@ -145,7 +150,7 @@ try {
   ok(ser.name === 'HeldTokenError' && ser.place === 'title' && !PIECES.some((x) => ser.message.includes(x)), `bento.serialize() throws, naming the place and not the token (${ser.name}, ${ser.place})`)
   await p.evaluate(() => window.bento.store.commit((d) => { d.title = 'Clean again' }))
   const n1 = p.downloads.length
-  await p.evaluate(() => window.bento.save()); await settle(p)
+  await downloaded(p, () => p.evaluate(() => window.bento.save()))
   const s1 = await shown(p)
   ok(p.downloads.length === n1 + 1 && !s1.up && !s1.dirty, 'with the token taken out, the same save works, the message goes, and the document is saved')
   await plant(p, 'field name')
@@ -153,7 +158,7 @@ try {
   await p.evaluate(() => window.bento.save()); await settle(p)
   await stopped(p, 'a token in a field name', 'a field name', p.downloads.length === n2)
   await p.evaluate(async () => { await window.__g.forget('acc-1') })
-  await p.evaluate(() => window.bento.save()); await settle(p)
+  await downloaded(p, () => p.evaluate(() => window.bento.save()))
   ok(p.downloads.length === n2 + 1, 'control: once the token is forgotten it is no longer a token this page holds, and the save works')
   await p.close()
 
