@@ -64,6 +64,19 @@ const auto = text(await readZip((await applyXlsxPackage(manual, { sheets: valueP
 ok(auto.includes('calcMode="auto"') && auto.includes('forceFullCalc="1"') && auto.includes('fullCalcOnLoad="1"'), 'edited exports request automatic full recalculation, including a manual-mode source')
 ok(auto.includes('iterateCount="42"') && auto.includes('iterateDelta="0.001"') && auto.includes('fullPrecision="0"'), 'other calculation options remain intact')
 
+const chained = await variant(map => {
+  put(map, 'xl/calcChain.xml', '<calcChain xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><c r="B6" i="1"/></calcChain>')
+  put(map, 'xl/_rels/workbook.xml.rels', text(map, 'xl/_rels/workbook.xml.rels').replace('</Relationships>', '<Relationship Id="chain" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/calcChain" Target="calcChain.xml"/></Relationships>'))
+  put(map, '[Content_Types].xml', text(map, '[Content_Types].xml').replace('</Types>', '<Override PartName="/xl/calcChain.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.calcChain+xml"/></Types>'))
+})
+const chainedParts = await readZip(chained)
+const chainedValue = await readZip((await applyXlsxPackage(chained, { sheets: valuePatch })).bytes)
+ok(Buffer.from(chainedValue.get('xl/calcChain.xml') ?? []).equals(Buffer.from(chainedParts.get('xl/calcChain.xml')!)), 'ordinary value edits preserve the valid calculation chain byte-for-byte')
+const formulaChanged = await readZip((await applyXlsxPackage(chained, { sheets: [{ part: sheet, cells: [{ ref: 'B6', xml: '<c r="B6"><f>SUM(B2:B4)</f><v>60</v></c>' }] }] })).bytes)
+ok(!formulaChanged.has('xl/calcChain.xml') && !text(formulaChanged, 'xl/_rels/workbook.xml.rels').includes('/calcChain') && !text(formulaChanged, '[Content_Types].xml').includes('/xl/calcChain.xml'), 'formula edits remove the stale calculation chain and both of its bindings')
+const cacheChanged = await readZip((await applyXlsxPackage(chained, { sheets: [{ part: sheet, cells: [{ ref: 'B6', xml: null, preserveFormula: true }] }] })).bytes)
+ok(cacheChanged.has('xl/calcChain.xml') && cell(text(cacheChanged, sheet), 'B6')?.includes('STDEV.S(B2:B4)') && !/<v\b/.test(cell(text(cacheChanged, sheet), 'B6') ?? ''), 'cache-only clears retain original formula source and the valid dependency chain')
+
 const renamed = await applyXlsxPackage(bytes, {
   sheets: [{ part: sheet, name: 'Details' }, { part: 'xl/worksheets/sheet2.xml', name: 'AfterRename' }],
   newSheets: [{ part: 'xl/worksheets/fresh.xml', name: 'Fresh', xml: '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1"><f>Details!A1</f><v>1</v></c></row></sheetData></worksheet>' }],
