@@ -551,7 +551,7 @@ H('rule set 2: limits are counts, and turning needs no sine from the engine');
   const at = (n: number): boolean => routerFor([...ends(), wall, ...filler(n)], 2)(e).flat.length > 2;
   const most = MAX_NEAR - 3; // the two ends and the wall count too
   ok(at(most) && !at(most + 1), `${MAX_NEAR} shapes near a stretch are searched and ${MAX_NEAR + 1} are not`);
-  const src = ['router.ts', 'router2.ts'].map((f) => readFileSync(new URL(`../draw/src/${f}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '')).join('\n');
+  const src = ['router.ts', 'router2.ts', 'router-compat.ts', 'router2-compat.ts'].map((f) => readFileSync(new URL(`../draw/src/${f}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '')).join('\n');
   const banned = src.match(/Math\.(sin|cos|tan|asin|acos|atan|atan2|hypot|pow|exp|log|random|cbrt|sinh|cosh|tanh)\b|\*\*|Date\b|performance|localeCompare|setTimeout/g) ?? [];
   ok(banned.length === 0 && /Math\.sqrt/.test(src), `neither rule set reads a clock or calls a function engines may round differently (${banned.join(', ')})`);
   let worst = 0;
