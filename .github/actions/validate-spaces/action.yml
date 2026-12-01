@@ -350,3 +350,11 @@ runs:
       # preserves live object references and does not transfer assets on input.
       shell: bento-step {0}
       run: node scripts/test-spaces-rust-runtime.ts
+
+    - name: Spaces Rust query and view filter differential fixtures
+      shell: bento-step {0}
+      run: node scripts/test-spaces-rust-query.ts
+
+    - name: Spaces packaged Rust filter and local date windows
+      shell: bento-step {0}
+      run: node scripts/test-spaces-rust-query-browser.mjs
