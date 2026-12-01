@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Copyright (c) 2026 The Bento authors
+// Copyright (c) 2026 The bentoo authors
 // Exercise the built module, not a JavaScript simulation of its protocol.
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
@@ -60,6 +60,22 @@ assert.equal(wasm.bentoo_alloc(0), 0)
 assert.equal(wasm.bentoo_alloc(64 * 1024 * 1024 + 1), 0)
 send({ op: 'dispose', handle })
 assert.equal(send({ op: 'get', handle }).error.code, 'unknown_handle')
+
+// Export each history snapshot without moving the undo/redo cursor, so a host
+// can switch a growing document to its compatibility backend without data loss.
+const exported = send({ op: 'create', doc: { docId: '历史', n: 0, unknown: null } }).handle
+for (let n = 1; n <= 3; n++) send({ op: 'replace', handle: exported, doc: { n } })
+send({ op: 'undo', handle: exported })
+const beforeExport = send({ op: 'get', handle: exported })
+assert.deepEqual([0, 1].map((index) => send({ op: 'history', handle: exported, stack: 'undo', index }).doc.n), [0, 1])
+assert.equal(send({ op: 'history', handle: exported, stack: 'redo', index: 0 }).doc.n, 3)
+assert.deepEqual(send({ op: 'history', handle: exported, stack: 'undo', index: 0 }).doc, { docId: '历史', n: 0, unknown: null })
+for (const [stack, index] of [['bad', 0], ['undo', -1], ['undo', 0.5], ['undo', 2], ['redo', 1], ['redo', null]]) {
+  assert.equal(send({ op: 'history', handle: exported, stack, index }).ok, false)
+}
+assert.deepEqual(send({ op: 'get', handle: exported }), beforeExport)
+assert.equal(send({ op: 'redo', handle: exported }).doc.n, 3)
+send({ op: 'dispose', handle: exported })
 
 // The pre-migration Store algorithm is the differential oracle, exercised
 // against the actual Rust wasm exports with duplicate ids and empty documents.

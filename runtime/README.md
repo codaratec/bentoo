@@ -1,6 +1,6 @@
 # bentoo/runtime
 
-A Rust document state and history engine for bento. It stores complete JSON
+A Rust document state and history engine for bentoo. It stores complete JSON
 objects without an app schema, preserving unknown fields and nested values.
 It does not generate a `docId`, render documents, access the network, or save
 files. It also computes slide view reconciliation and navigation from a small
@@ -35,6 +35,7 @@ Each request is one JSON object. Successful state operations return
 | `{op:"capabilities"}` | Returns `protocol:1`, `name:"bentoo/runtime"`, `language:"rust"`, crate version and limits. |
 | `{op:"create",doc}` | Opens a document, returning a new nonzero handle and its full JSON. |
 | `{op:"get",handle}` | Returns the current complete document and history depths. |
+| `{op:"history",handle,stack:"undo"\|"redo",index}` | Reads one stored snapshot without changing state or history. Index 0 is the oldest snapshot. |
 | `{op:"replace",handle,doc,checkpoint?:true}` | Imports content, keeping the current live identity. Takes a checkpoint by default. |
 | `{op:"commit",handle,doc,checkpoint?:false}` | Installs a complete locally edited document, including legitimate live identity changes. Does not checkpoint by default. A changed value invalidates redo. |
 | `{op:"checkpoint",handle,doc?}` | Optionally synchronizes the current live document, then snapshots it before an edit and clears redo. |
@@ -56,6 +57,24 @@ Use `commit` with `checkpoint:true` for an atomic single edit. Both history
 stacks are limited to 100 snapshots per handle; assets are currently included
 in each full snapshot. `reconcile` is a trusted synchronization operation,
 not a replacement for a user's new edit, which should invalidate redo.
+
+The read-only `history` operation returns the snapshot's original full `doc`,
+`handle`, `undoDepth` and `redoDepth`. It does not replace snapshot identity
+with the current document identity. Invalid stack names, negative/noninteger
+indices and indices outside the chosen stack return errors and leave both
+history stacks untouched. Reading indices from 0 up to depth minus one exports
+each stack in its `VecDeque` order, from oldest to newest.
+
+The JavaScript host can preflight document JSON before opening it in wasm.
+Its compatibility policy may select JavaScript for a document above 16 MiB or
+nesting depth 96; these are host limits, not extra schema restrictions in this
+crate. If a document grows past those limits while editing, the host can read
+the live document and export each history snapshot individually with `history`
+before switching its backend, preserving every undo/redo entry. Exporting
+one item per request avoids serializing all 100 snapshots into a single reply.
+Only dispose the old handle after migration succeeds. The raw ABI's buffer
+allocation cap remains 64 MiB; serde_json's parser also has its own recursion
+limit, so a host must perform its compatibility preflight before dispatch.
 
 ## Slide view operations
 

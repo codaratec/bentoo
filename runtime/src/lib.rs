@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Copyright (c) 2026 The Bento authors
+// Copyright (c) 2026 The bentoo authors
 
 //! Format-neutral document state and undo history. The browser owns rendering,
 //! app-specific validation and UI events; this runtime owns document data and
@@ -183,7 +183,15 @@ impl Runtime {
 
         if !matches!(
             op,
-            "get" | "dispose" | "replace" | "commit" | "reconcile" | "checkpoint" | "undo" | "redo"
+            "get"
+                | "dispose"
+                | "replace"
+                | "commit"
+                | "reconcile"
+                | "checkpoint"
+                | "undo"
+                | "redo"
+                | "history"
         ) {
             return Err(fault("unknown_op", "unknown runtime operation"));
         }
@@ -219,6 +227,27 @@ impl Runtime {
             .get_mut(&handle)
             .ok_or_else(|| fault("unknown_handle", "document handle does not exist"))?;
         match op {
+            "history" => {
+                let stack = match object.get("stack").and_then(Value::as_str) {
+                    Some("undo") => &document.undo,
+                    Some("redo") => &document.redo,
+                    _ => return Err(fault("invalid_stack", "stack must be undo or redo")),
+                };
+                let index = object
+                    .get("index")
+                    .and_then(Value::as_u64)
+                    .and_then(|index| usize::try_from(index).ok())
+                    .ok_or_else(|| {
+                        fault(
+                            "invalid_history_index",
+                            "index must be a nonnegative integer",
+                        )
+                    })?;
+                let snapshot = stack.get(index).ok_or_else(|| {
+                    fault("history_index_out_of_range", "history index does not exist")
+                })?;
+                return Ok(document.response(handle, snapshot.clone()));
+            }
             "dispose" => {
                 self.documents.remove(&handle);
                 return Ok(json!({"ok": true, "handle": handle}));
@@ -481,6 +510,10 @@ mod tests {
                 runtime.dispatch(json!({"op":"replace", "handle":handle, "doc":{"n":n}}));
             assert_eq!(response["undoDepth"].as_u64().unwrap(), n.min(100));
         }
+        let oldest =
+            runtime.dispatch(json!({"op":"history", "handle":handle, "stack":"undo", "index":0}));
+        assert_eq!(oldest["doc"], json!({"n":25}));
+        assert_eq!(oldest["undoDepth"], 100);
         for n in (25..125).rev() {
             assert_eq!(send(&mut runtime, "undo", handle)["doc"], json!({"n":n}));
         }
@@ -490,6 +523,67 @@ mod tests {
             assert_eq!(send(&mut runtime, "redo", handle)["doc"], json!({"n":n}));
         }
         assert!(send(&mut runtime, "redo", handle)["doc"].is_null());
+    }
+
+    #[test]
+    fn history_getter_exports_oldest_to_newest_without_modifying_live_or_stacks() {
+        let mut runtime = Runtime::new();
+        let handle = create(&mut runtime, json!({"docId":"first", "n":0, "future":null}));
+        for n in 1..=3 {
+            runtime.dispatch(json!({"op":"replace", "handle":handle, "doc":{"n":n}}));
+        }
+        runtime
+            .dispatch(json!({"op":"reconcile", "handle":handle, "doc":{"docId":"current", "n":3}}));
+        send(&mut runtime, "undo", handle);
+        send(&mut runtime, "undo", handle);
+        let live_before = send(&mut runtime, "get", handle);
+        assert_eq!(live_before["doc"], json!({"docId":"current", "n":1}));
+        let oldest =
+            runtime.dispatch(json!({"op":"history", "handle":handle, "stack":"undo", "index":0}));
+        // Snapshot identity is exported unchanged, not replaced by current live
+        // identity. The compatibility backend owns identity-safe restoration.
+        assert_eq!(
+            oldest["doc"],
+            json!({"docId":"first", "n":0, "future":null})
+        );
+        assert_eq!(oldest["undoDepth"], 1);
+        assert_eq!(oldest["redoDepth"], 2);
+        for (index, n) in [(0, 3), (1, 2)] {
+            let snapshot = runtime
+                .dispatch(json!({"op":"history", "handle":handle, "stack":"redo", "index":index}));
+            assert_eq!(snapshot["doc"], json!({"docId":"current", "n":n}));
+        }
+        assert_eq!(send(&mut runtime, "get", handle), live_before);
+        assert_eq!(send(&mut runtime, "redo", handle)["doc"]["n"], 2);
+    }
+
+    #[test]
+    fn invalid_history_requests_preserve_document_and_both_history_stacks() {
+        let mut runtime = Runtime::new();
+        let handle = create(&mut runtime, json!({"n":0}));
+        runtime.dispatch(json!({"op":"replace", "handle":handle, "doc":{"n":1}}));
+        send(&mut runtime, "undo", handle);
+        let before = send(&mut runtime, "get", handle);
+        for stack in [Value::Null, json!("unknown"), json!(1)] {
+            let result = runtime
+                .dispatch(json!({"op":"history", "handle":handle, "stack":stack, "index":0}));
+            assert_eq!(result["error"]["code"], "invalid_stack");
+        }
+        for index in [Value::Null, json!(-1), json!(0.5), json!("0")] {
+            let result = runtime
+                .dispatch(json!({"op":"history", "handle":handle, "stack":"redo", "index":index}));
+            assert_eq!(result["error"]["code"], "invalid_history_index");
+        }
+        for (stack, index) in [("undo", 0), ("redo", 1), ("redo", u64::MAX)] {
+            assert_eq!(
+                runtime.dispatch(
+                    json!({"op":"history", "handle":handle, "stack":stack, "index":index})
+                )["ok"],
+                false
+            );
+        }
+        assert_eq!(send(&mut runtime, "get", handle), before);
+        assert_eq!(send(&mut runtime, "redo", handle)["doc"], json!({"n":1}));
     }
 
     #[test]
