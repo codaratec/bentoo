@@ -830,7 +830,7 @@ pub fn scalar(name: &str, a: &[Cell], host: &mut Host) -> Option<Cell> {
                         return p[1].clone();
                     }
                 }
-                if a.len() % 2 == 0 {
+                if a.len().is_multiple_of(2) {
                     a.last().cloned().unwrap_or(Cell::Undefined)
                 } else {
                     simple_error("#N/A")
@@ -1125,10 +1125,7 @@ pub fn scalar(name: &str, a: &[Cell], host: &mut Host) -> Option<Cell> {
                 let n = n!(1);
                 let p = n!(2);
                 let other = num(&arg(a, 3), host).unwrap_or(f64::NAN);
-                let t = match num(&arg(a, 4), host) {
-                    Ok(n) => n,
-                    Err(_) => 1.0,
-                };
+                let t = num(&arg(a, 4), host).unwrap_or(1.0);
                 number(finance(name, r, n, p, other, t))
             }
             "IF" => {
@@ -1252,10 +1249,8 @@ pub fn scalar(name: &str, a: &[Cell], host: &mut Host) -> Option<Cell> {
                 let mut out = Vec::new();
                 if needle.is_empty() {
                     for (i, c) in s.iter().enumerate() {
-                        if i > 0 {
-                            if !append(&mut out, &with) {
-                                return compatibility(host);
-                            }
+                        if i > 0 && !append(&mut out, &with) {
+                            return compatibility(host);
                         }
                         if out.len() == MAX_TEXT_UNITS {
                             return compatibility(host);
