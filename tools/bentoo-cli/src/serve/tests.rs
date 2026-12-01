@@ -106,22 +106,24 @@ fn request(root: &Path, bytes: &[u8]) -> Reply {
     client.write_all(bytes).unwrap();
     client.shutdown(Shutdown::Write).unwrap();
     let mut reply = Vec::new();
-    match client.read_to_end(&mut reply) {
-        Ok(_) => {}
-        // Windows may reset after the server rejects unread oversized input;
-        // the already-received HTTP error must still be complete and correct.
-        Err(error) if error.kind() == io::ErrorKind::ConnectionReset && !reply.is_empty() => {}
-        Err(error) => panic!("reading preview response: {error}"),
-    }
+    client.read_to_end(&mut reply).unwrap();
     worker.join().unwrap();
     let end = reply
         .windows(4)
         .position(|bytes| bytes == b"\r\n\r\n")
         .unwrap();
-    Reply {
+    let reply = Reply {
         head: String::from_utf8(reply[..end].to_vec()).unwrap(),
         body: reply[end + 4..].to_vec(),
+    };
+    if !bytes.starts_with(b"HEAD ") {
+        assert_eq!(
+            reply.body.len(),
+            reply.length(),
+            "HTTP response body was truncated"
+        );
     }
+    reply
 }
 fn get(root: &Path, path: &str) -> Reply {
     request(
@@ -267,6 +269,51 @@ fn rejects_invalid_and_oversized_headers_without_request_smuggling() {
         reply.body,
         fs::read(root.0.join("home/local-preview/index.html")).unwrap()
     );
+}
+
+#[test]
+fn oversized_requests_receive_complete_errors_before_clean_eof() {
+    let root = Root::new();
+    let large = format!(
+        "GET / HTTP/1.1\r\nHost: local\r\nX-Huge: {}\r\n\r\n",
+        "a".repeat(48 * 1024)
+    );
+    // Independent requests exercise the Windows close/reset race repeatedly;
+    // no request is retried and read_to_end must return a clean EOF each time.
+    for _ in 0..24 {
+        let reply = request(&root.0, large.as_bytes());
+        assert_eq!(reply.status(), 431);
+        assert_eq!(reply.body, b"Request headers too large");
+        assert_eq!(reply.body.len(), reply.length());
+    }
+}
+
+#[test]
+fn response_half_closes_without_waiting_indefinitely_for_client_eof() {
+    let root = Root::new();
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = listener.local_addr().unwrap();
+    let path = root.0.clone();
+    let started = Instant::now();
+    let worker = thread::spawn(move || {
+        let (stream, _) = listener.accept().unwrap();
+        connection(&path, stream).unwrap();
+    });
+    let mut client = TcpStream::connect(address).unwrap();
+    client
+        .set_read_timeout(Some(Duration::from_secs(3)))
+        .unwrap();
+    client
+        .write_all(b"GET / HTTP/1.1\r\nHost: local\r\n\r\n")
+        .unwrap();
+    // Intentionally keep this client's write half open. The response FIN must
+    // still deliver EOF to the reader, and the worker's drain must expire.
+    let mut reply = String::new();
+    client.read_to_string(&mut reply).unwrap();
+    assert!(reply.starts_with("HTTP/1.1 200 OK\r\n"));
+    assert!(reply.ends_with("hub</html>"));
+    worker.join().unwrap();
+    assert!(started.elapsed() < Duration::from_secs(3));
 }
 
 #[test]
