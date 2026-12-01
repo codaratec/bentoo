@@ -1,11 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The bentoo authors
 
-//! Format-neutral document state and undo history. The browser owns rendering,
-//! app-specific validation and UI events; this runtime owns document data and
-//! computes slide view reconciliation and navigation from a small projection.
-
-mod view;
+//! Shared document state and undo history, statically linked into each app.
+//! App operations live in the corresponding app crate, never in this core.
 
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, VecDeque};
@@ -16,12 +13,12 @@ pub const MAX_HISTORY: usize = 100;
 pub const IDENTITY_FIELDS: [&str; 4] = ["docId", "collab", "readonly", "template"];
 
 #[derive(Debug)]
-struct Fault {
+pub(crate) struct Fault {
     code: &'static str,
     message: &'static str,
 }
 
-type Result<T> = std::result::Result<T, Fault>;
+pub(crate) type Result<T> = std::result::Result<T, Fault>;
 
 fn fault(code: &'static str, message: &'static str) -> Fault {
     Fault { code, message }
@@ -146,17 +143,56 @@ impl Document {
     }
 }
 
+/// An app owns its operation dispatcher and reports only compiled capabilities.
+/// Unknown app operations return `None`; recognized operations return the complete
+/// JSON success or error reply. Dispatchers must validate before changing state.
+pub type AppDispatch = fn(&Value) -> Option<Value>;
+
+#[derive(Clone, Copy, Debug)]
+pub struct AppConfig {
+    pub app: &'static str,
+    pub name: &'static str,
+    pub features: &'static [&'static str],
+    pub dispatch: Option<AppDispatch>,
+}
+
+impl Default for AppConfig {
+    fn default() -> Self {
+        Self {
+            app: "core",
+            name: "bentoo/core/runtime",
+            features: &["document-state", "history"],
+            dispatch: None,
+        }
+    }
+}
+
 /// Each instance has independent handles and history. A wasm module instance
 /// holds one Runtime; native callers can construct any number of them.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct Runtime {
+    app: AppConfig,
     documents: BTreeMap<u32, Document>,
     last_handle: u32,
+}
+
+impl Default for Runtime {
+    fn default() -> Self {
+        Self::for_app(AppConfig::default())
+    }
 }
 
 impl Runtime {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    pub fn for_app(app: AppConfig) -> Self {
+        Self {
+            app,
+            documents: BTreeMap::new(),
+            last_handle: 0,
+        }
     }
 
     /// JSON bytes in, JSON value out. Malformed requests never modify state.
@@ -187,7 +223,9 @@ impl Runtime {
             return Ok(json!({
                 "ok": true,
                 "protocol": 1,
-                "name": "bentoo/runtime",
+                "app": self.app.app,
+                "name": self.app.name,
+                "features": self.app.features,
                 "language": "rust",
                 "version": env!("CARGO_PKG_VERSION"),
                 "maxHistory": MAX_HISTORY,
@@ -195,11 +233,15 @@ impl Runtime {
             }));
         }
 
-        if op == "view" {
-            return view::reconcile(request);
+        // This guard remains effective even if a caller wires an overly broad
+        // dispatcher. Non-slides apps must never accept the slides protocol.
+        if matches!(op, "view" | "navigate") && self.app.app != "slides" {
+            return Err(fault("unknown_op", "unknown runtime operation"));
         }
-        if op == "navigate" {
-            return view::navigate(request);
+        if let Some(dispatch) = self.app.dispatch {
+            if let Some(response) = dispatch(request) {
+                return Ok(response);
+            }
         }
 
         if op == "create" {
@@ -323,101 +365,45 @@ impl Runtime {
     }
 }
 
-// A small raw wasm ABI avoids requiring wasm-bindgen or any JavaScript package.
-// The registry validates every buffer pointer/length before reading it; a bad
-// caller gets a JSON error instead of arbitrary memory access or an invalid free.
+// The ABI has one implementation, but each cdylib declares its own exports and
+// initializes an app-specific Runtime. The core never declares wasm exports.
 #[cfg(target_arch = "wasm32")]
-mod abi {
-    use super::*;
-    use std::cell::RefCell;
+#[doc(hidden)]
+pub mod abi;
 
-    const MAX_BUFFER: usize = 64 * 1024 * 1024;
-
-    #[derive(Default)]
-    struct Abi {
-        runtime: Runtime,
-        buffers: BTreeMap<u32, Box<[u8]>>,
-        result_len: u32,
-    }
-
-    impl Abi {
-        fn allocate(&mut self, len: u32) -> u32 {
-            if len == 0 || len as usize > MAX_BUFFER {
-                return 0;
+/// Export the four raw JSON ABI functions for this app's runtime constructor.
+/// Invoke once in a cdylib: `export_runtime!(crate::runtime());`.
+#[macro_export]
+macro_rules! export_runtime {
+    ($runtime:expr) => {
+        #[cfg(target_arch = "wasm32")]
+        mod bentoo_abi {
+            std::thread_local! {
+                static STATE: std::cell::RefCell<$crate::abi::Abi> =
+                    std::cell::RefCell::new($crate::abi::Abi::new($runtime));
             }
-            let mut buffer = Vec::new();
-            if buffer.try_reserve_exact(len as usize).is_err() {
-                return 0;
+
+            #[unsafe(no_mangle)]
+            pub extern "C" fn bentoo_alloc(len: u32) -> u32 {
+                STATE.with(|state| state.borrow_mut().allocate(len))
             }
-            buffer.resize(len as usize, 0);
-            let mut buffer = buffer.into_boxed_slice();
-            let pointer = buffer.as_mut_ptr() as u32;
-            self.buffers.insert(pointer, buffer);
-            pointer
+
+            #[unsafe(no_mangle)]
+            pub extern "C" fn bentoo_dispatch(pointer: u32, len: u32) -> u32 {
+                STATE.with(|state| state.borrow_mut().dispatch(pointer, len))
+            }
+
+            #[unsafe(no_mangle)]
+            pub extern "C" fn bentoo_result_len() -> u32 {
+                STATE.with(|state| state.borrow().result_len())
+            }
+
+            #[unsafe(no_mangle)]
+            pub extern "C" fn bentoo_free(pointer: u32, len: u32) {
+                STATE.with(|state| state.borrow_mut().free(pointer, len));
+            }
         }
-
-        fn respond(&mut self, response: Value) -> u32 {
-            let bytes = serde_json::to_vec(&response).expect("JSON Value always serializes");
-            let Ok(len) = u32::try_from(bytes.len()) else {
-                self.result_len = 0;
-                return 0;
-            };
-            let pointer = self.allocate(len);
-            self.result_len = if pointer == 0 { 0 } else { len };
-            if let Some(buffer) = self.buffers.get_mut(&pointer) {
-                buffer.copy_from_slice(&bytes);
-            }
-            pointer
-        }
-    }
-
-    thread_local! {
-        static STATE: RefCell<Abi> = RefCell::new(Abi::default());
-    }
-
-    #[unsafe(no_mangle)]
-    pub extern "C" fn bentoo_alloc(len: u32) -> u32 {
-        STATE.with(|state| state.borrow_mut().allocate(len))
-    }
-
-    #[unsafe(no_mangle)]
-    pub extern "C" fn bentoo_dispatch(pointer: u32, len: u32) -> u32 {
-        STATE.with(|state| {
-            let mut state = state.borrow_mut();
-            let input = state
-                .buffers
-                .get(&pointer)
-                .filter(|buffer| buffer.len() == len as usize)
-                .map(|buffer| buffer.to_vec());
-            let response = match input {
-                Some(bytes) => state.runtime.dispatch_json(&bytes),
-                None => error_response(fault(
-                    "invalid_buffer",
-                    "input must be an allocated buffer of exactly len bytes",
-                )),
-            };
-            state.respond(response)
-        })
-    }
-
-    #[unsafe(no_mangle)]
-    pub extern "C" fn bentoo_result_len() -> u32 {
-        STATE.with(|state| state.borrow().result_len)
-    }
-
-    #[unsafe(no_mangle)]
-    pub extern "C" fn bentoo_free(pointer: u32, len: u32) {
-        STATE.with(|state| {
-            let mut state = state.borrow_mut();
-            if state
-                .buffers
-                .get(&pointer)
-                .is_some_and(|buffer| buffer.len() == len as usize)
-            {
-                state.buffers.remove(&pointer);
-            }
-        });
-    }
+    };
 }
 
 #[cfg(test)]
@@ -807,8 +793,52 @@ mod tests {
     fn capabilities_describe_the_protocol_without_opening_a_document() {
         let response = Runtime::new().dispatch(json!({"op":"capabilities"}));
         assert_eq!(response["protocol"], 1);
-        assert_eq!(response["name"], "bentoo/runtime");
+        assert_eq!(response["name"], "bentoo/core/runtime");
+        assert_eq!(response["app"], "core");
+        assert_eq!(response["features"], json!(["document-state", "history"]));
         assert_eq!(response["language"], "rust");
         assert_eq!(response["identityFields"], json!(IDENTITY_FIELDS));
+    }
+
+    #[test]
+    fn app_dispatchers_extend_operations_and_report_their_own_capabilities() {
+        fn dispatch(request: &Value) -> Option<Value> {
+            (request["op"] == "form.example").then(|| json!({"ok":true,"answer":42}))
+        }
+        let mut runtime = Runtime::for_app(AppConfig {
+            app: "form",
+            name: "bentoo/form/runtime",
+            features: &["document-state", "history", "example"],
+            dispatch: Some(dispatch),
+        });
+        let capabilities = runtime.dispatch(json!({"op":"capabilities"}));
+        assert_eq!(capabilities["app"], "form");
+        assert_eq!(capabilities["name"], "bentoo/form/runtime");
+        assert_eq!(capabilities["features"][2], "example");
+        assert_eq!(runtime.dispatch(json!({"op":"form.example"}))["answer"], 42);
+        assert_eq!(create(&mut runtime, json!({"n":1})), 1);
+        assert_eq!(send(&mut runtime, "get", 1)["doc"], json!({"n":1}));
+    }
+
+    #[test]
+    fn non_slides_guard_precedes_even_an_overly_broad_app_dispatcher() {
+        fn dispatch(_: &Value) -> Option<Value> {
+            Some(json!({"ok":true}))
+        }
+        for app in ["spaces", "dash", "type", "draw", "form", "talk", "mail"] {
+            let mut runtime = Runtime::for_app(AppConfig {
+                app,
+                name: "test/runtime",
+                features: &[],
+                dispatch: Some(dispatch),
+            });
+            for op in ["view", "navigate"] {
+                assert_eq!(
+                    runtime.dispatch(json!({"op":op}))["error"]["code"],
+                    "unknown_op",
+                    "{app} must not accept {op}"
+                );
+            }
+        }
     }
 }

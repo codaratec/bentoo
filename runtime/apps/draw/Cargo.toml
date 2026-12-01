@@ -1,0 +1,15 @@
+[package]
+name = "bentoo-draw-runtime"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+description = "Independent Rust/WASM runtime for bentoo/draw"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+bentoo-runtime-core = { path = "../../core" }
+serde_json.workspace = true

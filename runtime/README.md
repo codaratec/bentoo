@@ -1,10 +1,17 @@
-# bentoo/runtime
+# bentoo app runtimes
 
-A Rust document state and history engine for bentoo. It stores complete JSON
+A Rust workspace with eight independently compiled app modules. Shared source
+in `core/` is an `rlib`, not a ninth combined WebAssembly payload. Each app
+under `apps/` owns a `cdylib`, its capabilities and its app-specific operations.
+There is one workspace lockfile. Sharing source does not cause one app to load
+another app's module.
+
+The common document state and history engine stores complete JSON
 objects without an app schema, preserving unknown fields and nested values.
 It does not generate a `docId`, render documents, access the network, or save
-files. It also computes slide view reconciliation and navigation from a small
-document projection. The existing JavaScript app still owns editing controls,
+files. Only the slides crate includes slide view reconciliation and navigation;
+those operations and their implementation are absent from the other seven
+modules. The existing JavaScript app still owns editing controls,
 validation, UI events, timestamps, persistence and synchronization.
 
 ## Build and test
@@ -14,14 +21,37 @@ Requires Rust 1.90 or newer. No wasm-bindgen CLI is required.
 ```sh
 rustup target add wasm32-unknown-unknown
 cargo fmt --manifest-path runtime/Cargo.toml --check
-cargo test --manifest-path runtime/Cargo.toml --locked
-cargo build --manifest-path runtime/Cargo.toml --locked --release --target wasm32-unknown-unknown
+cargo test --manifest-path runtime/Cargo.toml --workspace --locked
+cargo build --manifest-path runtime/Cargo.toml --workspace --locked --release --target wasm32-unknown-unknown
+node runtime/tests/apps.mjs
 node runtime/tests/abi.mjs
 ```
 
-The module is `runtime/target/wasm32-unknown-unknown/release/bentoo_runtime.wasm`.
-Native users can call `bentoo_runtime::Runtime::dispatch_json(&bytes)` or
-`dispatch(serde_json::Value)` from the `rlib`.
+Artifacts are `runtime/target/wasm32-unknown-unknown/release/bentoo_<app>_runtime.wasm`,
+where `<app>` is `slides`, `spaces`, `dash`, `type`, `draw`, `form`, `talk` or
+`mail`. Build just one with `--package bentoo-<app>-runtime` instead of
+`--workspace`. No `bentoo_runtime.wasm` is produced. `apps.mjs` verifies all
+eight artifacts, their independent identity and history, absence of imports,
+and rejection of slides operations by other apps. `abi.mjs` exercises the
+slides module's unchanged raw ABI and document protocol, including the
+existing float round-trip and view/navigation differential fixtures.
+
+Native users call `bentoo_<app>_runtime::runtime()` for an app-configured
+`bentoo_runtime_core::Runtime`, then `dispatch_json(&bytes)` or
+`dispatch(serde_json::Value)`. `cargo test` at the virtual workspace root runs
+all members: the original 14 history tests moved to core, and the original
+eight view tests moved to the slides crate.
+
+An app extends operations with `AppConfig.dispatch`, an optional
+`fn(&serde_json::Value) -> Option<serde_json::Value>`. Return `None` for an
+unknown operation; recognized operations return the complete JSON success or
+error reply. Keep new operations in the app's namespace, such as `form.*`,
+and list only implemented capabilities in `AppConfig.features`. Core handles
+capabilities itself and rejects `view`/`navigate` for every non-slides config
+before calling an app dispatcher. Each app invokes
+`bentoo_runtime_core::export_runtime!(crate::runtime())` once; this shares
+the checked allocation implementation while exporting functions from that
+app's own cdylib. App modules must not be added to core.
 
 ## JSON protocol 1
 
@@ -32,7 +62,7 @@ Each request is one JSON object. Successful state operations return
 
 | Request | Effect |
 | --- | --- |
-| `{op:"capabilities"}` | Returns `protocol:1`, `name:"bentoo/runtime"`, `language:"rust"`, crate version and limits. |
+| `{op:"capabilities"}` | Returns `protocol:1`, `app:"<app>"`, `name:"bentoo/<app>/runtime"`, implemented `features`, `language:"rust"`, crate version and limits. |
 | `{op:"create",doc}` | Opens a document, returning a new nonzero handle and its full JSON. |
 | `{op:"get",handle}` | Returns the current complete document and history depths. |
 | `{op:"history",handle,stack:"undo"\|"redo",index}` | Reads one stored snapshot without changing state or history. Index 0 is the oldest snapshot. |
@@ -87,7 +117,7 @@ Only dispose the old handle after migration succeeds. The raw ABI's buffer
 allocation cap remains 64 MiB; serde_json's parser also has its own recursion
 limit, so a host must perform its compatibility preflight before dispatch.
 
-## Slide view operations
+## Slides-only view operations
 
 These stateless operations need no handle and do not create or mutate stored
 documents. The caller should send a projection containing slide ids, element

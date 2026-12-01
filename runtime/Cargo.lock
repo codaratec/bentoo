@@ -3,9 +3,73 @@
 version = 4
 
 [[package]]
-name = "bentoo-runtime"
+name = "bentoo-dash-runtime"
 version = "0.1.0"
 dependencies = [
+ "bentoo-runtime-core",
+ "serde_json",
+]
+
+[[package]]
+name = "bentoo-draw-runtime"
+version = "0.1.0"
+dependencies = [
+ "bentoo-runtime-core",
+ "serde_json",
+]
+
+[[package]]
+name = "bentoo-form-runtime"
+version = "0.1.0"
+dependencies = [
+ "bentoo-runtime-core",
+ "serde_json",
+]
+
+[[package]]
+name = "bentoo-mail-runtime"
+version = "0.1.0"
+dependencies = [
+ "bentoo-runtime-core",
+ "serde_json",
+]
+
+[[package]]
+name = "bentoo-runtime-core"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
+name = "bentoo-slides-runtime"
+version = "0.1.0"
+dependencies = [
+ "bentoo-runtime-core",
+ "serde_json",
+]
+
+[[package]]
+name = "bentoo-spaces-runtime"
+version = "0.1.0"
+dependencies = [
+ "bentoo-runtime-core",
+ "serde_json",
+]
+
+[[package]]
+name = "bentoo-talk-runtime"
+version = "0.1.0"
+dependencies = [
+ "bentoo-runtime-core",
+ "serde_json",
+]
+
+[[package]]
+name = "bentoo-type-runtime"
+version = "0.1.0"
+dependencies = [
+ "bentoo-runtime-core",
  "serde_json",
 ]
 

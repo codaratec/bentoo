@@ -1,0 +1,14 @@
+[package]
+name = "bentoo-runtime-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+description = "Shared document state, history and safe ABI implementation for bentoo app runtimes"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+serde_json.workspace = true
