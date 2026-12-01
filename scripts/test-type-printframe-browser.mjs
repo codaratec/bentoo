@@ -426,7 +426,7 @@ try {
   const execs = [...shell.matchAll(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/g)]
     .filter((m) => !/\btype\s*=\s*["']?(?!text\/javascript|module)[^"'\s>]+/i.test(m[1] || ''))
     .map((m) => m[2])
-  const policy = `default-src 'none'; script-src ${execs.map(sha).join(' ')} blob:; style-src 'unsafe-inline'; img-src data: blob: https:; media-src data: blob: https:; font-src data: blob:; frame-src https:; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'`
+  const policy = `default-src 'none'; script-src ${execs.map(sha).join(' ')} blob: 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob: https:; media-src data: blob: https:; font-src data: blob:; frame-src https:; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'`
   const served = shell.replace(/<head>/i, `<head><meta http-equiv="Content-Security-Policy" content="${policy}">`)
   ok(served !== shell && execs.length >= 1, `the shell is served with a hash-only CSP over its ${execs.length} executable inline script(s)`)
   const f3 = join(dir, 'served.bento.html'); writeFileSync(f3, served)

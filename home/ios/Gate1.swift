@@ -570,7 +570,7 @@ enum Gate1 {
     static func hostPolicy(_ pins: Pins, frameAncestors: String = "'none'") -> String {
         [
             "default-src 'none'",
-            "script-src \(pins.scriptSrc.map { "'\($0)'" }.joined(separator: " ")) blob:",
+            "script-src \(pins.scriptSrc.map { "'\($0)'" }.joined(separator: " ")) blob: 'wasm-unsafe-eval'",
             "style-src 'unsafe-inline'",
             "img-src data: blob: https:",
             "media-src data: blob: https:",

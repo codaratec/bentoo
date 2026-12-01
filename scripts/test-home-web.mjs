@@ -443,6 +443,37 @@ if (runs('b2t9')) {
   const top = await page.evaluate(() => ({ origin: self.origin, state: document.documentElement.getAttribute('data-bento-frame'), text: document.body.innerText }))
   ok(top.origin === 'null', `navigated to directly, the frame page is still an opaque origin (its header's sandbox) (${top.origin})`)
   ok(top.state === 'refused' && /only runs inside bento\/home/.test(top.text), 'navigated to directly, it refuses to run (not framed)')
+  // Run from a blob script, as a verified shell does, rather than from the
+  // browser driver's evaluation realm (which can bypass script restrictions).
+  const wasmProbe = async (target) => {
+    const code = `(async () => {
+      const result = {};
+      try { const { instance } = await WebAssembly.instantiate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,127,3,2,1,0,7,6,1,2,111,107,0,0,10,6,1,4,0,65,42,11])); result.wasm = instance.exports.ok(); } catch (e) { result.wasm = e.name; }
+      try { result.eval = new Function('return 42')(); } catch (e) { result.eval = e.name; }
+      document.documentElement.setAttribute('data-wasm-policy-probe', JSON.stringify(result));
+    })();`
+    await target.evaluate((source) => {
+      const script = document.createElement('script')
+      script.src = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }))
+      document.head.appendChild(script)
+    }, code)
+    return until(async () => {
+      const raw = await target.evaluate(() => document.documentElement.getAttribute('data-wasm-policy-probe'))
+      return raw ? JSON.parse(raw) : null
+    }, 5000)
+  }
+  const enabled = await wasmProbe(page)
+  ok(enabled?.wasm === 42 && enabled?.eval === 'EvalError', `the frame runs embedded WASM while JavaScript eval stays refused (${JSON.stringify(enabled)})`)
+  ok(A.info.framePolicy.includes("worker-src 'none'") && !A.info.libraryPolicy.includes("'wasm-unsafe-eval'"), 'WASM opens no workers and does not widen the library policy')
+  const denied = await ctx.newPage()
+  await denied.route(A.frame + '/wasm-denied.html', (r) => r.fulfill({
+    contentType: 'text/html', body: '<!doctype html><title>WASM refusal control</title>',
+    headers: { 'content-security-policy': A.info.framePolicy.replace(" 'wasm-unsafe-eval'", '') },
+  }))
+  await denied.goto(A.frame + '/wasm-denied.html')
+  const blocked = await wasmProbe(denied)
+  ok(blocked?.wasm === 'CompileError' && blocked?.eval === 'EvalError', `control: removing only wasm-unsafe-eval refuses compilation (${JSON.stringify(blocked)})`)
+  await denied.close()
   const sw = await page.evaluate(async () => { try { return navigator.serviceWorker ? await navigator.serviceWorker.register('/frame.html').then(() => 'registered', (e) => e.name) : 'no API' } catch (e) { return e.name } })
   ok(sw !== 'registered', `no service worker can be registered on the frame site (${sw})`)
   const other = await ctx.request.get(A.frame + '/')

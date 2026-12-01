@@ -5,7 +5,7 @@
 // boot, and keep working while its UI is driven, under the script policy a
 // host will serve it with:
 //
-//   script-src 'sha256-<loader>' 'sha256-<remover>' blob:; style-src 'unsafe-inline'
+//   script-src 'sha256-<loader>' 'sha256-<remover>' blob: 'wasm-unsafe-eval'; style-src 'unsafe-inline'
 //
 // Scripts are hash-pinned, the boundary. Styles are NOT pinned in phase 1
 // (§36a): a document's own svg <style> can't be release-pinned (measured), and
@@ -30,7 +30,7 @@ const DOC_URL = `${ORIGIN}/doc.bento.html`
 
 /** The policy a host serves a verified document with (the script and style axes). */
 export function pinnedPolicy(pins) {
-  return [`script-src ${pins.scriptSrc.map((h) => `'${h}'`).join(' ')} blob:`, "style-src 'unsafe-inline'"].join('; ')
+  return [`script-src ${pins.scriptSrc.map((h) => `'${h}'`).join(' ')} blob: 'wasm-unsafe-eval'`, "style-src 'unsafe-inline'"].join('; ')
 }
 
 /** Open `shellPath` served from ORIGIN under `policy`, with violations and the browser's log collected. */

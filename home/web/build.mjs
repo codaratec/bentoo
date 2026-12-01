@@ -363,7 +363,9 @@ oneScript(frameHtml, frameJs, 'frame page')
 
 // The frame's policy: the sandbox directive makes it opaque whoever embeds it
 // or navigates to it; frame-ancestors names only the library; no workers; the
-// one script is this page's own, and blob: for the verified blocks it writes.
+// one script is this page's own, blob: for the verified blocks it writes, and
+// wasm-unsafe-eval for modules embedded in that verified runtime. JavaScript
+// eval, workers and the library's own policy are unchanged.
 // Document resources follow the served-path policy every host uses
 // (kernel/src/gate1.ts hostPolicy), with connect-src narrowed to the release
 // channel, plus, in a --live build, the one relay origin (wss: for the session,
@@ -372,7 +374,7 @@ oneScript(frameHtml, frameJs, 'frame page')
 const framePolicy = [
   'sandbox allow-scripts allow-popups allow-modals',
   "default-src 'none'",
-  `script-src ${sha(frameJs)} blob:`,
+  `script-src ${sha(frameJs)} blob: 'wasm-unsafe-eval'`,
   "style-src 'unsafe-inline'",
   'img-src data: blob: https:',
   'media-src data: blob: https:',

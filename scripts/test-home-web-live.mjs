@@ -341,7 +341,7 @@ execFileSync(process.execPath, [BUILD, '--out', twin, '--library-origin', LIVE.l
   // the hash each header carries IS the sha256 of its own page's one script (not merely equal across entries)
   const scriptHash = (page) => { const m = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)]; return m.length === 1 ? `'sha256-${b64(m[0][1])}'` : `(${m.length} scripts)` }
   const policies = (t) => [...t.matchAll(/Content-Security-Policy: (.*)/g)].map((m) => directive(m[1], 'script-src'))
-  ok(policies(fp).length === 2 && policies(fp).every((d) => d === `script-src ${scriptHash(lf)} blob:`) && policies(tf).every((d) => d === `script-src ${scriptHash(pf)} blob:`),
+  ok(policies(fp).length === 2 && policies(fp).every((d) => d === `script-src ${scriptHash(lf)} blob: 'wasm-unsafe-eval'`) && policies(tf).every((d) => d === `script-src ${scriptHash(pf)} blob: 'wasm-unsafe-eval'`),
     `[L3] each frame header's script-src is the sha256 of its own page's script, live and plain (${policies(fp)[0]?.slice(0, 40)}…)`)
   ok(lh.length === th.length && lh.length > 0 && fp.replaceAll(` ${RELAY} ${RELAY_HTTP}`, '').replaceAll(lh[0], th[0]) === tf,
     '[L3] the frame header differs from the plain build\'s in connect-src and that script\'s hash alone')

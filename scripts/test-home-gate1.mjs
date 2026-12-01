@@ -90,7 +90,7 @@ for row in E["served"]!.array! {
   case .genuine(let version, let entry, let csp):
     ok("genuine \(version)" == want, "\(c.replacingOccurrences(of: "served/", with: "")): \(want)")
     let pin = entry["pins"]!["scriptSrc"]!.array![0].string!
-    ok(csp.contains("'\(pin)'") && !csp.contains("unsafe-eval") && csp.hasPrefix("default-src 'none'")
+    ok(csp.contains("'\(pin)'") && !csp.contains("'unsafe-eval'") && csp.hasPrefix("default-src 'none'")
        && !(csp.components(separatedBy: ";").first { $0.contains("script-src") } ?? "").contains("*")
        && !(csp.components(separatedBy: ";").first { $0.contains("script-src") } ?? "").contains("unsafe-inline"),
        "  …served under its own pins, with no unsafe-eval or wildcard script source")
@@ -155,8 +155,9 @@ print("the CSP a host serves under")
 let p = Gate1.hostPolicy(Gate1.Pins(history!["releases"]!.array![0]["pins"]!))
 let scriptSrc = p.components(separatedBy: "; ").first { $0.hasPrefix("script-src ") } ?? ""
 let parts = scriptSrc.split(separator: " ").map(String.init)
-ok(parts.count == 4 && parts[1].hasPrefix("'sha256-") && parts[2].hasPrefix("'sha256-") && parts[3] == "blob:", "script-src is the two pins plus blob:, nothing else")
-ok(!p.contains("unsafe-eval") && !scriptSrc.contains("unsafe-inline"), "no unsafe-eval, no unsafe-inline scripts")
+ok(parts.count == 5 && parts[1].hasPrefix("'sha256-") && parts[2].hasPrefix("'sha256-") && parts[3] == "blob:" && parts[4] == "'wasm-unsafe-eval'", "script-src is the two pins, blob: and wasm-unsafe-eval, nothing else")
+ok(!p.contains("'unsafe-eval'") && !scriptSrc.contains("unsafe-inline"), "no JavaScript eval or unsafe-inline scripts")
+ok(p.contains("worker-src 'none'"), "WASM does not enable workers")
 ok(p.contains("object-src 'none'") && p.contains("base-uri 'none'") && p.contains("form-action 'none'"), "object-src, base-uri and form-action are 'none'")
 
 print("the encodings (never compared across)")
@@ -309,21 +310,25 @@ async function browserOracle(bin, dir, called, history) {
     const ss = (d['script-src'] ?? []).filter((t) => t !== "'report-sample'")
     if (JSON.stringify(d['default-src']) !== JSON.stringify(["'none'"])) return 'default-src is not none'
     // exactly THIS release's pins from the signed history (the loader's, and the
-    // remover's when it has one: 0.9.0, from before previews, doesn't), then blob:
-    const want = [...pinsOf(version).map((h) => `'${h}'`), 'blob:']
-    if (!pinsOf(version).length || JSON.stringify(ss) !== JSON.stringify(want)) return `script-src is not ${version}'s pins and blob: (${ss.join(' ')})`
-    if (/unsafe-inline|unsafe-eval|unsafe-hashes|strict-dynamic|\*/.test((d['script-src'] ?? []).join(' '))) return 'script-src is weakened'
+    // remover's when it has one: 0.9.0, from before previews, doesn't), then
+    // blob: and WASM compilation, without JavaScript eval or workers.
+    const want = [...pinsOf(version).map((h) => `'${h}'`), 'blob:', "'wasm-unsafe-eval'"]
+    if (!pinsOf(version).length || JSON.stringify(ss) !== JSON.stringify(want)) return `script-src is not ${version}'s pins, blob: and wasm-unsafe-eval (${ss.join(' ')})`
+    if (/'unsafe-inline'|'unsafe-eval'|'unsafe-hashes'|'strict-dynamic'|\*/.test((d['script-src'] ?? []).join(' '))) return 'script-src is weakened'
     for (const k of ['script-src-elem', 'script-src-attr', 'worker-src']) if (k in d && k !== 'worker-src') return `${k} overrides script-src`
     if (JSON.stringify(d['object-src']) !== JSON.stringify(["'none'"]) || JSON.stringify(d['base-uri']) !== JSON.stringify(["'none'"])) return 'object-src or base-uri is open'
+    if (JSON.stringify(d['worker-src']) !== JSON.stringify(["'none'"])) return 'workers are open'
     return null
   }
   const weak = withSample(csp100).replace('blob:', "blob: 'unsafe-inline'")
-  ok0(policyProblem(withSample(csp100), '1.0.0') === null && policyProblem(weak, '1.0.0') !== null && policyProblem(csp100.replace(/'sha256-[^']+' /, ''), '1.0.0') !== null,
-    "the policy check passes hostPolicy's own policy and refuses a weakened one ('unsafe-inline' added, a pin dropped)")
+  ok0(policyProblem(withSample(csp100), '1.0.0') === null && policyProblem(weak, '1.0.0') !== null && policyProblem(csp100.replace(/'sha256-[^']+' /, ''), '1.0.0') !== null
+    && policyProblem(csp100.replace("'wasm-unsafe-eval'", "'unsafe-eval'"), '1.0.0') !== null
+    && policyProblem(csp100.replace("worker-src 'none'", 'worker-src blob:'), '1.0.0') !== null,
+    "the policy check passes hostPolicy's own policy and refuses unsafe-inline, a dropped pin, JavaScript eval and workers")
   const weakCases = cases.filter((c) => c.role !== 'control' && policyProblem(c.csp, c.version))
   for (const c of weakCases.slice(0, 3)) console.log(`  FAIL  not served: ${c.why} would have run under a weak policy: ${policyProblem(c.csp, c.version)}`)
   const policyOk = weakCases.length === 0
-  ok0(policyOk, `every policy the oracle serves is exactly hostPolicy's shape: the release's one or two pins and blob: (${cases.length})`)
+  ok0(policyOk, `every policy the oracle serves is exactly hostPolicy's shape: the release's pins, blob: and wasm-unsafe-eval (${cases.length})`)
   if (!policyOk) return 1
   writeFileSync(join(dir, 'cases.json'), JSON.stringify(cases.map(({ file, csp }) => ({ file, csp }))))
   const out = execFileSync(oracle, [join(dir, 'cases.json')], { maxBuffer: 1 << 26, timeout: 30 * 60 * 1000 }).toString().trim().split('\n').map((l) => JSON.parse(l))

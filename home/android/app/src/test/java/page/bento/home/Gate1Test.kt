@@ -53,7 +53,9 @@ class Gate1Test {
                 genuine++
                 assertTrue(v.csp.startsWith("default-src 'none'"))
                 assertTrue(v.csp.contains("'${v.release.pins.scriptSrc[0]}'"))
-                assertFalse(v.csp.contains("unsafe-eval"))
+                assertFalse(v.csp.contains("'unsafe-eval'"))
+                assertTrue(v.csp.contains("blob: 'wasm-unsafe-eval';"))
+                assertTrue(v.csp.contains("worker-src 'none'"))
             }
         }
         assertTrue("the corpus has genuine rows", genuine >= 4)

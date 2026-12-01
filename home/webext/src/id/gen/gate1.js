@@ -484,13 +484,15 @@ export async function matchRelease(history         , html        )              
 /**
  * The CSP a host serves a verified document under (security §17/§18, §36a):
  * scripts hash-pinned to the release's loader and remover, plus blob: for the
- * runtime the loader imports; styles 'unsafe-inline' (the sanitizer is the style
- * control); everything else closed. `frameAncestors` is the host's own value.
+ * runtime the loader imports, and 'wasm-unsafe-eval' for modules embedded in
+ * that pinned runtime. JavaScript eval and workers stay closed. Styles use
+ * 'unsafe-inline' (the sanitizer is the style control). `frameAncestors` is
+ * the host's own value.
  */
 export function hostPolicy(pins      , frameAncestors = "'none'")         {
   return [
     "default-src 'none'",
-    `script-src ${pins.scriptSrc.map((h) => `'${h}'`).join(' ')} blob:`,
+    `script-src ${pins.scriptSrc.map((h) => `'${h}'`).join(' ')} blob: 'wasm-unsafe-eval'`,
     "style-src 'unsafe-inline'",
     'img-src data: blob: https:',
     'media-src data: blob: https:',
