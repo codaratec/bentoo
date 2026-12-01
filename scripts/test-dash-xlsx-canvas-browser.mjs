@@ -59,7 +59,14 @@ async function download() {
   const [result] = await Promise.all([
     page.waitForEvent('download'),
     page.evaluate(() => document.querySelector('[data-act="export-xlsx"]').click()),
-  ])
+  ]).catch(async error => {
+    const state = await page.evaluate(() => ({
+      findings: document.querySelector('.dx-findings')?.textContent,
+      modal: document.querySelector('.dx-ask-back')?.textContent,
+      active: document.activeElement?.outerHTML.slice(0, 300),
+    }))
+    throw new Error(`${error.message}; export UI: ${JSON.stringify(state)}`)
+  })
   const bytes = new Uint8Array(await readFile(await result.path()))
   const pkg = await readZip(bytes)
   const part = (name) => new TextDecoder().decode(pkg.get(name))
@@ -128,7 +135,13 @@ try {
   const firstCell = page.locator('.dg-row[data-rid="1"] .dg-cell[data-ci="0"]')
   await firstCell.click()
   await page.keyboard.type('99')
-  ok(await page.locator('.dg-editing').count() === 1, 'control: the old dataset has an unfinished cell editor')
+  const unfinished = await page.locator('.dg-editing').count() === 1
+  const editorDiagnostics = unfinished ? '' : await page.evaluate(() => JSON.stringify({
+    active: document.activeElement?.outerHTML.slice(0, 300),
+    cursor: [...document.querySelectorAll('.dg-cursor')].map(el => ({ col: el.getAttribute('data-ci'), rid: el.closest('[data-rid]')?.getAttribute('data-rid'), text: el.textContent })),
+    modal: document.querySelector('.dx-ask-back')?.textContent,
+  }))
+  ok(unfinished, `control: the old dataset has an unfinished cell editor${editorDiagnostics ? ` (${editorDiagnostics})` : ''}`)
   replaced = await replace([{ id: 'transition', name: 'Empty canvas', kind: 'canvas', cells: {} }])
   ok(replaced.loaded && !replaced.undo && await page.locator('.dx-grid.dg-canvas').count() === 1 && await page.locator('.dg-editing').count() === 0, 'same-id dataset-to-empty-canvas replacement cancels the old editor and paints the new kind')
   ok(await page.locator('.dx-fx-input').inputValue() === '' && await page.locator('.dx-tab.active').getAttribute('data-sheet') === 'transition', 'formula bar and active tab reconcile to the empty replacement')

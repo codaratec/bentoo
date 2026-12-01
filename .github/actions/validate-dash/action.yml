@@ -356,6 +356,10 @@ runs:
       shell: bento-step {0}
       run: node scripts/test-dash-xlsx-roundtrip.ts
 
+    - name: bentoo/dash document replacement resets collaboration state
+      shell: bento-step {0}
+      run: node scripts/test-dash-session-replace.ts
+
     - name: bentoo/dash independent Excel object fidelity
       shell: bento-step {0}
       run: node scripts/test-dash-xlsx-independent.ts
