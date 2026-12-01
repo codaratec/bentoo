@@ -7,6 +7,7 @@ import { readCell } from './store.ts'
 import { colToLetters, quoteSheet } from './a1.ts'
 import type { CanvasSheet, DashDoc, TableSheet } from './model.ts'
 import type { ZipEntry } from './zip.ts'
+import type { CellRecalc } from './cellformula.ts'
 
 const M = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
 const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
@@ -18,11 +19,15 @@ const enc = new TextEncoder(), dec = new TextDecoder()
 const x = (value: unknown) => String(value ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const DECL = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+export class XlsxDrawingError extends Error {
+  readonly code: 'budget' | 'image'
+  constructor(code: 'budget' | 'image', message: string) { super(message); this.name = 'XlsxDrawingError'; this.code = code }
+}
 interface Worksheet { id: string; name: string; part: string }
 interface Series { name: string; data: Array<number | null> }
 interface Chart { sheet: string; title: string; kind: string; cats: string[]; series: Series[]; colors: string[]; legend: boolean; format: string }
 
-function chartsFor(doc: DashDoc, computed: Record<string, Map<string, unknown[]>>): Chart[] {
+function chartsFor(doc: DashDoc, computed: Record<string, Map<string, unknown[]>>, calculated?: Map<string, CellRecalc>): Chart[] {
   const plans: Array<{ sheet: string; bind: ChartBinding; title?: string }> = []
   if (doc.chart) plans.push({ sheet: doc.chart.sheet, bind: doc.chart.binding })
   for (const view of doc.views ?? []) for (const tile of view.tiles ?? []) {
@@ -38,15 +43,21 @@ function chartsFor(doc: DashDoc, computed: Record<string, Map<string, unknown[]>
     const sheet = doc.sheets.find((s): s is TableSheet => s.id === id && s.kind === 'table')
     if (!sheet || !bind || !Array.isArray(bind.series)) return []
     const count = sheet.rids.reduce((n, [, rows]) => n + rows, 0)
-    if (!Number.isSafeInteger(count) || count < 0 || count > remaining) throw new Error('A chart exceeds the Excel export point budget.')
-    remaining -= count
+    const bound = new Set([bind.x, ...bind.series])
+    const points = Math.max(1, count) * (bound.size + 1)
+    if (!Number.isSafeInteger(count) || count < 0 || !Number.isSafeInteger(points) || points > remaining) throw new XlsxDrawingError('budget', 'A chart exceeds the Excel export point budget.')
+    remaining -= points
     const rids = sheet.rids.flatMap(([start, rows]) => Array.from({ length: rows }, (_, index) => start + index))
     const values = new Map<string, unknown[]>()
-    const bound = new Set([bind.x, ...bind.series])
-    for (const col of sheet.columns) if (bound.has(col.id)) values.set(col.id, Array.from({ length: count }, (_, row) => {
+    for (let index = 0; index < sheet.columns.length; index++) {
+      const col = sheet.columns[index]
+      if (!bound.has(col.id)) continue
+      values.set(col.id, Array.from({ length: count }, (_, row) => {
       const override = sheet.cells?.[`${col.id}:${rids[row]}`]
-      return override && Object.hasOwn(override, 'v') ? override.v : computed[id]?.get(col.id)?.[row] ?? readCell(sheet.data[col.id], row)
-    }))
+      const fresh = calculated?.get(id)?.values, key = `${index},${row}`
+      return fresh?.has(key) ? fresh.get(key) : override && Object.hasOwn(override, 'v') ? override.v : computed[id]?.get(col.id)?.[row] ?? readCell(sheet.data[col.id], row)
+      }))
+    }
     const option = optionFor(sheet, bind, values)
     const data = option.series as Array<{ type?: string; name?: string; data?: unknown[] }>
     if (!data?.length) return []
@@ -61,7 +72,7 @@ function chartsFor(doc: DashDoc, computed: Record<string, Map<string, unknown[]>
       cats = ((option.xAxis as { data?: unknown[] })?.data ?? []).map(String)
       series = data.map((s) => ({ name: s.name ?? '', data: (s.data ?? []).map((v) => typeof v === 'number' && Number.isFinite(v) ? v / axis.scale : null) }))
     }
-    if (cats.length > 200_000) throw new Error('A chart exceeds the Excel export point budget.')
+    if (cats.length > 200_000) throw new XlsxDrawingError('budget', 'A chart exceeds the Excel export point budget.')
     return [{ sheet: id, title: title ?? bind.title ?? sheet.name, kind, cats, series,
       colors: Array.isArray(option.color) ? option.color.map(String) : [], legend: option.legend !== undefined, format: axis.pattern || 'General' }]
   })
@@ -95,19 +106,20 @@ function chartXml(chart: Chart, helper: string, first: number, index: number): s
  * decoded. Source-package retention handles every imported DrawingML variant. */
 export function addXlsxDrawings(
   entries: ZipEntry[], doc: DashDoc, worksheets: Worksheet[], computed: Record<string, Map<string, unknown[]>> = {},
+  calculated?: Map<string, CellRecalc>,
 ): { charts: number; images: number } {
   const parts = new Map(entries.map((entry) => [entry.name, entry.data]))
   const get = (name: string) => parts.has(name) ? dec.decode(parts.get(name)!) : ''
   const put = (name: string, xml: string) => parts.set(name, enc.encode(xml))
   const type = (part: string, mime: string) => put('[Content_Types].xml', get('[Content_Types].xml').replace('</Types>', `<Override PartName="/${x(part)}" ContentType="${mime}"/></Types>`))
-  const charts = chartsFor(doc, computed)
+  const charts = chartsFor(doc, computed, calculated)
   let helper = '__bentoo_chart_data', suffix = 1
   while (worksheets.some((sheet) => sheet.name.toLowerCase() === helper.toLowerCase())) helper = `__bentoo_chart_data_${suffix++}`
   const dataRows = new Map<number, string[]>(), bySheet = new Map<string, Array<{ chart: Chart; part: string; index: number }>>()
   let column = 0
   for (let i = 0; i < charts.length; i++) {
     const chart = charts[i]
-    if (column + chart.series.length >= 16_384) throw new Error('Chart export data exceeds Excel column limits.')
+    if (column + chart.series.length >= 16_384) throw new XlsxDrawingError('budget', 'Chart export data exceeds Excel column limits.')
     const part = `xl/charts/chart${i + 1}.xml`
     put(part, chartXml(chart, helper, column, i + 1))
     type(part, 'application/vnd.openxmlformats-officedocument.drawingml.chart+xml')
@@ -152,11 +164,13 @@ export function addXlsxDrawings(
       anchors.push(`<xdr:twoCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${n * 18 + 1}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:to><xdr:col>9</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${n * 18 + 18}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="${index}" name="${x(chart.title)}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="${C}"><c:chart xmlns:c="${C}" r:id="${id}"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor>`)
     })
     for (const image of imageList) {
+      if (!image || typeof image !== 'object' || typeof image.src !== 'string') throw new XlsxDrawingError('image', 'Excel picture data is invalid.')
       const match = /^data:image\/(png|jpe?g|gif);base64,([A-Za-z0-9+/=\s]+)$/i.exec(image.src ?? '')
-      if (!match) throw new Error('Excel images must be embedded PNG, JPEG or GIF data; no external image is fetched.')
-      if (match[2].length > Math.ceil(4 * 1024 * 1024 / 3) * 4 + 1024) throw new Error('An Excel image exceeds the 4 MiB export budget.')
-      const raw = atob(match[2].replace(/\s/g, ''))
-      if (raw.length > 4 * 1024 * 1024) throw new Error('An Excel image exceeds the 4 MiB export budget.')
+      if (!match) throw new XlsxDrawingError('image', 'Excel images must be embedded PNG, JPEG or GIF data; no external image is fetched.')
+      if (match[2].length > Math.ceil(4 * 1024 * 1024 / 3) * 4 + 1024) throw new XlsxDrawingError('budget', 'An Excel image exceeds the 4 MiB export budget.')
+      let raw: string
+      try { raw = atob(match[2].replace(/\s/g, '')) } catch { throw new XlsxDrawingError('image', 'Embedded image base64 data is invalid.') }
+      if (raw.length > 4 * 1024 * 1024) throw new XlsxDrawingError('budget', 'An Excel image exceeds the 4 MiB export budget.')
       const ext = /jpe?g/i.test(match[1]) ? 'jpeg' : match[1].toLowerCase()
       const part = `xl/media/bentooImage${++images}.${ext}`, id = `rImage${images}`
       parts.set(part, Uint8Array.from(raw, (c) => c.charCodeAt(0)))

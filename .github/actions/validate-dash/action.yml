@@ -364,6 +364,18 @@ runs:
       shell: bento-step {0}
       run: node scripts/test-dash-xlsx-package.ts
 
+    - name: bentoo/dash original Excel metadata overlays
+      shell: bento-step {0}
+      run: node scripts/test-dash-xlsx-metadata.ts
+
+    - name: dash — imported Excel style edits preserve unknown source details
+      shell: bento-step {0}
+      run: node scripts/test-dash-xlsx-style-overlay.ts
+
+    - name: dash — imported formula replacement and undo through the real editor
+      shell: bento-step {0}
+      run: node scripts/test-dash-xlsx-edits.ts
+
     - name: bento/dash WebGL
       shell: bento-step {0}
       run: node scripts/test-dash-gl.ts

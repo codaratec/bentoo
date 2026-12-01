@@ -20,6 +20,13 @@
 import type { Catalog } from '../i18n.ts'
 
 export const pt: Catalog = {
+  "The Excel file exceeds the local import or export budget.": "O arquivo do Excel excede o limite local de importação ou exportação.",
+  "These worksheet settings cannot be safely updated while preserving the original Excel workbook.": "Estas configurações de planilha não podem ser atualizadas com segurança preservando a pasta de trabalho original do Excel.",
+  "Excel pictures must be embedded PNG, JPEG or GIF images within the local size limit.": "As imagens do Excel devem estar incorporadas nos formatos PNG, JPEG ou GIF e dentro do limite local de tamanho.",
+  "This edit cannot be safely written into the original Excel workbook.": "Esta edição não pode ser aplicada com segurança à pasta de trabalho original do Excel.",
+  "The original Excel package is damaged or uses an unsupported package structure.": "O pacote original do Excel está danificado ou usa uma estrutura de pacote não compatível.",
+  "The original workbook signature was retained, but may no longer be valid after these edits.": "A assinatura original da pasta de trabalho foi mantida, mas pode não ser mais válida após estas edições.",
+  "A new dataset column formula cannot be safely overlaid on the original Excel worksheet.": "Uma nova fórmula de coluna de dados não pode ser aplicada com segurança à planilha original do Excel.",
   "Only the supported spreadsheet data was imported; the original Excel package was not retained.": "Somente os dados de planilha compatíveis foram importados; o pacote original do Excel não foi mantido.",
   "This Excel worksheet exceeds the local import cell budget.": "Esta planilha do Excel excede o limite local de células para importação.",
   "{n} formula(s) in “{sheet}” were retained for Excel to recalculate; dash cannot fully verify their compatibility.": "{n} fórmula(s) em “{sheet}” foram mantidas para o Excel recalcular; o dash não pode verificar totalmente sua compatibilidade.",

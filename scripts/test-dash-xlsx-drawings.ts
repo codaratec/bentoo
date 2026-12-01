@@ -7,6 +7,7 @@ import { exportXlsx, _internals } from '../dash/src/xlsx.ts'
 import { readZip } from '../dash/src/zip.ts'
 import { parseXml, descendants, textOf, attr } from '../convert/src/xml.ts'
 import type { DashDoc, TableSheet } from '../dash/src/model.ts'
+import { addXlsxDrawings } from '../dash/src/xlsx-drawing.ts'
 
 let checks = 0, failures = 0
 function ok(value: unknown, label: string) { checks++; if (!value) failures++; console.log(`  ${value ? 'ok  ' : 'FAIL'} ${label}`) }
@@ -79,6 +80,38 @@ try {
   const scatterData = _internals.readSheetCells(decode.decode(scatterParts.get('xl/worksheets/bentooChartData.xml')), []).cells
   const firstX = scatterData.find((cell) => cell.row === 1 && cell.col === 0)
   ok(firstX?.t === '' && firstX.v === '10', 'scatter x-values are numeric worksheet cells as well as numeric chart caches')
+  const formulaDoc = structuredClone(doc)
+  formulaDoc.views = undefined
+  const formulaSheet = formulaDoc.sheets[0] as TableSheet
+  formulaSheet.cells = { 'sales:3': { f: '=B1*4', v: 999 } }
+  formulaDoc.chart!.binding = { x: 'region', series: ['sales'], kind: 'bar', aggregate: 'none' }
+  const formulaParts = await readZip((await exportXlsx(formulaDoc)).bytes)
+  const formulaRows = _internals.readSheetCells(decode.decode(formulaParts.get('xl/worksheets/sheet1.xml')), []).cells
+  const helperRows = _internals.readSheetCells(decode.decode(formulaParts.get('xl/worksheets/bentooChartData.xml')), []).cells
+  const formulaChart = parseXml(decode.decode(formulaParts.get('xl/charts/chart1.xml')))
+  ok(formulaRows.find((cell) => cell.row === 3 && cell.col === 1)?.v === '40'
+    && helperRows.find((cell) => cell.row === 3 && cell.col === 1)?.v === '40'
+    && descendants(descendants(formulaChart, C, 'numCache')[0], C, 'pt').some((point) => attr(point, 'idx') === '2' && textOf(point) === '40'),
+  'native chart cache and editable helper cells use fresh per-cell formula results over raw values and stale overrides')
+  const columnDoc = structuredClone(doc)
+  columnDoc.views = undefined
+  const columnSheet = columnDoc.sheets[0] as TableSheet
+  columnSheet.columns[2].formula = 'Sales * 2'
+  columnSheet.data.rate = { enc: 'raw', v: [999, 999, 999, 999] }
+  columnDoc.chart!.binding = { x: 'region', series: ['rate'], kind: 'bar', aggregate: 'none' }
+  const columnParts = await readZip((await exportXlsx(columnDoc)).bytes)
+  const columnRows = _internals.readSheetCells(decode.decode(columnParts.get('xl/worksheets/sheet1.xml')), []).cells
+  const columnHelper = _internals.readSheetCells(decode.decode(columnParts.get('xl/worksheets/bentooChartData.xml')), []).cells
+  ok(columnRows.find((cell) => cell.row === 1 && cell.col === 2)?.v === '20'
+    && columnHelper.find((cell) => cell.row === 1 && cell.col === 1)?.v === '20',
+  'column formulas calculate once for worksheet and native chart export without an active UI computed cache')
+  const wide = { ...sheet, rids: [[1, 100_000]], columns: Array.from({ length: 100 }, (_, i) => ({ id: `c${i}`, name: `C${i}`, type: 'number' })),
+    data: new Proxy({}, { get() { throw new Error('data must not be read before the chart budget check') } }) } as TableSheet
+  let budgetError = ''
+  try {
+    addXlsxDrawings([], { ...doc, sheets: [wide], views: undefined, chart: { sheet: wide.id, binding: { x: 'c0', series: wide.columns.slice(1).map((col) => col.id), kind: 'bar' } } }, [])
+  } catch (error) { budgetError = (error as Error).message }
+  ok(budgetError.includes('point budget'), 'row × series chart budget is checked before materializing any source columns')
 } finally { globalThis.fetch = fetch }
 console.log(`\ndash native XLSX drawings: ${checks - failures}/${checks} passed`)
 if (failures) process.exitCode = 1

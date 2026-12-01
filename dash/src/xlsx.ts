@@ -59,7 +59,7 @@
 // baseline prevent an uneditable source feature from becoming a false edit.
 
 import {
-  readZip, writeZip, ZipError, type ZipEntry,
+  writeZip, ZipError, type ZipEntry,
 } from './zip.ts'
 import {
   colToLetters, lettersToCol, mapNames, mapRefs, parseRef, formatRef, quoteSheet, sheetQualifiers, shiftRefsForInsert,
@@ -67,11 +67,11 @@ import {
 import {
   nameText, translateCellFormula, validateDefinedName, recalcWorkbook, workbookSources, cellFormulaProblem, type CellRecalc, type NameProblem,
 } from './cellformula.ts'
-import { FUNCTIONS, canonicalFunctionName, isErr, FormulaError, type Vec } from './formula.ts'
+import { FUNCTIONS, canonicalFunctionName, isErr, FormulaError, recalc, type Vec } from './formula.ts'
 import { readTemporal, isTemporalPattern } from './datetime.ts'
 import { judgePlacements } from './placement.ts'
 import { addXlsxDrawings } from './xlsx-drawing.ts'
-import { captureXlsxPackage, readXlsxPackageParts } from './xlsx-package.ts'
+import { captureXlsxPackage, readXlsxPackageParts, XlsxPackageError } from './xlsx-package.ts'
 import { preserveExcelPackage, bytesDataUrl } from './xlsx-roundtrip.ts'
 import { t } from './i18n.ts'
 import { TYPE_LABEL } from './format.ts'
@@ -97,7 +97,7 @@ export interface XlsxFinding {
     | 'formula-not-live' | 'hidden-sheet' | 'sheet-skipped' | 'time-of-day'
     | 'leading-blanks' | 'formula-column' | 'chart-dropped' | 'renamed-sheet'
     | 'data-validation' | 'defined-name' | 'header-row' | 'totals-row'
-    | 'cell-format' | 'canvas-bounds' | 'formula-values' | 'placed-table'
+    | 'cell-format' | 'canvas-bounds' | 'formula-values' | 'placed-table' | 'signature-invalidated'
   sheet?: string
   column?: string
   message: string
@@ -1415,7 +1415,7 @@ export async function importXlsx(
   // Preservation preflights declared sizes and streams bounded inflation before
   // the projection reader touches any worksheet contents.
   const preserved = opts.preservePackage === false ? undefined : await captureXlsxPackage(bytes)
-  const parts = await readZip(bytes, { maxEntryBytes: 32 * 1024 * 1024 })
+  const parts = await readXlsxPackageParts(bytes)
   const dec = new TextDecoder()
   const text = (name: string): string | undefined => {
     const b = parts.get(name)
@@ -2111,6 +2111,7 @@ export interface XlsxExportResult {
   findings: XlsxFinding[]
   extension: 'xlsx' | 'xlsm'
   mime: string
+  signaturesInvalidated?: boolean
 }
 
 const MAIN_NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
@@ -2578,12 +2579,24 @@ export async function exportXlsx(
   // sparse key must never turn a small export into a giant formula rectangle.
   const calcDoc = { ...doc, sheets: doc.sheets.map((sheet) => plans.has(sheet.id)
     ? { ...sheet, cells: Object.fromEntries(plans.get(sheet.id)!.cells) } : sheet) } as DashDoc
-  const hasCanvasFormulas = [...plans.values()].some((plan) => [...plan.cells.values()].some((cell) => typeof cell.f === 'string' && cell.f.trim()))
+  // One set of column values feeds worksheet caches, cross-sheet cell formulas
+  // and native chart data. Inactive datasets have no UI-supplied cache.
+  const computed = { ...opts.computed }
+  for (const { sheet } of exported) if (sheet.kind === 'table' && sheet.columns.some((column) => column.formula) && !computed[sheet.id]) {
+    const rows = sheet.rids.reduce((sum, [, count]) => sum + count, 0)
+    if (!Number.isSafeInteger(rows) || rows < 0 || rows * sheet.columns.length > CANVAS_EXPORT_CELLS * 4) {
+      throw new XlsxPackageError('budget', 'Dataset formula export exceeds the local calculation budget')
+    }
+    computed[sheet.id] = recalc(sheet, doc.modified).values
+  }
+  const exportOpts = { ...opts, computed }
+  const hasCellFormulas = calcDoc.sheets.some((sheet) => (sheet.kind === 'canvas' || sheet.kind === 'table')
+    && Object.values((sheet as TableSheet | CanvasSheet).cells ?? {}).some((cell) => typeof cell?.f === 'string' && cell.f.trim()))
   let calculated: Map<string, CellRecalc> | undefined
-  if (hasCanvasFormulas) {
+  if (hasCellFormulas) {
     let limited = false
     try {
-      const sources = workbookSources(calcDoc, (sheet) => opts.computed?.[sheet.id] as Map<string, Vec> | undefined)
+      const sources = workbookSources(calcDoc, (sheet) => computed[sheet.id] as Map<string, Vec> | undefined)
       let reads = 0, rangeCells = 0
       for (const { source } of sources) {
         const clip = source.clipRange?.bind(source)
@@ -2646,7 +2659,7 @@ export async function exportXlsx(
       sheetXml.push(writeCanvas(plans.get(sheet.id)!, styles, strings, exported, known, blocked, calculated?.get(sheet.id), findings))
       tableXml.push(undefined)
     } else {
-      const written = writeSheet(sheet, styles, strings, opts, findings, sheetXml.length, exported)
+      const written = writeSheet(sheet, styles, strings, exportOpts, findings, sheetXml.length, exported, calculated?.get(sheet.id))
       sheetXml.push(written.xml)
       tableXml.push(written.table)
     }
@@ -2712,12 +2725,16 @@ export async function exportXlsx(
   add('xl/styles.xml', styles.xml())
   add('xl/sharedStrings.xml', strings.xml())
 
-  addXlsxDrawings(parts, doc, exported.map(({ sheet, name }, index) => ({ id: sheet.id, name, part: `xl/worksheets/sheet${index + 1}.xml` })), opts.computed)
+  addXlsxDrawings(parts, doc, exported.map(({ sheet, name }, index) => ({ id: sheet.id, name, part: `xl/worksheets/sheet${index + 1}.xml` })), computed, calculated)
 
   const bytes = await writeZip(parts, { at: opts.at, store: opts.store })
   if (opts.preservePackage !== false) {
-    const retained = await preserveExcelPackage(doc, bytes, exported.map(({ sheet }, index) => ({ id: sheet.id, part: `xl/worksheets/sheet${index + 1}.xml` })), { at: opts.at, store: opts.store })
-    if (retained) return { ...retained, findings }
+    const retained = await preserveExcelPackage(doc, bytes, exported.map(({ sheet, name }, index) => ({ id: sheet.id, name, part: `xl/worksheets/sheet${index + 1}.xml` })), { at: opts.at, store: opts.store })
+    if (retained) {
+      if (retained.signaturesInvalidated) findings.push({ code: 'signature-invalidated',
+        message: t('The original workbook signature was retained, but may no longer be valid after these edits.') })
+      return { ...retained, findings }
+    }
   }
   return { bytes, findings, extension: 'xlsx', mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }
 }
@@ -2758,6 +2775,7 @@ function writeSheet(
   sheet: TableSheet, styles: StyleBook, strings: Strings,
   opts: XlsxExportOpts, findings: XlsxFinding[], index: number,
   exported: ExportSheet[] = [],
+  calculated?: CellRecalc,
 ): { xml: string; table?: string } {
   const cols = sheet.columns
   const rows = sheet.rids.reduce((n, [, c]) => n + c, 0)
@@ -2785,7 +2803,8 @@ function writeSheet(
       // shares the column's one, so a sheet with three bolded cells has three
       // extra styles rather than one per cell.
       const paint = paintOf(over)
-      const style = paint ? styles.at(formatFor(col, timed[i]), paint) : colStyle[i]
+      const format = typeof over?.format === 'string' ? over.format : formatFor(col, timed[i])
+      const style = paint || typeof over?.format === 'string' ? styles.at(format, paint) : colStyle[i]
 
       // A per-cell formula: dash's `f`, or the source an import could not make
       // live (`xlsxF`) — writing the latter back out is what closes the
@@ -2807,18 +2826,18 @@ function writeSheet(
         // A/B → A-B → A-B 2 through two unrelated sheets.
         if (live) body = mapRefs(body, (unit) => {
           const target = unit.sheet === undefined ? undefined : exported.find((entry) => entry.sheet.name.toLowerCase() === unit.sheet!.toLowerCase())
-          return target ? `${quoteSheet(target.name)}!${formatRef(unit.from)}${unit.to ? `:${formatRef(unit.to)}` : ''}` : unit.text
+          const move = (ref: typeof unit.from) => formatRef({ ...ref, row: ref.row + (target?.sheet.kind === 'table' ? 1 : 0) })
+          return target ? `${quoteSheet(target.name)}!${move(unit.from)}${unit.to ? `:${move(unit.to)}` : ''}` : unit.text
         })
-        // A cached value if dash happens to hold one. It is NOT authoritative —
-        // dash computes a formula cell live and never writes the result back,
-        // so what is stored underneath may be stale — but `fullCalcOnLoad`
-        // means the first thing every consumer does is replace it. Emitting it
-        // is what lets an xlsx → dash round trip keep a formula column's TYPE
-        // instead of reading a column of empty cells as text.
-        const cached = over && 'v' in over ? over.v : readCell(sheet.data[col.id], r)
-        const cachedXml = cached === null || cached === undefined || cached === ''
-          ? '' : cachedValue(cached, col.type)
-        cells.push(`<c r="${ref}" s="${style}"><f>${escapeXml(body)}</f>${cachedXml}</c>`)
+        // Live formulas use the same fresh calculation as native chart data.
+        // Unhandled imported sources retain their available original caches;
+        // fullCalcOnLoad asks Excel to evaluate the complete workbook again.
+        const address = `${i},${r}`
+        const derived = !!live && !!calculated?.values.has(address)
+        const cached = derived ? calculated!.values.get(address) : over && 'v' in over ? over.v : readCell(sheet.data[col.id], r)
+        const typed = canvasValue(cached, { format, ...(live ? { f: src } : {}) }, derived)
+        const payload = canvasPayload(typed.value, strings, true)
+        cells.push(`<c r="${ref}" s="${style}"${payload.type}><f>${escapeXml(body)}</f>${payload.xml}</c>`)
         continue
       }
 
@@ -2828,6 +2847,7 @@ function writeSheet(
             : readCell(sheet.data[col.id], r)
       const cell = valueCell(ref, style, v, col.type, strings)
       if (cell) cells.push(cell)
+      else if (paint || typeof over?.format === 'string') cells.push(`<c r="${ref}" s="${style}"/>`)
     }
     if (cells.length) out.push(`<row r="${r + 2}">${cells.join('')}</row>`)
   }
@@ -3070,24 +3090,6 @@ function writeValidations(
       `<formula1>${f1}</formula1>${op === 'between' ? `<formula2>${hi}</formula2>` : ''}</dataValidation>`)
   })
   return out.length ? `<dataValidations count="${out.length}">${out.join('')}</dataValidations>` : ''
-}
-
-/**
- * The `<v>` to sit beside an `<f>`, for NUMERIC results only.
- *
- * A text or boolean result would need its own `t` attribute on the enclosing
- * `<c>`, which is written before we know the value; and a formula whose result
- * is text is rare enough that carrying no cached value (and letting
- * `fullCalcOnLoad` fill it in) costs nothing. Numbers are the case that matters,
- * because they are what a re-import types the column from.
- */
-function cachedValue(v: unknown, type: ColumnType): string {
-  if (type === 'date') {
-    const s = typeof v === 'number' ? v : isoToSerial(String(v))
-    return s === null ? '' : `<v>${s}</v>`
-  }
-  const n = typeof v === 'number' ? v : NaN
-  return Number.isFinite(n) ? `<v>${n}</v>` : ''
 }
 
 /** One value cell, or '' for a blank (a blank cell is simply absent in xlsx —
