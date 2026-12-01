@@ -152,6 +152,33 @@ must be falsey; `unnumbered` and presentation numbering settings have no
 effect. No candidate leaves the index unchanged. The caller remains
 responsible for clearing selection/hover and emitting UI events if it moves.
 
+## Draw spatial index
+
+Only the draw module exposes `spatial-grid`. Its `draw.grid.create` operation
+takes optional `cell` and returns a `grid` handle; `set` takes `grid,id,box`,
+`delete`/`get` take `grid,id`, `query` takes `grid,box`, and `clear`/`dispose`
+take `grid`. Query returns sorted `ids`; get returns a normalized `box` or
+null. Handles are monotonically allocated inside each WASM instance. This
+app-local registry is separate from document/history handles.
+
+The implementation retains the original uniform-grid index, 4096-cell
+oversize path, inclusive edges, negative sizes and UTF-16 id ordering.
+`draw/src/spatial.ts` uses these operations for the existing canvas and
+scene callers. It keeps copied coordinates as a recovery projection. Any
+unsupported input, unavailable host or failed operation rebuilds the complete
+original JS index once, including an edit whose response was lost, then uses
+that backend for the remaining lifetime of the grid. Nonfinite values,
+negative zero and isolated UTF-16 surrogates retain the JS behavior.
+
+Resources are released by `FinalizationRegistry`; hosts without it use JS.
+Before inserting, the Rust registry checks cumulative limits of 100,000
+entries and 32 MiB of conservatively estimated index allocations, counting
+cell memberships and copied ids as well as entries. It caps live grids at
+4096. Reaching a limit changes no Rust state and triggers the complete JS
+recovery path. These are compatibility thresholds, not document limits.
+`node runtime/tests/draw-spatial.mjs` exercises the actual module and wrapper
+against the original JS grid, including response-loss recovery and budgets.
+
 ## Raw WebAssembly ABI
 
 The wasm exports its linear `memory` and four functions:

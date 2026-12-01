@@ -59,6 +59,10 @@ for (const app of apps) {
   }
 
   const original = { docId: `${app}-identity`, title: `${app} 中文 🦀`, unknown: [null, 112461.66913770139] }
+  if (app !== 'draw') {
+    assert.equal(send({ op: 'draw.grid.create' }).error.code, 'unknown_op', `${app} rejects draw resources`)
+    assert.equal(bytes.includes(Buffer.from('spatial index does not exist')), false, `${app} does not link the draw grid`)
+  }
   const handle = send({ op: 'create', doc: original }).handle
   assert.equal(handle, 1, `${app} starts its independent handle space`)
   const replaced = send({ op: 'replace', handle, doc: { ...original, docId: 'foreign', title: 'changed' } })
