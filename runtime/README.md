@@ -3,8 +3,9 @@
 A Rust document state and history engine for bento. It stores complete JSON
 objects without an app schema, preserving unknown fields and nested values.
 It does not generate a `docId`, render documents, access the network, or save
-files. The existing JavaScript app still owns editing controls, validation,
-view selection, timestamps, persistence and synchronization.
+files. It also computes slide view reconciliation and navigation from a small
+document projection. The existing JavaScript app still owns editing controls,
+validation, UI events, timestamps, persistence and synchronization.
 
 ## Build and test
 
@@ -55,6 +56,41 @@ Use `commit` with `checkpoint:true` for an atomic single edit. Both history
 stacks are limited to 100 snapshots per handle; assets are currently included
 in each full snapshot. `reconcile` is a trusted synchronization operation,
 not a replacement for a user's new edit, which should invalidate redo.
+
+## Slide view operations
+
+These stateless operations need no handle and do not create or mutate stored
+documents. The caller should send a projection containing slide ids, element
+ids, `stateOf` and `hidden`, so images and other assets are not copied just to
+compute navigation. A full document is also accepted.
+
+```js
+{op: 'view', doc: {slides: [{id: 'a', elements: [{id: 'title'}]}]},
+ before: {slideIds: ['a'], currentIndex: 0, currentId: 'a'},
+ preferred: {slideIds: ['a'], currentIndex: 0, currentId: 'a'}, // optional: defaults to before
+ selection: ['title'], hoverPreview: null} // hoverPreview is optional
+// -> {ok: true, view: {currentIndex: 0, selection: ['title'],
+//      currentChanged: false, selectionChanged: false, clearHover: false}}
+
+{op: 'navigate', doc: {slides: [{id: 'a'}, {id: 'b', hidden: true}, {id: 'c'}]},
+ index: 0, dir: 1}
+// -> {ok: true, index: 2}
+```
+
+`view` matches `slides/src/store.ts`'s `reconcileView`: preserve the preferred
+slide id if it survives, then try the next surviving neighbour, then the
+previous, then clamp the preferred index. Duplicate slide ids use the last
+matching position, like JavaScript `Map`; selected element ids are filtered
+in order without deduplicating them. Changing current slide clears selection
+and asks the caller to clear hover. With no slides, the index is 0; an absent
+current id remains distinguishable from explicit null when computing change.
+
+`navigate` without `dir` clamps `index` exactly like `goTo`, without rounding.
+With `dir:1` or `dir:-1`, `index` is the current integer index and it finds the
+next linear slide. Like `model.ts`'s `inLinearFlow`, both `stateOf` and `hidden`
+must be falsey; `unnumbered` and presentation numbering settings have no
+effect. No candidate leaves the index unchanged. The caller remains
+responsible for clearing selection/hover and emitting UI events if it moves.
 
 ## Raw WebAssembly ABI
 
