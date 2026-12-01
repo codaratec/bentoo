@@ -40,6 +40,7 @@ export const TIERS = ['fast', 'full', 'deep']
 
 /** @type {Entry[]} */
 export const ENTRIES = [
+  { rig: 'test-dash-xlsx-package.ts', tier: 'fast', why: 'independent compressed OPC package preservation, macro bytes, style-safe clears, formula groups, namespace/path/CRC budgets and safe rename/recalc semantics' },
   { rig: 'test-dash-xlsx-independent.ts', tier: 'fast', why: 'independently authored Excel package retains native charts, pictures, comments, styles and hidden data through import/edit/intake/export' },
   { rig: 'test-dash-xlsx-roundtrip.ts', tier: 'fast', why: 'source-vs-model baseline overlays, preserved formulas and macro content, workbook identities and date epochs' },
   { rig: 'test-dash-xlsx-drawings.ts', tier: 'fast', why: 'native editable DrawingML charts and embedded pictures, worksheet values, caches and package relationship closure' },
