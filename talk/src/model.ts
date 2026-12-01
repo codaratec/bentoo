@@ -35,6 +35,7 @@
 import type { CollabCreds, BlobRef } from '../../kernel/src/sync/crdt.ts'
 import { DOC_MAPS } from './docclass.ts'
 import { runtimePins, runtimeReactions, runtimeThreadIndices, runtimeThreadRoots } from './runtime-core.ts'
+import * as textCore from './text-core.ts'
 
 export const FORMAT = 'bento/talk'
 export const VERSION = 1
@@ -751,40 +752,13 @@ export const mentionsOf = (m: Message): string[] =>
 /** Everyone who has written in this talk: author id → the names they wrote
  *  under, oldest first (the last one is the name to offer). */
 export function people(doc: TalkDoc): Map<string, string[]> {
-  const out = new Map<string, string[]>()
-  for (const c of doc.channels) {
-    for (const m of c.messages) {
-      if (!m.by || !m.name) continue
-      const names = out.get(m.by)
-      if (!names) out.set(m.by, [m.name])
-      else if (names.at(-1) !== m.name) { const i = names.indexOf(m.name); if (i >= 0) names.splice(i, 1); names.push(m.name) }
-    }
-  }
-  return out
+  return textCore.people(doc)
 }
-
-const WORD = /[\p{L}\p{N}_]/u
 
 /** `text` cut into runs, the `@Name` runs for the given names marked. A name
  *  counts only as a whole word after its `@`, and the longest name wins. */
 export function splitMentions(text: string, names: string[]): Array<{ v: string; name?: string }> {
-  const sorted = [...new Set(names.filter(Boolean))].sort((a, b) => b.length - a.length)
-  const out: Array<{ v: string; name?: string }> = []
-  let from = 0
-  let i = sorted.length ? text.indexOf('@') : -1
-  while (i >= 0) {
-    const name = (i === 0 || !WORD.test(text[i - 1]))
-      ? sorted.find((n) => text.startsWith(n, i + 1) && !WORD.test(text[i + 1 + n.length] ?? ' '))
-      : undefined
-    if (name !== undefined) {
-      if (i > from) out.push({ v: text.slice(from, i) })
-      out.push({ v: '@' + name, name })
-      from = i + 1 + name.length
-    }
-    i = text.indexOf('@', name !== undefined ? from : i + 1)
-  }
-  if (from < text.length) out.push({ v: text.slice(from) })
-  return out
+  return textCore.splitMentions(text, names)
 }
 
 /** Longest list of mentions one message carries. */
@@ -793,12 +767,7 @@ export const MAX_MENTIONS = 50
 /** The ids to store with `text`: the picked people whose `@Name` is still in
  *  it. A pick the author then deleted is not a mention. */
 export function mentionIds(text: string, picks: Author[]): string[] {
-  const out: string[] = []
-  for (const p of picks) {
-    if (!p.by || !p.name || out.includes(p.by)) continue
-    if (splitMentions(text, [p.name]).some((r) => r.name !== undefined)) out.push(p.by)
-  }
-  return out.slice(0, MAX_MENTIONS)
+  return textCore.mentionIds(text, picks)
 }
 
 // ───────────────────────────────────────────────────────────────── reading
@@ -809,17 +778,7 @@ export interface SearchHit { channel: Channel; message: Message }
  *  over the open talk in memory: search is local by construction, because the
  *  relay holds only ciphertext. */
 export function search(doc: TalkDoc, query: string, limit = 200): SearchHit[] {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
-  if (!words.length) return []
-  const out: SearchHit[] = []
-  for (const channel of doc.channels) {
-    for (const message of channel.messages) {
-      const hay = [message.text, message.name, ...filesOf(message).map((f) => f.name)].join('\n').toLowerCase()
-      if (words.every((w) => hay.includes(w))) out.push({ channel, message })
-    }
-  }
-  out.sort((a, b) => b.message.at - a.message.at)
-  return out.slice(0, limit)
+  return textCore.search(doc, query, limit, filesOf)
 }
 
 export const messageCount = (doc: TalkDoc): number =>
