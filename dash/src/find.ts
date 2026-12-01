@@ -448,7 +448,7 @@ export function planReplace(
     if (h.viaOverride) {
       const e = byOver.get(h.sheetId) ?? { sheet: h.sheetId, keys: [], v: [] }
       e.keys.push(key)
-      e.v.push({ ...replacementOverride(existing), v: value })
+      e.v.push({ v: value, ...replacementOverride(existing) })
       byOver.set(h.sheetId, e)
     } else {
       const k = `${h.sheetId}\u001F${h.colId}`
