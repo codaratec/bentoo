@@ -64,7 +64,10 @@ export interface XlsxPackageOutput extends XlsxPackageInfo {
   bytes: Uint8Array; changedParts: string[]; signaturesInvalidated: boolean
 }
 
-function keyOf(name: string): string {
+function keyOf(name: string, directory = false): string {
+  // Some producers explicitly store empty ZIP folders. They are container
+  // records, not OPC parts, and cannot be relationship/content-type targets.
+  if (directory && name.endsWith('/')) return '\u0000directory:' + keyOf(name.slice(0, -1))
   if (!name || name.length > 1024 || name.startsWith('/') || name.endsWith('/') || /[\\?#\x00-\x20\x7f]/.test(name) || /^[A-Za-z]:/.test(name)) refuse('Unsafe OPC part name')
   let decoded: string
   try { decoded = decodeURIComponent(name) } catch { return refuse('Invalid percent encoding in OPC part name') }
@@ -100,7 +103,7 @@ function directory(bytes: Uint8Array): Directory {
     if (flags & 0x41 || (method !== 0 && method !== 8)) refuse('Encrypted or unsupported ZIP entry')
     let name: string
     try { name = dec.decode(bytes.subarray(at + 46, at + 46 + nameLength)) } catch { return refuse('ZIP names must be valid UTF-8') }
-    const key = keyOf(name)
+    const key = keyOf(name, size === 0)
     if (names.has(key)) refuse('Duplicate or case-equivalent OPC part name')
     names.add(key)
     total += size
@@ -288,7 +291,9 @@ function base64(bytes: Uint8Array): string {
 async function open(source: Uint8Array | string): Promise<Opened> {
   const bytes = decodeSource(source), dir = directory(bytes)
   const parts = await readZip(bytes, { maxEntryBytes: XLSX_PACKAGE_LIMITS.partBytes })
-  const names = new Map([...parts.keys()].map(name => [keyOf(name), name]))
+  // Keep folder records even if a future ZIP facade omits their empty data.
+  for (const entry of dir.entries) if (entry.name.endsWith('/') && !parts.has(entry.name)) parts.set(entry.name, new Uint8Array())
+  const names = new Map([...parts.keys()].map(name => [keyOf(name, true), name]))
   const text = (name: string) => { const data = parts.get(name); if (!data) return refuse(`Missing Excel package part: ${name}`); try { return dec.decode(data) } catch { return refuse('Excel XML metadata must be UTF-8') } }
   const allRels = new Map<string, Relation[]>()
   for (const name of parts.keys()) if (fold(name).endsWith('.rels')) allRels.set(name, readRelations(text(name), ownerOfRelationships(name), names))
@@ -617,8 +622,8 @@ export async function applyXlsxPackage(input: Uint8Array | string, patch: XlsxPa
   const source = await open(input), parts = new Map(source.parts)
   const getText = (name: string) => { const data = parts.get(name); if (!data) return refuse(`Missing source part: ${name}`); return dec.decode(data) }
   const put = (name: string, value: string | Uint8Array) => {
-    keyOf(name)
     const data = typeof value === 'string' ? enc.encode(value) : value, old = parts.get(name)
+    keyOf(name, data.length === 0)
     if (data.length > XLSX_PACKAGE_LIMITS.partBytes) budget('Edited Excel part exceeds the preservation budget')
     if (old && old.length === data.length && old.every((byte, i) => byte === data[i])) return
     parts.set(name, data)
@@ -657,7 +662,7 @@ export async function applyXlsxPackage(input: Uint8Array | string, patch: XlsxPa
     if (!stylesPart) {
       const dir = source.workbookPart.slice(0, source.workbookPart.lastIndexOf('/') + 1)
       let i = 0
-      do { stylesPart = dir + `bentoo-styles${i ? `-${i}` : ''}.xml`; i++ } while ([...parts.keys()].some(n => keyOf(n) === keyOf(stylesPart!)))
+      do { stylesPart = dir + `bentoo-styles${i ? `-${i}` : ''}.xml`; i++ } while ([...parts.keys()].some(n => keyOf(n, true) === keyOf(stylesPart!)))
     }
     const baseline = parts.has(stylesPart) ? getText(stylesPart) : `<styleSheet xmlns="${source.mainNamespace}"/>`
     const merged = mergeStyles(baseline, patch.stylesXml)
@@ -764,16 +769,16 @@ export async function applyXlsxPackage(input: Uint8Array | string, patch: XlsxPa
   if (!finalSheets.length || !finalSheets.some(n => !['hidden', 'veryHidden'].includes(attr(n, 'state') ?? ''))) {
     throw new XlsxPackageError('mapping', 'Excel output needs at least one visible worksheet or chartsheet')
   }
-  for (const name of patch.removeParts ?? []) { keyOf(name); if (source.sheets.some(s => s.part === name) || [source.workbookPart, source.workbookRels, '[Content_Types].xml', '_rels/.rels'].includes(name)) throw new XlsxPackageError('mapping', 'Removing a workbook identity part requires explicit workbook graph edits'); parts.delete(name) }
+  for (const name of patch.removeParts ?? []) { keyOf(name, parts.get(name)?.length === 0); if (source.sheets.some(s => s.part === name) || [source.workbookPart, source.workbookRels, '[Content_Types].xml', '_rels/.rels'].includes(name)) throw new XlsxPackageError('mapping', 'Removing a workbook identity part requires explicit workbook graph edits'); parts.delete(name) }
   if (invalidateChain) {
-    const root = xml(rels), names = new Map([...parts.keys()].map(name => [keyOf(name), name]))
+    const root = xml(rels), names = new Map([...parts.keys()].map(name => [keyOf(name, true), name]))
     const chain = root.children.filter(n => attr(n, 'Type')?.endsWith('/calcChain') && attr(n, 'TargetMode') !== 'External')
     for (const node of chain) parts.delete(resolveTarget(source.workbookPart, attr(node, 'Target')!, names))
     rels = replace(rels, chain.map(n => ({ start: n.start, end: n.end, value: '' })))
   }
   put(source.workbookPart, workbook); put(source.workbookRels, rels)
   let types = getText('[Content_Types].xml')
-  const removedTypes = xml(types).children.filter(n => n.local === 'Override' && ![...parts.keys()].some(name => keyOf(name) === keyOf((attr(n, 'PartName') ?? '/').slice(1))))
+  const removedTypes = xml(types).children.filter(n => n.local === 'Override' && ![...parts.keys()].some(name => keyOf(name, true) === keyOf((attr(n, 'PartName') ?? '/').slice(1))))
   if (removedTypes.length) types = replace(types, removedTypes.map(n => ({ start: n.start, end: n.end, value: '' })))
   const macroEnabled = source.macroEnabled || [...parts.keys()].some(n => /(^|\/)vbaProject\.bin$/i.test(n))
     || xml(rels).children.some(n => attr(n, 'Type')?.endsWith('/vbaProject'))
