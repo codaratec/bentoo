@@ -37,7 +37,7 @@ fn stubs() -> BTreeMap<&'static str, String> {
         ).into())),
         ("controllers/backgrounds.js", stub("element=Object.assign(document.createElement(\"div\"),{className:\"backgrounds\",hidden:true});".to_string() + &noop(&["render", "create", "sync", "update", "updateParallax", "destroy", "bubbleSlideContrastClassToElement"]))),
         ("controllers/fragments.js", stub("sort(){return[]}sync(){return[]}update(){return{shown:[],hidden:[]}}goto(){return false}next(){return false}prev(){return false}availableRoutes(){return{prev:false,next:false}}".to_string() + &noop(&["configure", "sortAll"]))),
-        ("controllers/plugins.js", stub("load(){return Promise.resolve()}hasPlugin(){return false}getRegisteredPlugins(){return{}}".to_string() + &noop(&["destroy", "registerPlugin"]))),
+        ("controllers/plugins.js", stub("load(){return Promise.resolve()}hasPlugin(){return false}getRegisteredPlugins(){return{}}".to_string() + &noop(&["destroy", "registerPlugin", "getPlugin"]))),
         ("controllers/overlay.js", stub(concat!(
             "isOpen(){return!!this.dom}getState(){return{}}destroy(){this.close()}close(){if(!this.dom)return false;this.dom.remove();this.dom=null;this.Reveal.dispatchEvent({type:\"closeoverlay\"});return true}",
             "toggleHelp(o){(typeof o==\"boolean\"?o:!this.dom)?this.showHelp():this.close()}showHelp(){const R=this.Reveal;if(!R.getConfig().help)return;this.close();",
@@ -262,5 +262,47 @@ mod tests {
     #[test]
     fn css_upgrade_refuses_incomplete_input() {
         assert!(trim_css(".reveal{color:red}").is_err());
+    }
+    #[test]
+    fn controller_stubs_preserve_audited_method_contracts() {
+        // The optimized build's audited controller API is authoritative. In
+        // particular, Reveal binds plugins.getPlugin during construction,
+        // before initialize() can dispatch ready. Omitting an otherwise inert
+        // method breaks presenting even when the editor starts successfully.
+        let audited = include_str!("../../../../slides/reveal-lite.ts");
+        let audited = audited.split("/** bare imports").next().unwrap();
+        let header = rx(r"(?m)^\s*'([^']+\.js)':");
+        let sections: Vec<_> = header.captures_iter(audited).collect();
+        let methods = rx(r#"\b([A-Za-z_$][A-Za-z0-9_$]*)\([^()'\"]*\)\{"#);
+        let noops = rx(r"noop\(([^)]*)\)");
+        let quoted = rx(r"'([A-Za-z_$][A-Za-z0-9_$]*)'");
+        let values = stubs();
+        assert_eq!(sections.len(), values.len());
+        for (index, section) in sections.iter().enumerate() {
+            let name = section.get(1).unwrap().as_str();
+            let start = section.get(0).unwrap().end();
+            let end = sections
+                .get(index + 1)
+                .map_or(audited.len(), |next| next.get(0).unwrap().start());
+            let source = &audited[start..end];
+            let mut expected: Vec<_> = methods
+                .captures_iter(source)
+                .map(|method| method[1].to_owned())
+                .filter(|name| !["if", "for", "while"].contains(&name.as_str()))
+                .collect();
+            for group in noops.captures_iter(source) {
+                expected.extend(
+                    quoted
+                        .captures_iter(group.get(1).unwrap().as_str())
+                        .map(|method| method[1].to_owned()),
+                );
+            }
+            for method in expected {
+                assert!(
+                    values[name].contains(&format!("{method}(")),
+                    "{name} must retain the audited {method} method"
+                );
+            }
+        }
     }
 }
