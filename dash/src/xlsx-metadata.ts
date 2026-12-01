@@ -135,7 +135,7 @@ function patchValidations(source: string, before: string, after: string, mapping
     for (const name of ['formula1', 'formula2']) {
       const oldFormula = prior?.node.children.find(n => n.local === name), newFormula = next.node.children.find(n => n.local === name && main(n, next.node, nextContainer, nextRoot))
       const was = oldFormula ? body(before, oldFormula) : null, now = newFormula ? body(after, newFormula) : null
-      if (prior && was === now) continue
+      if (prior && was === now && x.attr(prior.node, 'type') === x.attr(next.node, 'type')) continue
       node = x.xml(fragment)
       const existing = node.children.find(n => n.local === name && main(n, node, ...(container ? [container] : []), root))
       let formula = now === null ? null : mappedFormula(now, mappings, mapping)
@@ -239,18 +239,107 @@ function tables(parts: Map<string, Uint8Array>, sheetPart: string, sheet: Node):
     return { path: rel.part, value, root }
   })
 }
-function tableKey(table: Table): string {
+function tableKey(table: Table, includeNames = true): string {
   const cols = child(table.root, 'tableColumns')
-  return JSON.stringify([['ref', 'headerRowCount', 'totalsRowCount'].map(a => x.attr(table.root, a) ?? null), (cols?.children ?? []).filter(n => n.local === 'tableColumn' && main(n, cols!, table.root)).map(n => ['name', 'totalsRowFunction', 'totalsRowLabel'].map(a => x.attr(n, a) ?? null))])
+  return JSON.stringify([['ref', 'headerRowCount', 'totalsRowCount'].map(a => x.attr(table.root, a) ?? null), (cols?.children ?? []).filter(n => n.local === 'tableColumn' && main(n, cols!, table.root)).map(n => (includeNames ? ['name', 'totalsRowFunction', 'totalsRowLabel'] : ['totalsRowFunction', 'totalsRowLabel']).map(a => x.attr(n, a) ?? null))])
 }
-function guardTables(source: Map<string, Uint8Array>, baseline: Map<string, Uint8Array>, generated: Map<string, Uint8Array>, mapping: XlsxMetadataMapping, beforeText: string, afterText: string, beforeShared: string[], afterShared: string[]): void {
-  const before = tables(baseline, mapping.baselinePart, worksheet(beforeText)), after = tables(generated, mapping.currentPart, worksheet(afterText))
-  if (JSON.stringify(before.map(tableKey)) !== JSON.stringify(after.map(tableKey))) fail('table', 'This table or totals-row metadata change cannot yet be mapped safely to its original Excel objects.')
-  const a = headers(beforeText, beforeShared), b = headers(afterText, afterShared)
-  if ([...new Set([...a.keys(), ...b.keys()])].some(key => a.get(key) !== b.get(key))) {
-    const sourceText = text(source, mapping.sourcePart)
-    if (tables(source, mapping.sourcePart, worksheet(sourceText)).length) fail('table', 'A table heading change requires updating its original table-column definitions and structured references together.')
+function structuredReferences(parts: Map<string, Uint8Array>): boolean {
+  for (const [path, bytes] of parts) {
+    if (!/\.xml$/i.test(path)) continue
+    let value: string
+    try { value = dec.decode(bytes) } catch { return fail('table', 'Table headings cannot be renamed safely alongside unsupported XML encodings.') }
+    // Only parse candidate formula-bearing parts, not arbitrary binary/opaque
+    // objects. Numeric entities are decoded before checking the formula value.
+    if (!/<(?:[\w.-]+:)?(?:f|formula|calculatedColumnFormula|totalsRowFormula)\b/.test(value)) continue
+    const visit = (node: Node): boolean => ['f', 'formula', 'calculatedColumnFormula', 'totalsRowFormula'].includes(node.local)
+      ? body(value, node).includes('[') : node.children.some(visit)
+    if (visit(x.xml(value))) return true
   }
+  return false
+}
+function tableColumns(table: Table): Node[] {
+  const container = child(table.root, 'tableColumns')
+  if (!container || children(table.root, 'tableColumns').length !== 1) return fail('table', 'Table column metadata is missing or ambiguous.')
+  const columns = container.children.filter(n => n.local === 'tableColumn' && main(n, container, table.root))
+  if (columns.length !== Number(x.attr(container, 'count'))) fail('table', 'Table column counts do not match their definitions.')
+  const ids = columns.map(n => x.attr(n, 'id'))
+  if (ids.some(id => !id || !/^[1-9]\d*$/.test(id)) || new Set(ids).size !== ids.length) fail('table', 'Table column identities are missing or ambiguous.')
+  return columns
+}
+function patchTables(source: Map<string, Uint8Array>, baseline: Map<string, Uint8Array>, generated: Map<string, Uint8Array>, mapping: XlsxMetadataMapping, beforeText: string, afterText: string, beforeShared: string[], afterShared: string[]): ZipEntry[] {
+  const before = tables(baseline, mapping.baselinePart, worksheet(beforeText)), after = tables(generated, mapping.currentPart, worksheet(afterText))
+  const a = headers(beforeText, beforeShared), b = headers(afterText, afterShared)
+  const changedHeaders = [...new Set([...a.keys(), ...b.keys()])].filter(key => a.get(key) !== b.get(key))
+  const tableChanged = JSON.stringify(before.map(t => tableKey(t))) !== JSON.stringify(after.map(t => tableKey(t)))
+  const totalsChanged = JSON.stringify(before.map(t => tableKey(t, false))) !== JSON.stringify(after.map(t => tableKey(t, false)))
+  if (!tableChanged && !changedHeaders.length) return []
+  const sourceText = text(source, mapping.sourcePart), original = tables(source, mapping.sourcePart, worksheet(sourceText))
+  if (before.length > 1 || after.length > 1) fail('table', 'Multiple generated tables cannot be mapped safely to original objects.')
+  const delta = mapping.rowOffset - 1, prior = before[0], next = after[0]
+  let target: Table | undefined
+  if (tableChanged && !totalsChanged && !changedHeaders.length) fail('table', 'Generated table headings changed without their corresponding worksheet header cells.')
+  if (totalsChanged) {
+    const generatedTable = prior ?? next!, generatedBox = box(x.attr(generatedTable.root, 'ref') ?? '', delta)
+    if (generatedBox.left !== 0 || generatedBox.top !== delta || (x.attr(generatedTable.root, 'headerRowCount') ?? '1') !== '1') fail('table', 'Only a full modeled dataset table has a safe totals mapping.')
+    const candidates = original.filter(table => {
+      const range = box(x.attr(table.root, 'ref') ?? '')
+      return range.left === generatedBox.left && range.right === generatedBox.right && range.top === generatedBox.top
+    })
+    if (candidates.length !== 1) fail('table', 'Creating or ambiguously mapping a totals table requires a complete table relationship mapping.')
+    target = candidates[0]
+    const oldBox = box(x.attr(target.root, 'ref') ?? ''), oldTotals = Number(x.attr(target.root, 'totalsRowCount') ?? 0)
+    if (![0, 1].includes(oldTotals) || (x.attr(target.root, 'headerRowCount') ?? '1') !== '1') fail('table', 'The original table has unsupported header or totals rows.')
+    const expectedBottom = prior ? generatedBox.bottom : generatedBox.bottom - 1
+    if (oldBox.bottom !== expectedBottom) fail('table', 'The original table extent differs from the modeled dataset; its totals cannot be moved safely.')
+    if (prior && Number(x.attr(prior.root, 'totalsRowCount') ?? 0) !== oldTotals) fail('table', 'Original totals omitted during import cannot be removed implicitly.')
+    if (next && Number(x.attr(next.root, 'totalsRowCount') ?? 0) !== 1) fail('table', 'Generated totals metadata has an unsupported row count.')
+    if (prior && next && boxText(box(x.attr(prior.root, 'ref') ?? '')) !== boxText(box(x.attr(next.root, 'ref') ?? ''))) fail('table', 'Changing the modeled table extent requires structural reference rewriting.')
+  }
+  const replacements: ZipEntry[] = []
+  for (const table of original) {
+    const range = box(x.attr(table.root, 'ref') ?? ''), columns = tableColumns(table), edits: Edit[] = []
+    if (columns.length !== range.right - range.left + 1) fail('table', 'Original table column definitions do not match its range.')
+    const relevantHeaders = range.top === mapping.rowOffset - 1 && (x.attr(table.root, 'headerRowCount') ?? '1') === '1'
+      ? changedHeaders.filter(col => col >= range.left && col <= range.right) : []
+    if (relevantHeaders.length && structuredReferences(source)) fail('table', 'Renaming this table heading would leave original structured-reference formulas pointing at the old column name.')
+    const finalNames = columns.map((column, i) => relevantHeaders.includes(range.left + i) ? b.get(range.left + i) ?? '' : x.attr(column, 'name') ?? '')
+    if (relevantHeaders.length && (finalNames.some(name => !name.trim() || name.length > 255) || new Set(finalNames.map(name => name.toLowerCase())).size !== finalNames.length)) fail('table', 'Excel table headings must remain non-empty, unique and within 255 characters.')
+    let priorCols: Node[] = [], nextCols: Node[] = []
+    if (table === target) {
+      priorCols = prior ? tableColumns(prior) : []
+      nextCols = next ? tableColumns(next) : []
+      if ((prior && priorCols.length !== columns.length) || (next && nextCols.length !== columns.length)) fail('table', 'Generated totals columns do not match the original table.')
+    }
+    columns.forEach((column, i) => {
+      const attrs: Record<string, string | null> = {}
+      if (relevantHeaders.includes(range.left + i)) attrs.name = finalNames[i]
+      if (table === target) for (const name of ['totalsRowFunction', 'totalsRowLabel']) {
+        const was = priorCols[i] ? x.attr(priorCols[i], name) : undefined, now = nextCols[i] ? x.attr(nextCols[i], name) : undefined
+        if (was !== now) attrs[name] = now ?? null
+      }
+      if (Object.keys(attrs).length) {
+        if (('totalsRowFunction' in attrs || 'totalsRowLabel' in attrs) && column.children.some(n => n.local === 'totalsRowFormula')) fail('table', 'A custom original totals formula cannot be overwritten implicitly by a function property.')
+        edits.push({ start: column.start, end: column.open, value: x.opening(table.value, column, attrs) })
+      }
+    })
+    if (table === target) {
+      const newBox = next ? box(x.attr(next.root, 'ref') ?? '', delta) : { ...range, bottom: range.bottom - 1 }
+      const enabled = !!next
+      if (!enabled && columns.some(column => column.children.some(n => n.local === 'totalsRowFormula') || ![undefined, 'sum', 'average', 'count', 'min', 'max', 'none'].includes(x.attr(column, 'totalsRowFunction')))) fail('table', 'Removing these totals would discard unsupported original totals formulas.')
+      const resized = boxText(range) !== boxText(newBox), toggled = Number(x.attr(table.root, 'totalsRowCount') ?? 0) !== (enabled ? 1 : 0)
+      if (resized || toggled) edits.push({ start: table.root.start, end: table.root.open, value: x.opening(table.value, table.root, { ...(resized ? { ref: boxText(newBox) } : {}), ...(toggled ? { totalsRowCount: enabled ? '1' : '0', totalsRowShown: enabled ? '1' : '0' } : {}) }) })
+      const autoFilter = child(table.root, 'autoFilter')
+      if (autoFilter) {
+        const filterBox = box(x.attr(autoFilter, 'ref') ?? ''), expected = { ...range, bottom: range.bottom - Number(x.attr(table.root, 'totalsRowCount') ?? 0) }
+        if (boxText(filterBox) !== boxText(expected)) fail('table', 'The original table filter has a custom extent that cannot follow totals changes safely.')
+        const newFilter = { ...newBox, bottom: newBox.bottom - (enabled ? 1 : 0) }
+        if (boxText(filterBox) !== boxText(newFilter)) edits.push({ start: autoFilter.start, end: autoFilter.open, value: x.opening(table.value, autoFilter, { ref: boxText(newFilter) }) })
+      }
+    }
+    const current = x.replace(table.value, edits)
+    if (current !== table.value) replacements.push({ name: table.path, data: enc.encode(current) })
+  }
+  return replacements
 }
 function text(parts: Map<string, Uint8Array>, path: string): string {
   const bytes = parts.get(path)
@@ -270,27 +359,37 @@ function number(value: string | undefined, min: number, max: number, code: strin
   if (value === undefined || value.trim() === '' || !Number.isFinite(Number(value)) || Number(value) < min || Number(value) > max) return fail(code, 'Worksheet metadata has an invalid numeric value.')
   return Number(value)
 }
-function widths(root: Node): Map<number, string> {
-  const out = new Map<number, string>(), cols = child(root, 'cols')
+type ColumnDelta = Record<string, string | null>
+function widths(root: Node): Map<number, { width?: string; hidden: boolean }> {
+  const out = new Map<number, { width?: string; hidden: boolean }>(), cols = child(root, 'cols')
   if (!cols) return out
   for (const col of cols.children.filter(n => n.local === 'col' && main(n, cols, root))) {
     const from = number(x.attr(col, 'min'), 1, 16384, 'columns'), to = number(x.attr(col, 'max'), from, 16384, 'columns'), width = x.attr(col, 'width')
     if (!Number.isInteger(from) || !Number.isInteger(to)) fail('columns', 'Column ranges must use whole column indices.')
-    if (width === undefined) continue
-    const canonical = String(number(width, 0, 255, 'columns'))
-    for (let c = from; c <= to; c++) { if (out.has(c)) fail('columns', 'Overlapping generated column-width ranges cannot be mapped safely.'); out.set(c, canonical) }
+    if (col.attrs.some(a => !['min', 'max', 'width', 'customWidth', 'hidden'].includes(a.name) && !a.name.startsWith('xmlns'))) fail('columns', 'Generated column metadata contains an unsupported attribute.')
+    const hidden = x.attr(col, 'hidden')
+    if (hidden !== undefined && !['0', '1', 'true', 'false'].includes(hidden)) fail('columns', 'Generated hidden-column metadata is invalid.')
+    const state = { ...(width === undefined ? {} : { width: String(number(width, 0, 255, 'columns')) }), hidden: hidden === '1' || hidden === 'true' }
+    for (let c = from; c <= to; c++) { if (out.has(c)) fail('columns', 'Overlapping generated column ranges cannot be mapped safely.'); out.set(c, state) }
   }
   return out
 }
-function widthChanges(before: Node, after: Node): Map<number, string> {
-  const a = widths(before), b = widths(after), out = new Map<number, string>()
-  for (const c of new Set([...a.keys(), ...b.keys()])) if (a.get(c) !== b.get(c)) {
-    if (b.get(c) === undefined) fail('columns', 'Removing a generated column-width mapping requires an explicit source default-width mapping.')
-    out.set(c, b.get(c)!)
+function widthChanges(before: Node, after: Node): Map<number, ColumnDelta> {
+  const a = widths(before), b = widths(after), out = new Map<number, ColumnDelta>()
+  const formatKey = (root: Node) => { const n = child(root, 'sheetFormatPr'); return JSON.stringify(n?.attrs.map(a => [a.name, a.value]).sort()) }
+  if (formatKey(before) !== formatKey(after)) fail('columns', 'Changing worksheet default dimensions needs an explicit source default mapping.')
+  for (const c of new Set([...a.keys(), ...b.keys()])) {
+    const prior = a.get(c), next = b.get(c), attrs: ColumnDelta = {}
+    if (prior?.width !== next?.width) {
+      if (next?.width === undefined) fail('columns', 'Removing a generated column-width mapping requires an explicit source default-width mapping.')
+      attrs.width = next!.width!; attrs.customWidth = '1'
+    }
+    if ((prior?.hidden ?? false) !== (next?.hidden ?? false)) attrs.hidden = next?.hidden ? '1' : '0'
+    if (Object.keys(attrs).length) out.set(c, attrs)
   }
   return out
 }
-function patchWidths(source: string, changes: Map<number, string>): string {
+function patchWidths(source: string, changes: Map<number, ColumnDelta>): string {
   if (!changes.size) return source
   const root = worksheet(source), cols = child(root, 'cols'), pending = new Map(changes), edits: Edit[] = []
   const ranges: Array<{ from: number; to: number; node: Node }> = []
@@ -304,16 +403,17 @@ function patchWidths(source: string, changes: Map<number, string>): string {
     if (!selected.length) continue
     if (node.children.length && (from !== to || selected.length !== 1)) fail('columns', 'A column range with opaque child metadata cannot be split safely.')
     let at = from, value = ''
-    const emit = (lo: number, hi: number, width?: string) => setElement(source, node, { min: String(lo), max: String(hi), ...(width === undefined ? {} : { width, customWidth: '1' }) })
+    const emit = (lo: number, hi: number, attrs: ColumnDelta = {}) => setElement(source, node, { min: String(lo), max: String(hi), ...attrs })
     for (const c of selected) { if (at < c) value += emit(at, c - 1); value += emit(c, c, changes.get(c)); at = c + 1; pending.delete(c) }
     if (at <= to) value += emit(at, to)
     edits.push({ start: node.start, end: node.end, value })
   }
-  if (!cols) return setChild(source, 'cols', `<${root.prefix}cols>${[...pending].sort(([a], [b]) => a - b).map(([c, width]) => `<${root.prefix}col min="${c}" max="${c}" width="${width}" customWidth="1"/>`).join('')}</${root.prefix}cols>`)
-  for (const [c, width] of [...pending].sort(([a], [b]) => a - b)) {
+  const attributes = (attrs: ColumnDelta) => Object.entries(attrs).map(([key, value]) => ` ${key}="${value}"`).join('')
+  if (!cols) return setChild(source, 'cols', `<${root.prefix}cols>${[...pending].sort(([a], [b]) => a - b).map(([c, attrs]) => `<${root.prefix}col min="${c}" max="${c}"${attributes(attrs)}/>`).join('')}</${root.prefix}cols>`)
+  for (const [c, attrs] of [...pending].sort(([a], [b]) => a - b)) {
     const next = ranges.find(r => r.from > c)?.node
     const at = next?.start ?? cols.close
-    edits.push({ start: at, end: at, value: `<${cols.prefix}col min="${c}" max="${c}" width="${width}" customWidth="1"/>` })
+    edits.push({ start: at, end: at, value: `<${cols.prefix}col min="${c}" max="${c}"${attributes(attrs)}/>` })
   }
   if (cols.self && pending.size) return setChild(source, 'cols', x.opening(source, cols, {}, true) + edits.map(e => e.value).join('') + `</${cols.name}>`)
   return x.replace(source, edits)
@@ -382,7 +482,7 @@ export async function overlayXlsxMetadata(input: XlsxMetadataInput): Promise<{ p
     seen.add(mapping.sourcePart)
     const beforeText = text(baseline, mapping.baselinePart), afterText = text(generated, mapping.currentPart)
     const before = worksheet(beforeText), after = worksheet(afterText)
-    guardTables(source, baseline, generated, mapping, beforeText, afterText, beforeShared, afterShared)
+    parts.push(...patchTables(source, baseline, generated, mapping, beforeText, afterText, beforeShared, afterShared))
     const widths = widthChanges(before, after), freezeChanged = paneKey(before) !== paneKey(after)
     const validationsChanged = validationChanges(beforeText, afterText)
     if (!widths.size && !freezeChanged && !validationsChanged) continue
@@ -394,5 +494,6 @@ export async function overlayXlsxMetadata(input: XlsxMetadataInput): Promise<{ p
   }
   const currentWorkbook = patchNames(sourceWorkbook, beforeWorkbook, afterWorkbook, input.mappings)
   if (currentWorkbook !== sourceWorkbook.value) parts.push({ name: sourceWorkbook.path, data: enc.encode(currentWorkbook) })
+  if (new Set(parts.map(part => part.name.toLowerCase())).size !== parts.length) fail('mapping', 'Multiple metadata mappings target the same original package part.')
   return { parts }
 }
