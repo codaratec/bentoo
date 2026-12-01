@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 The Bento authors
+// Exercise the built module, not a JavaScript simulation of its protocol.
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+
+const path = process.argv[2] ?? new URL('../target/wasm32-unknown-unknown/release/bentoo_runtime.wasm', import.meta.url)
+const { instance } = await WebAssembly.instantiate(await readFile(path), {})
+const wasm = instance.exports
+const encoder = new TextEncoder()
+const decoder = new TextDecoder('utf-8', { fatal: true })
+for (const name of ['memory', 'bentoo_alloc', 'bentoo_dispatch', 'bentoo_result_len', 'bentoo_free']) {
+  assert.ok(wasm[name], `export ${name}`)
+}
+
+function reply(pointer) {
+  assert.notEqual(pointer, 0, 'allocated reply')
+  const len = wasm.bentoo_result_len()
+  // Dispatch can grow memory: always take a fresh view after calling it.
+  const result = JSON.parse(decoder.decode(new Uint8Array(wasm.memory.buffer, pointer, len)))
+  wasm.bentoo_free(pointer, len)
+  return result
+}
+
+function bytes(input) {
+  const pointer = wasm.bentoo_alloc(input.length)
+  assert.notEqual(pointer, 0)
+  new Uint8Array(wasm.memory.buffer, pointer, input.length).set(input)
+  const result = reply(wasm.bentoo_dispatch(pointer, input.length))
+  // Dispatch did not consume the input allocation.
+  assert.deepEqual(new Uint8Array(wasm.memory.buffer, pointer, input.length), input)
+  wasm.bentoo_free(pointer, input.length)
+  return result
+}
+
+const send = (request) => bytes(encoder.encode(JSON.stringify(request)))
+assert.equal(send({ op: 'capabilities' }).name, 'bentoo/runtime')
+const original = { docId: 'live', title: '中文 🦀👩‍💻', future: [null, { arbitrary: '保留' }] }
+const created = send({ op: 'create', doc: original })
+assert.equal(created.ok, true)
+assert.deepEqual(created.doc, original)
+const handle = created.handle
+send({ op: 'checkpoint', handle })
+send({ op: 'commit', handle, doc: { ...original, title: '修改' } })
+assert.deepEqual(send({ op: 'undo', handle }).doc, original)
+assert.equal(send({ op: 'redo', handle }).doc.title, '修改')
+assert.equal(bytes(Uint8Array.of(0xff)).error.code, 'invalid_json')
+assert.equal(send({ op: 'replace', handle, doc: null }).ok, false)
+assert.equal(send({ op: 'get', handle }).doc.title, '修改')
+assert.equal(reply(wasm.bentoo_dispatch(0, 8)).error.code, 'invalid_buffer')
+const data = encoder.encode('{"op":"capabilities"}')
+const ptr = wasm.bentoo_alloc(data.length)
+new Uint8Array(wasm.memory.buffer, ptr, data.length).set(data)
+assert.equal(reply(wasm.bentoo_dispatch(ptr, data.length - 1)).error.code, 'invalid_buffer')
+wasm.bentoo_free(ptr, data.length - 1) // A mismatched free must not release it.
+assert.equal(reply(wasm.bentoo_dispatch(ptr, data.length)).protocol, 1)
+wasm.bentoo_free(ptr, data.length)
+wasm.bentoo_free(ptr, data.length) // Repeated frees must not trap.
+assert.equal(wasm.bentoo_alloc(0), 0)
+assert.equal(wasm.bentoo_alloc(64 * 1024 * 1024 + 1), 0)
+send({ op: 'dispose', handle })
+assert.equal(send({ op: 'get', handle }).error.code, 'unknown_handle')
+console.log('bentoo/runtime wasm ABI: exports, UTF-8, history, ownership and invalid inputs passed')

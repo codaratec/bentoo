@@ -1,0 +1,577 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 The Bento authors
+
+//! Format-neutral document state and undo history. The browser owns rendering,
+//! app-specific validation and view selection; this runtime owns document data.
+
+use serde_json::{json, Value};
+use std::collections::{BTreeMap, VecDeque};
+
+pub const MAX_HISTORY: usize = 100;
+/// Mirrors kernel/src/docfields.ts FROM_LIVE. Keep the integration rig checking
+/// these together when the platform adds an identity or capability field.
+pub const IDENTITY_FIELDS: [&str; 4] = ["docId", "collab", "readonly", "template"];
+
+#[derive(Debug)]
+struct Fault {
+    code: &'static str,
+    message: &'static str,
+}
+
+type Result<T> = std::result::Result<T, Fault>;
+
+fn fault(code: &'static str, message: &'static str) -> Fault {
+    Fault { code, message }
+}
+
+fn error_response(fault: Fault) -> Value {
+    json!({"ok": false, "error": {"code": fault.code, "message": fault.message}})
+}
+
+fn validate_doc(doc: &Value) -> Result<()> {
+    if doc.is_object() {
+        Ok(())
+    } else {
+        Err(fault("invalid_document", "doc must be a JSON object"))
+    }
+}
+
+/// Import content, preserving the live identity, including absent fields. All
+/// other keys are retained verbatim, including fields unknown to this runtime.
+fn keep_live_identity(mut incoming: Value, live: &Value) -> Value {
+    let map = incoming
+        .as_object_mut()
+        .expect("document already validated");
+    for key in IDENTITY_FIELDS {
+        match live.get(key) {
+            Some(value) => {
+                map.insert(key.to_owned(), value.clone());
+            }
+            None => {
+                map.shift_remove(key);
+            }
+        }
+    }
+    incoming
+}
+
+fn push_history(stack: &mut VecDeque<Value>, doc: Value) {
+    if stack.len() == MAX_HISTORY {
+        stack.pop_front();
+    }
+    stack.push_back(doc);
+}
+
+#[derive(Debug)]
+struct Document {
+    doc: Value,
+    undo: VecDeque<Value>,
+    redo: VecDeque<Value>,
+}
+
+impl Document {
+    fn new(doc: Value) -> Self {
+        Self {
+            doc,
+            undo: VecDeque::new(),
+            redo: VecDeque::new(),
+        }
+    }
+
+    fn checkpoint(&mut self) {
+        push_history(&mut self.undo, self.doc.clone());
+        self.redo.clear();
+    }
+
+    fn response(&self, handle: u32, doc: Value) -> Value {
+        json!({
+            "ok": true,
+            "handle": handle,
+            "doc": doc,
+            "undoDepth": self.undo.len(),
+            "redoDepth": self.redo.len(),
+        })
+    }
+
+    fn restore(&mut self, undo: bool) -> Option<Value> {
+        let (from, to) = if undo {
+            (&mut self.undo, &mut self.redo)
+        } else {
+            (&mut self.redo, &mut self.undo)
+        };
+        let snapshot = from.pop_back()?;
+        let restored = keep_live_identity(snapshot, &self.doc);
+        push_history(to, std::mem::replace(&mut self.doc, restored));
+        Some(self.doc.clone())
+    }
+}
+
+/// Each instance has independent handles and history. A wasm module instance
+/// holds one Runtime; native callers can construct any number of them.
+#[derive(Debug, Default)]
+pub struct Runtime {
+    documents: BTreeMap<u32, Document>,
+    last_handle: u32,
+}
+
+impl Runtime {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// JSON bytes in, JSON value out. Malformed requests never modify state.
+    pub fn dispatch_json(&mut self, input: &[u8]) -> Value {
+        match serde_json::from_slice(input) {
+            Ok(request) => self.dispatch(request),
+            Err(_) => error_response(fault("invalid_json", "request must be valid UTF-8 JSON")),
+        }
+    }
+
+    pub fn dispatch(&mut self, request: Value) -> Value {
+        match self.execute(&request) {
+            Ok(response) => response,
+            Err(error) => error_response(error),
+        }
+    }
+
+    fn execute(&mut self, request: &Value) -> Result<Value> {
+        let object = request
+            .as_object()
+            .ok_or_else(|| fault("invalid_request", "request must be a JSON object"))?;
+        let op = object
+            .get("op")
+            .and_then(Value::as_str)
+            .ok_or_else(|| fault("invalid_op", "op must be a string"))?;
+
+        if op == "capabilities" {
+            return Ok(json!({
+                "ok": true,
+                "protocol": 1,
+                "name": "bentoo/runtime",
+                "language": "rust",
+                "version": env!("CARGO_PKG_VERSION"),
+                "maxHistory": MAX_HISTORY,
+                "identityFields": IDENTITY_FIELDS,
+            }));
+        }
+
+        if op == "create" {
+            let doc = object
+                .get("doc")
+                .ok_or_else(|| fault("invalid_document", "doc is required"))?;
+            validate_doc(doc)?;
+            let handle = self
+                .last_handle
+                .checked_add(1)
+                .ok_or_else(|| fault("handle_limit", "document handle space exhausted"))?;
+            let document = Document::new(doc.clone());
+            let response = document.response(handle, doc.clone());
+            self.documents.insert(handle, document);
+            self.last_handle = handle;
+            return Ok(response);
+        }
+
+        if !matches!(
+            op,
+            "get" | "dispose" | "replace" | "commit" | "reconcile" | "checkpoint" | "undo" | "redo"
+        ) {
+            return Err(fault("unknown_op", "unknown runtime operation"));
+        }
+
+        let handle = object
+            .get("handle")
+            .and_then(Value::as_u64)
+            .filter(|n| *n > 0 && *n <= u32::MAX as u64)
+            .ok_or_else(|| fault("invalid_handle", "handle must be a positive u32 integer"))?
+            as u32;
+
+        // Validate all operation inputs before any history or document mutation.
+        let incoming = object.get("doc");
+        if matches!(op, "replace" | "commit" | "reconcile") {
+            validate_doc(incoming.ok_or_else(|| fault("invalid_document", "doc is required"))?)?;
+        } else if op == "checkpoint" {
+            if let Some(doc) = incoming {
+                validate_doc(doc)?;
+            }
+        }
+        let checkpoint = if matches!(op, "replace" | "commit") {
+            match object.get("checkpoint") {
+                Some(Value::Bool(value)) => *value,
+                None => op == "replace",
+                _ => return Err(fault("invalid_checkpoint", "checkpoint must be a boolean")),
+            }
+        } else {
+            false
+        };
+
+        let document = self
+            .documents
+            .get_mut(&handle)
+            .ok_or_else(|| fault("unknown_handle", "document handle does not exist"))?;
+        match op {
+            "dispose" => {
+                self.documents.remove(&handle);
+                return Ok(json!({"ok": true, "handle": handle}));
+            }
+            "replace" | "commit" => {
+                let incoming = incoming.expect("document already validated").clone();
+                let next = if op == "replace" {
+                    keep_live_identity(incoming, &document.doc)
+                } else {
+                    incoming
+                };
+                if checkpoint {
+                    document.checkpoint();
+                } else if next != document.doc {
+                    document.redo.clear();
+                }
+                document.doc = next;
+            }
+            "reconcile" => {
+                // Synchronize mutations made in the browser before undo/redo.
+                // This includes legitimate live identity changes. It creates no
+                // history and deliberately preserves both history stacks.
+                document.doc = incoming.expect("document already validated").clone();
+            }
+            "checkpoint" => {
+                if let Some(doc) = incoming {
+                    document.doc = doc.clone();
+                }
+                document.checkpoint();
+            }
+            "undo" | "redo" => {
+                let restored = document.restore(op == "undo");
+                return Ok(document.response(handle, restored.unwrap_or(Value::Null)));
+            }
+            "get" => {}
+            _ => unreachable!("operation checked above"),
+        }
+        Ok(document.response(handle, document.doc.clone()))
+    }
+}
+
+// A small raw wasm ABI avoids requiring wasm-bindgen or any JavaScript package.
+// The registry validates every buffer pointer/length before reading it; a bad
+// caller gets a JSON error instead of arbitrary memory access or an invalid free.
+#[cfg(target_arch = "wasm32")]
+mod abi {
+    use super::*;
+    use std::cell::RefCell;
+
+    const MAX_BUFFER: usize = 64 * 1024 * 1024;
+
+    #[derive(Default)]
+    struct Abi {
+        runtime: Runtime,
+        buffers: BTreeMap<u32, Box<[u8]>>,
+        result_len: u32,
+    }
+
+    impl Abi {
+        fn allocate(&mut self, len: u32) -> u32 {
+            if len == 0 || len as usize > MAX_BUFFER {
+                return 0;
+            }
+            let mut buffer = Vec::new();
+            if buffer.try_reserve_exact(len as usize).is_err() {
+                return 0;
+            }
+            buffer.resize(len as usize, 0);
+            let mut buffer = buffer.into_boxed_slice();
+            let pointer = buffer.as_mut_ptr() as u32;
+            self.buffers.insert(pointer, buffer);
+            pointer
+        }
+
+        fn respond(&mut self, response: Value) -> u32 {
+            let bytes = serde_json::to_vec(&response).expect("JSON Value always serializes");
+            let Ok(len) = u32::try_from(bytes.len()) else {
+                self.result_len = 0;
+                return 0;
+            };
+            let pointer = self.allocate(len);
+            self.result_len = if pointer == 0 { 0 } else { len };
+            if let Some(buffer) = self.buffers.get_mut(&pointer) {
+                buffer.copy_from_slice(&bytes);
+            }
+            pointer
+        }
+    }
+
+    thread_local! {
+        static STATE: RefCell<Abi> = RefCell::new(Abi::default());
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn bentoo_alloc(len: u32) -> u32 {
+        STATE.with(|state| state.borrow_mut().allocate(len))
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn bentoo_dispatch(pointer: u32, len: u32) -> u32 {
+        STATE.with(|state| {
+            let mut state = state.borrow_mut();
+            let input = state
+                .buffers
+                .get(&pointer)
+                .filter(|buffer| buffer.len() == len as usize)
+                .map(|buffer| buffer.to_vec());
+            let response = match input {
+                Some(bytes) => state.runtime.dispatch_json(&bytes),
+                None => error_response(fault(
+                    "invalid_buffer",
+                    "input must be an allocated buffer of exactly len bytes",
+                )),
+            };
+            state.respond(response)
+        })
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn bentoo_result_len() -> u32 {
+        STATE.with(|state| state.borrow().result_len)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn bentoo_free(pointer: u32, len: u32) {
+        STATE.with(|state| {
+            let mut state = state.borrow_mut();
+            if state
+                .buffers
+                .get(&pointer)
+                .is_some_and(|buffer| buffer.len() == len as usize)
+            {
+                state.buffers.remove(&pointer);
+            }
+        });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn create(runtime: &mut Runtime, doc: Value) -> u32 {
+        let response = runtime.dispatch(json!({"op": "create", "doc": doc}));
+        assert_eq!(response["ok"], true, "{response}");
+        response["handle"].as_u64().unwrap() as u32
+    }
+
+    fn send(runtime: &mut Runtime, op: &str, handle: u32) -> Value {
+        runtime.dispatch(json!({"op": op, "handle": handle}))
+    }
+
+    #[test]
+    fn preserves_full_document_unknown_fields_unicode_and_nulls() {
+        let mut runtime = Runtime::new();
+        let doc = json!({
+            "docId": "fixed-id", "format": "future/document", "version": 999,
+            "title": "中文文档 🦀👩‍💻", "future": {"nested": [null, false, {"x": 1.25}]},
+            "slides": [{"unknown": {"shape": "future", "nil": null}}],
+        });
+        let handle = create(&mut runtime, doc.clone());
+        assert_eq!(send(&mut runtime, "get", handle)["doc"], doc);
+        let replacement = json!({"docId": "other", "future": {"hello": "你好🌏", "nil": null}});
+        let response =
+            runtime.dispatch(json!({"op": "replace", "handle": handle, "doc": replacement}));
+        assert_eq!(
+            response["doc"],
+            json!({"docId": "fixed-id", "future": {"hello": "你好🌏", "nil": null}})
+        );
+        assert_eq!(send(&mut runtime, "undo", handle)["doc"], doc);
+    }
+
+    #[test]
+    fn replacement_and_history_keep_all_live_identity_fields() {
+        let mut runtime = Runtime::new();
+        let original = json!({"docId":"original", "collab":{"key":"old"}, "readonly":"view", "template":true, "title":"before"});
+        let handle = create(&mut runtime, original);
+        let replaced = runtime.dispatch(json!({"op":"replace", "handle":handle, "doc":{"docId":"foreign", "collab":{"key":"foreign"}, "readonly":false, "template":false, "title":"after"}}));
+        assert_eq!(replaced["doc"]["docId"], "original");
+        assert_eq!(replaced["doc"]["collab"], json!({"key":"old"}));
+        assert_eq!(replaced["doc"]["readonly"], "view");
+        assert_eq!(replaced["doc"]["template"], true);
+        // A legitimate duplicate/share/mode change comes from the live caller.
+        runtime.dispatch(json!({"op":"reconcile", "handle":handle, "doc":{"docId":"duplicate", "readonly":null, "title":"after"}}));
+        let undone = send(&mut runtime, "undo", handle);
+        assert_eq!(
+            undone["doc"],
+            json!({"docId":"duplicate", "readonly":null, "title":"before"})
+        );
+        let redone = send(&mut runtime, "redo", handle);
+        assert_eq!(
+            redone["doc"],
+            json!({"docId":"duplicate", "readonly":null, "title":"after"})
+        );
+        // Commit also synchronizes live identity instead of freezing it forever.
+        let committed = runtime.dispatch(json!({"op":"commit", "handle":handle, "doc":{"docId":"third", "collab":{"key":"new"}, "template":false}}));
+        assert_eq!(committed["doc"]["docId"], "third");
+        assert_eq!(committed["doc"]["collab"], json!({"key":"new"}));
+    }
+
+    #[test]
+    fn foreign_identity_cannot_fill_missing_live_fields() {
+        let mut runtime = Runtime::new();
+        let handle = create(&mut runtime, json!({"title":"plain"}));
+        let response = runtime.dispatch(json!({"op":"replace", "handle":handle, "doc":{"docId":"foreign", "collab":null, "readonly":true, "template":true, "future":7}}));
+        assert_eq!(response["doc"], json!({"future":7}));
+        assert_eq!(
+            send(&mut runtime, "undo", handle)["doc"],
+            json!({"title":"plain"})
+        );
+    }
+
+    #[test]
+    fn checkpoint_and_commits_group_edits_and_invalidate_redo() {
+        let mut runtime = Runtime::new();
+        let handle = create(&mut runtime, json!({"n":0}));
+        send(&mut runtime, "checkpoint", handle);
+        for n in 1..=3 {
+            let response = runtime.dispatch(json!({"op":"commit", "handle":handle, "doc":{"n":n}}));
+            assert_eq!(response["undoDepth"], 1);
+        }
+        assert_eq!(send(&mut runtime, "undo", handle)["doc"], json!({"n":0}));
+        assert_eq!(send(&mut runtime, "redo", handle)["doc"], json!({"n":3}));
+        send(&mut runtime, "undo", handle);
+        let unchanged = runtime.dispatch(json!({"op":"commit", "handle":handle, "doc":{"n":0}}));
+        assert_eq!(unchanged["redoDepth"], 1);
+        let changed = runtime.dispatch(json!({"op":"commit", "handle":handle, "doc":{"n":9}}));
+        assert_eq!(changed["redoDepth"], 0);
+        assert!(send(&mut runtime, "redo", handle)["doc"].is_null());
+        assert_eq!(send(&mut runtime, "get", handle)["doc"], json!({"n":9}));
+    }
+
+    #[test]
+    fn explicit_checkpoint_options_and_live_snapshot_are_honored() {
+        let mut runtime = Runtime::new();
+        let handle = create(&mut runtime, json!({"docId":"first", "n":0}));
+        runtime
+            .dispatch(json!({"op":"checkpoint", "handle":handle, "doc":{"docId":"second", "n":1}}));
+        runtime.dispatch(json!({"op":"commit", "handle":handle, "doc":{"docId":"second", "n":2}}));
+        assert_eq!(
+            send(&mut runtime, "undo", handle)["doc"],
+            json!({"docId":"second", "n":1})
+        );
+        runtime
+            .dispatch(json!({"op":"replace", "handle":handle, "doc":{"n":3}, "checkpoint":false}));
+        assert!(send(&mut runtime, "undo", handle)["doc"].is_null());
+        runtime.dispatch(json!({"op":"commit", "handle":handle, "doc":{"docId":"second", "n":4}, "checkpoint":true}));
+        assert_eq!(
+            send(&mut runtime, "undo", handle)["doc"],
+            json!({"docId":"second", "n":3})
+        );
+    }
+
+    #[test]
+    fn history_has_a_hard_limit_of_one_hundred() {
+        let mut runtime = Runtime::new();
+        let handle = create(&mut runtime, json!({"n":0}));
+        for n in 1..=125 {
+            let response =
+                runtime.dispatch(json!({"op":"replace", "handle":handle, "doc":{"n":n}}));
+            assert_eq!(response["undoDepth"].as_u64().unwrap(), n.min(100));
+        }
+        for n in (25..125).rev() {
+            assert_eq!(send(&mut runtime, "undo", handle)["doc"], json!({"n":n}));
+        }
+        assert!(send(&mut runtime, "undo", handle)["doc"].is_null());
+        assert_eq!(send(&mut runtime, "get", handle)["doc"], json!({"n":25}));
+        for n in 26..=125 {
+            assert_eq!(send(&mut runtime, "redo", handle)["doc"], json!({"n":n}));
+        }
+        assert!(send(&mut runtime, "redo", handle)["doc"].is_null());
+    }
+
+    #[test]
+    fn handles_and_runtime_instances_are_isolated_and_disposal_is_final() {
+        let mut runtime = Runtime::new();
+        let first = create(&mut runtime, json!({"title":"first"}));
+        let second = create(&mut runtime, json!({"title":"second"}));
+        runtime.dispatch(json!({"op":"replace", "handle":first, "doc":{"title":"changed"}}));
+        assert_eq!(send(&mut runtime, "get", second)["doc"]["title"], "second");
+        assert!(send(&mut runtime, "undo", second)["doc"].is_null());
+        assert_eq!(send(&mut runtime, "dispose", first)["ok"], true);
+        assert_eq!(
+            send(&mut runtime, "get", first)["error"]["code"],
+            "unknown_handle"
+        );
+        assert_ne!(create(&mut runtime, json!({})), first);
+        let mut separate = Runtime::new();
+        assert_eq!(send(&mut separate, "get", second)["ok"], false);
+    }
+
+    #[test]
+    fn invalid_requests_are_errors_without_partial_history_or_state_changes() {
+        let mut runtime = Runtime::new();
+        let handle = create(&mut runtime, json!({"title":"unchanged"}));
+        for input in [
+            b"{".as_slice(),
+            b"null",
+            b"[]",
+            b"42",
+            b"\xff",
+            br#"{"op":null}"#,
+        ] {
+            assert_eq!(runtime.dispatch_json(input)["ok"], false);
+        }
+        for doc in [
+            Value::Null,
+            json!([]),
+            json!(true),
+            json!("not a doc"),
+            json!(8),
+        ] {
+            assert_eq!(
+                runtime.dispatch(json!({"op":"create", "doc":doc}))["ok"],
+                false
+            );
+            assert_eq!(
+                runtime.dispatch(json!({"op":"replace", "handle":handle, "doc":doc}))["ok"],
+                false
+            );
+            assert_eq!(
+                runtime.dispatch(json!({"op":"checkpoint", "handle":handle, "doc":doc}))["ok"],
+                false
+            );
+        }
+        for invalid_handle in [
+            Value::Null,
+            json!(0),
+            json!(-1),
+            json!(1.5),
+            json!("1"),
+            json!(u64::MAX),
+        ] {
+            assert_eq!(
+                runtime.dispatch(json!({"op":"get", "handle":invalid_handle}))["ok"],
+                false
+            );
+        }
+        assert_eq!(
+            runtime.dispatch(json!({"op":"commit", "handle":handle, "doc":{}, "checkpoint":"yes"}))
+                ["ok"],
+            false
+        );
+        assert_eq!(
+            runtime.dispatch(json!({"op":"replace", "handle":handle}))["ok"],
+            false
+        );
+        assert_eq!(
+            runtime.dispatch(json!({"op":"execute-code", "handle":handle}))["error"]["code"],
+            "unknown_op"
+        );
+        let unchanged = send(&mut runtime, "get", handle);
+        assert_eq!(unchanged["doc"], json!({"title":"unchanged"}));
+        assert_eq!(unchanged["undoDepth"], 0);
+        assert_eq!(unchanged["redoDepth"], 0);
+    }
+
+    #[test]
+    fn capabilities_describe_the_protocol_without_opening_a_document() {
+        let response = Runtime::new().dispatch(json!({"op":"capabilities"}));
+        assert_eq!(response["protocol"], 1);
+        assert_eq!(response["name"], "bentoo/runtime");
+        assert_eq!(response["language"], "rust");
+        assert_eq!(response["identityFields"], json!(IDENTITY_FIELDS));
+    }
+}
