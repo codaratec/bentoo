@@ -83,6 +83,11 @@ ok(validationOutput.includes('<s:formula1>5</s:formula1>') && validationOutput.i
 ok(validationOutput.includes('type="whole"') && validationOutput.includes('allowBlank="0"') && validationOutput.includes('error="Original opaque message"'), 'validation defaults coerced by import are not false edits')
 ok(validationOutput.includes('sqref="A5:A1048576"') && validationOutput.includes('promptTitle="Source prompt"') && validationOutput.includes('e:keep="validation"') && validationOutput.includes('<s:extLst><e:keep/></s:extLst>'), 'validation source range, prompts and opaque extensions survive')
 ok(validationOutput.includes(opaqueCells), 'validation overlay retains already-patched cell XML')
+const singleBoundSource = await pkg(validated(sourceXml, sourceRule.replace('operator="between"', 'operator="greaterThanOrEqual"').replace('<s:formula2>9</s:formula2>', ''), 's:'))
+const singleBoundBase = await pkg(validated(baselineXml(), rule(1).replace('operator="between"', 'operator="greaterThanOrEqual"').replace('<formula2>9</formula2>', '')))
+const secondBound = dec.decode((await apply(singleBoundSource, singleBoundBase, validationNext)).parts[0].data)
+const changedRule = /<s:dataValidation [\s\S]*?<\/s:dataValidation>/.exec(secondBound)?.[0] ?? ''
+ok(changedRule.includes('<s:formula2>9</s:formula2>') && changedRule.indexOf('<s:formula2>') < changedRule.indexOf('<s:extLst>'), 'adding a second bound retains schema order before original extension metadata')
 const customRule = '<dataValidation type="custom" sqref="B2:B4"><formula1>A2&gt;0</formula1></dataValidation>'
 const added = dec.decode((await apply(source, baseline, await pkg(validated(baselineXml(), customRule)))).parts[0].data)
 ok(added.includes('sqref="B5:B7"') && added.includes('<s:formula1>A5&gt;0</s:formula1>'), 'new custom rule maps both scope and local formula into source coordinates')
@@ -115,12 +120,13 @@ const withoutRate = await pkg(baselineXml(), { 'xl/workbook.xml': wb(baseNames.r
 const nameRemoved = dec.decode((await apply(namesSource, namesBase, withoutRate)).parts.find(p => p.name === 'xl/workbook.xml')?.data)
 ok(!nameRemoved.includes('name="Rate"') && nameRemoved.includes('name="Unsupported"'), 'removing a known name preserves unrelated unknown names')
 const tableXml = (last = 7) => `<table xmlns="${MAIN}" id="1" name="SourceTable" displayName="SourceTable" ref="A4:C${last}" headerRowCount="1" totalsRowCount="1"><tableColumns count="3"><tableColumn id="1" name="Name"/><tableColumn id="2" name="Amount" totalsRowFunction="sum"/><tableColumn id="3" name="Other"/></tableColumns></table>`
-async function withTable(sheet: string, table = tableXml()) {
+async function withTable(sheet: string, table = tableXml(), overrides: Record<string, string> = {}) {
   const prefix = sheet.startsWith('<s:') ? 's:' : ''
   const value = sheet.replace(`</${prefix}worksheet>`, `<${prefix}tableParts count="1"><${prefix}tablePart xmlns:r="${OFFICE}" r:id="table"/></${prefix}tableParts></${prefix}worksheet>`)
   return pkg(value, {
     'xl/worksheets/_rels/sheet1.xml.rels': `<Relationships xmlns="${REL}"><Relationship Id="table" Type="${OFFICE}/table" Target="../tables/source.xml"/></Relationships>`,
     'xl/tables/source.xml': table,
+    ...overrides,
   })
 }
 const tableSource = await withTable(sourceXml), tableBase = await withTable(baselineXml())
@@ -137,6 +143,10 @@ for (const expression of ['[@Name]', 'SourceTable[[#Totals],[Name]]', 'SourceTab
   const src = await withTable(sourceXml.replace('<s:v>999</s:v>', `<s:f>${expression}</s:f><s:v>999</s:v>`))
   await refused(async () => apply(src, await pkg(headed('Name')), await pkg(headed('Renamed header'))), 'table', `${expression}: scoped, nested and entity-encoded structured refs are detected`)
 }
+const namedStructuredSource = await withTable(sourceXml, tableXml(), { 'xl/workbook.xml': wb('<definedNames><definedName name="OriginalOpaqueName">SUM(SourceTable[Name])</definedName></definedNames>') })
+await refused(async () => apply(namedStructuredSource, await pkg(headed('Name')), await pkg(headed('Renamed header'))), 'table', 'unsupported original defined-name formulas also protect structured column references')
+const validatedStructuredSource = await withTable(validated(sourceXml, '<s:dataValidation type="custom" sqref="A5:A7"><s:formula1>SUM(SourceTable[Name])&gt;0</s:formula1></s:dataValidation>', 's:'))
+await refused(async () => apply(validatedStructuredSource, await pkg(headed('Name')), await pkg(headed('Renamed header'))), 'table', 'original validation formulas also protect structured column references')
 await refused(async () => apply(tableSource, await pkg(headed('Name')), await pkg(headed('Amount'))), 'table', 'table headings cannot become duplicate names')
 const baseTable = tableXml().replace('A4:C7', 'A1:C4')
 const totalBase = await withTable(baselineXml(), baseTable)
