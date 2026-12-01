@@ -4,9 +4,30 @@
 //! DOM-free counterparts of slides Store::reconcileView/goTo/goToLinear.
 //! Consume only a caller-supplied projection; no document handle is required.
 
-use super::{fault, Result};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
+
+#[derive(Debug)]
+struct Fault {
+    code: &'static str,
+    message: &'static str,
+}
+type Result<T> = std::result::Result<T, Fault>;
+fn fault(code: &'static str, message: &'static str) -> Fault {
+    Fault { code, message }
+}
+
+pub(crate) fn dispatch(request: &Value) -> Option<Value> {
+    let result = match request.get("op").and_then(Value::as_str)? {
+        "view" => reconcile(request),
+        "navigate" => navigate(request),
+        _ => return None,
+    };
+    Some(match result {
+        Ok(value) => value,
+        Err(error) => json!({"ok": false, "error": {"code": error.code, "message": error.message}}),
+    })
+}
 
 fn slides(request: &Value) -> Result<&Vec<Value>> {
     let slides = request
@@ -102,7 +123,7 @@ fn number(value: f64) -> Value {
     }
 }
 
-pub(super) fn reconcile(request: &Value) -> Result<Value> {
+fn reconcile(request: &Value) -> Result<Value> {
     let slides = slides(request)?;
     let before = snapshot(
         request
@@ -190,7 +211,7 @@ fn truthy(value: Option<&Value>) -> bool {
     }
 }
 
-pub(super) fn navigate(request: &Value) -> Result<Value> {
+fn navigate(request: &Value) -> Result<Value> {
     let slides = slides(request)?;
     let current = index(request.get("index"))?;
     let Some(direction) = request.get("dir") else {
