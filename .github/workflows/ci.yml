@@ -37,6 +37,64 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  native-tools:
+    # This independent route must not rely on the legacy Node setup below.
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the native Rust toolchain
+        run: |
+          rustup toolchain install 1.100.0 --profile minimal --component clippy --component rustfmt
+          rustup override set 1.100.0
+          rustup target add wasm32-unknown-unknown
+      - name: Refuse project Node commands
+        run: |
+          trap_dir="$RUNNER_TEMP/bentoo-node-deny"
+          mkdir -p "$trap_dir"
+          cat > "$trap_dir/deny.rs" <<'RS'
+          fn main() { eprintln!("Node/npm invocation is forbidden in the native workflow"); std::process::exit(98); }
+          RS
+          suffix=""
+          if [[ "$RUNNER_OS" == "Windows" ]]; then suffix=".exe"; fi
+          rustc "$trap_dir/deny.rs" -o "$trap_dir/node$suffix"
+          for command in nodejs npm npx; do cp "$trap_dir/node$suffix" "$trap_dir/$command$suffix"; done
+          echo "$trap_dir" >> "$GITHUB_PATH"
+      - name: Native tool tests and lint
+        run: |
+          if node --version; then echo "the Node denial fixture did not take effect"; exit 1; fi
+          cargo fmt --manifest-path tools/bentoo-cli/Cargo.toml --check
+          cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml
+          cargo clippy --locked --manifest-path tools/bentoo-cli/Cargo.toml --all-targets -- -Dwarnings
+          cargo test --locked --manifest-path runtime/Cargo.toml --workspace
+      - name: Build every app and converter from clean sources
+        run: |
+          cargo build --release --locked --manifest-path tools/bentoo-cli/Cargo.toml
+          tools/bentoo-cli/target/release/bentoo build --all
+      - name: Check native shells and real offline editors
+        run: tools/bentoo-cli/target/release/bentoo check --all --browser
+      - name: Export the static online runtime
+        run: tools/bentoo-cli/target/release/bentoo export --out deploy/static/public
+      - name: Exercise the Nginx runtime without Node
+        if: runner.os == 'Linux'
+        run: |
+          docker build -t bentoo-static-fixture deploy/static
+          docker run -d --name bentoo-static-fixture -p 127.0.0.1:4174:80 bentoo-static-fixture
+          trap 'docker rm -f bentoo-static-fixture >/dev/null' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4174/ >/dev/null; then break; fi
+            sleep 1
+          done
+          docker exec bentoo-static-fixture sh -c '! command -v node && ! command -v npm'
+          tools/bentoo-cli/target/release/bentoo online-check --base-url http://127.0.0.1:4174/ --all
+
   # THE REQUIRED CHECK. Branch protection requires a check named `validate`.
   validate:
     runs-on: ubuntu-latest

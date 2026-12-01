@@ -89,6 +89,11 @@ home/android/*/build/
 # reaped — seven worktrees were lost from it in one day.
 .worktrees/
 
+# Generated static online deployment (never includes build tooling).
+/deploy/static/public/
+.*.bentoo-stage-*/
+.*.bentoo-backup-*/
+
 # Local agent/harness config. Populated by tooling outside this repo; the repo
 # itself ships none, so anything here is a working copy, not a shared contract.
 .claude/agents

@@ -1,12 +1,16 @@
 # bentoo native tools
 
-The local preview server uses Rust's standard library. It does not launch or
-require Node.js, npm or Python.
+The native CLI builds, typechecks, packs, verifies and serves all eight apps.
+It also builds the offline converter and checks the iOS public release-history
+floor. These commands do not launch or require Node.js, npm or Python. See
+[the workflow and remaining migration boundaries](../../docs/NODE-FREE.md).
 
 From the repository root:
 
 ```sh
-cargo run --manifest-path tools/bentoo-cli/Cargo.toml -- serve --port 4174
+cargo run --release --locked --manifest-path tools/bentoo-cli/Cargo.toml -- build --all
+cargo run --release --locked --manifest-path tools/bentoo-cli/Cargo.toml -- check --all --browser
+cargo run --release --locked --manifest-path tools/bentoo-cli/Cargo.toml -- serve --port 4174
 ```
 
 Open `http://127.0.0.1:4174/` for the existing English-default launcher and its
@@ -31,8 +35,8 @@ unavailable by `/api/apps`. Repository sources and user documents have no route.
 Symbolic links at asset paths are refused. Every response disables caching and
 MIME sniffing. GET and HEAD are supported; writes receive 405.
 
-The existing application builds and browser launcher modules remain inputs to
-this server. This command does not compile applications or rewrite documents.
+The launcher modules and generated application builds are inputs to `serve`.
+`serve` does not compile applications or rewrite documents.
 
 ```sh
 cargo test --manifest-path tools/bentoo-cli/Cargo.toml

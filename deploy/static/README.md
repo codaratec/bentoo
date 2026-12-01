@@ -2,8 +2,9 @@
 
 This image serves the launcher and eight self-contained HTML apps through
 Nginx. Each app executes its own embedded WASM in the browser. The online
-container has no Node.js process, build SDK, package manager or application
-backend. Node.js remains permitted for development, tests and releases.
+container has no Node.js/npm or application build SDK. Nginx serves the static
+files without an application backend. Node.js remains permitted for development,
+tests and releases.
 
 For production, use the existing optimized builds after installing the locked
 development dependencies. From the repository root (POSIX shell):
@@ -11,7 +12,9 @@ development dependencies. From the repository root (POSIX shell):
 ```sh
 for app in slides spaces dash type draw form talk mail; do
   npm --prefix "$app" run build:single
+  node scripts/shell-gate.mjs "$app/dist-single/bentoo_$app.bento.html"
 done
+node scripts/test-runtime-isolation.mjs
 cargo run --manifest-path tools/bentoo-cli/Cargo.toml -- export --out deploy/static/public
 docker build -t bentoo-static deploy/static
 docker run --rm -p 8080:80 bentoo-static
@@ -19,6 +22,8 @@ docker run --rm -p 8080:80 bentoo-static
 
 Open `http://localhost:8080/`. These commands prepare a local image and start a
 local container; they do not publish a release or deploy to a remote service.
+Use `bentoo online-check --base-url http://localhost:8080/ --all` from a second
+terminal to exercise the launcher and actual editors through the static host.
 Alternatively, `cargo run --manifest-path tools/bentoo-cli/Cargo.toml -- build
 --all` builds all apps with the native toolchain. Its deflate carrier can be
 larger than the optimized Node/Vite/Terser/LZMA output, particularly for slides.

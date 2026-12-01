@@ -75,6 +75,15 @@ JSON-incompatible business inputs retain their original behavior.
 
 ## Build and verification
 
+The native eight-app source build, typecheck, shell checks, browser driver and
+preview server now live in `tools/bentoo-cli`. Use the commands in
+[NODE-FREE.md](NODE-FREE.md); they do not invoke Node/npm. This removes Node as
+a prerequisite for that optional workflow. Online deployments contain only
+static browser assets, with no Node runtime. Node remains permitted for build,
+test and release tooling. This does not complete the Rust editor port.
+
+The following commands describe the retained legacy reference checks:
+
 ```sh
 rustup target add wasm32-unknown-unknown
 cargo test --manifest-path runtime/Cargo.toml --workspace --locked
@@ -118,8 +127,8 @@ Measured local build on 2026-12-01 (KiB rounded, excluding later user assets):
 | --- | ---: | ---: |
 | slides | 242 KiB | 801 KiB |
 | spaces | 250 KiB | 567 KiB |
-| dash | 225 KiB | 668 KiB |
-| type | 243 KiB | 408 KiB |
+| dash | 225 KiB | 715 KiB |
+| type | 243 KiB | 428 KiB |
 | draw | 298 KiB | 297 KiB |
 | form | 299 KiB | 304 KiB |
 | talk | 298 KiB | 299 KiB |
@@ -152,3 +161,11 @@ pre-existing button-height assertion (31 px measured against 30 px expected);
 the relevant UI/CSS sources are unchanged by the index port. Its actual offline
 index workflow passed link/backlink edits, nested page navigation and undo/redo,
 without page errors. Mobile/native host builds were not run for this change.
+
+Word import and Excel source-package preservation subsequently passed the
+actual offline editor flows, including saved-file reopening, embedded images,
+original chart/image/comment/table/VML bytes and opaque XLSM macro bytes.
+Dash whole-document replacement also re-adopts its collaboration state before
+new edits; a stale session previously reordered imported columns and prevented
+safe export. Native CDP checks now cover these key Word and Excel flows without
+Playwright or a Node driver. The broader historical rigs remain unchanged.

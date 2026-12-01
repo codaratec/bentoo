@@ -97,10 +97,9 @@ deep dive: [docs/architecture.md](docs/architecture.md).
 
 ## Rust runtime and languages
 
-The product is now named **bentoo**. The first Rust/WASM runtime integration
-handles slides document history, view reconciliation and navigation, with the
-module embedded in the single-file app. The remaining editor and other app state
-engines are still TypeScript; see [the migration status](docs/RUST-RUNTIME.md).
+The product is now named **bentoo**. Each of the eight apps embeds its own
+independent Rust/WASM module. Existing DOM editors and several business engines
+still use TypeScript; see [the migration status](docs/RUST-RUNTIME.md).
 The interface defaults to English and retains the existing language catalogs,
 language picker and saved preferences.
 Local single-file builds also produce `slides/dist-single/bentoo_slides.bento.html`;
@@ -108,7 +107,8 @@ the existing published upstream download URLs and legacy filenames remain valid.
 
 ## Preview all eight apps locally
 
-After building the app shells, run `node scripts/preview-suite.mjs` from the
+After building the app shells, run
+`cargo run --release --locked --manifest-path tools/bentoo-cli/Cargo.toml -- serve` from the
 repository root and open `http://127.0.0.1:4174/`. The local launcher links to
 documents, spreadsheets, presentations, notes, diagrams, forms, mail/calendar
 and chat. It supports English and Simplified Chinese, with English by default.
@@ -117,18 +117,27 @@ See [implemented features and known gaps](docs/FEATURES.md) and the
 
 ## Build from source
 
-Node 20+ and npm are all you need — the app is a single-page build with no
-backend to stand up.
+Online hosting uses static HTML and each app's embedded WASM; no Node server
+runs in production. Node is permitted for building, testing and releasing.
+See [static deployment](deploy/static/README.md).
 
-```bash
-cd slides
-npm install
-npm run dev            # dev server (http://localhost:5173)
-npm run build:single   # → dist-single/Bento_Slides.bento.html (the product)
+Use the native Rust CLI for the eight office applications. This build path
+requires Rust/Cargo and the WASM target; it does not require Node.js or npm.
+The CLI downloads checksum-pinned native tools and browser source packages.
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo build --release --locked --manifest-path tools/bentoo-cli/Cargo.toml
+tools/bentoo-cli/target/release/bentoo build --all
+tools/bentoo-cli/target/release/bentoo check --all --browser
+tools/bentoo-cli/target/release/bentoo serve --port 4174
 ```
 
-`node scripts/test-sync.ts` runs the CRDT convergence rig. Releases are cut
-locally so the signing key never leaves the maintainer's machine — see
+On Windows use `bentoo.exe`; the browser check needs Chrome/Chromium. See
+[native build instructions and remaining migration work](docs/NODE-FREE.md).
+Historical Node-based build, regression and release tools remain supported.
+Releases are cut locally by the
+maintainer — see
 [docs/RELEASING.md](docs/RELEASING.md).
 
 ## Where to read more

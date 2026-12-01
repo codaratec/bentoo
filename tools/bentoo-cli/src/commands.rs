@@ -20,6 +20,8 @@ pub fn handles(command: &str) -> bool {
             | "browser-check"
             | "convert"
             | "release-history"
+            | "online-check"
+            | "export"
     )
 }
 struct Options {
@@ -29,6 +31,7 @@ struct Options {
     browser: bool,
     output: Option<PathBuf>,
     warn: bool,
+    base: Option<String>,
 }
 fn parse(args: &[String]) -> io::Result<Options> {
     let mut root = crate::default_root()?;
@@ -38,10 +41,22 @@ fn parse(args: &[String]) -> io::Result<Options> {
     let mut browser = false;
     let mut output = None;
     let mut warn = false;
+    let mut base = None;
     let mut at = 1;
     while at < args.len() {
         match args[at].as_str() {
-            "--out" if args[0] == "convert" => {
+            "--base-url" if args[0] == "online-check" => {
+                base = Some(
+                    args.get(at + 1)
+                        .filter(|s| !s.starts_with("--"))
+                        .ok_or_else(|| {
+                            io::Error::new(io::ErrorKind::InvalidInput, "--base-url needs a URL")
+                        })?
+                        .clone(),
+                );
+                at += 2;
+            }
+            "--out" if matches!(args[0].as_str(), "convert" | "export") => {
                 output = Some(PathBuf::from(
                     args.get(at + 1)
                         .filter(|s| !s.starts_with("--"))
@@ -111,6 +126,7 @@ fn parse(args: &[String]) -> io::Result<Options> {
         browser,
         output,
         warn,
+        base,
     })
 }
 pub fn run(args: Vec<String>) -> io::Result<()> {
@@ -122,6 +138,20 @@ pub fn run(args: Vec<String>) -> io::Result<()> {
         |s| vec![s.into()],
     );
     match args[0].as_str() {
+        "export" => crate::deploy::export(
+            root,
+            &options
+                .output
+                .map(|p| root.join(p))
+                .unwrap_or_else(|| root.join("deploy/static/public")),
+        )?,
+        "online-check" => browser::check_online(
+            root,
+            &apps,
+            options.base.as_deref().ok_or_else(|| {
+                io::Error::new(io::ErrorKind::InvalidInput, "online-check needs --base-url")
+            })?,
+        )?,
         "release-history" => crate::history::check(root, options.warn)?,
         "convert" => {
             let tools = deps::prepare(root)?;

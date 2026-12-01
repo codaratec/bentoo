@@ -14,6 +14,7 @@ use std::{
 use tungstenite::{stream::MaybeTlsStream, Message, WebSocket};
 mod converter;
 mod office;
+mod slides;
 
 fn invalid(message: impl std::fmt::Display) -> io::Error {
     io::Error::other(message.to_string())
@@ -109,8 +110,10 @@ impl Browser {
             wasm_requests: vec![],
             file_chooser: None,
             http_requests: vec![],
+            allowed_http_prefix: None,
         };
         page.command("Browser.setDownloadBehavior", json!({"behavior":"deny"}))?;
+        page.command("Page.addScriptToEvaluateOnNewDocument",json!({"source":"window.__nativeBlockedWebSockets=[];window.WebSocket=new Proxy(WebSocket,{construct(_target,args){window.__nativeBlockedWebSockets.push(String(args[0]));throw new DOMException('WebSocket blocked by the offline native check','NetworkError')}});"}))?;
         Ok(page)
     }
 }
@@ -141,6 +144,7 @@ pub struct Page {
     wasm_requests: Vec<String>,
     file_chooser: Option<i64>,
     http_requests: Vec<String>,
+    allowed_http_prefix: Option<String>,
 }
 impl Page {
     pub fn command(&mut self, method: &str, params: Value) -> io::Result<Value> {
@@ -159,6 +163,30 @@ impl Page {
                 continue;
             };
             let value: Value = serde_json::from_str(&message).map_err(invalid)?;
+            if value["method"] == "Fetch.requestPaused" {
+                let url = value["params"]["request"]["url"].as_str().unwrap_or("");
+                let allowed = self
+                    .allowed_http_prefix
+                    .as_ref()
+                    .is_some_and(|prefix| url.starts_with(prefix));
+                self.next_id += 1;
+                let action = if allowed {
+                    "Fetch.continueRequest"
+                } else {
+                    "Fetch.failRequest"
+                };
+                let mut params = json!({"requestId":value["params"]["requestId"]});
+                if !allowed {
+                    params["errorReason"] = json!("BlockedByClient");
+                }
+                self.socket
+                    .send(Message::Text(
+                        json!({"id":self.next_id,"method":action,"params":params})
+                            .to_string()
+                            .into(),
+                    ))
+                    .map_err(invalid)?;
+            }
             if value["method"] == "Runtime.exceptionThrown" {
                 self.exceptions
                     .push(value["params"]["exceptionDetails"].to_string());
@@ -219,10 +247,39 @@ impl Page {
 }
 
 pub fn check(root: &Path, apps: &[String]) -> io::Result<()> {
+    check_at(root, apps, None)
+}
+
+pub fn check_online(root: &Path, apps: &[String], base: &str) -> io::Result<()> {
+    let url = reqwest::Url::parse(base).map_err(invalid)?;
+    if !matches!(url.scheme(), "http" | "https")
+        || !url.username().is_empty()
+        || url.password().is_some()
+        || url.query().is_some()
+        || url.fragment().is_some()
+        || url.path() != "/"
+    {
+        return Err(invalid(
+            "--base-url must be a root HTTP(S) URL without credentials, query or fragment",
+        ));
+    }
+    check_at(root, apps, Some(url.as_str()))
+}
+
+fn allow_server(page: &mut Page, base: &str) -> io::Result<()> {
+    page.allowed_http_prefix = Some(base.to_string());
+    page.command("Fetch.enable",json!({"patterns":[{"urlPattern":"http://*","requestStage":"Request"},{"urlPattern":"https://*","requestStage":"Request"}]}))?;
+    Ok(())
+}
+
+fn check_at(root: &Path, apps: &[String], base: Option<&str>) -> io::Result<()> {
     let browser = Browser::launch()?;
     check_loader(root, &browser)?;
     let screenshots = root.join("tools/bentoo-cli/.cache/screenshots");
     fs::create_dir_all(&screenshots)?;
+    if let Some(base) = base {
+        check_hub(&browser, base, &screenshots)?;
+    }
     for app in apps {
         let path = root
             .join(format!("{app}/dist-single/bentoo_{app}.bento.html"))
@@ -245,18 +302,26 @@ pub fn check(root: &Path, apps: &[String]) -> io::Result<()> {
         page.command("Page.enable", json!({}))?;
         page.command("Runtime.enable", json!({}))?;
         page.command("Network.enable", json!({}))?;
-        page.command(
-            "Network.setBlockedURLs",
-            json!({"urls":["http://*","https://*"]}),
-        )?;
+        if let Some(base) = base {
+            allow_server(&mut page, base)?;
+        } else {
+            page.command(
+                "Network.setBlockedURLs",
+                json!({"urls":["http://*","https://*"]}),
+            )?;
+        }
         page.command(
             "Emulation.setDeviceMetricsOverride",
             json!({"width":1440,"height":1000,"deviceScaleFactor":1,"mobile":false}),
         )?;
         page.command("Emulation.setLocaleOverride", json!({"locale":"zh-CN"}))?;
         page.command("Page.addScriptToEvaluateOnNewDocument",json!({"source":"Object.defineProperty(navigator,'language',{get:()=> 'zh-CN'});Object.defineProperty(navigator,'languages',{get:()=> ['zh-CN','zh']});window.__nativeModules=[];WebAssembly.Module=new Proxy(WebAssembly.Module,{construct(target,args){window.__nativeModules.push(args[0].byteLength);return Reflect.construct(target,args)}});"}))?;
-        let url = reqwest::Url::from_file_path(&path)
-            .map_err(|_| invalid("cannot form local artifact URL"))?;
+        let url = if let Some(base) = base {
+            reqwest::Url::parse(&format!("{base}{app}/")).map_err(invalid)?
+        } else {
+            reqwest::Url::from_file_path(&path)
+                .map_err(|_| invalid("cannot form local artifact URL"))?
+        };
         page.command("Page.navigate", json!({"url":url.as_str()}))?;
         page.wait("!!window.bentoo?.runtime && (!document.getElementById('bento-splash') || document.getElementById('bento-splash').hidden || getComputedStyle(document.getElementById('bento-splash')).display==='none')")?;
         let state = page.evaluate("({runtime:window.bentoo.runtime,locale:window.bentoo.i18n?.locale(),language:navigator.language,alias:window.bentoo===window.bento,modules:window.__nativeModules})")?;
@@ -290,6 +355,9 @@ pub fn check(root: &Path, apps: &[String]) -> io::Result<()> {
             )
             .map_err(invalid)?;
         fs::write(screenshots.join(format!("{app}.png")), png)?;
+        if app == "slides" {
+            slides::check(root, &mut page, &browser)?;
+        }
         if app == "dash" {
             office::excel(root, &mut page)?;
         }
@@ -299,9 +367,56 @@ pub fn check(root: &Path, apps: &[String]) -> io::Result<()> {
         page.command("Page.close", json!({}))?;
         println!("bentoo/{app}: native CDP offline startup, one own WASM ({expected_len} bytes), English and compatible API passed");
     }
-    if apps.len() == crate::runtime::APPS.len() {
+    if base.is_none() && apps.len() == crate::runtime::APPS.len() {
         converter::check(root, &browser)?;
     }
+    Ok(())
+}
+
+fn check_hub(browser: &Browser, base: &str, screenshots: &Path) -> io::Result<()> {
+    let mut page = browser.page()?;
+    page.command("Page.enable", json!({}))?;
+    page.command("Runtime.enable", json!({}))?;
+    page.command("Network.enable", json!({}))?;
+    allow_server(&mut page, base)?;
+    page.command("Page.navigate", json!({"url":base}))?;
+    page.wait("document.querySelectorAll('a.app-card').length===8")?;
+    let state=page.evaluate("({language:document.documentElement.lang,apps:[...document.querySelectorAll('a.app-card')].map(a=>({id:a.dataset.app,url:a.href,target:a.target}))})")?;
+    let mut actual = state["apps"]
+        .as_array()
+        .ok_or_else(|| invalid("static launcher has no app links"))?
+        .iter()
+        .map(|a| a["id"].as_str().unwrap_or(""))
+        .collect::<Vec<_>>();
+    actual.sort();
+    let mut expected = crate::runtime::APPS.to_vec();
+    expected.sort();
+    if state["language"] != "en"
+        || actual != expected
+        || state["apps"].as_array().unwrap().iter().any(|a| {
+            a["target"] != "_blank"
+                || a["url"] != format!("{}{}/", base, a["id"].as_str().unwrap_or(""))
+        })
+        || !page.exceptions.is_empty()
+    {
+        return Err(invalid(format!(
+            "static launcher failed: {state}; {:?}",
+            page.exceptions
+        )));
+    }
+    let image = page.command("Page.captureScreenshot", json!({"format":"png"}))?;
+    fs::write(
+        screenshots.join("hub.png"),
+        STANDARD
+            .decode(
+                image["data"]
+                    .as_str()
+                    .ok_or_else(|| invalid("launcher screenshot absent"))?,
+            )
+            .map_err(invalid)?,
+    )?;
+    page.command("Page.close", json!({}))?;
+    println!("static launcher: English default and eight independent app links passed over HTTP");
     Ok(())
 }
 

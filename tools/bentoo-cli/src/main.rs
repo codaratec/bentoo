@@ -3,6 +3,7 @@
 mod browser;
 mod commands;
 mod convert;
+mod deploy;
 mod deps;
 mod frontend;
 mod history;
@@ -25,7 +26,23 @@ fn main() -> ExitCode {
 
 fn run(args: Vec<String>) -> io::Result<()> {
     if args.is_empty() || matches!(args[0].as_str(), "help" | "--help" | "-h") {
-        println!("bentoo build [--all | --app NAME] [--single]\nbentoo runtime [--all | --app NAME] [--check]\nbentoo i18n [--all | --app NAME] [--check]\nbentoo typecheck [--all | --app NAME]\nbentoo check [--all | --app NAME] [--browser]\nbentoo browser-check [--all | --app NAME]\nbentoo convert [--out DIRECTORY]\nbentoo release-history [--warn]\nbentoo tools\nbentoo serve [--host IP] [--port PORT]\n\nAll commands accept --root PATH. Builds and checks use native executables.\nServe defaults to loopback 127.0.0.1:4174; port 0 chooses an available port.\nNo Node.js/npm/Python environment is needed for these commands.");
+        println!(concat!(
+            "bentoo build [--all | --app NAME] [--single]\n",
+            "bentoo runtime [--all | --app NAME] [--check]\n",
+            "bentoo i18n [--all | --app NAME] [--check]\n",
+            "bentoo typecheck [--all | --app NAME]\n",
+            "bentoo check [--all | --app NAME] [--browser]\n",
+            "bentoo browser-check [--all | --app NAME]\n",
+            "bentoo export [--out DIRECTORY]\n",
+            "bentoo online-check --base-url URL [--all | --app NAME]\n",
+            "bentoo convert [--out DIRECTORY]\n",
+            "bentoo release-history [--warn]\n",
+            "bentoo tools\n",
+            "bentoo serve [--host IP] [--port PORT]\n\n",
+            "All commands accept --root PATH. Export defaults to deploy/static/public.\n",
+            "Serve defaults to loopback 127.0.0.1:4174; port 0 chooses an available port.\n",
+            "These native commands need no Node.js/npm/Python. Production uses static hosting."
+        ));
         return Ok(());
     }
     if matches!(args[0].as_str(), "--version" | "-V") {
@@ -76,16 +93,18 @@ fn run(args: Vec<String>) -> io::Result<()> {
 }
 
 fn typecheck(root: &std::path::Path, app: &str, native: &deps::NativeDeps) -> io::Result<()> {
+    // Native TypeScript does not resolve Windows verbatim paths in JSON paths.
+    let modules = canonical_root(native.modules.clone())?;
     let config = root.join(format!("tools/bentoo-cli/.cache/{app}.tsconfig.json"));
     let settings = serde_json::json!({
         "extends": root.join(app).join("tsconfig.json"),
         "files": [root.join("tools/bentoo-cli/browser-assets.d.ts")],
         "compilerOptions": {
             "paths": {
-                "reveal.js": [native.modules.join("@types/reveal.js/index.d.ts")],
-                "*": [format!("{}/*", native.modules.display()).replace('\\', "/")]
+                "reveal.js": [modules.join("@types/reveal.js/index.d.ts")],
+                "*": [format!("{}/*", modules.display()).replace('\\', "/")]
             },
-            "typeRoots": [native.modules.join("@types")],
+            "typeRoots": [modules.join("@types")],
             "types": []
         }
     });
