@@ -3,13 +3,14 @@ import { runtimeInfo } from './runtime.ts'
 // Copyright (c) 2026 The Bento authors
 //
 // Boot. Read the embedded document, build the store and the editor, wire the
-// chrome. Kernel integration (save splice, autosave, encryption, signed
-// updates, i18n) comes next — PLATFORM §10.
+// chrome. The encrypted and plain boot paths both mount the same editor.
 
 import './styles.css';
 import { configureApp } from '../../kernel/src/app.ts';
+import { SaveQueue } from '../../kernel/src/savequeue.ts';
 import {
   capturePristine, readEmbeddedDoc, saveFile, currentFileName, canWriteInPlace, isBodySealed,
+  parseEnvelope, setEncryptionPassword, serializeAuto,
 } from '../../kernel/src/save.ts';
 import { ICONS } from './icons.ts';
 import { t } from './i18n.ts';
@@ -17,6 +18,9 @@ import { tools, menuItems, panels, matchKey, readyFns, paginatedFns, selectionFn
 import './registry.ts';   // side-effect: every feature module registers itself
 import { i18nApi } from '../../kernel/src/i18n.ts';
 import { openAbout } from './about.ts';
+import { passwordGate, passwordDialog } from './password.ts';
+import { purgePlaintext } from './autosave.ts';
+import { initCollab } from './collab.ts';
 import { startTheme, setTheme, themeChoice, type ThemeChoice } from '../../kernel/src/theme.ts';
 import { parseDoc, emptyDoc, uid, wordCount, withoutEmbeddedCaps, FORMAT, type TypeDoc } from './model.ts';
 import { gateRestored } from './restoregate.ts';
@@ -76,53 +80,44 @@ function sampleDoc(): TypeDoc {
 }
 
 const embedded = readEmbeddedDoc() ?? '';
-const parsed = parseDoc(embedded);
-let doc: TypeDoc;
-let loadNote = '';
-if (parsed.ok) {
-  doc = parsed.doc;
-  if (parsed.repaired.length) loadNote = `repaired: ${parsed.repaired.join('; ')}`;
-} else if (parsed.err === 'empty') {
-  doc = sampleDoc();
-} else {
-  // NEVER silently start a new document over a file we could not read — the
-  // spaces load contract (model.ts). Say what happened and stop.
-  //
-  // Built with textContent, never markup: `detail` carries text FROM THE FILE
-  // (an unknown format's own name, a JSON parser's message quoting the bytes),
-  // so it is shown as text whatever it contains. Guarded by
-  // scripts/test-type-cantopen-browser.mjs.
+const envelope = parseEnvelope(embedded);
+if (envelope && !envelope.kdf) {
+  // Publish synchronously: a locked file has started, so the compressed loader
+  // must not run it again while the password is being entered.
+  (window as unknown as Record<string, unknown>).bento = { format: FORMAT, locked: true };
+  passwordGate(envelope, openText);
+} else openText(embedded);
+
+function openText(text: string, password?: string): void {
+  const parsed = parseDoc(text);
+  if (parsed.ok) {
+    if (password !== undefined) {
+      setEncryptionPassword(password);
+      void purgePlaintext(parsed.doc.docId);
+    }
+    boot(parsed.doc, parsed.repaired.length ? `repaired: ${parsed.repaired.join('; ')}` : '');
+    return;
+  }
+  if (parsed.err === 'empty' && password === undefined) { boot(sampleDoc(), ''); return; }
+  // Untrusted details reach textContent only. Never mount an empty editor over
+  // an unreadable file, including an unsupported identity-sealed envelope.
   const card = document.createElement('div');
   card.style.cssText = 'max-width:44rem;margin:12vh auto;padding:0 2rem;font:15px/1.6 system-ui;color:#e6e9ef';
-  const line = (tag: string, text: string, style = '') => {
+  const line = (tag: string, value: string, style = '') => {
     const el = document.createElement(tag);
-    el.textContent = text;
+    el.textContent = value;
     if (style) el.style.cssText = style;
     card.append(el);
   };
   line('h1', 'This file could not be opened', 'font-size:20px');
-  line('p', parsed.detail);
+  line('p', parsed.err === 'empty' ? t('That JSON was empty.') : parsed.detail);
   line('p', 'Nothing has been changed. Close this tab rather than saving over it.', 'color:#8d95a3');
   document.body.replaceChildren(card);
-  // Neutral title while sealed, matching the saved file's title. A file this
-  // refuses may be sealed (bento/type opens no envelope itself), so the title
-  // is the app's name, whatever the shell's <title> says.
   document.title = 'bentoo/type';
-  // Tell the shell loader this was a deliberate refusal, not a failed start
-  // (its contract: { doc } running, { locked } at a password gate, { refused }
-  // painted its own refusal). Without it the loader counts the throw below as
-  // a path that failed, tries the next, and paints "This file could not
-  // start" over this message. bento/type has no password gate, so an
-  // encrypted file lands here too. Guarded by
-  // scripts/test-type-cantopen-browser.mjs.
-  (window as unknown as { bento: unknown }).bento = { format: FORMAT, refused: true };
-  // The throw stays: it is how a module stops here, before the editor below
-  // is built over this message, and a throw after a published refusal still
-  // counts as started. A FIXED message: whatever reports this error may not treat it as text, and
-  // the detail (which quotes the file) is already on screen above.
-  throw new Error(`bentoo/type: the document could not be read (${parsed.err})`);
+  (window as unknown as Record<string, unknown>).bento = { format: FORMAT, refused: true };
 }
 
+function boot(doc: TypeDoc, loadNote: string): void {
 // ───────────────────────────────────────────────────────────────── chrome
 
 const app = document.getElementById('app')!;
@@ -250,6 +245,11 @@ byId('mark').title = t('About bento/type — version, updates, language');
 const showAbout = () => openAbout({
   store,
   pages: metrics.pages.length,
+  onPassword: () => passwordDialog({
+    docId: () => store.doc.docId,
+    readOnly: () => !!store.doc.readonly || store.locked,
+    changed: message => { markDirty(); toast(message); },
+  }),
   onReplaceDoc: json => {
     try {
       const parsed = parseDoc(json);
@@ -987,7 +987,9 @@ function toast(msg: string) {
 // kernel owns the splice, the File System Access path and the download
 // fallback, so the app only has to say when and with what.
 let dirty = false;
-const markDirty = () => { dirty = true; paintTitle(); };
+let revision = 0;
+const markDirty = () => { revision++; dirty = true; paintTitle(); };
+const saves = new SaveQueue<TypeDoc>({ getDocument: () => store.doc, getRevision: () => revision });
 
 function paintTitle() {
   const name = currentFileName();
@@ -1017,12 +1019,13 @@ async function save(forcePicker = false) {
   // Embeds leave this file without their sharing keys even if one reached the
   // live document by a path parseDoc never saw (a peer's sync op). The
   // document's OWN collab is kept — it is this file's.
-  const result = await saveFile(withoutEmbeddedCaps(store.doc), forcePicker);
-  if (result === 'cancelled') return;
+  const outcome = await saves.run(() => {}, snapshot => saveFile(withoutEmbeddedCaps(snapshot), forcePicker));
+  if (!outcome || outcome.value === 'cancelled') return;
+  const result = outcome.value;
   // Clear the dot only for a save of THIS file. 'copied' ("Save a copy…") wrote a
   // DIFFERENT file, so the open document is still unsaved — keep dirty set (and
   // paintTitle then shows the unsaved state, not a false "Saved to …").
-  if (result === 'saved' || result === 'saved-as' || result === 'downloaded') dirty = false;
+  if (outcome.isCurrent() && (result === 'saved' || result === 'saved-as' || result === 'downloaded')) dirty = false;
   paintTitle();
 }
 
@@ -1104,7 +1107,11 @@ dirty = false; paintTitle();
   get pages() { return metrics.pages; },
   // PLATFORM §7: the AI round-trip surface. `loadDoc` is the scripted twin of
   // About's "Replace from JSON…", and `serialize` is what a tool reads back.
-  serialize: () => JSON.stringify(store.doc),
+  serialize: () => {
+    if (isBodySealed()) throw new Error('bentoo/type: this document is protected. Use serializeAuto() for an encrypted file.');
+    return JSON.stringify(store.doc);
+  },
+  serializeAuto: () => serializeAuto(withoutEmbeddedCaps(store.doc)),
   loadDoc: (json: string) => {
     const parsed = parseDoc(json);
     if (!parsed.ok) {
@@ -1145,5 +1152,5 @@ if (window.innerWidth < 1566) document.querySelector('.t-main')!.classList.add('
 for (const f of readyFns()) f(featureCtx);
 // Live collaboration (bento-sync) — dormant unless the doc carries collab
 // creds or the user opts in via the Share button; see src/collab.ts.
-import { initCollab } from './collab.ts';
 initCollab(store, editor);
+}

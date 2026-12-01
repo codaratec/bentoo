@@ -179,17 +179,17 @@ H('THE CRASH CASE: sign, crash before the file is written, reload')
 
 H('Save a copy… (a \'copied\' result) must not clear the dot (asserted at source)')
 {
-  // type's save() is module-level and DOM-bound, so this is pinned at source
+  // type's save() is DOM-bound, so this is pinned at source
   // like the kernel's saveFile ordering. "Save a copy…" returns 'copied'; the
   // open document is still unsaved, so dirty must stay set and paintTitle must
   // not claim "Saved". Mutation: clearing dirty for any non-'cancelled' result
   // (the old `dirty = false`) reds this.
   const src = readFileSync(fileURLToPath(new URL('../type/src/main.ts', import.meta.url)), 'utf8')
   const save = src.slice(src.indexOf('async function save('), src.indexOf('async function save(') + 1200)
-  ok(/if \(result === 'cancelled'\) return;/.test(save), 'save() returns early on cancelled')
-  ok(/if \(result === 'saved' \|\| result === 'saved-as' \|\| result === 'downloaded'\) dirty = false;/.test(save),
-    'save() clears dirty ONLY for saved / saved-as / downloaded — never for a copy')
-  ok(!/if \(result === 'cancelled'\) return;\s*dirty = false;/.test(save),
+  ok(/if \(!outcome \|\| outcome\.value === 'cancelled'\) return;/.test(save), 'save() returns early on cancelled')
+  ok(/if \(outcome\.isCurrent\(\) && \(result === 'saved' \|\| result === 'saved-as' \|\| result === 'downloaded'\)\) dirty = false;/.test(save),
+    'save() clears dirty ONLY for a current saved / saved-as / downloaded revision — never for a copy')
+  ok(!/^\s*dirty = false;/m.test(save),
     'and never clears dirty unconditionally after the cancelled guard')
 }
 
@@ -468,7 +468,8 @@ H('type\'s recovery store is its OWN, never the legacy shared one')
   const legacy = /const LEGACY_DB_NAME = '([^']+)'/.exec(kernel)?.[1]
   ok(legacy === 'bento-autosave', 'and the legacy shared store is bento-autosave')
   const main = readFileSync(fileURLToPath(new URL('../type/src/main.ts', import.meta.url)), 'utf8')
-  const appId = /configureApp\(\{\s*appId: '([^']+)'/.exec(main)?.[1]
+  const config = /configureApp\(\{([\s\S]*?)\}\)/.exec(main)?.[1] ?? ''
+  const appId = /\bappId: '([^']+)'/.exec(config)?.[1]
   ok(appId === 'bento-type' && `${appId}-autosave` === 'bento-type-autosave',
     'bento/type writes its recovery copies to bento-type-autosave')
   ok(`${appId}-autosave` !== legacy, 'which is NOT the legacy shared store')

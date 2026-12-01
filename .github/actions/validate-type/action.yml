@@ -284,3 +284,7 @@ runs:
       # at a different number.
       shell: bento-step {0}
       run: node scripts/test-type-live.ts
+
+    - name: Type password protection and offline reopen
+      shell: bento-step {0}
+      run: node scripts/test-type-password-browser.mjs

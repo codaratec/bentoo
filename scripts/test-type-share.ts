@@ -187,7 +187,7 @@ console.log('\nembedded documents don\'t carry sharing keys out\n')
 
   // Leaving to disk: Save and the browser snapshots go through the same strip.
   const main = read('type/src/main.ts'), auto = read('type/src/autosave.ts')
-  ok(/saveFile\(withoutEmbeddedCaps\(store\.doc\)/.test(main), 'Save writes the document with its embeds cleaned')
+  ok(/saves\.run\(\(\) => \{\}, snapshot => saveFile\(withoutEmbeddedCaps\(snapshot\), forcePicker\)\)/.test(main), 'Save writes its queued document snapshot with its embeds cleaned')
   ok(/putRecovery\(safe\)/.test(auto) && /addVersion\(safe\)/.test(auto) && /const safe = withoutEmbeddedCaps\(doc\)/.test(auto),
      'and so do the recovery snapshot and the version history, which any local page can read')
 }
