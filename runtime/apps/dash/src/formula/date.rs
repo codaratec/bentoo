@@ -165,18 +165,32 @@ pub fn not_date(v: &Cell) -> Cell {
     }
 }
 pub fn date_from_parts(y: f64, m: f64, d: f64) -> Option<f64> {
-    if !y.is_finite() || !m.is_finite() || !d.is_finite() {
+    make_day(y.trunc(), m.trunc() - 1.0, d)
+}
+fn make_day(y: f64, month0: f64, d: f64) -> Option<f64> {
+    if !y.is_finite()
+        || !month0.is_finite()
+        || !d.is_finite()
+        || y.abs() > 1_000_000.0
+        || month0.abs() > 10_000_000.0
+    {
         return None;
     }
-    // TimeClip rules exclude large intermediates before integer conversion.
-    if y.abs() > 1e9 || m.abs() > 1e10 || d.abs() > 1e11 {
-        return None;
-    }
-    let yy = y.trunc() as i64;
-    let mm = m.trunc() as i64 - 1;
-    let year = yy + mm.div_euclid(12);
-    let month = mm.rem_euclid(12) + 1;
-    let day = civil_days(year, month, 1) as f64 + d.trunc() - 1.0;
+    let mm = month0.trunc() as i64;
+    let year = y.trunc() as i64 + mm.div_euclid(12);
+    let month = mm.rem_euclid(12) as usize;
+    // Match the original V8 Date primitive even for remote BCE years whose
+    // offset becomes negative: its integer divisions truncate toward zero.
+    // https://github.com/v8/v8/blob/main/src/date/date.cc (MakeDay)
+    let shifted = year + 399999;
+    let origin = 1970 + 399999;
+    let count = |v: i64| 365 * v + v / 4 - v / 100 + v / 400;
+    let before = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334][month];
+    let day = (count(shifted) - count(origin)
+        + before
+        + if month >= 2 && leap(year) { 1 } else { 0 }) as f64
+        - 1.0
+        + d.trunc();
     if day.abs() <= 100_000_000.0 {
         Some(day)
     } else {
@@ -184,7 +198,7 @@ pub fn date_from_parts(y: f64, m: f64, d: f64) -> Option<f64> {
     }
 }
 pub fn days_in_month(y: f64, m: f64) -> f64 {
-    date_from_parts(y, m.trunc() + 1.0, 0.0)
+    make_day(y, m, 0.0)
         .map(|day| civil(day as i64).2 as f64)
         .unwrap_or(f64::NAN)
 }
@@ -487,5 +501,13 @@ mod tests {
         assert_eq!(js_round(0.49999999999999994), 0.0);
         assert!(js_round(-0.5).is_sign_negative());
         assert_eq!(js_round(-1.5), -1.0);
+    }
+    #[test]
+    fn make_day_retains_remote_year_guards_and_truncation() {
+        assert_eq!(date_from_parts(1_000_000.0, -12_000_000.0, 1.0), None);
+        assert_eq!(date_from_parts(100_000_000.0, -1_200_000_000.0, 1.0), None);
+        assert_eq!(date_from_parts(-1_000_000.0, 1.0, 365_962_029.0), Some(1.0));
+        assert_eq!(date_from_parts(-400_000.0, 1.0, 146_816_529.0), Some(1.0));
+        assert_eq!(date_from_parts(-399_999.0, 1.0, 146_816_163.0), Some(0.0));
     }
 }
