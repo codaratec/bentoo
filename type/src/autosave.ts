@@ -79,9 +79,7 @@ export function docContentKey(doc: TypeDoc): string {
  *
  * Not while the body is SEALED — by a password or by the identity seal
  * (`isBodySealed()`, kernel save.ts): a sealed document's plaintext must
- * never reach a recovery snapshot or version history. bento/type has no
- * password feature of its own, but a document sealed to people opens here,
- * so this is live, not hypothetical. Exported (rather than kept as a private `if`) so the rig can
+ * never reach a recovery snapshot or version history. Exported (rather than kept as a private `if`) so the rig can
  * assert the guard directly against the kernel's real encryption state,
  * instead of trusting that the call site was written correctly.
  */
@@ -94,11 +92,24 @@ const VERSION_THROTTLE_MS = 120_000; // one version snapshot per 2 minutes of ed
 
 let autosaveTimer: ReturnType<typeof setTimeout> | 0 = 0;
 let lastVersionAt = 0;
+// Wait for a plaintext write already in progress before deleting old copies.
+// The password flag is synchronous, so a queued write cannot start after it.
+let autosaveWork: Promise<void> = Promise.resolve();
+export function purgePlaintext(docId: string): Promise<void> {
+  if (autosaveTimer) { clearTimeout(autosaveTimer); autosaveTimer = 0; }
+  document.querySelector('.t-recover')?.remove();
+  return autosaveWork.catch(() => {}).then(async () => {
+    await Promise.all([clearRecovery(docId), clearVersions(docId)]);
+  });
+}
 
 function scheduleAutosave(ctx: FeatureContext) {
   if (ctx.store.doc.readonly) return;
   if (autosaveTimer) clearTimeout(autosaveTimer);
-  autosaveTimer = setTimeout(() => { void runAutosave(ctx); }, AUTOSAVE_DEBOUNCE_MS);
+  autosaveTimer = setTimeout(() => {
+    autosaveTimer = 0;
+    autosaveWork = autosaveWork.catch(() => {}).then(() => runAutosave(ctx));
+  }, AUTOSAVE_DEBOUNCE_MS);
 }
 
 async function runAutosave(ctx: FeatureContext): Promise<void> {
@@ -112,7 +123,7 @@ async function runAutosave(ctx: FeatureContext): Promise<void> {
   // so embeds go in without another document's sharing keys.
   const safe = withoutEmbeddedCaps(doc);
   const stored = await putRecovery(safe);
-  if (!stored) return; // no usable IndexedDB here (private browsing, some file:// contexts)
+  if (!canSnapshot() || !stored) return; // no usable IndexedDB here (private browsing, some file:// contexts)
   if (Date.now() - lastVersionAt > VERSION_THROTTLE_MS) {
     lastVersionAt = Date.now();
     await addVersion(safe);
@@ -127,10 +138,11 @@ async function checkRecovery(ctx: FeatureContext): Promise<void> {
   // document's copies are untouched. Guarded by
   // scripts/test-type-sealed-browser.mjs.
   if (isBodySealed()) {
-    await Promise.all([clearRecovery(doc.docId), clearVersions(doc.docId)]);
+    await purgePlaintext(doc.docId);
     return;
   }
   const snap = await getRecovery(doc.docId);
+  if (isBodySealed()) { await purgePlaintext(doc.docId); return; }
   if (!snap) return;
   // A snapshot is foreign input (restoregate.ts): format-checked, and never
   // allowed to bring its own identity. Anything parseDoc refuses is simply
@@ -198,6 +210,7 @@ function showRecoveryBanner(ctx: FeatureContext, snap: Snapshot): void {
   restore.type = 'button';
   restore.textContent = plan.older ? t('Restore anyway') : t('Restore');
   restore.addEventListener('click', () => {
+    if (isBodySealed()) { bar.remove(); return; }
     // Gated AGAIN, against the document open at the click: identity comes from
     // the live document, and that can change while this banner is up (Stop
     // sharing, Reset access). Through the store, so this is one ⌘Z away from

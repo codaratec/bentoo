@@ -14,11 +14,11 @@
 //   1. after an edit and the autosave debounce, no IndexedDB record holds the
 //      edit's text: no recovery snapshot and no version (control: unsealed,
 //      the text IS found, so the scan can see a leak);
-//   2. the tab title is "bento/type", neutral while sealed, matching the saved
+//   2. the tab title is "bentoo/type", neutral while sealed, matching the saved
 //      file's title (control: unsealed shows the document's own title);
 //   3. what a save would write carries no first-page preview and no plaintext;
 //   4. a file type will not open lands on its refusal with the title
-//      "bento/type", whatever the file's own <title> says, and offers no
+//      "bentoo/type", whatever the file's own <title> says, and offers no
 //      recovery banner;
 //   5. plaintext copies an EARLIER UNSEALED session left for a document are
 //      never offered when that document boots sealed (no restore banner) and
@@ -52,10 +52,10 @@ const edit = async (page, text = MARKER) => {
   await page.waitForTimeout(4500)   // past the 2.5s autosave debounce, and its write
 }
 
-// an envelope type does not open, in a shell whose own <title> names the document
+// an identity-sealed envelope type does not open, in a shell whose own <title> names the document
 const refusalUrl = () => {
   const shell = readFileSync(sealtestShell('type'), 'utf8')
-  const env = JSON.stringify({ format: 'bento/enc', v: 1, it: 300000, salt: 'AAAA', iv: 'AAAA', data: 'AAAA' })
+  const env = JSON.stringify({ format: 'bento/enc', v: 1, kdf: 'hkdf-kdoc', it: 300000, salt: 'AAAA', iv: 'AAAA', data: 'AAAA' })
   const html = shell.replace(/<title>[^<]*<\/title>/, '<title>Secret memo — bento/type</title>')
     .replace(/(<script[^>]*id="bento-doc"[^>]*>)[\s\S]*?(<\/script>)/, (_m, a, b) => a + '\n' + env + '\n' + b)
   if (!html.includes('<title>Secret memo') || !html.includes('bento/enc')) throw new Error('could not build the refusal fixture')
@@ -77,7 +77,7 @@ try {
     if (sealed) ok(hits.length === 0, `${label}: no IndexedDB record holds the edit (no recovery, no version)${hits.length ? ' — found in ' + hits.join(', ') : ''}`)
     else ok(hits.length > 0, `${label}: the edit IS in IndexedDB (${hits.join(', ')}), so the scan can see a leak`)
     const title = await page.title()
-    if (sealed) ok(title === 'bento/type', `${label}: the tab title is the neutral "bento/type" (${JSON.stringify(title)})`)
+    if (sealed) ok(title === 'bentoo/type', `${label}: the tab title is the neutral "bentoo/type" (${JSON.stringify(title)})`)
     else ok(!!docTitle && title.includes(docTitle), `${label}: the tab title shows the document's own title (${JSON.stringify(title)})`)
     if (sealed) {
       const s = await savedFile(page)
@@ -124,14 +124,14 @@ try {
     await a.context.close()
   }
 
-  // 4. the refusal: an envelope type does not open, in a shell whose own
+  // 4. the refusal: an identity-sealed envelope type does not open, in a shell whose own
   //    <title> names the document
   console.log('\nrefusal\n')
   const p = await browser.newPage(); await p.route(/^https?:/, (r) => r.abort())
   await p.goto(refusalUrl())
   await p.waitForFunction(() => document.body.textContent.includes('This file could not be opened'), null, { timeout: 15000 }).catch(() => {})
   const r = await p.evaluate(() => ({ title: document.title, refused: window.bento?.refused === true }))
-  ok(r.refused && r.title === 'bento/type', `a file type refuses shows the title "bento/type", not its own <title> (${JSON.stringify(r.title)}, refused ${r.refused})`)
+  ok(r.refused && r.title === 'bentoo/type', `a file type refuses shows the title "bentoo/type", not its own <title> (${JSON.stringify(r.title)}, refused ${r.refused})`)
   await p.close()
 } finally {
   await browser.close()

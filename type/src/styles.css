@@ -1156,3 +1156,11 @@ body.t-dragging, body.t-dragging * { cursor: grabbing !important; user-select: n
 
 /* Neither of these is part of the document. */
 @media print { .t-selbar, .t-deco .t-grip-layer { display: none; } }
+
+/* Password chrome, never document content or a saved preview. */
+.t-password-gate { display: flex; justify-content: center; padding: 12vh 20px 24px; }
+.t-password-gate h1 { font-size: 20px; margin-top: 0; }
+.t-password-gate p, .t-password p { font-size: 14px; line-height: 1.5; }
+.t-password-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; margin: 14px 0; }
+.t-password-field input { width: 100%; min-width: 0; box-sizing: border-box; padding: 10px 12px; font: inherit; background: var(--field); color: var(--ink); border: 1px solid var(--line); border-radius: 7px; }
+.t-password-error { min-height: 1.5em; color: var(--ink); }

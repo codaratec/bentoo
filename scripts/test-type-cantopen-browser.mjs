@@ -13,7 +13,7 @@
 //
 // WHAT THIS PROVES, in the packaged document, for files whose document block
 // is (1) a `format` holding markup with an onerror handler, (2) markup that is
-// not JSON at all, and (3) a real bento/enc envelope:
+// not JSON at all, and (3) an identity-sealed bento/enc envelope (password envelopes now unlock):
 //   - the message is shown, with the file's detail as literal text;
 //   - no element from the file reaches the page (no img, no b), and the
 //     handler's sentinel never fires;
@@ -52,7 +52,7 @@ const esc = (s) => s.replace(/</g, '\\u003c')   // as save.ts writes a block
 const CASES = [
   { name: 'a format holding markup', url: withBlock('fmt.html', esc(JSON.stringify({ format: MARKUP, body: [] }))), literal: '<img src=x onerror=' },
   { name: 'markup that is not JSON', url: withBlock('json.html', esc(MARKUP + ' {')), literal: null },
-  { name: 'an encrypted (bento/enc) document', url: withBlock('enc.html', JSON.stringify({ format: 'bento/enc', v: 1, it: 300000, salt: 'AAAA', iv: 'AAAA', data: 'AAAA' })), literal: 'this file is a bento/enc document' },
+  { name: 'an unsupported identity-sealed (bento/enc) document', url: withBlock('enc.html', JSON.stringify({ format: 'bento/enc', v: 1, kdf: 'hkdf-kdoc', it: 300000, salt: 'AAAA', iv: 'AAAA', data: 'AAAA' })), literal: 'this file is a bento/enc document' },
 ]
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, headless: true })
@@ -101,7 +101,7 @@ try {
       try { window.bento.loadDoc(JSON.stringify({ format: markup, body: [] })); return { threw: false } }
       catch (e) { return { threw: true, message: String(e.message), detail: String(e.detail ?? ''), unchanged: JSON.stringify(window.bento.doc) === before } }
     }, MARKUP)
-    ok(r.threw && r.message === 'bento/type: the document could not be read (format)' && !/onerror|<img|bold/.test(r.message),
+    ok(r.threw && r.message === 'bentoo/type: the document could not be read (format)' && !/onerror|<img|bold/.test(r.message),
       `bento.loadDoc refuses with a fixed message carrying no file text (${JSON.stringify(r.message)})`)
     ok(r.detail.includes('<img src=x onerror='), 'and the detail is still there for a scripting caller, on its own property')
     ok(r.unchanged, 'and the open document is untouched')

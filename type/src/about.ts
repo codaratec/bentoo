@@ -17,7 +17,7 @@
 // product.
 
 import { checkForUpdates, applyUpdate, APP_VERSION, type ReleaseInfo } from '../../kernel/src/update.ts';
-import { canWriteInPlace, openedFileName, isBodySealed } from '../../kernel/src/save.ts';
+import { canWriteInPlace, openedFileName, isBodySealed, isEncryptionActive } from '../../kernel/src/save.ts';
 import { setTheme, themeChoice, type ThemeChoice } from '../../kernel/src/theme.ts';
 import type { Store } from './store.ts';
 import { wordCount, docForExport } from './model.ts';
@@ -30,6 +30,7 @@ export interface AboutHooks {
   store: Store;
   /** pages, from the last pagination pass — the dialog does not re-measure */
   pages: number;
+  onPassword(): void;
   onReplaceDoc(json: string): void;
   /**
    * Restore a version THIS BROWSER kept. Not onReplaceDoc: a pasted document
@@ -42,7 +43,7 @@ export interface AboutHooks {
 const esc = (s: string) => s.replace(/[&<>"]/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
-export function openAbout({ store, pages, onReplaceDoc, onRestoreDoc }: AboutHooks): void {
+export function openAbout({ store, pages, onReplaceDoc, onRestoreDoc, onPassword }: AboutHooks): void {
   const back = document.createElement('div');
   back.className = 't-overlay';
   const card = document.createElement('div');
@@ -190,24 +191,41 @@ export function openAbout({ store, pages, onReplaceDoc, onRestoreDoc }: AboutHoo
     'itself saved into the file (only the comments and changes it signs are).'),
     't-note'));
 
+  // Password changes affect the next save; they never enter document history.
+  card.append(h(t('Password protection')));
+  const protect = button(isEncryptionActive() ? t('Change or remove password…') : t('Protect with a password…'), () => {
+    if (store.locked || store.doc.readonly) return;
+    close();
+    onPassword();
+  });
+  protect.disabled = store.locked || !!store.doc.readonly || (isBodySealed() && !isEncryptionActive());
+  card.append(protect);
+  card.append(p(isEncryptionActive()
+    ? t('This document is password-protected. Every saved copy uses the password. Browser recovery and version history are off.')
+    : t('A password encrypts the document inside this file. It applies from the next save.'), 't-note'));
+
   // ---- the document, for tools --------------------------------------------
   card.append(h(t('Document')));
   card.append(row(t('Document id'), p(String(store.doc.docId ?? ''), 't-about-val t-mono')));
   const jsonRow = document.createElement('div');
   jsonRow.className = 't-row';
-  jsonRow.append(
-    button(t('Copy document JSON'), async () => {
+  const copyJson = button(t('Copy document JSON'), async () => {
+      if (isBodySealed()) return;
       // docForExport, never store.doc — see model.ts. This text can be pasted
       // anywhere, and the raw document carries the room's private keys.
       try { await navigator.clipboard.writeText(JSON.stringify(docForExport(store.doc), null, 2)); }
       catch { /* clipboard blocked — the agent surface below still works */ }
-    }),
+    });
+  copyJson.disabled = isBodySealed();
+  jsonRow.append(
+    copyJson,
     button(t('Replace from JSON…'), () => {
       const json = prompt(t('Paste a bento/type document JSON. This replaces the document and can be undone with ⌘Z.'));
       if (json) onReplaceDoc(json);
     }),
   );
   card.append(jsonRow);
+  if (isBodySealed()) card.append(p(t('Copy document JSON is off while this document is protected. Save an encrypted copy instead.'), 't-note'));
   card.append(p(t(
     'The document is the interchange unit: hand this JSON to an AI, get one back, ' +
     'and paste it in. `window.bento` exposes the same thing to scripts.'), 't-note'));
@@ -223,9 +241,11 @@ export function openAbout({ store, pages, onReplaceDoc, onRestoreDoc }: AboutHoo
   // So it has its own hook, which goes through restoregate.ts.
   const historyRow = document.createElement('div');
   historyRow.className = 't-row';
-  historyRow.append(button(t('Version history…'), () => openVersionHistory({ store, onRestoreDoc, close })));
+  const historyButton = button(t('Version history…'), () => openVersionHistory({ store, onRestoreDoc, close }));
+  historyButton.disabled = isBodySealed();
+  historyRow.append(historyButton);
   card.append(historyRow);
-  card.append(p(t(
+  card.append(p(isBodySealed() ? t('Browser recovery and version history are off while this document is protected.') : t(
     'Versions are saved automatically as you edit, kept only in this browser, ' +
     'and never uploaded. Restoring is undoable with ⌘Z.'), 't-note'));
 
@@ -260,7 +280,8 @@ async function openVersionHistory(
 ): Promise<void> {
   // nothing while the body is sealed: its plaintext versions are not offered
   // (autosave.ts checkRecovery deletes them; this covers the moment before)
-  const versions = isBodySealed() ? [] : await listVersions(store.doc.docId);
+  let versions = isBodySealed() ? [] : await listVersions(store.doc.docId);
+  if (isBodySealed()) versions = []; // the password may have changed during the read
 
   const back = document.createElement('div');
   back.className = 't-overlay';

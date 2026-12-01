@@ -34,3 +34,21 @@ npm run build:single   # a local build; not a release
 `docs/PARALLEL-WORK.md` first; `kernel/` is a separate, serialized zone. The
 format is additive and permanent from the moment anything ships — until then it
 is still being settled, which is the one freedom this stage buys.
+
+## Password-protected files
+
+Open the wordmark’s About dialog and choose **Protect with a password…**.
+Enter it twice, then save. Password changes and removal apply to the next saved
+file; cancelling a save leaves the open document unsaved. A forgotten password
+cannot be recovered. Save a copy, downloads, editor invitations and view-only
+copies keep the current password. Files open offline at a password gate and keep
+their original document identity after unlocking.
+
+Protected files carry no plaintext title or first-page preview. Browser recovery
+and the local version timeline are off, and earlier plaintext snapshots for this
+document are deleted when protection is enabled. The JSON clipboard command and
+`serialize()` are unavailable while protected; `serializeAuto()` returns the
+complete encrypted HTML file. Intentional print/PDF output remains available
+from the unlocked editor. Password controls are unavailable in read-only and
+receive-only copies. Identity-sealed envelopes still require a host that can open
+them; this password gate does not implement identity-key unlock.
