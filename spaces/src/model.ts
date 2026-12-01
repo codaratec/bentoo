@@ -18,9 +18,10 @@ import type { CollabCreds } from './sync/crdt.ts'
 import type { PageTemplate } from './templates.ts'
 import type { SpacesRevision } from './history.ts'
 import { esc, externalHref } from './sanitize.ts'
-// A VALUE import, and the cycle it looks like is not one: embed.ts imports
-// only TYPES from here, and a type import is erased before anything runs.
-import { isPageRef } from './embed.ts'
+// These derived-index modules import only TYPES from here, so no runtime
+// model/index cycle is created.
+import { scanBlockLinks } from './index-links.ts'
+import { runtimeEffectiveParents, runtimeDescendants, runtimeSpaceIndex } from './runtime-index.ts'
 import { projectForCopy, docContentKey as kernelContentKey } from '../../kernel/src/docfields.ts'
 import { SPACES_FIELDS, SPACES_NOT_EDIT } from './docclass.ts'
 // A LEAF module (no imports at all), which is what lets the parser call into
@@ -733,26 +734,6 @@ export interface SpaceIndex {
 }
 
 /**
- * A table's cells as one string, for scanning only.
- *
- * Deliberately not `tableFallbackHtml`: this is never written anywhere, so it
- * needs no separator, no escaping and no shape — it exists so one regex can
- * find hrefs in cells the same way it finds them in prose. Tolerant of a
- * malformed `rows` because it runs on documents nobody has validated yet.
- */
-function tableCellsText(rows: unknown[]): string {
-  let out = ''
-  for (const row of rows) {
-    if (!Array.isArray(row)) continue
-    for (const cell of row) if (typeof cell === 'string') out += cell + '\n'
-  }
-  return out
-}
-
-/** Every `#p/<id>` href in a block's html. */
-const LINK_RE = /href="#p\/([^"]+)"/g
-
-/**
  * The PAGE a `#p/…` target names.
  *
  * `#p/<page>` today; `#p/<page>/<block>` is already admissible under
@@ -810,6 +791,11 @@ const pushInto = <T>(m: Map<string, T[]>, k: string, v: T) => {
  * replicas can ping-pong over them forever.
  */
 export function effectiveParents(page: Page): Map<string, string | undefined> {
+  return runtimeEffectiveParents(page) ?? effectiveParentsCompatibility(page)
+}
+
+/** Original implementation retained for incompatible data and old hosts. */
+export function effectiveParentsCompatibility(page: Page): Map<string, string | undefined> {
   const out = new Map<string, string | undefined>()
   const seenAt = new Map<string, number>()
   page.blocks.forEach((b, i) => {
@@ -826,7 +812,11 @@ export function effectiveParents(page: Page): Map<string, string | undefined> {
  * terminates on any document and never reaches outside the subtree.
  */
 export function descendantsOf(page: Page, id: string): Set<string> {
-  const eff = effectiveParents(page)
+  return runtimeDescendants(page, id) ?? descendantsOfCompatibility(page, id)
+}
+
+export function descendantsOfCompatibility(page: Page, id: string): Set<string> {
+  const eff = effectiveParentsCompatibility(page)
   const out = new Set<string>()
   // one forward pass suffices: a child always follows its effective parent
   for (const b of page.blocks) {
@@ -837,6 +827,10 @@ export function descendantsOf(page: Page, id: string): Set<string> {
 }
 
 export function buildIndex(doc: SpacesDoc): SpaceIndex {
+  return runtimeSpaceIndex(doc) ?? buildIndexCompatibility(doc)
+}
+
+export function buildIndexCompatibility(doc: SpacesDoc): SpaceIndex {
   const page = new Map<string, Page>()
   const children = new Map<string, Page[]>()
   const block = new Map<string, { block: Block; pageId: string }>()
@@ -864,20 +858,16 @@ export function buildIndex(doc: SpacesDoc): SpaceIndex {
       // the same links by construction, and scanning both would report every
       // cell link twice — which is why extending this to always scan `rows`
       // was tried during the starter work and reverted.
-      const linkSrc = b.html || (Array.isArray(b.rows) ? tableCellsText(b.rows) : '')
-      if (linkSrc) {
-        for (const m of linkSrc.matchAll(LINK_RE)) {
-          pushInto(backlinks, linkTarget(m[1], page), { pageId: p.id, blockId: b.id })
-        }
-      }
+      const refs = scanBlockLinks(b)
+      for (const target of refs.links) pushInto(backlinks, linkTarget(target, page), { pageId: p.id, blockId: b.id })
       // AN EMBED IS A REFERENCE, so it backlinks exactly as a pagelink does.
       // "Linked from" is how an author finds out who depends on a page before
       // rewriting it, and an embed is the strongest dependency in the model —
       // the page it names is not merely mentioned, it is being SHOWN
       // somewhere else. Leaving embeds out would make the one reference you
       // most need to be warned about the one the panel does not list.
-      if (isPageRef(b)) {
-        pushInto(backlinks, String(b.page), { pageId: p.id, blockId: b.id })
+      if (refs.pageRef !== undefined) {
+        pushInto(backlinks, refs.pageRef, { pageId: p.id, blockId: b.id })
       }
     }
   }

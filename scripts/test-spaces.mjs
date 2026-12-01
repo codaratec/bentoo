@@ -59,6 +59,7 @@ const RIGS = [
   // because ci.yml is the standing conflict magnet and five sibling branches
   // are in flight. Until it lands, THIS is where the matrix lives.
   { name: 'model',   file: 'scripts/test-spaces-model.ts', tzs: TZS_JOURNAL },
+  { name: 'rust-runtime', file: 'scripts/test-spaces-rust-runtime.ts' },
   { name: 'agent',   file: 'scripts/test-spaces-agent.ts' },
   { name: 'journal', file: 'scripts/test-spaces-journal.ts', tzs: TZS_JOURNAL },
   { name: 'calc',    file: 'scripts/test-spaces-calc.ts', tzs: TZS_CALC },

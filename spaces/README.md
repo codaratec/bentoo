@@ -12,6 +12,19 @@ ownership zone; `kernel/` is not — kernel changes are serialized.
 
 ## Run it
 
+The independent spaces Rust/WASM module now derives page/block indexes,
+backlinks, positional block parents and descendants. Only ids, parent ids and
+extracted reference targets cross that boundary. HTML, images and other asset
+bodies stay in JavaScript. The host restores references to the actual Page and
+Block objects and reuses the Rust plan while ordinary typing leaves identities
+and links unchanged. Unsupported hosts or data keep the original rules. The
+scoped history, typing runs, collaboration, renderer and other business engines
+remain their existing implementations; this is an index/tree port.
+
+`node scripts/test-spaces-rust-runtime.ts` compares the real independent WASM
+with those original rules, including malformed trees, duplicate ids, Unicode,
+table and embed references, caching, object identity and fallback.
+
 ```sh
 cd spaces
 npm install
