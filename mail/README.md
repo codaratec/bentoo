@@ -1,4 +1,4 @@
-# bento/mail
+# bentoo/mail
 
 A mail and calendar client where **one HTML file is the whole mailbox**: the
 messages, the folders and labels that organise them, the calendars beside them,
@@ -36,11 +36,11 @@ node scripts/check.mjs --affected                                    # what a ch
 ## The model (`src/model.ts`)
 
 The document is `bento/mail`, format version 1, in the plaintext `#bento-doc`
-block like every Bento document.
+block like every bentoo document.
 
 | field | what it holds |
 |---|---|
-| `format`, `version`, `docId`, `title`, `created`, `modified` | the envelope every Bento document carries; `docId` is minted once and never regenerated |
+| `format`, `version`, `docId`, `title`, `created`, `modified` | the envelope every bentoo document carries; `docId` is minted once and never regenerated |
 | `accounts[]` | where mail comes from: `{ id, kind, name, address?, session?, color? }`, `kind` one of `local`, `jmap`, `graph`, `gmail`, `imap`. **Descriptors only** |
 | `folders[]` | `{ id, name, role?, messages[] }`; `role` is one of `inbox`, `archive`, `sent`, `drafts`, `trash`, `spam`, at most one folder each |
 | `folders[].messages[]` | `{ id, raw, sum, flags, labels, added }`. `raw` is the message's RFC 5322 source, untouched, as a binary string (char codes 0 to 255). `sum` is the summary a list needs without parsing `raw` again (from, to, subject, date, snippet, Message-ID, references, attachment count, whether it carries a calendar part) |
@@ -57,7 +57,7 @@ Three rules the format is built on:
 - **An unreadable file is never replaced by an empty mailbox.** `parseDoc`
   returns a tagged result. Only an absent or empty block starts a new document;
   malformed JSON, another app's document and a mailbox written by a newer
-  bento/mail are refused, on screen, with nothing changed.
+  bentoo/mail are refused, on screen, with nothing changed.
 - **Formats are additive.** Unknown fields are preserved, at the top level and
   on folders, messages, labels, calendars and events. What can be repaired from
   the bytes alone is repaired deterministically (the same file gives the same

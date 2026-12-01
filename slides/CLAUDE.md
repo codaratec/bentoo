@@ -1,4 +1,4 @@
-# bento/slides — architecture, hard-won details, commands
+# bentoo/slides — architecture, hard-won details, commands
 
 Loaded only when working under `slides/`. The repo-wide rules (multi-app
 coordination, the testing gotchas) are in the root `CLAUDE.md`. Much of what is
@@ -41,7 +41,7 @@ anim, charts, i18n, sync), shared by every app.
   never contain `</script>`. File System Access API first, download fallback.
 - `src/preview.ts` + kernel `registerPreview` — **static first-page preview for
   file-manager thumbnails**. Thumbnailers (iOS Files, macOS QuickLook/Finder,
-  bento/home) render HTML with JS OFF, so every deck used to thumbnail as the
+  bentoo/home) render HTML with JS OFF, so every deck used to thumbnail as the
   same boot splash. Every save now writes a still render of page one into the
   shell as a plain `[data-bento-preview]` element, followed IMMEDIATELY by a
   parser-blocking `<script data-bento-preview>` that deletes both. The
@@ -118,13 +118,13 @@ anim, charts, i18n, sync), shared by every app.
   authors edit the field, not the computed value. The starter deck's furniture +
   ghost numerals use `{{page:2}}` (they can't drift). Groundwork for the office
   suite's field/cross-reference system.
-- `src/editor/clipboard.ts` (v0.9.9) — system-clipboard copy/paste. Bento content
+- `src/editor/clipboard.ts` (v0.9.9) — system-clipboard copy/paste. bentoo content
   is written as JSON tagged `__bento:"clip"` (kind elements|slides) with referenced
   assets/fonts embedded, so it round-trips across decks/tabs; asset-key collisions
   remap. Editor: ⌘C copies selected elements, or the current slide when nothing is
   selected (→ `navigator.clipboard.writeText`); a document `paste` listener handles
   external images (embed as data-URI image element), plain text (→ text element),
-  and Bento payloads (insert elements on the current slide / slides after it, fresh
+  and bentoo payloads (insert elements on the current slide / slides after it, fresh
   ids). Pasted slides drop `stateOf`. Guarded to skip when a text field is focused.
   Also v0.9.9: a `?` help overlay (editor.openHelp — shortcuts + tips, topbar ?
   button) and one shared hint for the chrome (editor/hints.ts: on pointer
@@ -329,7 +329,7 @@ anim, charts, i18n, sync), shared by every app.
   autoplay so `defaultMedia` mutes video. Panel 'Source & playback'
   (inspector/media.ts buildMediaProps): embedded/linked status+size, Choose/Replace file, URL,
   controls/autoplay/loop/muted, and (video) fit/corner/poster.
-- **Diagram philosophy**: complex diagrams are ordinary Bento elements (rects, texts,
+- **Diagram philosophy**: complex diagrams are ordinary bentoo elements (rects, texts,
   `path` shapes) with groups — interactivity = linked state slides + morph (filters,
   era sequences), hover = focus-group, motion = fx.loop. Opaque `svg` elements are
   the fallback for geography/static artwork only.

@@ -52,7 +52,7 @@ import { downloadMarkdown, launchUpdateCheck } from './about'
 
 configureApp({
   appId: 'bento-spaces',
-  appName: 'bento/spaces',
+  appName: 'bentoo/spaces',
   manifestUrl: 'https://bento.page/releases/spaces/manifest.json',
 })
 
@@ -377,7 +377,7 @@ function boot(doc: SpacesDoc, repaired: string[], frozen?: 'policy' | 'version')
     const out = await saveRevision(store, saves, (snapshot) => saveFile(snapshot),
       () => { stampSync(store, session); recordOnSave(store); editor.status(t('Saving…')) })
     if (out.kind === 'failed') {
-      console.error('bento/spaces: save failed', out.error)
+      console.error('bentoo/spaces: save failed', out.error)
       editor.status(t('Save failed — see console'))
       return
     }
@@ -692,7 +692,7 @@ function boot(doc: SpacesDoc, repaired: string[], frozen?: 'policy' | 'version')
 
   if (!canWriteInPlace()) {
     // stated rather than discovered — the product-defining limitation on iOS
-    console.info('[bento/spaces] this browser cannot write back to the file; every save makes a new copy')
+    console.info('[bentoo/spaces] this browser cannot write back to the file; every save makes a new copy')
   }
 
   /**

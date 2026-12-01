@@ -386,7 +386,7 @@ final class EditorViewController: UIViewController, WKScriptMessageHandler, WKUR
         var err: NSError?
         guard c.canEvaluatePolicy(.deviceOwnerAuthentication, error: &err) else { return done(false) }
         c.evaluatePolicy(.deviceOwnerAuthentication,
-                         localizedReason: NSLocalizedString("Continue using your Bento ID in this document", comment: "")) { ok, _ in
+                         localizedReason: NSLocalizedString("Continue using your bentoo/id in this document", comment: "")) { ok, _ in
             DispatchQueue.main.async { done(ok) }
         }
     }

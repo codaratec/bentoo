@@ -92,7 +92,7 @@ declare const __HOST_RELAY__: string | null
   const refuse = (why: string) => {
     mark('refused')
     const p = doc.createElement('p')
-    p.textContent = 'This page only runs inside bento/home. ' + why
+    p.textContent = 'This page only runs inside bentoo/home. ' + why
     doc.body.appendChild(p)
   }
   // The host's network declaration (kernel/src/net.ts hostRelay), installed

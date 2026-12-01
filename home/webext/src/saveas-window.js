@@ -101,7 +101,7 @@ if (!rec) {
         startIn,
         // the browser remembers the last folder per id; copies and exports apart
         id: rec.purpose === 'copy' ? 'bento-copy' : 'bento-share',
-        types: [{ description: 'Bento', accept: { 'text/html': [EXT] } }],
+        types: [{ description: 'bentoo', accept: { 'text/html': [EXT] } }],
       })
       if (await choose(token, { kind: 'handle', handle, name: handle.name }, db)) await answer(true)
       else status.textContent = t('saGone')

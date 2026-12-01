@@ -418,7 +418,7 @@ export async function nativeSlideSvg(doc: BentoDoc, slide: Slide, box?: Box): Pr
       .filter((f) => used.includes((/font-family:\s*["']?([^;"']+)/.exec(f)?.[1] ?? '').trim().toLowerCase()))
     const style = faces.length ? `<style>${cdata(faces.join('\n'))}</style>` : ''
     return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${n(v.w)}" height="${n(v.h)}" viewBox="${n(v.x)} ${n(v.y)} ${n(v.w)} ${n(v.h)}">` +
-      `<title>${esc(doc.title || 'Bento slide')}</title>${style}<defs>${defs.join('')}</defs>${body.join('')}</svg>`
+      `<title>${esc(doc.title || 'bentoo slide')}</title>${style}<defs>${defs.join('')}</defs>${body.join('')}</svg>`
   } finally {
     host.remove()
   }

@@ -192,7 +192,7 @@ export function openAbout(hooks: AboutHooks): void {
     '<rect x="5" y="5" width="7" height="22" rx="2.5" fill="#5E7699"/>' +
     '<rect x="14" y="5" width="13" height="10" rx="2.5" fill="#FF9E8A"/>' +
     '<rect x="14" y="17" width="13" height="10" rx="2.5" fill="#F0EBE0"/>' +
-    '</svg><div><b>bento<span style="color:#FF9E8A">/</span>spaces</b>' +
+    '</svg><div><b>bentoo<span style="color:#FF9E8A">/</span>spaces</b>' +
     `<span>v${esc(APP_VERSION)} · ${esc(t('format v{v}', { v: String(doc.version ?? 1) }))}</span></div></a>`
   head.querySelector('a')?.setAttribute('title', t('Visit bento.page (opens in a new tab)'))
   card.append(head)

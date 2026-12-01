@@ -1,6 +1,6 @@
 {
   "appDesc": {
-    "message": "Bir Bento belgesini, hedef sorulmadan açtığınız dosyaya geri kaydedin."
+    "message": "Bir bentoo belgesini, hedef sorulmadan açtığınız dosyaya geri kaydedin."
   },
   "navAll": {
     "message": "Tüm belgeler"
@@ -48,13 +48,13 @@
     "message": "Chrome birazdan soracak. Ortadaki seçeneği seçin:"
   },
   "actionTitle": {
-    "message": "bento/home"
+    "message": "bentoo/home"
   },
   "actionTitleLapsed": {
-    "message": "bento/home — bir klasörün yeniden bağlanması gerekiyor"
+    "message": "bentoo/home — bir klasörün yeniden bağlanması gerekiyor"
   },
   "notifyLapsedTitle": {
-    "message": "bento/home'un yeniden bağlanması gerekiyor"
+    "message": "bentoo/home'un yeniden bağlanması gerekiyor"
   },
   "notifyLapsedBody": {
     "message": "Chrome bir klasörün iznini geri aldı. İzin geri verilene kadar her kaydetme, dosyanın nereye konacağını soracak."
@@ -63,10 +63,10 @@
     "message": "Yeniden bağla"
   },
   "ctxOpenPanel": {
-    "message": "bento/home panelini aç"
+    "message": "bentoo/home panelini aç"
   },
   "panelEmpty": {
-    "message": "Klasörlerinizde henüz Bento belgesi yok."
+    "message": "Klasörlerinizde henüz bentoo belgesi yok."
   },
   "noMatches": {
     "message": "“$1” ile eşleşen bir şey yok"
@@ -102,7 +102,7 @@
     "message": "Chrome'u yeniden başlattıktan sonra tekrar deneyin"
   },
   "fetchingLatest": {
-    "message": "En son Bento alınıyor…"
+    "message": "En son bentoo alınıyor…"
   },
   "created": {
     "message": "$1 oluşturuldu"
@@ -141,10 +141,10 @@
     "message": "<b>+ Yeni belge</b> buraya yeni bir tane koyar."
   },
   "cardUnplacedTip": {
-    "message": "bento/home, $1 klasörünün diskte nerede olduğunu henüz bilmiyor. “Klasörlerimi bul”u kullanın ya da içindeki bir belgeyi Finder'dan bir kez açın."
+    "message": "bentoo/home, $1 klasörünün diskte nerede olduğunu henüz bilmiyor. “Klasörlerimi bul”u kullanın ya da içindeki bir belgeyi Finder'dan bir kez açın."
   },
   "cardRenamedTip": {
-    "message": "$1, başka bir adla kaydedilmiş bir Bento belgesidir. Buradan açılır, ancak kaydetme bir hedef soracaktır — yerinde kaydetme yalnızca .bento.html ile biten dosyaları tanır."
+    "message": "$1, başka bir adla kaydedilmiş bir bentoo belgesidir. Buradan açılır, ancak kaydetme bir hedef soracaktır — yerinde kaydetme yalnızca .bento.html ile biten dosyaları tanır."
   },
   "badgeRenamed": {
     "message": ".bento.html yerine .html olarak adlandırılmış — buradan açılır, ancak kaydetme bir hedef soracaktır."
@@ -195,7 +195,7 @@
     "message": "Yerel dosya erişimini açın"
   },
   "setupStep2Note": {
-    "message": "<code>chrome://extensions</code> → bento/home → <b>Dosya URL'lerine erişime izin ver</b>. Chrome, bir uzantının bunu kendi başına açmasına izin vermez."
+    "message": "<code>chrome://extensions</code> → bentoo/home → <b>Dosya URL'lerine erişime izin ver</b>. Chrome, bir uzantının bunu kendi başına açmasına izin vermez."
   },
   "setupUpgradeNote": {
     "message": "<b>Yükselttiniz ve klasörlerinizi burada mı bekliyordunuz?</b> Paketlenmemiş bir uzantı klasör yoluyla tanınır, dolayısıyla başka bir klasörden yüklenen yeni bir kopya farklı bir uzantıdır. Klasörleriniz hâlâ eskisine bağlı. Bunun yerine özgün klasördeki dosyaları değiştirin ve <code>chrome://extensions</code> içinde <b>Yeniden yükle</b>ye basın."
@@ -264,10 +264,10 @@
     "message": "Bilinmiyor"
   },
   "accessOnNote": {
-    "message": "bento/home, diskten açtığınız sayfaları okuyabilir."
+    "message": "bentoo/home, diskten açtığınız sayfaları okuyabilir."
   },
   "accessOffNote": {
-    "message": "chrome://extensions'ı açın, bento/home'u bulun, “Dosya URL'lerine erişime izin ver”i açın."
+    "message": "chrome://extensions'ı açın, bentoo/home'u bulun, “Dosya URL'lerine erişime izin ver”i açın."
   },
   "accessUnknownNote": {
     "message": "Bu tarayıcı bunu bildirmiyor. Kaydetme hâlâ soruyorsa chrome://extensions'tan kontrol edin."
@@ -309,7 +309,7 @@
     "message": "Yalnızca yukarıdaki klasörler ve yalnızca bir sayfanın gerçekten açıldığı dosya. Hiçbir şey yüklenmez ve başka hiçbir yerde bir şey okunmaz."
   },
   "updateAvailable": {
-    "message": "<b>bento/home $1 mevcut.</b> Bu kopya paketlenmemiş olarak yüklendi, bu yüzden Chrome onu asla güncellemez."
+    "message": "<b>bentoo/home $1 mevcut.</b> Bu kopya paketlenmemiş olarak yüklendi, bu yüzden Chrome onu asla güncellemez."
   },
   "updateStep1": {
     "message": "GitHub'dan indirin"
@@ -318,7 +318,7 @@
     "message": "Dosyaları <b>onu yüklediğiniz klasörde</b> değiştirin — aynı klasör olmalı, yoksa Chrome bunu farklı bir uzantı sayar ve izin verdiğiniz klasörler onunla gelmez"
   },
   "updateStep3": {
-    "message": "<code>chrome://extensions</code>'ı açın ve bento/home'da <b>Yeniden yükle</b>ye basın"
+    "message": "<code>chrome://extensions</code>'ı açın ve bentoo/home'da <b>Yeniden yükle</b>ye basın"
   },
   "fetchingApp": {
     "message": "$1 alınıyor…"
@@ -330,10 +330,10 @@
     "message": "$1 içine"
   },
   "helpWhatTitle": {
-    "message": "bento/home ne yapar"
+    "message": "bentoo/home ne yapar"
   },
   "helpWhatSub": {
-    "message": "Bir Bento belgesi, kendi düzenleyicisini taşıyan tek bir HTML dosyasıdır. Doğrudan diskten açıldığında tarayıcı kendine geri yazmasına izin vermez — bu yüzden kaydetme her seferinde nereye konacağını sorar. bento/home bu soruyu ortadan kaldırır."
+    "message": "Bir bentoo belgesi, kendi düzenleyicisini taşıyan tek bir HTML dosyasıdır. Doğrudan diskten açıldığında tarayıcı kendine geri yazmasına izin vermez — bu yüzden kaydetme her seferinde nereye konacağını sorar. bentoo/home bu soruyu ortadan kaldırır."
   },
   "tourSaveTitle": {
     "message": "Yerinde kaydet"
@@ -345,7 +345,7 @@
     "message": "Belgelerinizi bulun"
   },
   "tourFindBody": {
-    "message": "Klasörlerinizdeki her Bento belgesi, gerçek başlığı ve ilk sayfasının görüntüsüyle birlikte. Arama, içlerinde yazılanları da kapsar."
+    "message": "Klasörlerinizdeki her bentoo belgesi, gerçek başlığı ve ilk sayfasının görüntüsüyle birlikte. Arama, içlerinde yazılanları da kapsar."
   },
   "tourSwitchTitle": {
     "message": "Çalışırken geçiş yapın"
@@ -381,7 +381,7 @@
     "message": "Bu tarayıcı bunu bildirmiyor. Kaydetme hâlâ soruyorsa <code>chrome://extensions</code>'tan kontrol edin."
   },
   "helpAccessOn": {
-    "message": "Açık — bento/home, diskten açtığınız sayfaları okuyabilir."
+    "message": "Açık — bentoo/home, diskten açtığınız sayfaları okuyabilir."
   },
   "helpNeverTitle": {
     "message": "Asla yapmadıkları"
@@ -393,7 +393,7 @@
     "message": "Hakkında"
   },
   "helpAboutSub": {
-    "message": "bento/home $1 · Bento projesinin parçası · MIT lisanslı"
+    "message": "bentoo/home $1 · bentoo projesinin parçası · MIT lisanslı"
   },
   "linkSource": {
     "message": "GitHub'da kaynak"
@@ -435,7 +435,7 @@
     "message": "Uzantının kendi adı ve açıklaması tarayıcıdan gelir ve değişmez."
   },
   "aboutPromo": {
-    "message": "Bento'da yeni misiniz? Şablonlar, galeri ve yapay zekâ düzenleme rehberi $1 adresinde — ya da $2 üzerinde yıldız verin."
+    "message": "bentoo'da yeni misiniz? Şablonlar, galeri ve yapay zekâ düzenleme rehberi $1 adresinde — ya da $2 üzerinde yıldız verin."
   },
   "setThemeTitle": {
     "message": "Görünüm"
@@ -459,7 +459,7 @@
     "message": "Belgelerinizin nerede olduğunu bulun"
   },
   "surveySub": {
-    "message": "Tarayıcı hangi Bento belgelerini açtığınızı bilir. Hangi klasörlerde olduklarını söyleyebilir."
+    "message": "Tarayıcı hangi bentoo belgelerini açtığınızı bilir. Hangi klasörlerde olduklarını söyleyebilir."
   },
   "surveyDeclined": {
     "message": "Sorun değil — klasörleri elle de ekleyebilirsiniz."
@@ -540,7 +540,7 @@
     "message": "Bu cihazda hazır."
   },
   "asstBuiltinDownload": {
-    "message": "Model henüz bu cihazda değil. bento/home uzantısının ayarlarında “Modeli indir”e basın."
+    "message": "Model henüz bu cihazda değil. bentoo/home uzantısının ayarlarında “Modeli indir”e basın."
   },
   "asstBuiltinUnsupported": {
     "message": "Bu Chrome’da yerleşik model yok. Uzantının ayarlarından başka bir sağlayıcı seçin."
@@ -549,7 +549,7 @@
     "message": "bu cihaz"
   },
   "asstNotConfigured": {
-    "message": "Asistan henüz kurulmadı — bento/home uzantısının ayarlarını açın."
+    "message": "Asistan henüz kurulmadı — bentoo/home uzantısının ayarlarını açın."
   },
   "asstUnreachable": {
     "message": "$1 sunucusuna ulaşılamadı. Sunucu çalışıyor mu ve tarayıcı uzantılarından gelen isteklere izin veriyor mu (CORS)?"
@@ -699,13 +699,13 @@
     "message": "“$1” zaten eklendi."
   },
   "bentoFolderBtn": {
-    "message": "Bir Bento klasörü oluştur…"
+    "message": "Bir bentoo klasörü oluştur…"
   },
   "bentoFolderHow": {
-    "message": "İletişim kutusunda Belgeler içinde “Bento” adlı yeni bir klasör oluşturun ve onu seçin."
+    "message": "İletişim kutusunda Belgeler içinde “bentoo” adlı yeni bir klasör oluşturun ve onu seçin."
   },
   "bentoFolderMade": {
-    "message": "“$1” Bento klasörünüz — yeni belgeler oraya gider ve yerinde kaydedilir."
+    "message": "“$1” bentoo klasörünüz — yeni belgeler oraya gider ve yerinde kaydedilir."
   },
   "bentoFolderTip": {
     "message": "Belgeler içinde yerinde kaydeden ve yeni belgeleri alan bir klasör. Chrome Belgeler’in kendisini vermez."
@@ -720,10 +720,10 @@
     "message": "“$1” yeniden bağlansın mı?"
   },
   "fgLead": {
-    "message": "bento/home yalnızca bu dosya için izni saklar; böylece her kayıt doğrudan ona yazılır. Sonraki iletişim kutusunda aynı dosyayı seçin."
+    "message": "bentoo/home yalnızca bu dosya için izni saklar; böylece her kayıt doğrudan ona yazılır. Sonraki iletişim kutusunda aynı dosyayı seçin."
   },
   "fgLeadLapsed": {
-    "message": "bento/home bu dosyaya zaten sahip; tarayıcı yeniden onaylamanızı istiyor."
+    "message": "bentoo/home bu dosyaya zaten sahip; tarayıcı yeniden onaylamanızı istiyor."
   },
   "fgChoose": {
     "message": "Dosyayı seç…"
@@ -753,7 +753,7 @@
     "message": "“$1”: tarayıcı bu bırakma için dosya tutamacı vermedi."
   },
   "dropNotBento": {
-    "message": "“$1” bir Bento belgesi değil (.bento.html) — eklenmedi."
+    "message": "“$1” bir bentoo belgesi değil (.bento.html) — eklenmedi."
   },
   "setDownloadsTitle": {
     "message": "İndirilenler"
@@ -789,7 +789,7 @@
     "message": "her seferinde nereye kaydedileceğini sorar"
   },
   "badgeNotSavingTip": {
-    "message": "Bu belge henüz yerinde kaydedemiyor — düzeltmek için bento/home panelini açın."
+    "message": "Bu belge henüz yerinde kaydedemiyor — düzeltmek için bentoo/home panelini açın."
   },
   "noticeOsBlocked": {
     "message": "macOS tarayıcıyı $1 dışında tutuyor; izin verene kadar oradaki belgeler listelenmez: Sistem Ayarları → Gizlilik ve Güvenlik → Dosyalar ve Klasörler → Google Chrome."
@@ -849,25 +849,25 @@
     "message": "“$1” zaten var. Başka bir ad seçin."
   },
   "setIdTitle": {
-    "message": "Bento ID"
+    "message": "bentoo/id"
   },
   "setIdSub": {
     "message": "Paylaşım ve canlı belgeler için kimliğiniz. Bu tarayıcıda durur; kurulum, onu geri alabilmeniz için bir geçiş anahtarı ve bir kurtarma kodu oluşturur."
   },
   "setIdNone": {
-    "message": "Bu tarayıcıda henüz bir Bento ID yok."
+    "message": "Bu tarayıcıda henüz bir bentoo/id yok."
   },
   "setIdCreate": {
-    "message": "Bento ID oluştur…"
+    "message": "bentoo/id oluştur…"
   },
   "setIdLocal": {
-    "message": "Bento ID'niz bu tarayıcıda kuruldu. Sıradaki adım e-postanızı doğrulamak."
+    "message": "bentoo/id'niz bu tarayıcıda kuruldu. Sıradaki adım e-postanızı doğrulamak."
   },
   "idSetupTitle": {
-    "message": "Bento ID oluşturun"
+    "message": "bentoo/id oluşturun"
   },
   "idSetupLead": {
-    "message": "Bento ID'niz, paylaştığınız kişilerin sizin olduğunuzu bilmesini sağlar. Kurulum, başka bir cihazda geri alabilmeniz için bir geçiş anahtarı ve bir kurtarma kodu oluşturur."
+    "message": "bentoo/id'niz, paylaştığınız kişilerin sizin olduğunuzu bilmesini sağlar. Kurulum, başka bir cihazda geri alabilmeniz için bir geçiş anahtarı ve bir kurtarma kodu oluşturur."
   },
   "idSetupLight": {
     "message": "Tarayıcı uzantısında anahtarlarınız bu tarayıcı profilinde tutulur. Uzantıyı kaldırmak onları siler; geçiş anahtarınızı ve kurtarma kodunuzu güvende tutun."
@@ -909,13 +909,13 @@
     "message": "Bu kodda bir yazım hatası var: bir karakter yanlış ya da eksik."
   },
   "idNoPrf": {
-    "message": "Geçiş anahtarınız Bento ID'nizin kilidini başka cihazlarda açamaz; bu kurtarma kodu tek geri dönüş yolunuz."
+    "message": "Geçiş anahtarınız bentoo/id'nizin kilidini başka cihazlarda açamaz; bu kurtarma kodu tek geri dönüş yolunuz."
   },
   "idNoCode": {
-    "message": "Bu cihaz kurtarma kodu oluşturamıyor; geçiş anahtarınız tek geri dönüş yolunuz. Onu kaybederseniz bu Bento ID'yi de kaybedersiniz. Daha sonra başka bir cihazda kurtarma kodu oluşturabilirsiniz."
+    "message": "Bu cihaz kurtarma kodu oluşturamıyor; geçiş anahtarınız tek geri dönüş yolunuz. Onu kaybederseniz bu bentoo/id'yi de kaybedersiniz. Daha sonra başka bir cihazda kurtarma kodu oluşturabilirsiniz."
   },
   "idDoneTitle": {
-    "message": "Bento ID'niz kuruldu"
+    "message": "bentoo/id'niz kuruldu"
   },
   "idDoneLead": {
     "message": "Bu tarayıcıda hazır. Sıradaki adım e-posta adresinizi doğrulamak."
@@ -933,55 +933,55 @@
     "message": "Bir şeyler ters gitti ve hiçbir şey kaydedilmedi. Yeniden deneyin."
   },
   "idErrNoWayBack": {
-    "message": "Hiçbir şey kurulmadı: geçiş anahtarınız Bento ID'nizin kilidini açamıyor ve bu cihaz kurtarma kodu oluşturamıyor, dolayısıyla geri dönüş yolu olmazdı."
+    "message": "Hiçbir şey kurulmadı: geçiş anahtarınız bentoo/id'nizin kilidini açamıyor ve bu cihaz kurtarma kodu oluşturamıyor, dolayısıyla geri dönüş yolu olmazdı."
   },
   "setIdServe": {
-    "message": "Bento ID ile aç (önizleme)",
+    "message": "bentoo/id ile aç (önizleme)",
     "description": "Library settings, Bento ID section: checkbox, off by default; turns on the preview of opening documents with a Bento ID."
   },
   "setIdServeNote": {
-    "message": "Bir belgenin menüsüne “Bento ID ile aç” ekler: belge, Bento ID’nizi kullanabilen korumalı bir sayfada açılır. Bir dosyaya çift tıklamak değişmez.",
+    "message": "Bir belgenin menüsüne “bentoo/id ile aç” ekler: belge, bentoo/id’nizi kullanabilen korumalı bir sayfada açılır. Bir dosyaya çift tıklamak değişmez.",
     "description": "Library settings: note under that checkbox."
   },
   "menuOpenWithId": {
-    "message": "Bento ID ile aç",
+    "message": "bentoo/id ile aç",
     "description": "Library: an item in a document card's menu (only when the preview is on)."
   },
   "twMismatchTitle": {
-    "message": "bento/home bir Bento sürümü sunmuyor"
+    "message": "bentoo/home bir bentoo sürümü sunmuyor"
   },
   "twMismatchBody": {
-    "message": "home.bento.page'in bu tarayıcıya gönderdiği kod, Bento'nun imzaladığı hiçbir sürümle eşleşmiyor. O sekmeyi kapatın ve orada belge açmayın. Ayrıntılar için tıklayın."
+    "message": "home.bento.page'in bu tarayıcıya gönderdiği kod, bentoo'nun imzaladığı hiçbir sürümle eşleşmiyor. O sekmeyi kapatın ve orada belge açmayın. Ayrıntılar için tıklayın."
   },
   "twOldTitle": {
-    "message": "bento/home daha eski bir sürüm sunuyor"
+    "message": "bentoo/home daha eski bir sürüm sunuyor"
   },
   "twOldBody": {
-    "message": "home.bento.page'in bu tarayıcıya gönderdiği kod gerçek bir Bento sürümü, ancak en yenisi değil."
+    "message": "home.bento.page'in bu tarayıcıya gönderdiği kod gerçek bir bentoo sürümü, ancak en yenisi değil."
   },
   "twListTitle": {
-    "message": "bento/home sürüm listesi gerçek değil"
+    "message": "bentoo/home sürüm listesi gerçek değil"
   },
   "twListBody": {
-    "message": "bento.page, Bento tarafından imzalanmamış bir sürüm listesi gönderdi; bu yüzden home.bento.page denetlenemiyor. Ayrıntılar için tıklayın."
+    "message": "bento.page, bentoo tarafından imzalanmamış bir sürüm listesi gönderdi; bu yüzden home.bento.page denetlenemiyor. Ayrıntılar için tıklayın."
   },
   "twBadgeTitle": {
-    "message": "bento/home imzalı bir sürümle eşleşmedi"
+    "message": "bentoo/home imzalı bir sürümle eşleşmedi"
   },
   "twPageTitle": {
-    "message": "bento/home kod denetimi"
+    "message": "bentoo/home kod denetimi"
   },
   "twPageLead": {
-    "message": "Bu uzantı, home.bento.page'in tarayıcınıza gönderdiği kodu Bento'nun çevrimdışı sürüm anahtarıyla imzaladığı sürümlerle karşılaştırır. Yalnızca bildirir: hiçbir şeyi değiştirmedi veya engellemedi."
+    "message": "Bu uzantı, home.bento.page'in tarayıcınıza gönderdiği kodu bentoo'nun çevrimdışı sürüm anahtarıyla imzaladığı sürümlerle karşılaştırır. Yalnızca bildirir: hiçbir şeyi değiştirmedi veya engellemedi."
   },
   "twPageDo": {
-    "message": "bento/home sekmesini kapatın ve bu durum açıklanana kadar orada belge açmayın, düzenlemeyin veya kaydetmeyin. Denetim, diskinizdeki dosyaları değiştirmez."
+    "message": "bentoo/home sekmesini kapatın ve bu durum açıklanana kadar orada belge açmayın, düzenlemeyin veya kaydetmeyin. Denetim, diskinizdeki dosyaları değiştirmez."
   },
   "twPageReport": {
     "message": "Lütfen aşağıdaki ayrıntılarla gizli olarak bildirin:"
   },
   "twPageReportLink": {
-    "message": "Bento'ya bildir"
+    "message": "bentoo'ya bildir"
   },
   "twPageCopy": {
     "message": "Ayrıntıları kopyala"
@@ -1005,9 +1005,9 @@
     "message": "$1 numaralı sürüm listesiyle denetleniyor; $2 tarihinde alındı."
   },
   "twNeverTitle": {
-    "message": "bento/home denetlenmedi"
+    "message": "bentoo/home denetlenmedi"
   },
   "twNeverBody": {
-    "message": "Bu uzantı 3 gündür Bento'nun imzalı sürüm listesini alamıyor; bu yüzden home.bento.page'in gönderdiği kod denetlenmedi."
+    "message": "Bu uzantı 3 gündür bentoo'nun imzalı sürüm listesini alamıyor; bu yüzden home.bento.page'in gönderdiği kod denetlenmedi."
   }
 }

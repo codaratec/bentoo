@@ -230,9 +230,9 @@ export function starterDoc(): SpacesDoc {
           b('p', 'Nothing here plays by itself, and there is no setting that will make it. A space is an editor, a reading view, a printout and a thumbnail, and a clip that starts on its own is wrong in all four.'),
           b('p', 'Clips are also what makes a file too heavy to mail. This one is a test tone — 9 KB of sound, and by some way the largest thing in this space.'),
           b('h2', 'Cards for things on the web'),
-          b('link', '<a href="https://bento.page">Bento — self-contained office documents</a>', {
+          b('link', '<a href="https://bento.page">bentoo — self-contained office documents</a>', {
             url: 'https://bento.page',
-            title: 'Bento — self-contained office documents',
+            title: 'bentoo — self-contained office documents',
             desc: 'The project this space came out of: one HTML file that is the document, the viewer and the editor at once.',
             site: 'bento.page',
           }),

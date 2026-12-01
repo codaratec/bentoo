@@ -1,6 +1,6 @@
 {
   "appDesc": {
-    "message": "I-save ang dokumentong Bento pabalik sa mismong file na binuksan mo, nang hindi tinatanong kung saan."
+    "message": "I-save ang dokumentong bentoo pabalik sa mismong file na binuksan mo, nang hindi tinatanong kung saan."
   },
   "navAll": {
     "message": "Lahat ng dokumento"
@@ -48,13 +48,13 @@
     "message": "Magtatanong ang Chrome. Piliin ang nasa gitna:"
   },
   "actionTitle": {
-    "message": "bento/home"
+    "message": "bentoo/home"
   },
   "actionTitleLapsed": {
-    "message": "bento/home — may folder na kailangang ikonekta muli"
+    "message": "bentoo/home — may folder na kailangang ikonekta muli"
   },
   "notifyLapsedTitle": {
-    "message": "Kailangang ikonekta muli ang bento/home"
+    "message": "Kailangang ikonekta muli ang bentoo/home"
   },
   "notifyLapsedBody": {
     "message": "Binawi ng Chrome ang pahintulot sa isang folder. Hangga't hindi naibabalik, tatanungin ka sa bawat pag-save kung saan ilalagay ang file."
@@ -63,10 +63,10 @@
     "message": "Ikonekta muli"
   },
   "ctxOpenPanel": {
-    "message": "Buksan ang panel ng bento/home"
+    "message": "Buksan ang panel ng bentoo/home"
   },
   "panelEmpty": {
-    "message": "Wala pang dokumentong Bento sa mga folder mo."
+    "message": "Wala pang dokumentong bentoo sa mga folder mo."
   },
   "noMatches": {
     "message": "Walang tumutugma sa “$1”"
@@ -102,7 +102,7 @@
     "message": "Subukan muli pagkatapos i-restart ang Chrome"
   },
   "fetchingLatest": {
-    "message": "Kinukuha ang pinakabagong Bento…"
+    "message": "Kinukuha ang pinakabagong bentoo…"
   },
   "created": {
     "message": "Nalikha ang $1"
@@ -141,10 +141,10 @@
     "message": "Maglalagay ng bago rito ang <b>+ Bagong dokumento</b>."
   },
   "cardUnplacedTip": {
-    "message": "Hindi pa alam ng bento/home kung nasaan sa disk ang $1. Gamitin ang “Hanapin ang mga folder ko”, o buksan minsan mula sa Finder ang kahit anong dokumento roon."
+    "message": "Hindi pa alam ng bentoo/home kung nasaan sa disk ang $1. Gamitin ang “Hanapin ang mga folder ko”, o buksan minsan mula sa Finder ang kahit anong dokumento roon."
   },
   "cardRenamedTip": {
-    "message": "Ang $1 ay dokumentong Bento na may ibang pangalan. Nabubuksan ito rito, pero magtatanong ang pag-save kung saan ilalagay — mga file lang na nagtatapos sa .bento.html ang nakikilala ng pag-save sa mismong file."
+    "message": "Ang $1 ay dokumentong bentoo na may ibang pangalan. Nabubuksan ito rito, pero magtatanong ang pag-save kung saan ilalagay — mga file lang na nagtatapos sa .bento.html ang nakikilala ng pag-save sa mismong file."
   },
   "badgeRenamed": {
     "message": "Pinangalanang .html sa halip na .bento.html — nabubuksan ito rito, pero magtatanong ang pag-save kung saan ilalagay."
@@ -195,7 +195,7 @@
     "message": "I-on ang access sa lokal na file"
   },
   "setupStep2Note": {
-    "message": "Sa <code>chrome://extensions</code> → bento/home → <b>Payagan ang access sa mga file URL</b>. Hindi pinapayagan ng Chrome na i-on ito ng extension para sa sarili nito."
+    "message": "Sa <code>chrome://extensions</code> → bentoo/home → <b>Payagan ang access sa mga file URL</b>. Hindi pinapayagan ng Chrome na i-on ito ng extension para sa sarili nito."
   },
   "setupUpgradeNote": {
     "message": "<b>Nag-upgrade at inaasahang naririto ang mga folder mo?</b> Ang isang unpacked na extension ay kinikilala sa pamamagitan ng path ng folder nito, kaya't ang bagong kopyang na-load mula sa ibang folder ay ibang extension na. Nasa lumang kopya pa rin ang mga folder mo. Sa halip, palitan ang mga file sa orihinal na folder at pindutin ang <b>I-reload</b> sa <code>chrome://extensions</code>."
@@ -264,10 +264,10 @@
     "message": "Hindi alam"
   },
   "accessOnNote": {
-    "message": "Nababasa ng bento/home ang mga pahinang binuksan mo mula sa disk."
+    "message": "Nababasa ng bentoo/home ang mga pahinang binuksan mo mula sa disk."
   },
   "accessOffNote": {
-    "message": "Buksan ang chrome://extensions, hanapin ang bento/home, i-on ang “Payagan ang access sa mga file URL”."
+    "message": "Buksan ang chrome://extensions, hanapin ang bentoo/home, i-on ang “Payagan ang access sa mga file URL”."
   },
   "accessUnknownNote": {
     "message": "Hindi ito iniuulat ng browser na ito. Kung nagtatanong pa rin ang pag-save, tingnan ito sa chrome://extensions."
@@ -309,7 +309,7 @@
     "message": "Ang mga folder lang sa itaas, at ang file lang na talagang pinagbuksan ng isang pahina. Walang ina-upload at walang binabasa saanman."
   },
   "updateAvailable": {
-    "message": "<b>Available na ang bento/home $1.</b> Na-load ang kopyang ito nang unpacked, kaya't hindi ito kailanman i-a-update ng Chrome."
+    "message": "<b>Available na ang bentoo/home $1.</b> Na-load ang kopyang ito nang unpacked, kaya't hindi ito kailanman i-a-update ng Chrome."
   },
   "updateStep1": {
     "message": "I-download ito mula sa GitHub"
@@ -318,7 +318,7 @@
     "message": "Palitan ang mga file <b>sa folder na pinag-load-an mo nito</b> — sa parehong folder, o ituturing ito ng Chrome na ibang extension at hindi kasama ang mga folder na binigyan mo ng pahintulot"
   },
   "updateStep3": {
-    "message": "Buksan ang <code>chrome://extensions</code> at pindutin ang <b>I-reload</b> sa bento/home"
+    "message": "Buksan ang <code>chrome://extensions</code> at pindutin ang <b>I-reload</b> sa bentoo/home"
   },
   "fetchingApp": {
     "message": "Kinukuha ang $1…"
@@ -330,10 +330,10 @@
     "message": "sa $1"
   },
   "helpWhatTitle": {
-    "message": "Ang ginagawa ng bento/home"
+    "message": "Ang ginagawa ng bentoo/home"
   },
   "helpWhatSub": {
-    "message": "Ang dokumentong Bento ay iisang HTML file na dala ang sarili nitong editor. Kapag binuksan mismo mula sa disk, hindi ito pinapayagan ng browser na magsulat pabalik sa sarili nito — kaya't tinatanong ka ng bawat pag-save kung saan ilalagay. Ang bento/home ang nag-aalis ng tanong na iyon."
+    "message": "Ang dokumentong bentoo ay iisang HTML file na dala ang sarili nitong editor. Kapag binuksan mismo mula sa disk, hindi ito pinapayagan ng browser na magsulat pabalik sa sarili nito — kaya't tinatanong ka ng bawat pag-save kung saan ilalagay. Ang bentoo/home ang nag-aalis ng tanong na iyon."
   },
   "tourSaveTitle": {
     "message": "I-save sa mismong file"
@@ -345,7 +345,7 @@
     "message": "Hanapin ang mga dokumento mo"
   },
   "tourFindBody": {
-    "message": "Bawat dokumentong Bento sa mga folder mo, kasama ang tunay nitong pamagat at larawan ng unang pahina. Saklaw ng paghahanap ang nakasulat sa loob nila."
+    "message": "Bawat dokumentong bentoo sa mga folder mo, kasama ang tunay nitong pamagat at larawan ng unang pahina. Saklaw ng paghahanap ang nakasulat sa loob nila."
   },
   "tourSwitchTitle": {
     "message": "Maglipat habang nagtatrabaho"
@@ -381,7 +381,7 @@
     "message": "Hindi ito iniuulat ng browser na ito. Kung nagtatanong pa rin ang pag-save, tingnan ito sa <code>chrome://extensions</code>."
   },
   "helpAccessOn": {
-    "message": "Naka-on — nababasa ng bento/home ang mga pahinang binuksan mo mula sa disk."
+    "message": "Naka-on — nababasa ng bentoo/home ang mga pahinang binuksan mo mula sa disk."
   },
   "helpNeverTitle": {
     "message": "Ang hindi nito kailanman ginagawa"
@@ -393,7 +393,7 @@
     "message": "Tungkol"
   },
   "helpAboutSub": {
-    "message": "bento/home $1 · bahagi ng proyektong Bento · lisensyadong MIT"
+    "message": "bentoo/home $1 · bahagi ng proyektong bentoo · lisensyadong MIT"
   },
   "linkSource": {
     "message": "Source sa GitHub"
@@ -435,7 +435,7 @@
     "message": "Ang pangalan at paglalarawan mismo ng extension ay galing sa browser at hindi nagbabago."
   },
   "aboutPromo": {
-    "message": "Bago sa Bento? Makikita ang mga template, ang gallery at ang gabay sa pag-edit gamit ang AI sa $1 — o bigyan ito ng star sa $2."
+    "message": "Bago sa bentoo? Makikita ang mga template, ang gallery at ang gabay sa pag-edit gamit ang AI sa $1 — o bigyan ito ng star sa $2."
   },
   "setThemeTitle": {
     "message": "Anyo"
@@ -459,7 +459,7 @@
     "message": "Hanapin kung nasaan ang mga dokumento mo"
   },
   "surveySub": {
-    "message": "Alam ng browser kung anong mga dokumentong Bento ang binuksan mo. Masasabi nito kung anong mga folder ang kinalalagyan."
+    "message": "Alam ng browser kung anong mga dokumentong bentoo ang binuksan mo. Masasabi nito kung anong mga folder ang kinalalagyan."
   },
   "surveyDeclined": {
     "message": "Walang problema — puwede mong idagdag nang manu-mano ang mga folder."
@@ -540,7 +540,7 @@
     "message": "Handa na sa device na ito."
   },
   "asstBuiltinDownload": {
-    "message": "Wala pa ang modelo sa device na ito. Pindutin ang “I-download ang modelo” sa mga setting ng extension na bento/home."
+    "message": "Wala pa ang modelo sa device na ito. Pindutin ang “I-download ang modelo” sa mga setting ng extension na bentoo/home."
   },
   "asstBuiltinUnsupported": {
     "message": "Walang built-in na modelo ang Chrome na ito. Pumili ng ibang provider sa mga setting ng extension."
@@ -549,7 +549,7 @@
     "message": "device na ito"
   },
   "asstNotConfigured": {
-    "message": "Hindi pa naka-set up ang assistant — buksan ang mga setting ng extension na bento/home."
+    "message": "Hindi pa naka-set up ang assistant — buksan ang mga setting ng extension na bentoo/home."
   },
   "asstUnreachable": {
     "message": "Hindi maabot ang $1. Tumatakbo ba ang server, at pinapayagan ba nito ang mga request mula sa mga browser extension (CORS)?"
@@ -699,13 +699,13 @@
     "message": "Naidagdag na ang “$1”."
   },
   "bentoFolderBtn": {
-    "message": "Gumawa ng Bento folder…"
+    "message": "Gumawa ng bentoo folder…"
   },
   "bentoFolderHow": {
-    "message": "Sa dialog, gumawa ng bagong folder na “Bento” sa loob ng Documents at piliin ito."
+    "message": "Sa dialog, gumawa ng bagong folder na “bentoo” sa loob ng Documents at piliin ito."
   },
   "bentoFolderMade": {
-    "message": "Ang “$1” ang iyong Bento folder — dito pupunta ang mga bagong dokumento at mase-save sa lugar."
+    "message": "Ang “$1” ang iyong bentoo folder — dito pupunta ang mga bagong dokumento at mase-save sa lugar."
   },
   "bentoFolderTip": {
     "message": "Folder sa loob ng Documents na nagse-save sa lugar at tumatanggap ng mga bagong dokumento. Hindi ibibigay ng Chrome ang Documents mismo."
@@ -720,10 +720,10 @@
     "message": "Ikonekta muli ang “$1”?"
   },
   "fgLead": {
-    "message": "Pinananatili ng bento/home ang pahintulot para sa isang file na ito, kaya bawat pag-save ay direktang sumusulat dito. Piliin ang parehong file sa susunod na dialog."
+    "message": "Pinananatili ng bentoo/home ang pahintulot para sa isang file na ito, kaya bawat pag-save ay direktang sumusulat dito. Piliin ang parehong file sa susunod na dialog."
   },
   "fgLeadLapsed": {
-    "message": "Nasa bento/home na ang file na ito; gusto ng browser na kumpirmahin mo itong muli."
+    "message": "Nasa bentoo/home na ang file na ito; gusto ng browser na kumpirmahin mo itong muli."
   },
   "fgChoose": {
     "message": "Piliin ang file…"
@@ -753,7 +753,7 @@
     "message": "“$1”: walang ibinigay na file handle ang browser para sa drop na ito."
   },
   "dropNotBento": {
-    "message": "Hindi Bento na dokumento (.bento.html) ang “$1” — hindi idinagdag."
+    "message": "Hindi bentoo na dokumento (.bento.html) ang “$1” — hindi idinagdag."
   },
   "setDownloadsTitle": {
     "message": "Mga download"
@@ -789,7 +789,7 @@
     "message": "nagtatanong kung saan ise-save, sa bawat pagkakataon"
   },
   "badgeNotSavingTip": {
-    "message": "Hindi pa makakapag-save sa lugar ang dokumentong ito — buksan ang bento/home panel para ayusin iyon."
+    "message": "Hindi pa makakapag-save sa lugar ang dokumentong ito — buksan ang bentoo/home panel para ayusin iyon."
   },
   "noticeOsBlocked": {
     "message": "Hinaharangan ng macOS ang browser sa $1, kaya hindi nakalista ang mga dokumento roon hangga’t hindi mo pinapayagan: System Settings → Privacy & Security → Files and Folders → Google Chrome."
@@ -849,25 +849,25 @@
     "message": "Mayroon nang “$1”. Pumili ng ibang pangalan."
   },
   "setIdTitle": {
-    "message": "Bento ID"
+    "message": "bentoo/id"
   },
   "setIdSub": {
     "message": "Ang iyong pagkakakilanlan para sa pagbabahagi at mga live na dokumento. Nasa browser na ito ito; gumagawa ang setup ng passkey at recovery code para mabawi mo ito."
   },
   "setIdNone": {
-    "message": "Wala pang Bento ID sa browser na ito."
+    "message": "Wala pang bentoo/id sa browser na ito."
   },
   "setIdCreate": {
-    "message": "Gumawa ng Bento ID…"
+    "message": "Gumawa ng bentoo/id…"
   },
   "setIdLocal": {
-    "message": "Naka-set up na ang iyong Bento ID sa browser na ito. Susunod, i-verify ang iyong email."
+    "message": "Naka-set up na ang iyong bentoo/id sa browser na ito. Susunod, i-verify ang iyong email."
   },
   "idSetupTitle": {
-    "message": "Gumawa ng Bento ID"
+    "message": "Gumawa ng bentoo/id"
   },
   "idSetupLead": {
-    "message": "Sa iyong Bento ID, nalalaman ng mga kabahagi mo na ikaw talaga iyon. Gumagawa ang setup ng passkey at recovery code para mabawi mo ito sa ibang device."
+    "message": "Sa iyong bentoo/id, nalalaman ng mga kabahagi mo na ikaw talaga iyon. Gumagawa ang setup ng passkey at recovery code para mabawi mo ito sa ibang device."
   },
   "idSetupLight": {
     "message": "Sa browser extension, nakatago ang iyong mga key sa profile ng browser na ito. Kapag inalis ang extension, mabubura ang mga ito, kaya ingatan ang iyong passkey at recovery code."
@@ -909,13 +909,13 @@
     "message": "May mali sa pag-type ang code: may maling karakter o may kulang."
   },
   "idNoPrf": {
-    "message": "Hindi kayang i-unlock ng iyong passkey ang Bento ID sa ibang device, kaya ang recovery code na ito ang tanging daan pabalik."
+    "message": "Hindi kayang i-unlock ng iyong passkey ang bentoo/id sa ibang device, kaya ang recovery code na ito ang tanging daan pabalik."
   },
   "idNoCode": {
-    "message": "Hindi makagawa ng recovery code ang device na ito, kaya ang iyong passkey ang tanging daan pabalik: kapag nawala ito, mawawala rin ang Bento ID na ito. Puwede kang gumawa ng recovery code mamaya sa ibang device."
+    "message": "Hindi makagawa ng recovery code ang device na ito, kaya ang iyong passkey ang tanging daan pabalik: kapag nawala ito, mawawala rin ang bentoo/id na ito. Puwede kang gumawa ng recovery code mamaya sa ibang device."
   },
   "idDoneTitle": {
-    "message": "Naka-set up na ang iyong Bento ID"
+    "message": "Naka-set up na ang iyong bentoo/id"
   },
   "idDoneLead": {
     "message": "Handa na ito sa browser na ito. Susunod, i-verify ang iyong email address."
@@ -933,55 +933,55 @@
     "message": "May nagkaproblema at walang nai-save. Subukang muli."
   },
   "idErrNoWayBack": {
-    "message": "Walang na-set up: hindi kayang i-unlock ng iyong passkey ang Bento ID at hindi makagawa ng recovery code ang device na ito, kaya walang magiging daan pabalik."
+    "message": "Walang na-set up: hindi kayang i-unlock ng iyong passkey ang bentoo/id at hindi makagawa ng recovery code ang device na ito, kaya walang magiging daan pabalik."
   },
   "setIdServe": {
-    "message": "Buksan gamit ang Bento ID (preview)",
+    "message": "Buksan gamit ang bentoo/id (preview)",
     "description": "Library settings, Bento ID section: checkbox, off by default; turns on the preview of opening documents with a Bento ID."
   },
   "setIdServeNote": {
-    "message": "Nagdadagdag ng “Buksan gamit ang Bento ID” sa menu ng dokumento: bubukas ang dokumento sa isang protektadong page na puwedeng gumamit ng iyong Bento ID. Hindi naaapektuhan ang pag-double-click sa file.",
+    "message": "Nagdadagdag ng “Buksan gamit ang bentoo/id” sa menu ng dokumento: bubukas ang dokumento sa isang protektadong page na puwedeng gumamit ng iyong bentoo/id. Hindi naaapektuhan ang pag-double-click sa file.",
     "description": "Library settings: note under that checkbox."
   },
   "menuOpenWithId": {
-    "message": "Buksan gamit ang Bento ID",
+    "message": "Buksan gamit ang bentoo/id",
     "description": "Library: an item in a document card's menu (only when the preview is on)."
   },
   "twMismatchTitle": {
-    "message": "Hindi naghahatid ang bento/home ng release ng Bento"
+    "message": "Hindi naghahatid ang bentoo/home ng release ng bentoo"
   },
   "twMismatchBody": {
     "message": "Ang code na ipinadala ng home.bento.page sa browser na ito ay hindi tumutugma sa anumang release na pinirmahan ng Bento. Isara ang tab na iyon at huwag magbukas ng mga dokumento roon. I-click para sa mga detalye."
   },
   "twOldTitle": {
-    "message": "Naghahatid ang bento/home ng mas lumang release"
+    "message": "Naghahatid ang bentoo/home ng mas lumang release"
   },
   "twOldBody": {
-    "message": "Ang code na ipinadala ng home.bento.page sa browser na ito ay tunay na release ng Bento, pero hindi ang pinakabago."
+    "message": "Ang code na ipinadala ng home.bento.page sa browser na ito ay tunay na release ng bentoo, pero hindi ang pinakabago."
   },
   "twListTitle": {
-    "message": "Hindi tunay ang listahan ng release ng bento/home"
+    "message": "Hindi tunay ang listahan ng release ng bentoo/home"
   },
   "twListBody": {
-    "message": "Nagpadala ang bento.page ng listahan ng release na hindi pinirmahan ng Bento, kaya hindi masusuri ang home.bento.page. I-click para sa mga detalye."
+    "message": "Nagpadala ang bento.page ng listahan ng release na hindi pinirmahan ng bentoo, kaya hindi masusuri ang home.bento.page. I-click para sa mga detalye."
   },
   "twBadgeTitle": {
-    "message": "Hindi tumugma ang bento/home sa isang pinirmahang release"
+    "message": "Hindi tumugma ang bentoo/home sa isang pinirmahang release"
   },
   "twPageTitle": {
-    "message": "Pagsusuri ng code ng bento/home"
+    "message": "Pagsusuri ng code ng bentoo/home"
   },
   "twPageLead": {
-    "message": "Inihahambing ng extension na ito ang code na ipinapadala ng home.bento.page sa iyong browser sa mga release na pinipirmahan ng Bento gamit ang offline na release key nito. Nag-uulat lang ito: wala itong binago o hinarangan."
+    "message": "Inihahambing ng extension na ito ang code na ipinapadala ng home.bento.page sa iyong browser sa mga release na pinipirmahan ng bentoo gamit ang offline na release key nito. Nag-uulat lang ito: wala itong binago o hinarangan."
   },
   "twPageDo": {
-    "message": "Isara ang tab ng bento/home, at huwag magbukas, mag-edit o mag-save ng mga dokumento roon hangga't hindi ito naipapaliwanag. Hindi binabago ng pagsusuri ang mga file sa iyong disk."
+    "message": "Isara ang tab ng bentoo/home, at huwag magbukas, mag-edit o mag-save ng mga dokumento roon hangga't hindi ito naipapaliwanag. Hindi binabago ng pagsusuri ang mga file sa iyong disk."
   },
   "twPageReport": {
     "message": "Pakiulat ito nang pribado, kasama ang mga detalye sa ibaba:"
   },
   "twPageReportLink": {
-    "message": "Iulat sa Bento"
+    "message": "Iulat sa bentoo"
   },
   "twPageCopy": {
     "message": "Kopyahin ang mga detalye"
@@ -1005,9 +1005,9 @@
     "message": "Sinusuri gamit ang listahan ng release #$1, kinuha noong $2."
   },
   "twNeverTitle": {
-    "message": "Hindi pa nasusuri ang bento/home"
+    "message": "Hindi pa nasusuri ang bentoo/home"
   },
   "twNeverBody": {
-    "message": "Hindi makuha ng extension na ito ang pinirmahang listahan ng release ng Bento sa loob ng 3 araw, kaya hindi pa nasusuri ang code na ipinapadala ng home.bento.page."
+    "message": "Hindi makuha ng extension na ito ang pinirmahang listahan ng release ng bentoo sa loob ng 3 araw, kaya hindi pa nasusuri ang code na ipinapadala ng home.bento.page."
   }
 }

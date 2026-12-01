@@ -1,7 +1,7 @@
-# The Bento platform — invariants every app must honor
+# The bentoo platform — invariants every app must honor
 
-Bento is growing from one app (Slides) into a suite (Spaces, Dash, …). This
-document is the contract that makes them all *Bento*: the properties a file
+bentoo is growing from one app (Slides) into a suite (Spaces, Dash, …). This
+document is the contract that makes them all *bentoo*: the properties a file
 must keep so that shipped documents — including ones saved years ago —
 continue to open, save, update, and sync. **Breaking an invariant here doesn't
 break the build; it bricks files that are already on users' disks.**
@@ -11,7 +11,7 @@ and the code disagree, the code that *shipped* wins — fix the doc.
 
 ## 1. One file is the product
 
-A Bento document is a single self-contained HTML file carrying the document
+A bentoo document is a single self-contained HTML file carrying the document
 data, the viewer, and the editor. It must work from `file://`, from a static
 host, and from an email attachment — no backend, no CDN, no network required
 to open, edit, present, or save. Anything that adds a runtime network
@@ -228,13 +228,13 @@ vocabulary in the kernel. A shape is four things:
 
 - `parents` — the doc key holding the parent array (`slides`, `pages`, `body`)
 - `children` — the parent key holding the child array, or `null` for a FLAT
-  document that has no element layer (bento/type: a block IS the paragraph)
+  document that has no element layer (bentoo/type: a block IS the paragraph)
 - `text` — the property that gets the token RGA rather than a last-writer-wins
   register. This is the one that decides whether two people can type in the
   same paragraph at once, which is why it is named rather than assumed.
 - `maps` — doc-level keys merged per KEY rather than as one value, so two
   people adding different entries both keep theirs. Always includes `assets`
-  and `blobs`; an app adds its own (bento/type: `footnotes`).
+  and `blobs`; an app adds its own (bentoo/type: `footnotes`).
 
 An app imports its own binding — `slides/src/sync/crdt.ts` → `SLIDES_SHAPE` —
 never the engine directly.
@@ -259,7 +259,7 @@ the document model, the renderer, the editor UX, starter documents, panels.
 
 ## 10. New-app checklist
 
-A new Bento app is on-platform when it:
+A new bentoo app is on-platform when it:
 
 - [ ] builds to ONE self-contained HTML file passing the §2 conformance gate
 - [ ] declares `doc.format` + `doc.version`; opens its own older files
@@ -271,7 +271,7 @@ A new Bento app is on-platform when it:
       files, not a port: `src/sync/crdt.ts` declaring the app's `DocShape`,
       and `src/sync/session.ts` supplying a `SyncHost` (§9). Copying another
       app's session is the wrong move and was the actual history here —
-      bento/dash ported the transport, and the copy is still being unpicked.
+      bentoo/dash ported the transport, and the copy is still being unpicked.
 - [ ] verifies signed updates per §6 with its own manifest path
 - [ ] exposes the AI round-trip surface per §7
 - [ ] uses the shared i18n runtime per §8

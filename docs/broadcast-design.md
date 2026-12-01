@@ -17,7 +17,7 @@ shows it receives nothing, by construction.
 
 ## The idea: an audience member is a collaborator with a ticket
 
-Bento already has live collaboration: an end-to-end-encrypted room on a blind
+bentoo already has live collaboration: an end-to-end-encrypted room on a blind
 relay, a CRDT, owner-signed invites, reader and writer roles, revocation.
 Broadcast reuses all of it instead of building a second channel. The one new
 thing is the **ticket**:

@@ -197,7 +197,7 @@ class DocumentsActivity : AppCompatActivity() {
      * the same reasoning that keeps the launcher icon's palette fixed.
      */
     private fun wordmark(): CharSequence {
-        val text = "bento/home"
+        val text = "bentoo/home"
         val slash = text.indexOf('/')
         return SpannableString(text).apply {
             setSpan(ForegroundColorSpan(getColor(R.color.tray_peach)),
@@ -472,7 +472,7 @@ class DocumentsActivity : AppCompatActivity() {
      * This is what makes dynamic colour actually apply: `@color/ink` is a
      * constant and would survive DynamicColors untouched, whereas
      * `colorOnSurface` is rewritten from the wallpaper on Android 12+ and falls
-     * back to the Bento palette below it.
+     * back to the bentoo palette below it.
      */
     private fun themed(attr: Int): Int {
         val tv = android.util.TypedValue()

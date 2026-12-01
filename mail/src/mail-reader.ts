@@ -368,7 +368,7 @@ export function createReader(env: ReaderEnv, scroller: HTMLElement): Reader {
 
     for (const fn of cards) {
       let made: HTMLElement | null = null;
-      try { made = fn(p, msg, env.ctx); } catch (e) { console.warn('bento/mail: a message card failed', e); }
+      try { made = fn(p, msg, env.ctx); } catch (e) { console.warn('bentoo/mail: a message card failed', e); }
       if (made) card.append(made);
     }
 

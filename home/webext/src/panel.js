@@ -323,7 +323,7 @@ $('tdGrant').addEventListener('click', async () => {
     try { await chrome.runtime.sendMessage({ op: 'save.rebadge' }) } catch { /* fine */ }
     await renderThisDoc()
   } catch (e) {
-    console.info('[bento/home] grant failed:', e)
+    console.info('[bentoo/home] grant failed:', e)
     if (e?.name !== 'AbortError') $('tdState').textContent = `${e?.name ?? 'Error'}: ${e?.message || String(e)}`
   } finally {
     btn.disabled = false

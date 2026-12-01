@@ -1,7 +1,7 @@
-# bento/talk
+# bentoo/talk
 
 A messenger where **one HTML file is the whole conversation**: the channels,
-the messages, the reader and the composer. Same bargain as the rest of bento —
+the messages, the reader and the composer. Same bargain as the rest of bentoo —
 no account, no server to run, no sidecar folder. Open the file and the talk is
 there, with or without a network.
 
@@ -25,7 +25,7 @@ talking.
   last save.
 - **Live is opt-in.** A talk goes live when its holder presses *Start live
   session*. Then every open copy of the file joins the same end-to-end encrypted
-  session through the relay every bento app uses, which carries sealed frames it
+  session through the relay every bentoo app uses, which carries sealed frames it
   cannot read (`docs/collab-design.md`). A talk that was never live is saved
   dormant and stays off the network when its file is reopened.
 - **The file is the invitation.** *Save an invite copy…* writes a copy that
@@ -40,7 +40,7 @@ Channels (create, rename, topic, delete), messages with a little markdown,
 replies, threads, @mentions, files, reactions, edit and delete of your own messages, unread marks, search
 across the open talk, who is here now and who is typing, save and recovery,
 a password (below), light and dark themes, a phone layout, translations
-(below), and the scripting surface every bento app has (`window.bento`: `doc`, `read()`, `serialize()`, `loadDoc()`, `post()`,
+(below), and the scripting surface every bentoo app has (`window.bento`: `doc`, `read()`, `serialize()`, `loadDoc()`, `post()`,
 `edit()`, `remove()`, `react()`, `addChannel()`, `thread()`, `markdown()`).
 
 - **Threads.** A reply stays in the channel, quoting its parent. A message
@@ -65,7 +65,7 @@ a password (below), light and dark themes, a phone layout, translations
     bytes (png, jpeg, gif, webp, avif), never from the name or type its sender
     wrote. Everything else, SVG and HTML included, is a row with one action,
     Download, saved as plain bytes under a name that cannot leave the folder.
-  - **A bento document is a card** with its app and title, read from its bytes
+  - **A bentoo document is a card** with its app and title, read from its bytes
     as text, and it is download-only too. Shown in a frame or opened from a
     `blob:` URL it would run as this page, with this talk's keys and storage.
     Downloaded, it opens in its own app as its own file.
@@ -140,7 +140,7 @@ forgotten password leaves a file nobody can open.
 The interface is English plus the catalogs in `src/i18n/`: Japanese (`ja`),
 Simplified and Traditional Chinese (`zh-Hans`, `zh-Hant`), Spanish (`es`),
 French (`fr`), German (`de`), Italian (`it`) and Portuguese (`pt`, Brazilian in
-wording, as in bento/slides). That sentence is a description, not the list:
+wording, as in bentoo/slides). That sentence is a description, not the list:
 the list is `LOCALES` in `scripts/build-talk-i18n.mjs`, `ls talk/src/i18n/` is
 the check, and the script fails when the two disagree. The picker in About is
 built from the packed table, so it cannot offer a different set.

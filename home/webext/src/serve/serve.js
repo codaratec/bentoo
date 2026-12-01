@@ -33,8 +33,8 @@ const apps = APPS.map(({ id, appId }) => ({ id, appId }))
 
 async function main() {
   // both gates (serve/gate.js), checked HERE too: the page is reachable by URL
-  if (!(await servedOpenEnabled())) return asItself('Open with Bento ID is off')
-  if (!path.startsWith('/') || !path.endsWith('.bento.html')) return asItself('not a Bento document path')
+  if (!(await servedOpenEnabled())) return asItself('Open with bentoo/id is off')
+  if (!path.startsWith('/') || !path.endsWith('.bento.html')) return asItself('not a bentoo document path')
   let html
   try {
     const r = await fetch(fileUrl)

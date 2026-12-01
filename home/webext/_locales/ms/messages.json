@@ -1,6 +1,6 @@
 {
   "appDesc": {
-    "message": "Simpan dokumen Bento semula ke fail yang anda buka, tanpa ditanya destinasi."
+    "message": "Simpan dokumen bentoo semula ke fail yang anda buka, tanpa ditanya destinasi."
   },
   "navAll": {
     "message": "Semua dokumen"
@@ -48,13 +48,13 @@
     "message": "Chrome akan bertanya sebentar lagi. Pilih pilihan tengah:"
   },
   "actionTitle": {
-    "message": "bento/home"
+    "message": "bentoo/home"
   },
   "actionTitleLapsed": {
-    "message": "bento/home — sebuah folder perlu disambung semula"
+    "message": "bentoo/home — sebuah folder perlu disambung semula"
   },
   "notifyLapsedTitle": {
-    "message": "bento/home perlu disambung semula"
+    "message": "bentoo/home perlu disambung semula"
   },
   "notifyLapsedBody": {
     "message": "Chrome menarik balik kebenaran bagi sebuah folder. Sehingga ia dipulihkan, setiap simpanan akan bertanya di mana hendak diletakkan."
@@ -63,10 +63,10 @@
     "message": "Sambung semula"
   },
   "ctxOpenPanel": {
-    "message": "Buka panel bento/home"
+    "message": "Buka panel bentoo/home"
   },
   "panelEmpty": {
-    "message": "Belum ada dokumen Bento dalam folder anda."
+    "message": "Belum ada dokumen bentoo dalam folder anda."
   },
   "noMatches": {
     "message": "Tiada yang sepadan dengan “$1”"
@@ -102,7 +102,7 @@
     "message": "Cuba lagi selepas memulakan semula Chrome"
   },
   "fetchingLatest": {
-    "message": "Mengambil Bento terkini…"
+    "message": "Mengambil bentoo terkini…"
   },
   "created": {
     "message": "$1 dicipta"
@@ -141,10 +141,10 @@
     "message": "<b>+ Dokumen baharu</b> meletakkan satu yang baharu di sini."
   },
   "cardUnplacedTip": {
-    "message": "bento/home belum tahu di mana $1 berada pada cakera. Gunakan “Cari folder saya”, atau buka satu dokumen di dalamnya melalui Finder sekali."
+    "message": "bentoo/home belum tahu di mana $1 berada pada cakera. Gunakan “Cari folder saya”, atau buka satu dokumen di dalamnya melalui Finder sekali."
   },
   "cardRenamedTip": {
-    "message": "$1 ialah dokumen Bento dengan nama lain. Ia terbuka dari sini, tetapi penyimpanan akan bertanya destinasi — penyimpanan di tempatnya hanya mengenali fail yang berakhir dengan .bento.html."
+    "message": "$1 ialah dokumen bentoo dengan nama lain. Ia terbuka dari sini, tetapi penyimpanan akan bertanya destinasi — penyimpanan di tempatnya hanya mengenali fail yang berakhir dengan .bento.html."
   },
   "badgeRenamed": {
     "message": "Dinamakan .html dan bukan .bento.html — ia terbuka dari sini, tetapi penyimpanan akan bertanya destinasi."
@@ -195,7 +195,7 @@
     "message": "Hidupkan akses fail setempat"
   },
   "setupStep2Note": {
-    "message": "Dalam <code>chrome://extensions</code> → bento/home → <b>Benarkan akses kepada URL fail</b>. Chrome tidak membenarkan sambungan menghidupkannya sendiri."
+    "message": "Dalam <code>chrome://extensions</code> → bentoo/home → <b>Benarkan akses kepada URL fail</b>. Chrome tidak membenarkan sambungan menghidupkannya sendiri."
   },
   "setupUpgradeNote": {
     "message": "<b>Baru menaik taraf dan menjangka folder anda ada di sini?</b> Sambungan tanpa pakej dikenali melalui laluan foldernya, jadi salinan baharu yang dimuatkan dari folder lain ialah sambungan yang berbeza. Folder anda masih milik yang lama. Sebaliknya, gantikan fail dalam folder asal dan tekan <b>Muat semula</b> dalam <code>chrome://extensions</code>."
@@ -264,10 +264,10 @@
     "message": "Tidak diketahui"
   },
   "accessOnNote": {
-    "message": "bento/home boleh membaca halaman yang anda buka dari cakera."
+    "message": "bentoo/home boleh membaca halaman yang anda buka dari cakera."
   },
   "accessOffNote": {
-    "message": "Buka chrome://extensions, cari bento/home, hidupkan “Benarkan akses kepada URL fail”."
+    "message": "Buka chrome://extensions, cari bentoo/home, hidupkan “Benarkan akses kepada URL fail”."
   },
   "accessUnknownNote": {
     "message": "Pelayar ini tidak melaporkannya. Jika penyimpanan masih bertanya, periksa dalam chrome://extensions."
@@ -309,7 +309,7 @@
     "message": "Hanya folder di atas, dan hanya fail asal sesebuah halaman benar-benar dibuka. Tiada apa-apa dimuat naik dan tiada apa-apa dibaca di tempat lain."
   },
   "updateAvailable": {
-    "message": "<b>bento/home $1 tersedia.</b> Salinan ini dimuatkan tanpa pakej, jadi Chrome tidak akan pernah mengemas kininya."
+    "message": "<b>bentoo/home $1 tersedia.</b> Salinan ini dimuatkan tanpa pakej, jadi Chrome tidak akan pernah mengemas kininya."
   },
   "updateStep1": {
     "message": "Muat turunnya dari GitHub"
@@ -318,7 +318,7 @@
     "message": "Gantikan fail <b>dalam folder tempat anda memuatkannya</b> — folder yang sama, jika tidak Chrome menganggapnya sambungan berbeza dan folder yang telah dibenarkan tidak akan ikut serta"
   },
   "updateStep3": {
-    "message": "Buka <code>chrome://extensions</code> dan tekan <b>Muat semula</b> pada bento/home"
+    "message": "Buka <code>chrome://extensions</code> dan tekan <b>Muat semula</b> pada bentoo/home"
   },
   "fetchingApp": {
     "message": "Mengambil $1…"
@@ -330,10 +330,10 @@
     "message": "ke dalam $1"
   },
   "helpWhatTitle": {
-    "message": "Apa yang bento/home lakukan"
+    "message": "Apa yang bentoo/home lakukan"
   },
   "helpWhatSub": {
-    "message": "Dokumen Bento ialah satu fail HTML yang membawa editornya sendiri. Dibuka terus dari cakera, pelayar tidak membenarkannya menulis semula kepada dirinya sendiri — jadi setiap penyimpanan bertanya di mana hendak diletakkan. bento/home menghilangkan soalan itu."
+    "message": "Dokumen bentoo ialah satu fail HTML yang membawa editornya sendiri. Dibuka terus dari cakera, pelayar tidak membenarkannya menulis semula kepada dirinya sendiri — jadi setiap penyimpanan bertanya di mana hendak diletakkan. bentoo/home menghilangkan soalan itu."
   },
   "tourSaveTitle": {
     "message": "Simpan di tempatnya"
@@ -345,7 +345,7 @@
     "message": "Cari dokumen anda"
   },
   "tourFindBody": {
-    "message": "Setiap dokumen Bento dalam folder anda, dengan tajuk sebenarnya dan gambar halaman pertamanya. Carian merangkumi apa yang tertulis di dalamnya."
+    "message": "Setiap dokumen bentoo dalam folder anda, dengan tajuk sebenarnya dan gambar halaman pertamanya. Carian merangkumi apa yang tertulis di dalamnya."
   },
   "tourSwitchTitle": {
     "message": "Bertukar sambil bekerja"
@@ -381,7 +381,7 @@
     "message": "Pelayar ini tidak melaporkannya. Jika penyimpanan masih bertanya, periksa dalam <code>chrome://extensions</code>."
   },
   "helpAccessOn": {
-    "message": "Hidup — bento/home boleh membaca halaman yang anda buka dari cakera."
+    "message": "Hidup — bentoo/home boleh membaca halaman yang anda buka dari cakera."
   },
   "helpNeverTitle": {
     "message": "Apa yang ia tidak pernah lakukan"
@@ -393,7 +393,7 @@
     "message": "Perihal"
   },
   "helpAboutSub": {
-    "message": "bento/home $1 · sebahagian daripada projek Bento · berlesen MIT"
+    "message": "bentoo/home $1 · sebahagian daripada projek bentoo · berlesen MIT"
   },
   "linkSource": {
     "message": "Sumber di GitHub"
@@ -435,7 +435,7 @@
     "message": "Nama dan perihal sambungan itu sendiri datang daripada pelayar dan tidak berubah."
   },
   "aboutPromo": {
-    "message": "Baharu dengan Bento? Cari templat, galeri dan panduan penyuntingan AI di $1 — atau beri bintang di $2."
+    "message": "Baharu dengan bentoo? Cari templat, galeri dan panduan penyuntingan AI di $1 — atau beri bintang di $2."
   },
   "setThemeTitle": {
     "message": "Penampilan"
@@ -459,7 +459,7 @@
     "message": "Cari di mana dokumen anda berada"
   },
   "surveySub": {
-    "message": "Pelayar tahu dokumen Bento yang pernah anda buka. Ia boleh menyebut folder tempatnya."
+    "message": "Pelayar tahu dokumen bentoo yang pernah anda buka. Ia boleh menyebut folder tempatnya."
   },
   "surveyDeclined": {
     "message": "Tidak mengapa — anda boleh menambah folder secara manual."
@@ -540,7 +540,7 @@
     "message": "Sedia pada peranti ini."
   },
   "asstBuiltinDownload": {
-    "message": "Model belum ada pada peranti ini. Tekan “Muat turun model” dalam tetapan sambungan bento/home."
+    "message": "Model belum ada pada peranti ini. Tekan “Muat turun model” dalam tetapan sambungan bentoo/home."
   },
   "asstBuiltinUnsupported": {
     "message": "Chrome ini tiada model terbina dalam. Pilih pembekal lain dalam tetapan sambungan."
@@ -549,7 +549,7 @@
     "message": "peranti ini"
   },
   "asstNotConfigured": {
-    "message": "Pembantu belum disediakan — buka tetapan sambungan bento/home."
+    "message": "Pembantu belum disediakan — buka tetapan sambungan bentoo/home."
   },
   "asstUnreachable": {
     "message": "Tidak dapat mencapai $1. Adakah pelayan sedang berjalan, dan adakah ia membenarkan permintaan daripada sambungan pelayar (CORS)?"
@@ -699,13 +699,13 @@
     "message": "“$1” sudah ditambah."
   },
   "bentoFolderBtn": {
-    "message": "Cipta folder Bento…"
+    "message": "Cipta folder bentoo…"
   },
   "bentoFolderHow": {
-    "message": "Dalam dialog, cipta folder baharu bernama “Bento” dalam Dokumen dan pilihnya."
+    "message": "Dalam dialog, cipta folder baharu bernama “bentoo” dalam Dokumen dan pilihnya."
   },
   "bentoFolderMade": {
-    "message": "“$1” ialah folder Bento anda — dokumen baharu masuk ke sana dan disimpan di tempat."
+    "message": "“$1” ialah folder bentoo anda — dokumen baharu masuk ke sana dan disimpan di tempat."
   },
   "bentoFolderTip": {
     "message": "Folder dalam Dokumen yang menyimpan di tempat dan menerima dokumen baharu. Chrome tidak akan memberikan Dokumen itu sendiri."
@@ -720,10 +720,10 @@
     "message": "Sambung semula “$1”?"
   },
   "fgLead": {
-    "message": "bento/home menyimpan kebenaran untuk fail ini sahaja, jadi setiap simpanan menulis terus kepadanya. Pilih fail yang sama dalam dialog seterusnya."
+    "message": "bentoo/home menyimpan kebenaran untuk fail ini sahaja, jadi setiap simpanan menulis terus kepadanya. Pilih fail yang sama dalam dialog seterusnya."
   },
   "fgLeadLapsed": {
-    "message": "bento/home sudah ada fail ini; pelayar mahu anda mengesahkannya sekali lagi."
+    "message": "bentoo/home sudah ada fail ini; pelayar mahu anda mengesahkannya sekali lagi."
   },
   "fgChoose": {
     "message": "Pilih fail…"
@@ -753,7 +753,7 @@
     "message": "“$1”: pelayar tidak memberikan pemegang fail untuk lepasan ini."
   },
   "dropNotBento": {
-    "message": "“$1” bukan dokumen Bento (.bento.html) — tidak ditambah."
+    "message": "“$1” bukan dokumen bentoo (.bento.html) — tidak ditambah."
   },
   "setDownloadsTitle": {
     "message": "Muat turun"
@@ -789,7 +789,7 @@
     "message": "sentiasa bertanya di mana untuk menyimpan"
   },
   "badgeNotSavingTip": {
-    "message": "Dokumen ini belum boleh menyimpan di tempat — buka panel bento/home untuk membetulkannya."
+    "message": "Dokumen ini belum boleh menyimpan di tempat — buka panel bentoo/home untuk membetulkannya."
   },
   "noticeOsBlocked": {
     "message": "macOS menghalang pelayar daripada $1, jadi dokumen di sana tidak disenaraikan sehingga anda membenarkannya: System Settings → Privacy & Security → Files and Folders → Google Chrome."
@@ -849,25 +849,25 @@
     "message": "“$1” sudah ada. Pilih nama lain."
   },
   "setIdTitle": {
-    "message": "Bento ID"
+    "message": "bentoo/id"
   },
   "setIdSub": {
     "message": "Identiti anda untuk berkongsi dan dokumen langsung. Ia berada dalam pelayar ini; persediaan mencipta kunci laluan dan kod pemulihan supaya anda boleh mendapatkannya semula."
   },
   "setIdNone": {
-    "message": "Belum ada Bento ID dalam pelayar ini."
+    "message": "Belum ada bentoo/id dalam pelayar ini."
   },
   "setIdCreate": {
-    "message": "Cipta Bento ID anda…"
+    "message": "Cipta bentoo/id anda…"
   },
   "setIdLocal": {
-    "message": "Bento ID anda telah disediakan dalam pelayar ini. Seterusnya, sahkan e-mel anda."
+    "message": "bentoo/id anda telah disediakan dalam pelayar ini. Seterusnya, sahkan e-mel anda."
   },
   "idSetupTitle": {
-    "message": "Cipta Bento ID anda"
+    "message": "Cipta bentoo/id anda"
   },
   "idSetupLead": {
-    "message": "Bento ID membolehkan orang yang anda berkongsi tahu bahawa itu memang anda. Persediaan mencipta kunci laluan dan kod pemulihan supaya anda boleh mendapatkannya semula pada peranti lain."
+    "message": "bentoo/id membolehkan orang yang anda berkongsi tahu bahawa itu memang anda. Persediaan mencipta kunci laluan dan kod pemulihan supaya anda boleh mendapatkannya semula pada peranti lain."
   },
   "idSetupLight": {
     "message": "Dalam sambungan pelayar, kunci anda disimpan dalam profil pelayar ini. Membuang sambungan akan memadamkannya, jadi simpan kunci laluan dan kod pemulihan anda dengan selamat."
@@ -909,13 +909,13 @@
     "message": "Kod itu ada salah taip: satu aksara salah atau tiada."
   },
   "idNoPrf": {
-    "message": "Kunci laluan anda tidak dapat membuka Bento ID pada peranti lain, jadi kod pemulihan ini satu-satunya jalan kembali."
+    "message": "Kunci laluan anda tidak dapat membuka bentoo/id pada peranti lain, jadi kod pemulihan ini satu-satunya jalan kembali."
   },
   "idNoCode": {
-    "message": "Peranti ini tidak dapat mencipta kod pemulihan, jadi kunci laluan anda satu-satunya jalan kembali: jika hilang, Bento ID ini juga hilang. Anda boleh mencipta kod pemulihan kemudian pada peranti lain."
+    "message": "Peranti ini tidak dapat mencipta kod pemulihan, jadi kunci laluan anda satu-satunya jalan kembali: jika hilang, bentoo/id ini juga hilang. Anda boleh mencipta kod pemulihan kemudian pada peranti lain."
   },
   "idDoneTitle": {
-    "message": "Bento ID anda telah disediakan"
+    "message": "bentoo/id anda telah disediakan"
   },
   "idDoneLead": {
     "message": "Ia sedia dalam pelayar ini. Seterusnya, sahkan alamat e-mel anda."
@@ -933,55 +933,55 @@
     "message": "Ada yang tidak kena dan tiada apa-apa disimpan. Cuba lagi."
   },
   "idErrNoWayBack": {
-    "message": "Tiada apa-apa disediakan: kunci laluan anda tidak dapat membuka Bento ID dan peranti ini tidak dapat mencipta kod pemulihan, jadi tiada jalan kembali."
+    "message": "Tiada apa-apa disediakan: kunci laluan anda tidak dapat membuka bentoo/id dan peranti ini tidak dapat mencipta kod pemulihan, jadi tiada jalan kembali."
   },
   "setIdServe": {
-    "message": "Buka dengan Bento ID (pratonton)",
+    "message": "Buka dengan bentoo/id (pratonton)",
     "description": "Library settings, Bento ID section: checkbox, off by default; turns on the preview of opening documents with a Bento ID."
   },
   "setIdServeNote": {
-    "message": "Menambah “Buka dengan Bento ID” pada menu dokumen: dokumen dibuka dalam halaman terlindung yang boleh menggunakan Bento ID anda. Klik dua kali pada fail tidak terjejas.",
+    "message": "Menambah “Buka dengan bentoo/id” pada menu dokumen: dokumen dibuka dalam halaman terlindung yang boleh menggunakan bentoo/id anda. Klik dua kali pada fail tidak terjejas.",
     "description": "Library settings: note under that checkbox."
   },
   "menuOpenWithId": {
-    "message": "Buka dengan Bento ID",
+    "message": "Buka dengan bentoo/id",
     "description": "Library: an item in a document card's menu (only when the preview is on)."
   },
   "twMismatchTitle": {
-    "message": "bento/home tidak menyajikan keluaran Bento"
+    "message": "bentoo/home tidak menyajikan keluaran bentoo"
   },
   "twMismatchBody": {
     "message": "Kod yang dihantar oleh home.bento.page kepada pelayar ini tidak sepadan dengan mana-mana keluaran yang ditandatangani Bento. Tutup tab itu dan jangan buka dokumen di sana. Klik untuk butiran."
   },
   "twOldTitle": {
-    "message": "bento/home menyajikan keluaran yang lebih lama"
+    "message": "bentoo/home menyajikan keluaran yang lebih lama"
   },
   "twOldBody": {
-    "message": "Kod yang dihantar oleh home.bento.page kepada pelayar ini ialah keluaran Bento yang tulen, tetapi bukan yang terbaharu."
+    "message": "Kod yang dihantar oleh home.bento.page kepada pelayar ini ialah keluaran bentoo yang tulen, tetapi bukan yang terbaharu."
   },
   "twListTitle": {
-    "message": "Senarai keluaran bento/home tidak tulen"
+    "message": "Senarai keluaran bentoo/home tidak tulen"
   },
   "twListBody": {
-    "message": "bento.page menghantar senarai keluaran yang tidak ditandatangani Bento, jadi home.bento.page tidak dapat disemak. Klik untuk butiran."
+    "message": "bento.page menghantar senarai keluaran yang tidak ditandatangani bentoo, jadi home.bento.page tidak dapat disemak. Klik untuk butiran."
   },
   "twBadgeTitle": {
-    "message": "bento/home tidak sepadan dengan keluaran yang ditandatangani"
+    "message": "bentoo/home tidak sepadan dengan keluaran yang ditandatangani"
   },
   "twPageTitle": {
-    "message": "Semakan kod bento/home"
+    "message": "Semakan kod bentoo/home"
   },
   "twPageLead": {
-    "message": "Sambungan ini membandingkan kod yang dihantar oleh home.bento.page kepada pelayar anda dengan keluaran yang ditandatangani Bento menggunakan kunci keluaran luar taliannya. Ia hanya melaporkan: tiada apa-apa yang diubah atau disekat."
+    "message": "Sambungan ini membandingkan kod yang dihantar oleh home.bento.page kepada pelayar anda dengan keluaran yang ditandatangani bentoo menggunakan kunci keluaran luar taliannya. Ia hanya melaporkan: tiada apa-apa yang diubah atau disekat."
   },
   "twPageDo": {
-    "message": "Tutup tab bento/home, dan jangan buka, sunting atau simpan dokumen di sana sehingga perkara ini dijelaskan. Semakan ini tidak mengubah fail pada cakera anda."
+    "message": "Tutup tab bentoo/home, dan jangan buka, sunting atau simpan dokumen di sana sehingga perkara ini dijelaskan. Semakan ini tidak mengubah fail pada cakera anda."
   },
   "twPageReport": {
     "message": "Sila laporkan secara peribadi, bersama butiran di bawah:"
   },
   "twPageReportLink": {
-    "message": "Laporkan kepada Bento"
+    "message": "Laporkan kepada bentoo"
   },
   "twPageCopy": {
     "message": "Salin butiran"
@@ -1005,9 +1005,9 @@
     "message": "Menyemak dengan senarai keluaran #$1, diambil $2."
   },
   "twNeverTitle": {
-    "message": "bento/home belum disemak"
+    "message": "bentoo/home belum disemak"
   },
   "twNeverBody": {
-    "message": "Sambungan ini tidak dapat mengambil senarai keluaran Bento yang ditandatangani selama 3 hari, jadi kod yang dihantar oleh home.bento.page belum disemak."
+    "message": "Sambungan ini tidak dapat mengambil senarai keluaran bentoo yang ditandatangani selama 3 hari, jadi kod yang dihantar oleh home.bento.page belum disemak."
   }
 }

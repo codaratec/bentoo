@@ -441,7 +441,7 @@ export class Editor {
       `<rect x="5" y="5" width="7" height="22" rx="2.5" fill="#5E7699"/>` +
       `<rect x="14" y="5" width="13" height="10" rx="2.5" fill="#FF9E8A"/>` +
       `<rect x="14" y="17" width="13" height="10" rx="2.5" fill="#F0EBE0"/>` +
-      `</svg> <b>bento<span style="color:#FF9E8A">/</span>slides</b>`
+      `</svg> <b>bentoo<span style="color:#FF9E8A">/</span>slides</b>`
     logo.title = t('File — new, import, export, history, properties')
     const fileD = this.fileDropdown(logo)
     const title = document.createElement('input')
@@ -1535,7 +1535,7 @@ export class Editor {
         const r = parsed.report
         const warnings = r.findings.counts.warning + r.findings.counts.error
         if (r.dropped.length || warnings) {
-          console.info('[bento] load report', r)
+          console.info('[bentoo] load report', r)
           this.toast(t('Loaded: {dropped} fields dropped, {warnings} warnings — see console', { dropped: String(r.dropped.length), warnings: String(warnings) }))
         } else this.toast(t('Document replaced — ⌘Z undoes'))
         overlay.remove()
@@ -3372,7 +3372,7 @@ export class Editor {
     // a file is guarded by value only — its own identity, and no key dropped,
     // since it may come from a newer Bento (restoregate.ts guardOpenedDoc)
     const neutralised = guardOpenedDoc(next)
-    if (neutralised.length) console.info('[bento] opened file: neutralised', neutralised)
+    if (neutralised.length) console.info('[bentoo] opened file: neutralised', neutralised)
 
     if (writable) adoptFileHandle(handle)
     this.openedAs = named
@@ -3485,7 +3485,7 @@ export class Editor {
     const next = parseDoc(json)
     if (!next) { alert(t('{name} isn’t a Bento document.', { name })); return }
     const neutralised = guardOpenedDoc(next)
-    if (neutralised.length) console.info('[bento] loaded from disk: neutralised', neutralised)
+    if (neutralised.length) console.info('[bentoo] loaded from disk: neutralised', neutralised)
 
     // Nothing is lost: the deck as it is now goes to Version history first,
     // and the swap below is one undoable step. Not when either side is sealed:
@@ -3604,7 +3604,7 @@ export class Editor {
       // re-attached must be the current one
       const gated = gateRestored(snap.json, this.store.doc)
       if (!gated) { bar.remove(); return }
-      if (gated.dropped.length) console.info('[bento] restore: dropped', gated.dropped)
+      if (gated.dropped.length) console.info('[bentoo] restore: dropped', gated.dropped)
       this.store.replaceDoc(gated.doc)
       this.canvas.render()
       bar.remove()
@@ -3656,7 +3656,7 @@ export class Editor {
           try {
             const gated = gateRestored(v.json, this.store.doc) // foreign input, as above
             if (!gated) throw new Error('not a document')
-            if (gated.dropped.length) console.info('[bento] restore: dropped', gated.dropped)
+            if (gated.dropped.length) console.info('[bentoo] restore: dropped', gated.dropped)
             this.store.replaceDoc(gated.doc)
             this.canvas.render()
             overlay.remove()
@@ -4559,7 +4559,7 @@ export class Editor {
       `<rect x="5" y="5" width="7" height="22" rx="2.5" fill="#5E7699"/>` +
       `<rect x="14" y="5" width="13" height="10" rx="2.5" fill="#FF9E8A"/>` +
       `<rect x="14" y="17" width="13" height="10" rx="2.5" fill="#F0EBE0"/>` +
-      `</svg><div><b>bento<span style="color:#FF9E8A">/</span>slides</b><span>v${APP_VERSION} · format v${FORMAT_VERSION}</span></div>` +
+      `</svg><div><b>bentoo<span style="color:#FF9E8A">/</span>slides</b><span>v${APP_VERSION} · format v${FORMAT_VERSION}</span></div>` +
       `</a>`
     head.querySelector('a')?.setAttribute('title', t('Visit bento.page (opens in a new tab)'))
     box.appendChild(head)

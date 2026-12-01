@@ -1,6 +1,6 @@
 {
   "appDesc": {
-    "message": "Salva um documento Bento no arquivo que você abriu, sem perguntar onde guardá-lo.",
+    "message": "Salva um documento bentoo no arquivo que você abriu, sem perguntar onde guardá-lo.",
     "description": "Chrome Web Store listing description. 132 characters maximum — the store truncates."
   },
   "navAll": {
@@ -49,14 +49,14 @@
     "message": "O Chrome vai perguntar. Escolha a opção do meio:"
   },
   "actionTitle": {
-    "message": "bento/home"
+    "message": "bentoo/home"
   },
   "actionTitleLapsed": {
-    "message": "bento/home — uma pasta precisa ser reconectada",
+    "message": "bentoo/home — uma pasta precisa ser reconectada",
     "description": "REVIEW: explains a browser permission — a mistranslation costs the user their setup."
   },
   "notifyLapsedTitle": {
-    "message": "O bento/home precisa ser reconectado",
+    "message": "O bentoo/home precisa ser reconectado",
     "description": "REVIEW: explains a browser permission — a mistranslation costs the user their setup."
   },
   "notifyLapsedBody": {
@@ -67,10 +67,10 @@
     "message": "Reconectar"
   },
   "ctxOpenPanel": {
-    "message": "Abrir o painel do bento/home"
+    "message": "Abrir o painel do bentoo/home"
   },
   "panelEmpty": {
-    "message": "Ainda não há documentos Bento nas suas pastas."
+    "message": "Ainda não há documentos bentoo nas suas pastas."
   },
   "noMatches": {
     "message": "Nada corresponde a “$1”"
@@ -110,7 +110,7 @@
     "description": "REVIEW: explains a browser permission — a mistranslation costs the user their setup."
   },
   "fetchingLatest": {
-    "message": "Baixando o Bento mais recente…"
+    "message": "Baixando o bentoo mais recente…"
   },
   "created": {
     "message": "$1 criado"
@@ -150,11 +150,11 @@
     "message": "<b>+ Novo documento</b> coloca um aqui."
   },
   "cardUnplacedTip": {
-    "message": "O bento/home ainda não sabe onde $1 está no disco. Use “Encontrar minhas pastas” ou abra uma vez um documento dela pelo Finder.",
+    "message": "O bentoo/home ainda não sabe onde $1 está no disco. Use “Encontrar minhas pastas” ou abra uma vez um documento dela pelo Finder.",
     "description": "REVIEW: explains a browser permission — a mistranslation costs the user their setup."
   },
   "cardRenamedTip": {
-    "message": "$1 é um documento Bento com outro nome. Abre daqui, mas ao salvar vai perguntar onde — salvar no lugar só reconhece arquivos terminados em .bento.html."
+    "message": "$1 é um documento bentoo com outro nome. Abre daqui, mas ao salvar vai perguntar onde — salvar no lugar só reconhece arquivos terminados em .bento.html."
   },
   "badgeRenamed": {
     "message": "Chama-se .html em vez de .bento.html — abre daqui, mas ao salvar vai perguntar onde."
@@ -206,7 +206,7 @@
     "description": "REVIEW: explains a browser permission — a mistranslation costs the user their setup."
   },
   "setupStep2Note": {
-    "message": "Em <code>chrome://extensions</code> → bento/home → <b>Permitir acesso a URLs de arquivo</b>. O Chrome não deixa uma extensão ligar isso sozinha.",
+    "message": "Em <code>chrome://extensions</code> → bentoo/home → <b>Permitir acesso a URLs de arquivo</b>. O Chrome não deixa uma extensão ligar isso sozinha.",
     "description": "REVIEW: explains a browser permission — a mistranslation costs the user their setup."
   },
   "setupUpgradeNote": {
@@ -285,11 +285,11 @@
     "message": "Desconhecido"
   },
   "accessOnNote": {
-    "message": "O bento/home pode ler páginas que você abriu do disco.",
+    "message": "O bentoo/home pode ler páginas que você abriu do disco.",
     "description": "REVIEW: explains a browser permission — a mistranslation costs the user their setup."
   },
   "accessOffNote": {
-    "message": "Abra chrome://extensions, encontre o bento/home e ative “Permitir acesso a URLs de arquivo”.",
+    "message": "Abra chrome://extensions, encontre o bentoo/home e ative “Permitir acesso a URLs de arquivo”.",
     "description": "REVIEW: explains a browser permission — a mistranslation costs the user their setup."
   },
   "accessUnknownNote": {
@@ -336,7 +336,7 @@
     "description": "REVIEW: explains a browser permission — a mistranslation costs the user their setup."
   },
   "updateAvailable": {
-    "message": "<b>bento/home $1 está disponível.</b> Esta cópia foi carregada descompactada, então o Chrome nunca vai atualizá-la."
+    "message": "<b>bentoo/home $1 está disponível.</b> Esta cópia foi carregada descompactada, então o Chrome nunca vai atualizá-la."
   },
   "updateStep1": {
     "message": "Baixe do GitHub"
@@ -346,7 +346,7 @@
     "description": "REVIEW: explains a browser permission — a mistranslation costs the user their setup."
   },
   "updateStep3": {
-    "message": "Abra <code>chrome://extensions</code> e clique em <b>Atualizar</b> no bento/home"
+    "message": "Abra <code>chrome://extensions</code> e clique em <b>Atualizar</b> no bentoo/home"
   },
   "fetchingApp": {
     "message": "Baixando $1…"
@@ -358,10 +358,10 @@
     "message": "em $1"
   },
   "helpWhatTitle": {
-    "message": "O que o bento/home faz"
+    "message": "O que o bentoo/home faz"
   },
   "helpWhatSub": {
-    "message": "Um documento Bento é um arquivo HTML que carrega o próprio editor. Aberto direto do disco, o navegador não deixa ele escrever em si mesmo — então salvar pergunta onde colocar, toda vez. O bento/home é o que tira essa pergunta."
+    "message": "Um documento bentoo é um arquivo HTML que carrega o próprio editor. Aberto direto do disco, o navegador não deixa ele escrever em si mesmo — então salvar pergunta onde colocar, toda vez. O bentoo/home é o que tira essa pergunta."
   },
   "tourSaveTitle": {
     "message": "Salvar no lugar"
@@ -373,7 +373,7 @@
     "message": "Encontre seus documentos"
   },
   "tourFindBody": {
-    "message": "Todo documento Bento nas suas pastas, com o título de verdade e uma imagem da primeira página. A busca cobre o que está escrito dentro deles."
+    "message": "Todo documento bentoo nas suas pastas, com o título de verdade e uma imagem da primeira página. A busca cobre o que está escrito dentro deles."
   },
   "tourSwitchTitle": {
     "message": "Troque enquanto trabalha"
@@ -411,7 +411,7 @@
     "description": "REVIEW: explains a browser permission — a mistranslation costs the user their setup."
   },
   "helpAccessOn": {
-    "message": "Ligado — o bento/home pode ler páginas que você abriu do disco.",
+    "message": "Ligado — o bentoo/home pode ler páginas que você abriu do disco.",
     "description": "REVIEW: explains a browser permission — a mistranslation costs the user their setup."
   },
   "helpNeverTitle": {
@@ -426,7 +426,7 @@
     "message": "Sobre"
   },
   "helpAboutSub": {
-    "message": "bento/home $1 · parte do projeto Bento · licença MIT"
+    "message": "bentoo/home $1 · parte do projeto bentoo · licença MIT"
   },
   "linkSource": {
     "message": "Código no GitHub"
@@ -468,7 +468,7 @@
     "message": "O nome e a descrição da própria extensão vêm do navegador e não mudam."
   },
   "aboutPromo": {
-    "message": "Novo no Bento? Encontre modelos, a galeria e o guia de edição com IA em $1 — ou dê uma estrela no $2."
+    "message": "Novo no bentoo? Encontre modelos, a galeria e o guia de edição com IA em $1 — ou dê uma estrela no $2."
   },
   "setThemeTitle": {
     "message": "Aparência"
@@ -492,7 +492,7 @@
     "message": "Descubra onde estão seus documentos"
   },
   "surveySub": {
-    "message": "O navegador sabe quais documentos Bento você abriu. Ele pode dizer em quais pastas estão."
+    "message": "O navegador sabe quais documentos bentoo você abriu. Ele pode dizer em quais pastas estão."
   },
   "surveyDeclined": {
     "message": "Sem problema — você pode adicionar pastas manualmente."
@@ -573,7 +573,7 @@
     "message": "Pronto neste dispositivo."
   },
   "asstBuiltinDownload": {
-    "message": "O modelo ainda não está neste dispositivo. Pressione “Baixar modelo” nas configurações da extensão bento/home."
+    "message": "O modelo ainda não está neste dispositivo. Pressione “Baixar modelo” nas configurações da extensão bentoo/home."
   },
   "asstBuiltinUnsupported": {
     "message": "Este Chrome não tem modelo integrado. Escolha outro provedor nas configurações da extensão."
@@ -582,7 +582,7 @@
     "message": "este dispositivo"
   },
   "asstNotConfigured": {
-    "message": "O assistente ainda não foi configurado: abra as configurações da extensão bento/home."
+    "message": "O assistente ainda não foi configurado: abra as configurações da extensão bentoo/home."
   },
   "asstUnreachable": {
     "message": "Não foi possível alcançar $1. O servidor está em execução e aceita solicitações de extensões do navegador (CORS)?"
@@ -732,13 +732,13 @@
     "message": "“$1” já foi adicionada."
   },
   "bentoFolderBtn": {
-    "message": "Criar uma pasta Bento…"
+    "message": "Criar uma pasta bentoo…"
   },
   "bentoFolderHow": {
-    "message": "Na janela, crie uma nova pasta chamada “Bento” dentro de Documentos e escolha-a."
+    "message": "Na janela, crie uma nova pasta chamada “bentoo” dentro de Documentos e escolha-a."
   },
   "bentoFolderMade": {
-    "message": "“$1” é sua pasta Bento — novos documentos vão para lá e salvam no lugar."
+    "message": "“$1” é sua pasta bentoo — novos documentos vão para lá e salvam no lugar."
   },
   "bentoFolderTip": {
     "message": "Uma pasta dentro de Documentos que salva no lugar e recebe os novos documentos. O Chrome não concede a própria Documentos."
@@ -753,10 +753,10 @@
     "message": "Reconectar “$1”?"
   },
   "fgLead": {
-    "message": "O bento/home guarda a permissão só para este arquivo, então cada salvamento escreve direto nele. Escolha o mesmo arquivo na próxima janela."
+    "message": "O bentoo/home guarda a permissão só para este arquivo, então cada salvamento escreve direto nele. Escolha o mesmo arquivo na próxima janela."
   },
   "fgLeadLapsed": {
-    "message": "O bento/home já tem este arquivo; o navegador quer que você o confirme de novo."
+    "message": "O bentoo/home já tem este arquivo; o navegador quer que você o confirme de novo."
   },
   "fgChoose": {
     "message": "Escolher o arquivo…"
@@ -786,7 +786,7 @@
     "message": "“$1”: o navegador não entregou nenhum handle de arquivo para este arraste."
   },
   "dropNotBento": {
-    "message": "“$1” não é um documento Bento (.bento.html) — não adicionado."
+    "message": "“$1” não é um documento bentoo (.bento.html) — não adicionado."
   },
   "setDownloadsTitle": {
     "message": "Downloads"
@@ -822,7 +822,7 @@
     "message": "pergunta onde salvar, toda vez"
   },
   "badgeNotSavingTip": {
-    "message": "Este documento ainda não pode salvar no lugar — abra o painel do bento/home para resolver."
+    "message": "Este documento ainda não pode salvar no lugar — abra o painel do bentoo/home para resolver."
   },
   "noticeOsBlocked": {
     "message": "O macOS está impedindo o navegador de acessar $1, então os documentos de lá não aparecem até você permitir: Ajustes do Sistema → Privacidade e Segurança → Arquivos e Pastas → Google Chrome."
@@ -882,25 +882,25 @@
     "message": "“$1” já existe. Escolha outro nome."
   },
   "setIdTitle": {
-    "message": "Bento ID"
+    "message": "bentoo/id"
   },
   "setIdSub": {
     "message": "Sua identidade para compartilhar e para documentos ao vivo. Ela fica neste navegador; a configuração cria uma chave de acesso e um código de recuperação para você recuperá-la."
   },
   "setIdNone": {
-    "message": "Ainda não há um Bento ID neste navegador."
+    "message": "Ainda não há um bentoo/id neste navegador."
   },
   "setIdCreate": {
-    "message": "Criar seu Bento ID…"
+    "message": "Criar seu bentoo/id…"
   },
   "setIdLocal": {
-    "message": "Seu Bento ID está configurado neste navegador. O próximo passo é verificar seu e-mail."
+    "message": "Seu bentoo/id está configurado neste navegador. O próximo passo é verificar seu e-mail."
   },
   "idSetupTitle": {
-    "message": "Criar seu Bento ID"
+    "message": "Criar seu bentoo/id"
   },
   "idSetupLead": {
-    "message": "Seu Bento ID é como as pessoas com quem você compartilha sabem que é você. A configuração cria uma chave de acesso e um código de recuperação, para recuperá-lo em outro dispositivo."
+    "message": "Seu bentoo/id é como as pessoas com quem você compartilha sabem que é você. A configuração cria uma chave de acesso e um código de recuperação, para recuperá-lo em outro dispositivo."
   },
   "idSetupLight": {
     "message": "Na extensão do navegador, suas chaves ficam neste perfil do navegador. Remover a extensão as apaga, então guarde bem sua chave de acesso e seu código de recuperação."
@@ -942,13 +942,13 @@
     "message": "Esse código tem um erro: um caractere está errado ou faltando."
   },
   "idNoPrf": {
-    "message": "Sua chave de acesso não consegue desbloquear seu Bento ID em outros dispositivos, então este código de recuperação é seu único caminho de volta."
+    "message": "Sua chave de acesso não consegue desbloquear seu bentoo/id em outros dispositivos, então este código de recuperação é seu único caminho de volta."
   },
   "idNoCode": {
-    "message": "Este dispositivo não consegue criar um código de recuperação, então sua chave de acesso é seu único caminho de volta: se você a perder, perde este Bento ID. Você pode criar um código de recuperação depois, em outro dispositivo."
+    "message": "Este dispositivo não consegue criar um código de recuperação, então sua chave de acesso é seu único caminho de volta: se você a perder, perde este bentoo/id. Você pode criar um código de recuperação depois, em outro dispositivo."
   },
   "idDoneTitle": {
-    "message": "Seu Bento ID está configurado"
+    "message": "Seu bentoo/id está configurado"
   },
   "idDoneLead": {
     "message": "Ele está pronto neste navegador. O próximo passo é verificar seu endereço de e-mail."
@@ -966,55 +966,55 @@
     "message": "Algo deu errado e nada foi salvo. Tente de novo."
   },
   "idErrNoWayBack": {
-    "message": "Nada foi configurado: sua chave de acesso não consegue desbloquear seu Bento ID e este dispositivo não consegue criar um código de recuperação, então não haveria caminho de volta."
+    "message": "Nada foi configurado: sua chave de acesso não consegue desbloquear seu bentoo/id e este dispositivo não consegue criar um código de recuperação, então não haveria caminho de volta."
   },
   "setIdServe": {
-    "message": "Abrir com Bento ID (prévia)",
+    "message": "Abrir com bentoo/id (prévia)",
     "description": "Library settings, Bento ID section: checkbox, off by default; turns on the preview of opening documents with a Bento ID."
   },
   "setIdServeNote": {
-    "message": "Adiciona “Abrir com Bento ID” ao menu de um documento: o documento abre em uma página protegida que pode usar seu Bento ID. Clicar duas vezes em um arquivo não muda.",
+    "message": "Adiciona “Abrir com bentoo/id” ao menu de um documento: o documento abre em uma página protegida que pode usar seu bentoo/id. Clicar duas vezes em um arquivo não muda.",
     "description": "Library settings: note under that checkbox."
   },
   "menuOpenWithId": {
-    "message": "Abrir com Bento ID",
+    "message": "Abrir com bentoo/id",
     "description": "Library: an item in a document card's menu (only when the preview is on)."
   },
   "twMismatchTitle": {
-    "message": "bento/home não está servindo uma versão do Bento"
+    "message": "bentoo/home não está servindo uma versão do bentoo"
   },
   "twMismatchBody": {
     "message": "O código que home.bento.page enviou a este navegador não corresponde a nenhuma versão assinada pelo Bento. Feche essa aba e não abra documentos nela. Clique para ver os detalhes."
   },
   "twOldTitle": {
-    "message": "bento/home está servindo uma versão mais antiga"
+    "message": "bentoo/home está servindo uma versão mais antiga"
   },
   "twOldBody": {
-    "message": "O código que home.bento.page enviou a este navegador é uma versão autêntica do Bento, mas não a mais recente."
+    "message": "O código que home.bento.page enviou a este navegador é uma versão autêntica do bentoo, mas não a mais recente."
   },
   "twListTitle": {
-    "message": "A lista de versões do bento/home não é autêntica"
+    "message": "A lista de versões do bentoo/home não é autêntica"
   },
   "twListBody": {
-    "message": "bento.page enviou uma lista de versões que não foi assinada pelo Bento, então não é possível verificar home.bento.page. Clique para ver os detalhes."
+    "message": "bento.page enviou uma lista de versões que não foi assinada pelo bentoo, então não é possível verificar home.bento.page. Clique para ver os detalhes."
   },
   "twBadgeTitle": {
-    "message": "bento/home não corresponde a uma versão assinada"
+    "message": "bentoo/home não corresponde a uma versão assinada"
   },
   "twPageTitle": {
-    "message": "Verificação do código do bento/home"
+    "message": "Verificação do código do bentoo/home"
   },
   "twPageLead": {
-    "message": "Esta extensão compara o código que home.bento.page envia ao seu navegador com as versões que o Bento assina com sua chave de publicação offline. Ela apenas informa: não alterou nem bloqueou nada."
+    "message": "Esta extensão compara o código que home.bento.page envia ao seu navegador com as versões que o bentoo assina com sua chave de publicação offline. Ela apenas informa: não alterou nem bloqueou nada."
   },
   "twPageDo": {
-    "message": "Feche a aba do bento/home e não abra, edite nem salve documentos nela até que isso seja esclarecido. A verificação não altera arquivos no seu disco."
+    "message": "Feche a aba do bentoo/home e não abra, edite nem salve documentos nela até que isso seja esclarecido. A verificação não altera arquivos no seu disco."
   },
   "twPageReport": {
     "message": "Informe de forma privada, com os detalhes abaixo:"
   },
   "twPageReportLink": {
-    "message": "Informar ao Bento"
+    "message": "Informar ao bentoo"
   },
   "twPageCopy": {
     "message": "Copiar detalhes"
@@ -1038,9 +1038,9 @@
     "message": "Verificando com a lista de versões nº $1, obtida em $2."
   },
   "twNeverTitle": {
-    "message": "bento/home não foi verificado"
+    "message": "bentoo/home não foi verificado"
   },
   "twNeverBody": {
-    "message": "Esta extensão não consegue obter a lista de versões assinada do Bento há 3 dias, então o código que home.bento.page envia não foi verificado."
+    "message": "Esta extensão não consegue obter a lista de versões assinada do bentoo há 3 dias, então o código que home.bento.page envia não foi verificado."
   }
 }

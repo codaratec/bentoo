@@ -1,6 +1,6 @@
 {
   "appDesc": {
-    "message": "Lưu tài liệu Bento trở lại chính tệp bạn đã mở, không hỏi nơi lưu."
+    "message": "Lưu tài liệu bentoo trở lại chính tệp bạn đã mở, không hỏi nơi lưu."
   },
   "navAll": {
     "message": "Tất cả tài liệu"
@@ -48,13 +48,13 @@
     "message": "Chrome sắp hỏi. Hãy chọn lựa chọn ở giữa:"
   },
   "actionTitle": {
-    "message": "bento/home"
+    "message": "bentoo/home"
   },
   "actionTitleLapsed": {
-    "message": "bento/home — một thư mục cần được kết nối lại"
+    "message": "bentoo/home — một thư mục cần được kết nối lại"
   },
   "notifyLapsedTitle": {
-    "message": "bento/home cần được kết nối lại"
+    "message": "bentoo/home cần được kết nối lại"
   },
   "notifyLapsedBody": {
     "message": "Chrome đã thu hồi quyền với một thư mục. Cho đến khi được khôi phục, mỗi lần lưu sẽ hỏi bạn đặt tệp ở đâu."
@@ -63,10 +63,10 @@
     "message": "Kết nối lại"
   },
   "ctxOpenPanel": {
-    "message": "Mở bảng bento/home"
+    "message": "Mở bảng bentoo/home"
   },
   "panelEmpty": {
-    "message": "Chưa có tài liệu Bento nào trong thư mục của bạn."
+    "message": "Chưa có tài liệu bentoo nào trong thư mục của bạn."
   },
   "noMatches": {
     "message": "Không có gì khớp với “$1”"
@@ -102,7 +102,7 @@
     "message": "Thử lại sau khi khởi động lại Chrome"
   },
   "fetchingLatest": {
-    "message": "Đang tải Bento mới nhất…"
+    "message": "Đang tải bentoo mới nhất…"
   },
   "created": {
     "message": "Đã tạo $1"
@@ -141,10 +141,10 @@
     "message": "<b>+ Tài liệu mới</b> sẽ đặt một tài liệu mới vào đây."
   },
   "cardUnplacedTip": {
-    "message": "bento/home chưa biết $1 nằm ở đâu trên ổ đĩa. Hãy dùng “Tìm thư mục của tôi”, hoặc mở một tài liệu trong đó từ Finder một lần."
+    "message": "bentoo/home chưa biết $1 nằm ở đâu trên ổ đĩa. Hãy dùng “Tìm thư mục của tôi”, hoặc mở một tài liệu trong đó từ Finder một lần."
   },
   "cardRenamedTip": {
-    "message": "$1 là một tài liệu Bento mang tên khác. Nó mở được từ đây, nhưng khi lưu sẽ hỏi nơi lưu — lưu tại chỗ chỉ nhận các tệp kết thúc bằng .bento.html."
+    "message": "$1 là một tài liệu bentoo mang tên khác. Nó mở được từ đây, nhưng khi lưu sẽ hỏi nơi lưu — lưu tại chỗ chỉ nhận các tệp kết thúc bằng .bento.html."
   },
   "badgeRenamed": {
     "message": "Đặt tên .html thay vì .bento.html — mở được từ đây, nhưng khi lưu sẽ hỏi nơi lưu."
@@ -195,7 +195,7 @@
     "message": "Bật quyền truy cập tệp cục bộ"
   },
   "setupStep2Note": {
-    "message": "Trong <code>chrome://extensions</code> → bento/home → <b>Cho phép truy cập URL tệp</b>. Chrome không cho tiện ích tự bật mục này."
+    "message": "Trong <code>chrome://extensions</code> → bentoo/home → <b>Cho phép truy cập URL tệp</b>. Chrome không cho tiện ích tự bật mục này."
   },
   "setupUpgradeNote": {
     "message": "<b>Vừa nâng cấp và tưởng thư mục của bạn vẫn ở đây?</b> Một tiện ích chưa đóng gói được nhận diện bằng đường dẫn thư mục, nên bản sao mới nạp từ thư mục khác là một tiện ích khác. Các thư mục của bạn vẫn thuộc về bản cũ. Thay vào đó, hãy thay các tệp trong thư mục ban đầu rồi nhấn <b>Tải lại</b> trong <code>chrome://extensions</code>."
@@ -264,10 +264,10 @@
     "message": "Không rõ"
   },
   "accessOnNote": {
-    "message": "bento/home có thể đọc các trang bạn mở từ ổ đĩa."
+    "message": "bentoo/home có thể đọc các trang bạn mở từ ổ đĩa."
   },
   "accessOffNote": {
-    "message": "Mở chrome://extensions, tìm bento/home, bật “Cho phép truy cập URL tệp”."
+    "message": "Mở chrome://extensions, tìm bentoo/home, bật “Cho phép truy cập URL tệp”."
   },
   "accessUnknownNote": {
     "message": "Trình duyệt này không báo trạng thái. Nếu lưu vẫn hỏi, hãy kiểm tra trong chrome://extensions."
@@ -309,7 +309,7 @@
     "message": "Chỉ các thư mục ở trên, và chỉ đúng tệp mà một trang thực sự được mở từ đó. Không gì được tải lên và không gì được đọc ở nơi khác."
   },
   "updateAvailable": {
-    "message": "<b>Đã có bento/home $1.</b> Bản sao này được nạp ở dạng chưa đóng gói, nên Chrome sẽ không bao giờ cập nhật nó."
+    "message": "<b>Đã có bentoo/home $1.</b> Bản sao này được nạp ở dạng chưa đóng gói, nên Chrome sẽ không bao giờ cập nhật nó."
   },
   "updateStep1": {
     "message": "Tải về từ GitHub"
@@ -318,7 +318,7 @@
     "message": "Thay các tệp <b>trong chính thư mục bạn đã nạp nó</b> — đúng thư mục đó, nếu không Chrome coi đây là tiện ích khác và các thư mục đã cấp quyền sẽ không đi theo"
   },
   "updateStep3": {
-    "message": "Mở <code>chrome://extensions</code> và nhấn <b>Tải lại</b> ở bento/home"
+    "message": "Mở <code>chrome://extensions</code> và nhấn <b>Tải lại</b> ở bentoo/home"
   },
   "fetchingApp": {
     "message": "Đang tải $1…"
@@ -330,10 +330,10 @@
     "message": "vào $1"
   },
   "helpWhatTitle": {
-    "message": "bento/home làm gì"
+    "message": "bentoo/home làm gì"
   },
   "helpWhatSub": {
-    "message": "Tài liệu Bento là một tệp HTML duy nhất mang theo trình soạn thảo của chính nó. Mở thẳng từ ổ đĩa, trình duyệt không cho nó ghi ngược lại chính mình — nên mỗi lần lưu lại hỏi bạn đặt tệp ở đâu. bento/home xóa bỏ câu hỏi đó."
+    "message": "Tài liệu bentoo là một tệp HTML duy nhất mang theo trình soạn thảo của chính nó. Mở thẳng từ ổ đĩa, trình duyệt không cho nó ghi ngược lại chính mình — nên mỗi lần lưu lại hỏi bạn đặt tệp ở đâu. bentoo/home xóa bỏ câu hỏi đó."
   },
   "tourSaveTitle": {
     "message": "Lưu tại chỗ"
@@ -345,7 +345,7 @@
     "message": "Tìm tài liệu của bạn"
   },
   "tourFindBody": {
-    "message": "Mọi tài liệu Bento trong thư mục của bạn, kèm tiêu đề thật và ảnh trang đầu. Tìm kiếm bao gồm cả nội dung viết bên trong."
+    "message": "Mọi tài liệu bentoo trong thư mục của bạn, kèm tiêu đề thật và ảnh trang đầu. Tìm kiếm bao gồm cả nội dung viết bên trong."
   },
   "tourSwitchTitle": {
     "message": "Chuyển đổi khi đang làm việc"
@@ -381,7 +381,7 @@
     "message": "Trình duyệt này không báo trạng thái. Nếu lưu vẫn hỏi, hãy kiểm tra trong <code>chrome://extensions</code>."
   },
   "helpAccessOn": {
-    "message": "Bật — bento/home có thể đọc các trang bạn mở từ ổ đĩa."
+    "message": "Bật — bentoo/home có thể đọc các trang bạn mở từ ổ đĩa."
   },
   "helpNeverTitle": {
     "message": "Những gì nó không bao giờ làm"
@@ -393,7 +393,7 @@
     "message": "Giới thiệu"
   },
   "helpAboutSub": {
-    "message": "bento/home $1 · một phần của dự án Bento · giấy phép MIT"
+    "message": "bentoo/home $1 · một phần của dự án bentoo · giấy phép MIT"
   },
   "linkSource": {
     "message": "Mã nguồn trên GitHub"
@@ -435,7 +435,7 @@
     "message": "Tên và mô tả của chính tiện ích đến từ trình duyệt và không thay đổi."
   },
   "aboutPromo": {
-    "message": "Mới dùng Bento? Bạn có thể tìm mẫu, thư viện và hướng dẫn chỉnh sửa bằng AI tại $1 — hoặc gắn sao trên $2."
+    "message": "Mới dùng bentoo? Bạn có thể tìm mẫu, thư viện và hướng dẫn chỉnh sửa bằng AI tại $1 — hoặc gắn sao trên $2."
   },
   "setThemeTitle": {
     "message": "Giao diện"
@@ -459,7 +459,7 @@
     "message": "Tìm xem tài liệu của bạn ở đâu"
   },
   "surveySub": {
-    "message": "Trình duyệt biết bạn đã mở những tài liệu Bento nào và có thể cho biết chúng nằm trong thư mục nào."
+    "message": "Trình duyệt biết bạn đã mở những tài liệu bentoo nào và có thể cho biết chúng nằm trong thư mục nào."
   },
   "surveyDeclined": {
     "message": "Không sao — bạn có thể thêm thư mục thủ công."
@@ -540,7 +540,7 @@
     "message": "Sẵn sàng trên thiết bị này."
   },
   "asstBuiltinDownload": {
-    "message": "Mô hình chưa có trên thiết bị này. Hãy nhấn “Tải mô hình” trong cài đặt của tiện ích bento/home."
+    "message": "Mô hình chưa có trên thiết bị này. Hãy nhấn “Tải mô hình” trong cài đặt của tiện ích bentoo/home."
   },
   "asstBuiltinUnsupported": {
     "message": "Chrome này không có mô hình tích hợp. Hãy chọn nhà cung cấp khác trong cài đặt của tiện ích."
@@ -549,7 +549,7 @@
     "message": "thiết bị này"
   },
   "asstNotConfigured": {
-    "message": "Trợ lý chưa được thiết lập — hãy mở cài đặt của tiện ích bento/home."
+    "message": "Trợ lý chưa được thiết lập — hãy mở cài đặt của tiện ích bentoo/home."
   },
   "asstUnreachable": {
     "message": "Không kết nối được với $1. Máy chủ có đang chạy không, và có cho phép yêu cầu từ tiện ích trình duyệt (CORS) không?"
@@ -699,13 +699,13 @@
     "message": "“$1” đã được thêm."
   },
   "bentoFolderBtn": {
-    "message": "Tạo thư mục Bento…"
+    "message": "Tạo thư mục bentoo…"
   },
   "bentoFolderHow": {
-    "message": "Trong hộp thoại, tạo thư mục mới tên “Bento” trong Documents rồi chọn nó."
+    "message": "Trong hộp thoại, tạo thư mục mới tên “bentoo” trong Documents rồi chọn nó."
   },
   "bentoFolderMade": {
-    "message": "“$1” là thư mục Bento của bạn — tài liệu mới vào đó và lưu tại chỗ."
+    "message": "“$1” là thư mục bentoo của bạn — tài liệu mới vào đó và lưu tại chỗ."
   },
   "bentoFolderTip": {
     "message": "Một thư mục trong Documents lưu tại chỗ và nhận tài liệu mới. Chrome không cấp chính Documents."
@@ -720,10 +720,10 @@
     "message": "Kết nối lại “$1”?"
   },
   "fgLead": {
-    "message": "bento/home giữ quyền cho riêng tệp này, nên mỗi lần lưu sẽ ghi thẳng vào nó. Hãy chọn đúng tệp đó trong hộp thoại tiếp theo."
+    "message": "bentoo/home giữ quyền cho riêng tệp này, nên mỗi lần lưu sẽ ghi thẳng vào nó. Hãy chọn đúng tệp đó trong hộp thoại tiếp theo."
   },
   "fgLeadLapsed": {
-    "message": "bento/home đã có tệp này; trình duyệt muốn bạn xác nhận lại."
+    "message": "bentoo/home đã có tệp này; trình duyệt muốn bạn xác nhận lại."
   },
   "fgChoose": {
     "message": "Chọn tệp…"
@@ -753,7 +753,7 @@
     "message": "“$1”: trình duyệt không cung cấp handle tệp cho thao tác thả này."
   },
   "dropNotBento": {
-    "message": "“$1” không phải tài liệu Bento (.bento.html) — không thêm."
+    "message": "“$1” không phải tài liệu bentoo (.bento.html) — không thêm."
   },
   "setDownloadsTitle": {
     "message": "Tải xuống"
@@ -789,7 +789,7 @@
     "message": "hỏi vị trí lưu mỗi lần"
   },
   "badgeNotSavingTip": {
-    "message": "Tài liệu này chưa thể lưu tại chỗ — mở bảng bento/home để khắc phục."
+    "message": "Tài liệu này chưa thể lưu tại chỗ — mở bảng bentoo/home để khắc phục."
   },
   "noticeOsBlocked": {
     "message": "macOS đang chặn trình duyệt truy cập $1, nên tài liệu ở đó không được liệt kê cho đến khi bạn cho phép: System Settings → Privacy & Security → Files and Folders → Google Chrome."
@@ -849,25 +849,25 @@
     "message": "“$1” đã có. Hãy chọn tên khác."
   },
   "setIdTitle": {
-    "message": "Bento ID"
+    "message": "bentoo/id"
   },
   "setIdSub": {
     "message": "Danh tính của bạn để chia sẻ và dùng tài liệu trực tiếp. Nó nằm trong trình duyệt này; khi thiết lập sẽ tạo một khóa truy cập và một mã khôi phục để bạn lấy lại."
   },
   "setIdNone": {
-    "message": "Trình duyệt này chưa có Bento ID."
+    "message": "Trình duyệt này chưa có bentoo/id."
   },
   "setIdCreate": {
-    "message": "Tạo Bento ID…"
+    "message": "Tạo bentoo/id…"
   },
   "setIdLocal": {
-    "message": "Bento ID của bạn đã được thiết lập trên trình duyệt này. Bước tiếp theo là xác minh email."
+    "message": "bentoo/id của bạn đã được thiết lập trên trình duyệt này. Bước tiếp theo là xác minh email."
   },
   "idSetupTitle": {
-    "message": "Tạo Bento ID"
+    "message": "Tạo bentoo/id"
   },
   "idSetupLead": {
-    "message": "Bento ID giúp những người bạn chia sẻ biết đó đúng là bạn. Khi thiết lập sẽ tạo một khóa truy cập và một mã khôi phục, để bạn lấy lại trên thiết bị khác."
+    "message": "bentoo/id giúp những người bạn chia sẻ biết đó đúng là bạn. Khi thiết lập sẽ tạo một khóa truy cập và một mã khôi phục, để bạn lấy lại trên thiết bị khác."
   },
   "idSetupLight": {
     "message": "Trong tiện ích trình duyệt, khóa của bạn được giữ trong hồ sơ trình duyệt này. Gỡ tiện ích sẽ xóa chúng, vì vậy hãy giữ khóa truy cập và mã khôi phục cẩn thận."
@@ -909,13 +909,13 @@
     "message": "Mã có lỗi gõ: một ký tự bị sai hoặc thiếu."
   },
   "idNoPrf": {
-    "message": "Khóa truy cập của bạn không mở được Bento ID trên thiết bị khác, nên mã khôi phục này là cách duy nhất để quay lại."
+    "message": "Khóa truy cập của bạn không mở được bentoo/id trên thiết bị khác, nên mã khôi phục này là cách duy nhất để quay lại."
   },
   "idNoCode": {
-    "message": "Thiết bị này không tạo được mã khôi phục, nên khóa truy cập là cách duy nhất để quay lại: nếu mất nó, bạn sẽ mất Bento ID này. Bạn có thể tạo mã khôi phục sau trên một thiết bị khác."
+    "message": "Thiết bị này không tạo được mã khôi phục, nên khóa truy cập là cách duy nhất để quay lại: nếu mất nó, bạn sẽ mất bentoo/id này. Bạn có thể tạo mã khôi phục sau trên một thiết bị khác."
   },
   "idDoneTitle": {
-    "message": "Bento ID đã được thiết lập"
+    "message": "bentoo/id đã được thiết lập"
   },
   "idDoneLead": {
     "message": "Đã sẵn sàng trên trình duyệt này. Bước tiếp theo là xác minh địa chỉ email."
@@ -933,55 +933,55 @@
     "message": "Đã xảy ra lỗi và chưa có gì được lưu. Hãy thử lại."
   },
   "idErrNoWayBack": {
-    "message": "Chưa thiết lập gì: khóa truy cập của bạn không mở được Bento ID và thiết bị này không tạo được mã khôi phục, nên sẽ không có cách quay lại."
+    "message": "Chưa thiết lập gì: khóa truy cập của bạn không mở được bentoo/id và thiết bị này không tạo được mã khôi phục, nên sẽ không có cách quay lại."
   },
   "setIdServe": {
-    "message": "Mở bằng Bento ID (xem trước)",
+    "message": "Mở bằng bentoo/id (xem trước)",
     "description": "Library settings, Bento ID section: checkbox, off by default; turns on the preview of opening documents with a Bento ID."
   },
   "setIdServeNote": {
-    "message": "Thêm “Mở bằng Bento ID” vào menu của tài liệu: tài liệu mở trong một trang được bảo vệ có thể dùng Bento ID của bạn. Nhấp đúp vào tệp không thay đổi.",
+    "message": "Thêm “Mở bằng bentoo/id” vào menu của tài liệu: tài liệu mở trong một trang được bảo vệ có thể dùng bentoo/id của bạn. Nhấp đúp vào tệp không thay đổi.",
     "description": "Library settings: note under that checkbox."
   },
   "menuOpenWithId": {
-    "message": "Mở bằng Bento ID",
+    "message": "Mở bằng bentoo/id",
     "description": "Library: an item in a document card's menu (only when the preview is on)."
   },
   "twMismatchTitle": {
-    "message": "bento/home không cung cấp một bản phát hành của Bento"
+    "message": "bentoo/home không cung cấp một bản phát hành của bentoo"
   },
   "twMismatchBody": {
-    "message": "Mã mà home.bento.page gửi tới trình duyệt này không khớp với bản phát hành nào do Bento ký. Hãy đóng thẻ đó và đừng mở tài liệu ở đó. Nhấp để xem chi tiết."
+    "message": "Mã mà home.bento.page gửi tới trình duyệt này không khớp với bản phát hành nào do bentoo ký. Hãy đóng thẻ đó và đừng mở tài liệu ở đó. Nhấp để xem chi tiết."
   },
   "twOldTitle": {
-    "message": "bento/home đang cung cấp một bản phát hành cũ hơn"
+    "message": "bentoo/home đang cung cấp một bản phát hành cũ hơn"
   },
   "twOldBody": {
-    "message": "Mã mà home.bento.page gửi tới trình duyệt này là bản phát hành Bento thật, nhưng không phải bản mới nhất."
+    "message": "Mã mà home.bento.page gửi tới trình duyệt này là bản phát hành bentoo thật, nhưng không phải bản mới nhất."
   },
   "twListTitle": {
-    "message": "Danh sách bản phát hành của bento/home không phải hàng thật"
+    "message": "Danh sách bản phát hành của bentoo/home không phải hàng thật"
   },
   "twListBody": {
-    "message": "bento.page đã gửi một danh sách bản phát hành không do Bento ký, nên không thể kiểm tra home.bento.page. Nhấp để xem chi tiết."
+    "message": "bento.page đã gửi một danh sách bản phát hành không do bentoo ký, nên không thể kiểm tra home.bento.page. Nhấp để xem chi tiết."
   },
   "twBadgeTitle": {
-    "message": "bento/home không khớp với bản phát hành đã ký"
+    "message": "bentoo/home không khớp với bản phát hành đã ký"
   },
   "twPageTitle": {
-    "message": "Kiểm tra mã của bento/home"
+    "message": "Kiểm tra mã của bentoo/home"
   },
   "twPageLead": {
-    "message": "Tiện ích này so sánh mã mà home.bento.page gửi tới trình duyệt của bạn với các bản phát hành Bento ký bằng khóa phát hành ngoại tuyến. Tiện ích chỉ báo cáo: không thay đổi hay chặn bất cứ thứ gì."
+    "message": "Tiện ích này so sánh mã mà home.bento.page gửi tới trình duyệt của bạn với các bản phát hành bentoo ký bằng khóa phát hành ngoại tuyến. Tiện ích chỉ báo cáo: không thay đổi hay chặn bất cứ thứ gì."
   },
   "twPageDo": {
-    "message": "Hãy đóng thẻ bento/home và đừng mở, sửa hay lưu tài liệu ở đó cho đến khi chuyện này được giải thích. Việc kiểm tra không thay đổi tệp trên ổ đĩa của bạn."
+    "message": "Hãy đóng thẻ bentoo/home và đừng mở, sửa hay lưu tài liệu ở đó cho đến khi chuyện này được giải thích. Việc kiểm tra không thay đổi tệp trên ổ đĩa của bạn."
   },
   "twPageReport": {
     "message": "Vui lòng báo cáo riêng tư, kèm chi tiết bên dưới:"
   },
   "twPageReportLink": {
-    "message": "Báo cho Bento"
+    "message": "Báo cho bentoo"
   },
   "twPageCopy": {
     "message": "Sao chép chi tiết"
@@ -1005,9 +1005,9 @@
     "message": "Đang kiểm tra theo danh sách bản phát hành số $1, lấy lúc $2."
   },
   "twNeverTitle": {
-    "message": "bento/home chưa được kiểm tra"
+    "message": "bentoo/home chưa được kiểm tra"
   },
   "twNeverBody": {
-    "message": "Tiện ích này đã 3 ngày không lấy được danh sách bản phát hành do Bento ký, nên mã home.bento.page gửi chưa được kiểm tra."
+    "message": "Tiện ích này đã 3 ngày không lấy được danh sách bản phát hành do bentoo ký, nên mã home.bento.page gửi chưa được kiểm tra."
   }
 }

@@ -139,7 +139,7 @@ export async function resplice(served: string, posted: string, held: History[], 
 }
 
 /** The title a sealed body carries: the app's name, as the kernel writes it (kernel/src/save.ts). */
-export const genericTitle = (appId: string): string => APPS.find((a) => a.appId === appId)?.name ?? 'Bento'
+export const genericTitle = (appId: string): string => APPS.find((a) => a.appId === appId)?.name ?? 'bentoo'
 
 /** A password or identity envelope: the document is ciphertext. */
 export function isEnvelope(docText: string): boolean {

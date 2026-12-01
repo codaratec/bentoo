@@ -182,7 +182,7 @@ export async function readPage(url, deps, allowed) {
     try {
       r = await deps.fetch(at, { redirect: 'manual', headers: { accept: 'text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5' } })
     } catch {
-      return { error: (await canReadWeb(deps)) ? `could not reach ${new URL(at).hostname}` : 'reading web pages is off — enable it in bento/home Settings (Assistant → Let the assistant read web pages)' }
+      return { error: (await canReadWeb(deps)) ? `could not reach ${new URL(at).hostname}` : 'reading web pages is off — enable it in bentoo/home Settings (Assistant → Let the assistant read web pages)' }
     }
     // Belt to the braces: a fetch that followed anyway is judged by where it landed.
     if (r.redirected && !fetchableUrl(r.url)) return { error: 'that page redirects to an address the assistant may not read' }

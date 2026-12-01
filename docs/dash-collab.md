@@ -1,4 +1,4 @@
-# bento/dash collaboration — design, and what it loses
+# bentoo/dash collaboration — design, and what it loses
 
 *Design document, August 2026. Status: **engine and rig implemented, and the
 rig is green** (`dash/src/sync/crdt.ts`, `scripts/test-dash-sync.ts` — no open

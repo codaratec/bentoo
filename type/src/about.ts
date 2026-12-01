@@ -90,7 +90,7 @@ export function openAbout({ store, pages, onReplaceDoc, onRestoreDoc }: AboutHoo
     '<rect x="5" y="5" width="7" height="22" rx="2.5" fill="#5E7699"/>' +
     '<rect x="14" y="5" width="13" height="10" rx="2.5" fill="#FF9E8A"/>' +
     '<rect x="14" y="17" width="13" height="10" rx="2.5" fill="#F0EBE0"/>' +
-    '</svg><div><b>bento<span style="color:#FF9E8A">/</span>type</b>' +
+    '</svg><div><b>bentoo<span style="color:#FF9E8A">/</span>type</b>' +
     `<span>${esc(t('v{app} · format v{fmt}', { app: APP_VERSION, fmt: String(store.doc.version ?? 1) }))}</span></div></a>`;
   card.append(head);
 

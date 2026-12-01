@@ -1,6 +1,6 @@
 # Parallel work — discipline for many agents, many tools
 
-Bento development runs many parallel agents (Claude Code, Codex, Antigravity,
+bentoo development runs many parallel agents (Claude Code, Codex, Antigravity,
 …) across multiple apps. These tools share **nothing but this repository** —
 no memory, no chat context. So the repo is the coordination surface, and these
 rules exist to keep N parallel workstreams from dissolving into merge hell.
@@ -95,7 +95,7 @@ or detached checkout, for exactly that reason.
 
 - **`CHANGELOG.md`** — every feature branch appends to `[Unreleased]`. Keep
   entries as one self-contained block. Each app has its own changelog now
-  (`spaces/`, `dash/`, `type/`); the ROOT `CHANGELOG.md` is **bento/slides'**
+  (`spaces/`, `dash/`, `type/`); the ROOT `CHANGELOG.md` is **bentoo/slides'**
   and has not moved to `slides/CHANGELOG.md` yet. Never append another app's
   changes to it — release notes ride inside the signed update manifest, so a
   file describing a second app tells a user about changes their document did

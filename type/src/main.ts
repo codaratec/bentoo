@@ -31,7 +31,7 @@ import { sign as signDoc, verifyAll, sigId, latestSignature, newKey, newHistoryS
 // (window title suffix, save-picker label, update manifest).
 configureApp({
   appId: 'bento-type',
-  appName: 'bento/type',
+  appName: 'bentoo/type',
   manifestUrl: 'https://bento.page/releases/type/manifest.json',
 });
 
@@ -105,7 +105,7 @@ if (parsed.ok) {
   // Neutral title while sealed, matching the saved file's title. A file this
   // refuses may be sealed (bento/type opens no envelope itself), so the title
   // is the app's name, whatever the shell's <title> says.
-  document.title = 'bento/type';
+  document.title = 'bentoo/type';
   // Tell the shell loader this was a deliberate refusal, not a failed start
   // (its contract: { doc } running, { locked } at a password gate, { refused }
   // painted its own refusal). Without it the loader counts the throw below as
@@ -118,7 +118,7 @@ if (parsed.ok) {
   // is built over this message, and a throw after a published refusal still
   // counts as started. A FIXED message: whatever reports this error may not treat it as text, and
   // the detail (which quotes the file) is already on screen above.
-  throw new Error(`bento/type: the document could not be read (${parsed.err})`);
+  throw new Error(`bentoo/type: the document could not be read (${parsed.err})`);
 }
 
 // ───────────────────────────────────────────────────────────────── chrome
@@ -132,7 +132,7 @@ app.innerHTML = `
         <rect x="5" y="5" width="7" height="22" rx="2.5" fill="#5E7699"/>
         <rect x="14" y="5" width="13" height="10" rx="2.5" fill="#FF9E8A"/>
         <rect x="14" y="17" width="13" height="10" rx="2.5" fill="#F0EBE0"/>
-      </svg><b class="t-mark-word">bento<span>/</span>type</b>
+      </svg><b class="t-mark-word">bentoo<span>/</span>type</b>
     </button>
     <button id="sidebar" class="t-btn" type="button"></button>
     <input id="doctitle" class="t-doctitle" spellcheck="false">
@@ -991,7 +991,7 @@ function paintTitle() {
   const name = currentFileName();
   const docTitle = store.doc.title || t('Untitled');
   // Neutral title while sealed, matching the saved file's title.
-  document.title = isBodySealed() ? 'bento/type' : `${dirty ? '• ' : ''}${docTitle} — bento/type`;
+  document.title = isBodySealed() ? 'bentoo/type' : `${dirty ? '• ' : ''}${docTitle} — bentoo/type`;
   const btn = document.getElementById('save')!;
   // Update the LABEL only. Setting textContent here wiped the icon that
   // label() had just installed, so the button silently lost its glyph the
@@ -1110,7 +1110,7 @@ dirty = false; paintTitle();
       // and `detail` can quote the file (an unknown format's own name, a JSON
       // parser's message about the bytes). The detail rides on its own
       // property for a scripting caller that wants it, as data.
-      const err = new Error(`bento/type: the document could not be read (${parsed.err})`);
+      const err = new Error(`bentoo/type: the document could not be read (${parsed.err})`);
       if (parsed.err !== 'empty') Object.assign(err, { detail: parsed.detail });
       throw err;
     }

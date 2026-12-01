@@ -1,4 +1,4 @@
-# Bento collaboration — CRDT design
+# bentoo collaboration — CRDT design
 
 *Design document, July 2026. Status: **implemented** (M0–M3 shipped in
 v0.8.0) — `slides/src/sync/` (engine, session, online transport),
@@ -32,7 +32,7 @@ Companion to `architecture.md` §7 (updates) and the local-first principles in
    *beside* the file, never a replacement for it.
 4. Privacy by architecture: the relay can be blind (E2EE), and nothing about
    a document leaks to infrastructure a user didn't opt into.
-5. Fits the Bento budget: small enough to live inside every file
+5. Fits the bentoo budget: small enough to live inside every file
    (single-file invariant — nothing is fetched at runtime).
 
 **Non-goals (for now)**
@@ -258,7 +258,7 @@ One Worker + Durable Object class, ~300 lines:
 | **M3** | Text sequence CRDT for `element.html`; in-text cursors | proven demand |
 
 M0+M1 are pure client work, shippable through the existing release channel.
-M2 is the first Bento server code ever — small, blind, and replaceable.
+M2 is the first bentoo server code ever — small, blind, and replaceable.
 
 ## Identity (v0.8.2 posture and the enterprise path)
 

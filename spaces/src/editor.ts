@@ -355,7 +355,7 @@ export class Editor {
       '<rect x="5" y="5" width="7" height="22" rx="2.5" fill="#5E7699"/>' +
       '<rect x="14" y="5" width="13" height="10" rx="2.5" fill="#FF9E8A"/>' +
       '<rect x="14" y="17" width="13" height="10" rx="2.5" fill="#F0EBE0"/>' +
-      '</svg><b class="sp-mark-word">bento<span>/</span>spaces</b>'
+      '</svg><b class="sp-mark-word">bentoo<span>/</span>spaces</b>'
     // slides' wording with spaces' name: what the mark opens, and what is in it
     mark.title = t('About bento/spaces — version, updates, licenses')
     mark.setAttribute('aria-label', t('About bento/spaces — version, updates, licenses'))

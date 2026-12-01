@@ -44,7 +44,7 @@ import { me, authorId } from './viewer.ts'
 // Tell the kernel who this app is — before any kernel module is used.
 configureApp({
   appId: 'bento-talk',
-  appName: 'bento/talk',
+  appName: 'bentoo/talk',
   manifestUrl: 'https://bento.page/releases/talk/manifest.json',
 })
 
@@ -90,7 +90,7 @@ function refuse(detail: string): void {
   line('p', detail)
   line('p', t('Nothing has been changed. Close this tab rather than saving over it.'))
   document.body.replaceChildren(card)
-  document.title = 'bento/talk'
+  document.title = 'bentoo/talk'
   // the loader's contract: a deliberate refusal is a started app
   publish({ format: FORMAT, refused: true })
 }
@@ -105,7 +105,7 @@ function refuse(detail: string): void {
  */
 function passwordGate(env: EncEnvelope): void {
   // neutral title while sealed, matching the saved file's own <title>
-  document.title = 'bento/talk'
+  document.title = 'bentoo/talk'
   document.getElementById('bento-splash')?.remove()
   const wrap = document.createElement('div')
   wrap.className = 'tk-gate'
@@ -716,7 +716,7 @@ function boot(doc: TalkDoc, repaired: string[], frozen?: 'version'): void {
     // conversation unencrypted inside a file that looks saved; `serializeAuto()`
     // is the encryption-aware one, as in bento/spaces, and is what ⌘S writes.
     serialize: () => {
-      if (isBodySealed()) throw new Error('bento/talk: this talk is password-protected, and serialize() is the unencrypted path. Use serializeAuto() for the bytes a save writes.')
+      if (isBodySealed()) throw new Error('bentoo/talk: this talk is password-protected, and serialize() is the unencrypted path. Use serializeAuto() for the bytes a save writes.')
       disarm(); stampSync(store, session); return serializeFile(store.doc)
     },
     serializeAuto: () => { disarm(); stampSync(store, session); return serializeAuto(store.doc) },

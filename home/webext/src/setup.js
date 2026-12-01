@@ -43,7 +43,7 @@ $('go').onclick = async () => {
         $('status').textContent = t('idDeriving', String(derivations))
         return argon2idInWorker(pw, salt)
       },
-      passkey: ({ prfEval }) => runPasskeyCeremony({ prfEval, label: label ?? 'Bento ID' }),
+      passkey: ({ prfEval }) => runPasskeyCeremony({ prfEval, label: label ?? 'bentoo/id' }),
     })
     console.info('[bento/connect] setup took', Math.round(performance.now() - started), 'ms,', derivations, 'Argon2id derivations')
     if (pending.recoveryCode) {

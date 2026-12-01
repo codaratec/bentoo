@@ -73,7 +73,7 @@ const placed = new Set()
 /** The last attempt per folder, for the banner: { probes, found, first } */
 const placement = new Map()
 async function placeFolders({ force = false } = {}) {
-  if (state.fileAccess === false) { console.info('[bento/home] placing: file-URL access is off, nothing to probe with'); return 0 }
+  if (state.fileAccess === false) { console.info('[bentoo/home] placing: file-URL access is off, nothing to probe with'); return 0 }
   let learned = 0
   const known = await prefixes()
   const grants = await getGrants()
@@ -90,7 +90,7 @@ async function placeFolders({ force = false } = {}) {
       const tried = []
       const deps = { fetch: async (u) => { const r = await fetch(u); tried.push(`${r.ok ? 'ok ' : 'no '}${u}`); return r }, prefixFor }
       const prefix = await placeFolder(dir, probe, known, deps).catch((e) => { tried.push(`threw ${e?.message || e}`); return null })
-      console.info(`[bento/home] placing "${dir.name}":`, prefix ?? 'not found', `(${tried.length} probes)`, tried.slice(0, 12))
+      console.info(`[bentoo/home] placing "${dir.name}":`, prefix ?? 'not found', `(${tried.length} probes)`, tried.slice(0, 12))
       placement.set(dir.name, { probes: tried.length, found: !!prefix, first: tried[0] ?? '' })
       if (prefix) { await learnPrefix(dir.name, prefix); known[dir.name] = prefix; learned++ }
     } catch { /* a guess that cannot be made is not an error */ }
@@ -326,11 +326,11 @@ async function scannedDocs({ fresh = false } = {}) {
   if (state.fileAccess === false) return []
   if (scanned && !fresh) return scanned
   let found = []
-  try { found = await scanDisk({ fetch: (u) => fetch(u) }) } catch (e) { console.info('[bento/home] scan failed:', e?.message || e); found = [] }
-  console.info(`[bento/home] scan: ${found.length} documents under the usual places`)
+  try { found = await scanDisk({ fetch: (u) => fetch(u) }) } catch (e) { console.info('[bentoo/home] scan failed:', e?.message || e); found = [] }
+  console.info(`[bentoo/home] scan: ${found.length} documents under the usual places`)
   // the folders the OS keeps from the browser, for the notice
   try { state.blocked = await blockedFolders({ fetch: (u) => fetch(u) }) } catch { state.blocked = [] }
-  if (state.blocked.length) console.info('[bento/home] the OS refuses the browser these folders:', state.blocked)
+  if (state.blocked.length) console.info('[bentoo/home] the OS refuses the browser these folders:', state.blocked)
   // the worker reads this to tell two same-named files apart when a file grant is used
   chrome.storage.local.set({ lastScan: found.map((f) => f.path).slice(0, 2000) }).catch(() => {})
   scanned = found.map((f) => ({
@@ -1249,7 +1249,7 @@ async function dropToGrant(ev) {
   let files = 0
   // Every way a drop can come to nothing is said, in the console and the
   // toast — "nothing happened" is the one outcome that must not be silent.
-  const say = (why) => { console.info('[bento/home] drop:', why); toast(why) }
+  const say = (why) => { console.info('[bentoo/home] drop:', why); toast(why) }
   // handles must be taken from the items SYNCHRONOUSLY in the drop event —
   // after an await the DataTransfer is empty (measured in Chrome)
   const pending = items.map((item) => ({ name: item.getAsFile?.()?.name ?? '', handle: item.getAsFileSystemHandle?.() ?? null }))
@@ -1274,7 +1274,7 @@ async function dropToGrant(ev) {
         const path = matches.length === 1 ? matches[0] : null
         if (matches.length > 1) say(t('dropTwins', handle.name, matches.length))
         await addFileGrant(handle, path)
-        console.info('[bento/home] drop: file grant', handle.name, path ?? '(path unknown)')
+        console.info('[bentoo/home] drop: file grant', handle.name, path ?? '(path unknown)')
         files++
       } else {
         say(t('dropNotBento', handle.name))
@@ -1555,7 +1555,7 @@ async function renderSettings() {
     addFiles.onclick = async () => {
       let handles = []
       try {
-        handles = await window.showOpenFilePicker({ multiple: true, id: 'bento-grant', types: [{ description: 'Bento', accept: { 'text/html': ['.html'] } }] })
+        handles = await window.showOpenFilePicker({ multiple: true, id: 'bento-grant', types: [{ description: 'bentoo', accept: { 'text/html': ['.html'] } }] })
       } catch (e) { if (e?.name !== 'AbortError') toast(e.message); return }
       let n = 0
       for (const h of handles) {

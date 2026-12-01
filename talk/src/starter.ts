@@ -12,7 +12,7 @@ import { emptyDoc, GENERAL, type Message, type TalkDoc } from './model.ts'
 
 /** The starter's messages are written by the app, under an author id nobody
  *  else has. */
-export const STARTER_AUTHOR = 'bento'
+export const STARTER_AUTHOR = 'bentoo'
 
 const LINES = [
   'Welcome. This file is a talk: the conversation, the viewer and the composer in one HTML file. It opens with no network, and what is written here is saved in the file itself.',
@@ -26,7 +26,7 @@ export function starterDoc(now = Date.now()): TalkDoc {
   const general = doc.channels.find((c) => c.id === GENERAL)!
   general.topic = 'Start here'
   general.messages = LINES.map((text, i): Message => ({
-    id: `m-starter-${i + 1}`, by: STARTER_AUTHOR, name: 'bento/talk', at: now + i, text,
+    id: `m-starter-${i + 1}`, by: STARTER_AUTHOR, name: 'bentoo/talk', at: now + i, text,
   }))
   return doc
 }

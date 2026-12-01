@@ -81,14 +81,14 @@ enum Brand {
         let rounded = font.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: size) } ?? font
 
         let text = NSMutableAttributedString()
-        text.append(NSAttributedString(string: "bento", attributes: [.font: rounded, .foregroundColor: ink]))
+        text.append(NSAttributedString(string: "bentoo", attributes: [.font: rounded, .foregroundColor: ink]))
         text.append(NSAttributedString(string: "/", attributes: [.font: rounded, .foregroundColor: peach]))
         text.append(NSAttributedString(string: app, attributes: [.font: rounded, .foregroundColor: ink]))
 
         label.attributedText = text
         label.adjustsFontForContentSizeCategory = true
         // Read as one word, not as three fragments with a slash in the middle.
-        label.accessibilityLabel = "bento \(app)"
+        label.accessibilityLabel = "bentoo \(app)"
         return label
     }
 

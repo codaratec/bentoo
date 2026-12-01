@@ -14,6 +14,18 @@ Decision. Why. Pointers.
 
 ---
 
+## 2026-12-01 — Product name is bentoo; shipped file contracts stay bento
+
+The maintainer renamed the product to **bentoo**, with the `bentoo/.` wordmark
+and lowercase app names such as `bentoo/slides`. This supersedes earlier naming
+decisions for presentation and prose. Existing `bento/*` document formats,
+`.bento.html`, `#bento-doc`, `window.bento`, storage and sync identifiers,
+cryptographic domain strings, signing identities and deployed `bento.page`
+URLs remain unchanged so old files and installed hosts keep working.
+`window.bentoo` is the new scripting alias. Catalog keys remain stable; brand
+names in translated values and the English message template use the new name
+before user-supplied parameters are interpolated. See `docs/BRANDING.md`.
+
 ## 2026-11-06 — Speaker layout choices stay in the editor session
 
 The existing speaker panes resize through two keyboard-accessible dividers.

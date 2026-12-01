@@ -1,12 +1,12 @@
 <p align="center">
   <a href="https://bento.page" title="bento.page — try it in your browser">
-    <img src="docs/assets/bento-logo.svg" alt="Bento" width="96" height="96">
+    <img src="docs/assets/bento-logo.svg" alt="bentoo" width="96" height="96">
   </a>
 </p>
 
-# [Bento — the office suite that fits in a file](https://bento.page/)
+# [bentoo — the office suite that fits in a file](https://bento.page/)
 
-**This PowerPoint alternative is a single HTML file.** A Bento deck carries
+**This PowerPoint alternative is a single HTML file.** A bentoo deck carries
 its own viewer, presenter, and editor inside the document — open it in any
 browser, edit it, present it, send it. The person you send it to needs
 nothing: the file *is* the software.
@@ -26,7 +26,7 @@ the editor. Save, and it rewrites itself with your deck inside.
 
 Office documents used to be things you *had*. Now they're things you rent —
 locked in someone's cloud, behind someone's login, readable only while a
-company keeps its servers on. Bento takes the other path:
+company keeps its servers on. bentoo takes the other path:
 
 - **One file, forever.** Deck, fonts, images, charts, animations, and the
   full editor travel together. A copy from 2026 will open in 2036.
@@ -59,7 +59,7 @@ no plugin, no API. Two ways in:
   [Claude Code](https://claude.com/claude-code), Cursor, Aider, or any agent
   with filesystem access. Claude Code users get a packaged `bento-slides`
   skill (installable from this repo's plugin marketplace: `/plugin marketplace
-  add nyblnet/bento`) that even downloads the latest Bento app by itself.
+  add nyblnet/bento`) that even downloads the latest bentoo app by itself.
 - **Chat round-trip** for any chatbot: copy the document JSON out (*Save →
   Copy document JSON*), let the assistant rewrite it, paste it back.
 
@@ -136,7 +136,7 @@ security issue? See [SECURITY.md](SECURITY.md).
   Q&A](https://github.com/nyblnet/bento/discussions/categories/q-a)
 - **Ideas and feature requests** — [Discussions →
   Ideas](https://github.com/nyblnet/bento/discussions/categories/ideas)
-- **Built something with Bento?** — [Show and
+- **Built something with bentoo?** — [Show and
   tell](https://github.com/nyblnet/bento/discussions/categories/show-and-tell)
 - **Bugs** — [open an issue](https://github.com/nyblnet/bento/issues).
   Security issues go through [SECURITY.md](SECURITY.md) instead, never a
@@ -148,16 +148,16 @@ issue and the open PRs first, and say what you're planning before you build it
 
 ## Roadmap
 
-**bento/slides** is the first app — a PowerPoint alternative, shipping now.
-**bento/spaces** (notes), **bento/dash** (sheets & tables) and **bento/vault**
+**bentoo/slides** is the first app — a PowerPoint alternative, shipping now.
+**bentoo/spaces** (notes), **bentoo/dash** (sheets & tables) and **bentoo/vault**
 follow, each as its own self-contained `.bento.html` distributable. The
 current release lives on [bento.page](https://bento.page) and reaches every
 existing file through the signed update channel.
 
 ## License
 
-Bento is open source under the [MIT License](LICENSE) — all software here is
-MIT, © 2026 The Bento authors, except the bento/id directory service in
+bentoo is open source under the [MIT License](LICENSE) — all software here is
+MIT, © 2026 The Bento authors, except the bentoo/id directory service in
 [`server/directory/`](server/directory/), which is
 [AGPL-3.0-only](server/directory/LICENSE). Bundled runtime components (reveal.js,
 Moveable, Selecto) are MIT; the embedded typefaces (Fraunces, Instrument Sans)

@@ -178,7 +178,7 @@ const iconBtn = (act: string, icon: string, tip: string): string =>
 
 configureApp({
   appId: 'bento-dash',
-  appName: 'bento/dash',
+  appName: 'bentoo/dash',
   manifestUrl: 'https://bento.page/releases/dash/manifest.json',
 })
 
@@ -380,7 +380,7 @@ function boot(doc: DashDoc, repaired: number, frozen?: 'policy' | 'version', sav
     `<rect x="14" y="5" width="13" height="10" rx="2.5" fill="#FF9E8A"/>` +
     `<rect x="14" y="17" width="13" height="10" rx="2.5" fill="#F0EBE0"/>` +
     `</svg>` +
-    `<span class="dx-mark-t"><span class="dx-mark-b">bento</span><span class="dx-slash">/</span>dash</span>` +
+    `<span class="dx-mark-t"><span class="dx-mark-b">bentoo</span><span class="dx-slash">/</span>dash</span>` +
     `</button>` +
     `<input class="dx-title" value="">` +
     // Phone tools: ＋ (the insert group, folded) and the history pair. The ＋

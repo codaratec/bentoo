@@ -56,7 +56,7 @@ const problemLine = (): HTMLElement => {
  * it is `opened` that decides whether the password is kept: see main.ts.
  */
 export function passwordGate(env: EncEnvelope, opened: (json: string, password: string) => void): void {
-  document.title = 'bento/form'
+  document.title = 'bentoo/form'
   document.getElementById('bento-splash')?.remove()
   const wrap = h('div', 'fm-gate')
   wrap.dataset.gate = ''

@@ -75,7 +75,7 @@ function keepGone(build: string) {
 /** Judge a status envelope for this build. Exported for node rigs. */
 export async function judgeStatus(raw: string, key: Jwk, build: string, seen: number): Promise<{ status: Status; seq?: number; why?: string }> {
   let p: Record<string, unknown>
-  try { p = await verifySigned(raw, 'bento/home status', key) as Record<string, unknown> } catch (e) { return { status: 'refused', why: String((e as Error)?.message ?? e) } }
+  try { p = await verifySigned(raw, 'bentoo/home status', key) as Record<string, unknown> } catch (e) { return { status: 'refused', why: String((e as Error)?.message ?? e) } }
   if (!p || typeof p !== 'object' || Array.isArray(p)) return { status: 'refused', why: 'malformed' }
   if (p.app !== STATUS_APP) return { status: 'refused', why: `a payload for ${String(p.app)}` }
   const seq = p.seq
@@ -155,7 +155,7 @@ async function askStatus(releaseBase: string, key: Jwk, build: string): Promise<
   if (raw === null) return { status: 'unreachable', answered }
   const v = await judgeStatus(raw, key, build, seenSeq())
   if (v.seq && v.status !== 'refused') keepSeq(v.seq)
-  if (v.why) console.warn('[bento/home] status refused:', v.why)
+  if (v.why) console.warn('[bentoo/home] status refused:', v.why)
   return { status: v.status, answered: true }
 }
 

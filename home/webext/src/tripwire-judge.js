@@ -52,12 +52,12 @@
 
 import { verifySigned, RELEASE_KEY } from './release.js'
 
-export const SERVED_TYPE = 'bento/home-web/served'
-export const SIGNIN_TYPE = 'bento/id-signin/served'
+export const SERVED_TYPE = 'bentoo/home-web/served'
+export const SIGNIN_TYPE = 'bentoo/id-signin/served'
 export const SERVED_V = 1
 /** The roles each list may describe: a role is taken only from the list that owns it. */
 export const ROLES_OF = Object.freeze({ [SERVED_TYPE]: ['library', 'frame'], [SIGNIN_TYPE]: ['signin'] })
-const LABEL = { [SERVED_TYPE]: 'bento/home release list', [SIGNIN_TYPE]: 'bento/id sign-in host release list' }
+const LABEL = { [SERVED_TYPE]: 'bentoo/home release list', [SIGNIN_TYPE]: 'bentoo/id sign-in host release list' }
 /** How long an older release may still be served after a newer one is signed
  *  before the person is told (a deploy, a CDN, and a worker's 24-hour update
  *  check all lag the signing). Until then an older release is recorded only. */

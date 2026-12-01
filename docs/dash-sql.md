@@ -19,7 +19,7 @@ merely expensive:
 | DuckDB-WASM | ~9,400 KB — **17.7× the whole shell** | **Cannot load from `file://` at all** |
 | SQL.js | 442 KB — larger than the entire app today (277 KB) | a **row** store; the kernel is columnar |
 
-The DuckDB line is the one that settles it. A Bento document is a file someone
+The DuckDB line is the one that settles it. A bentoo document is a file someone
 double-clicks. Measured during concepting: from `file://`, module workers from
 blob URLs fail, `importScripts` of a blob fails, a worker cannot fetch its
 parent's blob URL, and `SharedArrayBuffer` is absent because COOP/COEP headers

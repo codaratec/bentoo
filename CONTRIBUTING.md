@@ -1,6 +1,6 @@
-# Contributing to Bento
+# Contributing to bentoo
 
-Thanks for being here. Bento is "the office suite that fits in a file" — a
+Thanks for being here. bentoo is "the office suite that fits in a file" — a
 single self-contained HTML document that is also its own viewer, presenter, and
 editor. Contributions of all sizes are welcome: bug reports, docs fixes,
 templates, and code.
@@ -56,7 +56,7 @@ they go deep — **read them before a non-trivial change**:
 
 - **Vanilla TypeScript, no framework.** The editor is hand-written DOM. Match
   the surrounding style rather than introducing new patterns or dependencies.
-- **Earn every dependency.** Bento replaced GSAP, ECharts, and Yjs with small
+- **Earn every dependency.** bentoo replaced GSAP, ECharts, and Yjs with small
   in-house engines shaped to its needs, because the whole runtime has to fit in
   a ~400 KB shell that travels inside every document. New runtime dependencies
   are a hard sell — bring numbers.
@@ -90,7 +90,7 @@ release process gates on them. The details are in
 
 ## How this project is developed
 
-Bento has a small maintainer-led design process, and it's worth saying plainly
+bentoo has a small maintainer-led design process, and it's worth saying plainly
 what that means for anyone reading along.
 
 **What is public:** the source, the format, and the reasoning behind shipped
@@ -121,7 +121,7 @@ important one.
 
 ## Before you build something substantial
 
-**Check what's already in flight, and claim it.** Bento moves fast and several
+**Check what's already in flight, and claim it.** bentoo moves fast and several
 things are usually half-built at once — twice now, contributors have written
 thousands of lines that duplicated work already open as a PR. That is our
 fault, not theirs, so:
@@ -186,7 +186,7 @@ Security issues are different: please **do not** open a public issue. Follow
 By contributing, you agree that your contributions are licensed under the
 project's [MIT License](LICENSE).
 
-**`server/directory/` is the exception.** The bento/id directory service is
+**`server/directory/` is the exception.** The bentoo/id directory service is
 licensed under the [AGPL-3.0-only](server/directory/LICENSE). Contributions to
 it are made under that licence, and they also need a signed contributor
 licence agreement:

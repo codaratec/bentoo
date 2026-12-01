@@ -1,6 +1,6 @@
-# Bento docs
+# bentoo docs
 
-Engineering and format documentation for bento/slides. Start here.
+Engineering and format documentation for bentoo/slides. Start here.
 
 | Document | What it covers |
 |---|---|

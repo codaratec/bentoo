@@ -1,6 +1,6 @@
 {
   "appDesc": {
-    "message": "将 Bento 文档直接保存回你打开的文件，无需选择保存位置。",
+    "message": "将 bentoo 文档直接保存回你打开的文件，无需选择保存位置。",
     "description": "Chrome Web Store listing description. 132 characters maximum — the store truncates."
   },
   "navAll": {
@@ -49,14 +49,14 @@
     "message": "Chrome 接下来会询问。请选择中间那一项："
   },
   "actionTitle": {
-    "message": "bento/home"
+    "message": "bentoo/home"
   },
   "actionTitleLapsed": {
-    "message": "bento/home — 有文件夹需要重新连接",
+    "message": "bentoo/home — 有文件夹需要重新连接",
     "description": "REVIEW: explains a browser permission — a mistranslation costs the user their setup."
   },
   "notifyLapsedTitle": {
-    "message": "bento/home 需要重新连接",
+    "message": "bentoo/home 需要重新连接",
     "description": "REVIEW: explains a browser permission — a mistranslation costs the user their setup."
   },
   "notifyLapsedBody": {
@@ -67,10 +67,10 @@
     "message": "重新连接"
   },
   "ctxOpenPanel": {
-    "message": "打开 bento/home 面板"
+    "message": "打开 bentoo/home 面板"
   },
   "panelEmpty": {
-    "message": "你的文件夹中还没有 Bento 文档。"
+    "message": "你的文件夹中还没有 bentoo 文档。"
   },
   "noMatches": {
     "message": "没有与“$1”匹配的内容"
@@ -110,7 +110,7 @@
     "description": "REVIEW: explains a browser permission — a mistranslation costs the user their setup."
   },
   "fetchingLatest": {
-    "message": "正在获取最新的 Bento…"
+    "message": "正在获取最新的 bentoo…"
   },
   "created": {
     "message": "已创建 $1"
@@ -150,11 +150,11 @@
     "message": "<b>+ 新建文档</b>会在这里放一个。"
   },
   "cardUnplacedTip": {
-    "message": "bento/home 还不知道 $1 在磁盘上的位置。请使用“查找我的文件夹”，或先从访达打开该文件夹里的一个文档。",
+    "message": "bentoo/home 还不知道 $1 在磁盘上的位置。请使用“查找我的文件夹”，或先从访达打开该文件夹里的一个文档。",
     "description": "REVIEW: explains a browser permission — a mistranslation costs the user their setup."
   },
   "cardRenamedTip": {
-    "message": "$1 是换了名字的 Bento 文档。可以从这里打开，但保存时会询问位置 — 原位保存只识别以 .bento.html 结尾的文件。"
+    "message": "$1 是换了名字的 bentoo 文档。可以从这里打开，但保存时会询问位置 — 原位保存只识别以 .bento.html 结尾的文件。"
   },
   "badgeRenamed": {
     "message": "文件名是 .html 而不是 .bento.html — 可以从这里打开，但保存时会询问位置。"
@@ -206,7 +206,7 @@
     "description": "REVIEW: explains a browser permission — a mistranslation costs the user their setup."
   },
   "setupStep2Note": {
-    "message": "在 <code>chrome://extensions</code> → bento/home → <b>允许访问文件网址</b>。Chrome 不允许扩展程序自行开启。",
+    "message": "在 <code>chrome://extensions</code> → bentoo/home → <b>允许访问文件网址</b>。Chrome 不允许扩展程序自行开启。",
     "description": "REVIEW: explains a browser permission — a mistranslation costs the user their setup."
   },
   "setupUpgradeNote": {
@@ -285,11 +285,11 @@
     "message": "未知"
   },
   "accessOnNote": {
-    "message": "bento/home 可以读取你从磁盘打开的页面。",
+    "message": "bentoo/home 可以读取你从磁盘打开的页面。",
     "description": "REVIEW: explains a browser permission — a mistranslation costs the user their setup."
   },
   "accessOffNote": {
-    "message": "打开 chrome://extensions，找到 bento/home，开启“允许访问文件网址”。",
+    "message": "打开 chrome://extensions，找到 bentoo/home，开启“允许访问文件网址”。",
     "description": "REVIEW: explains a browser permission — a mistranslation costs the user their setup."
   },
   "accessUnknownNote": {
@@ -336,7 +336,7 @@
     "description": "REVIEW: explains a browser permission — a mistranslation costs the user their setup."
   },
   "updateAvailable": {
-    "message": "<b>bento/home $1 可用。</b>这份副本是以解压方式加载的，Chrome 永远不会更新它。"
+    "message": "<b>bentoo/home $1 可用。</b>这份副本是以解压方式加载的，Chrome 永远不会更新它。"
   },
   "updateStep1": {
     "message": "从 GitHub 下载"
@@ -346,7 +346,7 @@
     "description": "REVIEW: explains a browser permission — a mistranslation costs the user their setup."
   },
   "updateStep3": {
-    "message": "打开 <code>chrome://extensions</code>，在 bento/home 上点击<b>重新加载</b>"
+    "message": "打开 <code>chrome://extensions</code>，在 bentoo/home 上点击<b>重新加载</b>"
   },
   "fetchingApp": {
     "message": "正在获取 $1…"
@@ -358,10 +358,10 @@
     "message": "到 $1"
   },
   "helpWhatTitle": {
-    "message": "bento/home 的作用"
+    "message": "bentoo/home 的作用"
   },
   "helpWhatSub": {
-    "message": "Bento 文档是一个自带编辑器的 HTML 文件。直接从磁盘打开时，浏览器不允许它写回自身 — 因此每次保存都会询问位置。bento/home 就是去掉这个问题的东西。"
+    "message": "bentoo 文档是一个自带编辑器的 HTML 文件。直接从磁盘打开时，浏览器不允许它写回自身 — 因此每次保存都会询问位置。bentoo/home 就是去掉这个问题的东西。"
   },
   "tourSaveTitle": {
     "message": "原位保存"
@@ -373,7 +373,7 @@
     "message": "找到你的文档"
   },
   "tourFindBody": {
-    "message": "你文件夹中的每一个 Bento 文档，带真实标题和首页缩略图。搜索也涵盖文档内的文字。"
+    "message": "你文件夹中的每一个 bentoo 文档，带真实标题和首页缩略图。搜索也涵盖文档内的文字。"
   },
   "tourSwitchTitle": {
     "message": "工作时随手切换"
@@ -411,7 +411,7 @@
     "description": "REVIEW: explains a browser permission — a mistranslation costs the user their setup."
   },
   "helpAccessOn": {
-    "message": "已开启 — bento/home 可以读取你从磁盘打开的页面。",
+    "message": "已开启 — bentoo/home 可以读取你从磁盘打开的页面。",
     "description": "REVIEW: explains a browser permission — a mistranslation costs the user their setup."
   },
   "helpNeverTitle": {
@@ -426,7 +426,7 @@
     "message": "关于"
   },
   "helpAboutSub": {
-    "message": "bento/home $1 · Bento 项目的一部分 · MIT 许可"
+    "message": "bentoo/home $1 · bentoo 项目的一部分 · MIT 许可"
   },
   "linkSource": {
     "message": "GitHub 源码"
@@ -468,7 +468,7 @@
     "message": "扩展程序自身的名称和说明来自浏览器，不会改变。"
   },
   "aboutPromo": {
-    "message": "第一次使用 Bento？模板、图库和 AI 编辑指南都在 $1，也欢迎在 $2 上点个星。"
+    "message": "第一次使用 bentoo？模板、图库和 AI 编辑指南都在 $1，也欢迎在 $2 上点个星。"
   },
   "setThemeTitle": {
     "message": "外观"
@@ -492,7 +492,7 @@
     "message": "找到文档所在的位置"
   },
   "surveySub": {
-    "message": "浏览器知道你打开过哪些 Bento 文档，可以指出它们在哪些文件夹里。"
+    "message": "浏览器知道你打开过哪些 bentoo 文档，可以指出它们在哪些文件夹里。"
   },
   "surveyDeclined": {
     "message": "没关系，你也可以手动添加文件夹。"
@@ -573,7 +573,7 @@
     "message": "已在本设备上就绪。"
   },
   "asstBuiltinDownload": {
-    "message": "模型尚未在本设备上。请在 bento/home 扩展程序的设置中按“下载模型”。"
+    "message": "模型尚未在本设备上。请在 bentoo/home 扩展程序的设置中按“下载模型”。"
   },
   "asstBuiltinUnsupported": {
     "message": "此 Chrome 没有内置模型。请在扩展程序设置中选择其他提供方。"
@@ -582,7 +582,7 @@
     "message": "本设备"
   },
   "asstNotConfigured": {
-    "message": "助手尚未设置 — 请打开 bento/home 扩展程序的设置。"
+    "message": "助手尚未设置 — 请打开 bentoo/home 扩展程序的设置。"
   },
   "asstUnreachable": {
     "message": "无法连接 $1。服务器是否正在运行？是否允许来自浏览器扩展程序的请求（CORS）？"
@@ -732,13 +732,13 @@
     "message": "“$1”已添加。"
   },
   "bentoFolderBtn": {
-    "message": "创建 Bento 文件夹……"
+    "message": "创建 bentoo 文件夹……"
   },
   "bentoFolderHow": {
-    "message": "请在对话框中于“文稿”内新建一个名为“Bento”的文件夹并选择它。"
+    "message": "请在对话框中于“文稿”内新建一个名为“bentoo”的文件夹并选择它。"
   },
   "bentoFolderMade": {
-    "message": "“$1”是您的 Bento 文件夹——新文档会放在这里并原地保存。"
+    "message": "“$1”是您的 bentoo 文件夹——新文档会放在这里并原地保存。"
   },
   "bentoFolderTip": {
     "message": "“文稿”内的一个文件夹，可原地保存并接收新文档。Chrome 不会交出“文稿”本身。"
@@ -753,10 +753,10 @@
     "message": "重新连接“$1”？"
   },
   "fgLead": {
-    "message": "bento/home 只保留这一个文件的权限，此后每次保存都直接写回该文件。请在接下来的对话框中选择同一个文件。"
+    "message": "bentoo/home 只保留这一个文件的权限，此后每次保存都直接写回该文件。请在接下来的对话框中选择同一个文件。"
   },
   "fgLeadLapsed": {
-    "message": "bento/home 已经有这个文件；浏览器需要您再次确认。"
+    "message": "bentoo/home 已经有这个文件；浏览器需要您再次确认。"
   },
   "fgChoose": {
     "message": "选择文件……"
@@ -786,7 +786,7 @@
     "message": "“$1”：浏览器没有为此次拖放提供文件句柄。"
   },
   "dropNotBento": {
-    "message": "“$1”不是 Bento 文档（.bento.html）——未添加。"
+    "message": "“$1”不是 bentoo 文档（.bento.html）——未添加。"
   },
   "setDownloadsTitle": {
     "message": "下载"
@@ -822,7 +822,7 @@
     "message": "每次保存都会询问位置"
   },
   "badgeNotSavingTip": {
-    "message": "此文档尚不能原地保存——打开 bento/home 面板来解决。"
+    "message": "此文档尚不能原地保存——打开 bentoo/home 面板来解决。"
   },
   "noticeOsBlocked": {
     "message": "macOS 阻止了浏览器访问 $1，在您允许之前那里的文档不会列出：系统设置 → 隐私与安全性 → 文件和文件夹 → Google Chrome。"
@@ -882,25 +882,25 @@
     "message": "“$1”已存在。请换一个名称。"
   },
   "setIdTitle": {
-    "message": "Bento ID"
+    "message": "bentoo/id"
   },
   "setIdSub": {
     "message": "用于共享和实时文档的身份。它保存在这个浏览器中；设置时会创建一个通行密钥和一个恢复码，让你可以找回它。"
   },
   "setIdNone": {
-    "message": "这个浏览器中还没有 Bento ID。"
+    "message": "这个浏览器中还没有 bentoo/id。"
   },
   "setIdCreate": {
-    "message": "创建 Bento ID…"
+    "message": "创建 bentoo/id…"
   },
   "setIdLocal": {
-    "message": "你的 Bento ID 已在这个浏览器中设置好。下一步是验证你的电子邮件。"
+    "message": "你的 bentoo/id 已在这个浏览器中设置好。下一步是验证你的电子邮件。"
   },
   "idSetupTitle": {
-    "message": "创建 Bento ID"
+    "message": "创建 bentoo/id"
   },
   "idSetupLead": {
-    "message": "通过 Bento ID，与你共享的人能确认是你本人。设置时会创建一个通行密钥和一个恢复码，让你能在其他设备上找回它。"
+    "message": "通过 bentoo/id，与你共享的人能确认是你本人。设置时会创建一个通行密钥和一个恢复码，让你能在其他设备上找回它。"
   },
   "idSetupLight": {
     "message": "在浏览器扩展中，你的密钥保存在这个浏览器配置文件里。移除扩展会删除它们，请妥善保管通行密钥和恢复码。"
@@ -942,13 +942,13 @@
     "message": "恢复码有输入错误：有字符错误或缺失。"
   },
   "idNoPrf": {
-    "message": "你的通行密钥无法在其他设备上解锁 Bento ID，因此这个恢复码是你唯一的找回方式。"
+    "message": "你的通行密钥无法在其他设备上解锁 bentoo/id，因此这个恢复码是你唯一的找回方式。"
   },
   "idNoCode": {
-    "message": "此设备无法生成恢复码，因此通行密钥是你唯一的找回方式：一旦丢失，这个 Bento ID 也会丢失。你可以稍后在其他设备上生成恢复码。"
+    "message": "此设备无法生成恢复码，因此通行密钥是你唯一的找回方式：一旦丢失，这个 bentoo/id 也会丢失。你可以稍后在其他设备上生成恢复码。"
   },
   "idDoneTitle": {
-    "message": "Bento ID 已设置好"
+    "message": "bentoo/id 已设置好"
   },
   "idDoneLead": {
     "message": "它已在这个浏览器中可用。下一步是验证你的电子邮件地址。"
@@ -966,55 +966,55 @@
     "message": "出了点问题，没有保存任何内容。请重试。"
   },
   "idErrNoWayBack": {
-    "message": "没有完成设置：你的通行密钥无法解锁 Bento ID，而此设备也无法生成恢复码，这样将无法找回。"
+    "message": "没有完成设置：你的通行密钥无法解锁 bentoo/id，而此设备也无法生成恢复码，这样将无法找回。"
   },
   "setIdServe": {
-    "message": "使用 Bento ID 打开(预览)",
+    "message": "使用 bentoo/id 打开(预览)",
     "description": "Library settings, Bento ID section: checkbox, off by default; turns on the preview of opening documents with a Bento ID."
   },
   "setIdServeNote": {
-    "message": "在文档菜单中添加“使用 Bento ID 打开”：文档会在可使用你的 Bento ID 的受保护页面中打开。双击文件的行为不变。",
+    "message": "在文档菜单中添加“使用 bentoo/id 打开”：文档会在可使用你的 bentoo/id 的受保护页面中打开。双击文件的行为不变。",
     "description": "Library settings: note under that checkbox."
   },
   "menuOpenWithId": {
-    "message": "使用 Bento ID 打开",
+    "message": "使用 bentoo/id 打开",
     "description": "Library: an item in a document card's menu (only when the preview is on)."
   },
   "twMismatchTitle": {
-    "message": "bento/home 提供的不是 Bento 发布版本"
+    "message": "bentoo/home 提供的不是 bentoo 发布版本"
   },
   "twMismatchBody": {
-    "message": "home.bento.page 发送给此浏览器的代码与 Bento 签名的任何发布版本都不匹配。请关闭该标签页，不要在其中打开文档。点击查看详情。"
+    "message": "home.bento.page 发送给此浏览器的代码与 bentoo 签名的任何发布版本都不匹配。请关闭该标签页，不要在其中打开文档。点击查看详情。"
   },
   "twOldTitle": {
-    "message": "bento/home 正在提供较旧的发布版本"
+    "message": "bentoo/home 正在提供较旧的发布版本"
   },
   "twOldBody": {
-    "message": "home.bento.page 发送给此浏览器的代码是真实的 Bento 发布版本，但不是最新版本。"
+    "message": "home.bento.page 发送给此浏览器的代码是真实的 bentoo 发布版本，但不是最新版本。"
   },
   "twListTitle": {
-    "message": "bento/home 的发布版本列表不是真实的"
+    "message": "bentoo/home 的发布版本列表不是真实的"
   },
   "twListBody": {
-    "message": "bento.page 发送的发布版本列表没有 Bento 的签名，因此无法检查 home.bento.page。点击查看详情。"
+    "message": "bento.page 发送的发布版本列表没有 bentoo 的签名，因此无法检查 home.bento.page。点击查看详情。"
   },
   "twBadgeTitle": {
-    "message": "bento/home 与已签名的发布版本不匹配"
+    "message": "bentoo/home 与已签名的发布版本不匹配"
   },
   "twPageTitle": {
-    "message": "bento/home 代码检查"
+    "message": "bentoo/home 代码检查"
   },
   "twPageLead": {
-    "message": "此扩展程序会将 home.bento.page 发送给浏览器的代码与 Bento 用离线发布密钥签名的发布版本进行比对。它只负责报告：没有更改或阻止任何内容。"
+    "message": "此扩展程序会将 home.bento.page 发送给浏览器的代码与 bentoo 用离线发布密钥签名的发布版本进行比对。它只负责报告：没有更改或阻止任何内容。"
   },
   "twPageDo": {
-    "message": "请关闭 bento/home 标签页，在查明原因之前不要在其中打开、编辑或保存文档。此检查不会更改你磁盘上的文件。"
+    "message": "请关闭 bentoo/home 标签页，在查明原因之前不要在其中打开、编辑或保存文档。此检查不会更改你磁盘上的文件。"
   },
   "twPageReport": {
     "message": "请附上以下详情，私下报告："
   },
   "twPageReportLink": {
-    "message": "报告给 Bento"
+    "message": "报告给 bentoo"
   },
   "twPageCopy": {
     "message": "复制详情"
@@ -1038,9 +1038,9 @@
     "message": "正在用发布版本列表 #$1（获取于 $2）进行检查。"
   },
   "twNeverTitle": {
-    "message": "bento/home 未经检查"
+    "message": "bentoo/home 未经检查"
   },
   "twNeverBody": {
-    "message": "此扩展程序已有 3 天无法获取 Bento 签名的发布版本列表，因此 home.bento.page 发送的代码未经检查。"
+    "message": "此扩展程序已有 3 天无法获取 bentoo 签名的发布版本列表，因此 home.bento.page 发送的代码未经检查。"
   }
 }

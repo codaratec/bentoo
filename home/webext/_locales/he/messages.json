@@ -1,6 +1,6 @@
 {
   "appDesc": {
-    "message": "שמרו מסמך Bento בחזרה אל הקובץ שפתחתם, בלי שאלה על יעד."
+    "message": "שמרו מסמך bentoo בחזרה אל הקובץ שפתחתם, בלי שאלה על יעד."
   },
   "navAll": {
     "message": "כל המסמכים"
@@ -48,13 +48,13 @@
     "message": "Chrome עומד לשאול. בחרו באפשרות האמצעית:"
   },
   "actionTitle": {
-    "message": "bento/home"
+    "message": "bentoo/home"
   },
   "actionTitleLapsed": {
-    "message": "bento/home — תיקייה זקוקה לחיבור מחדש"
+    "message": "bentoo/home — תיקייה זקוקה לחיבור מחדש"
   },
   "notifyLapsedTitle": {
-    "message": "bento/home זקוק לחיבור מחדש"
+    "message": "bentoo/home זקוק לחיבור מחדש"
   },
   "notifyLapsedBody": {
     "message": "Chrome ביטל את ההרשאה לתיקייה. עד שתשוחזר, כל שמירה תשאל אתכם היכן להניח את הקובץ."
@@ -63,10 +63,10 @@
     "message": "חיבור מחדש"
   },
   "ctxOpenPanel": {
-    "message": "פתיחת החלונית של bento/home"
+    "message": "פתיחת החלונית של bentoo/home"
   },
   "panelEmpty": {
-    "message": "אין עדיין מסמכי Bento בתיקיות שלכם."
+    "message": "אין עדיין מסמכי bentoo בתיקיות שלכם."
   },
   "noMatches": {
     "message": "שום דבר לא תואם ל„$1”"
@@ -102,7 +102,7 @@
     "message": "נסו שוב לאחר הפעלה מחדש של Chrome"
   },
   "fetchingLatest": {
-    "message": "מוריד את Bento העדכני…"
+    "message": "מוריד את bentoo העדכני…"
   },
   "created": {
     "message": "$1 נוצר"
@@ -141,10 +141,10 @@
     "message": "<b>+ מסמך חדש</b> יניח כאן מסמך חדש."
   },
   "cardUnplacedTip": {
-    "message": "bento/home עדיין לא יודע היכן $1 נמצאת בדיסק. השתמשו ב„מצא את התיקיות שלי”, או פתחו פעם אחת דרך Finder מסמך כלשהו שבתוכה."
+    "message": "bentoo/home עדיין לא יודע היכן $1 נמצאת בדיסק. השתמשו ב„מצא את התיקיות שלי”, או פתחו פעם אחת דרך Finder מסמך כלשהו שבתוכה."
   },
   "cardRenamedTip": {
-    "message": "$1 הוא מסמך Bento תחת שם אחר. הוא נפתח מכאן, אך השמירה תשאל על יעד — שמירה במקום מזהה רק קבצים שמסתיימים ב־‎.bento.html."
+    "message": "$1 הוא מסמך bentoo תחת שם אחר. הוא נפתח מכאן, אך השמירה תשאל על יעד — שמירה במקום מזהה רק קבצים שמסתיימים ב־‎.bento.html."
   },
   "badgeRenamed": {
     "message": "נקרא ‎.html במקום ‎.bento.html — נפתח מכאן, אך השמירה תשאל על יעד."
@@ -195,7 +195,7 @@
     "message": "הפעילו גישה לקבצים מקומיים"
   },
   "setupStep2Note": {
-    "message": "ב־<code>chrome://extensions</code> ← bento/home ← <b>אפשר גישה לכתובות של קבצים</b>. Chrome אינו מרשה להרחבה להפעיל זאת בעצמה."
+    "message": "ב־<code>chrome://extensions</code> ← bentoo/home ← <b>אפשר גישה לכתובות של קבצים</b>. Chrome אינו מרשה להרחבה להפעיל זאת בעצמה."
   },
   "setupUpgradeNote": {
     "message": "<b>שדרגתם וציפיתם שהתיקיות שלכם יהיו כאן?</b> הרחבה לא ארוזה מזוהה לפי נתיב התיקייה שלה, ולכן עותק חדש שנטען מתיקייה אחרת הוא הרחבה אחרת. התיקיות שלכם עדיין מוקצות לישנה. במקום זאת החליפו את הקבצים בתיקייה המקורית ולחצו <b>טען מחדש</b> ב־<code>chrome://extensions</code>."
@@ -264,10 +264,10 @@
     "message": "לא ידוע"
   },
   "accessOnNote": {
-    "message": "bento/home יכול לקרוא דפים שפתחתם מהדיסק."
+    "message": "bentoo/home יכול לקרוא דפים שפתחתם מהדיסק."
   },
   "accessOffNote": {
-    "message": "פתחו את chrome://extensions, מצאו את bento/home והפעילו „אפשר גישה לכתובות של קבצים”."
+    "message": "פתחו את chrome://extensions, מצאו את bentoo/home והפעילו „אפשר גישה לכתובות של קבצים”."
   },
   "accessUnknownNote": {
     "message": "הדפדפן הזה אינו מדווח על כך. אם השמירה עדיין שואלת, בדקו זאת ב־chrome://extensions."
@@ -309,7 +309,7 @@
     "message": "רק התיקיות שלמעלה, ורק הקובץ שממנו דף אכן נפתח. שום דבר אינו מועלה ושום דבר אינו נקרא בשום מקום אחר."
   },
   "updateAvailable": {
-    "message": "<b>bento/home $1 זמינה.</b> העותק הזה נטען לא ארוז, ולכן Chrome לעולם לא יעדכן אותו."
+    "message": "<b>bentoo/home $1 זמינה.</b> העותק הזה נטען לא ארוז, ולכן Chrome לעולם לא יעדכן אותו."
   },
   "updateStep1": {
     "message": "הורידו אותה מ־GitHub"
@@ -318,7 +318,7 @@
     "message": "החליפו את הקבצים <b>בתיקייה שממנה טענתם אותה</b> — אותה תיקייה, אחרת Chrome יראה בה הרחבה אחרת והתיקיות שהרשיתם לא יבואו איתה"
   },
   "updateStep3": {
-    "message": "פתחו את <code>chrome://extensions</code> ולחצו <b>טען מחדש</b> על bento/home"
+    "message": "פתחו את <code>chrome://extensions</code> ולחצו <b>טען מחדש</b> על bentoo/home"
   },
   "fetchingApp": {
     "message": "מוריד את $1…"
@@ -330,10 +330,10 @@
     "message": "אל $1"
   },
   "helpWhatTitle": {
-    "message": "מה bento/home עושה"
+    "message": "מה bentoo/home עושה"
   },
   "helpWhatSub": {
-    "message": "מסמך Bento הוא קובץ HTML יחיד שנושא את העורך שלו עמו. כשהוא נפתח היישר מהדיסק, הדפדפן אינו מרשה לו לכתוב בחזרה אל עצמו — ולכן כל שמירה שואלת היכן להניח אותו. bento/home הוא מה שמסלק את השאלה הזאת."
+    "message": "מסמך bentoo הוא קובץ HTML יחיד שנושא את העורך שלו עמו. כשהוא נפתח היישר מהדיסק, הדפדפן אינו מרשה לו לכתוב בחזרה אל עצמו — ולכן כל שמירה שואלת היכן להניח אותו. bentoo/home הוא מה שמסלק את השאלה הזאת."
   },
   "tourSaveTitle": {
     "message": "שמירה במקום"
@@ -345,7 +345,7 @@
     "message": "מצאו את המסמכים שלכם"
   },
   "tourFindBody": {
-    "message": "כל מסמך Bento בתיקיות שלכם, עם הכותרת האמיתית שלו ותמונה של העמוד הראשון. החיפוש מקיף גם את מה שכתוב בתוכם."
+    "message": "כל מסמך bentoo בתיקיות שלכם, עם הכותרת האמיתית שלו ותמונה של העמוד הראשון. החיפוש מקיף גם את מה שכתוב בתוכם."
   },
   "tourSwitchTitle": {
     "message": "החליפו תוך כדי עבודה"
@@ -381,7 +381,7 @@
     "message": "הדפדפן הזה אינו מדווח על כך. אם השמירה עדיין שואלת, בדקו זאת ב־<code>chrome://extensions</code>."
   },
   "helpAccessOn": {
-    "message": "מופעל — bento/home יכול לקרוא דפים שפתחתם מהדיסק."
+    "message": "מופעל — bentoo/home יכול לקרוא דפים שפתחתם מהדיסק."
   },
   "helpNeverTitle": {
     "message": "מה הוא לעולם אינו עושה"
@@ -393,7 +393,7 @@
     "message": "אודות"
   },
   "helpAboutSub": {
-    "message": "bento/home $1 · חלק מפרויקט Bento · ברישיון MIT"
+    "message": "bentoo/home $1 · חלק מפרויקט bentoo · ברישיון MIT"
   },
   "linkSource": {
     "message": "קוד המקור ב־GitHub"
@@ -435,7 +435,7 @@
     "message": "השם והתיאור של ההרחבה עצמה מגיעים מהדפדפן ואינם משתנים."
   },
   "aboutPromo": {
-    "message": "חדשים ב־Bento? תבניות, הגלריה ומדריך העריכה עם AI נמצאים ב־$1 — או תנו כוכב ב־$2."
+    "message": "חדשים ב־bentoo? תבניות, הגלריה ומדריך העריכה עם AI נמצאים ב־$1 — או תנו כוכב ב־$2."
   },
   "setThemeTitle": {
     "message": "מראה"
@@ -459,7 +459,7 @@
     "message": "מצאו איפה המסמכים שלכם"
   },
   "surveySub": {
-    "message": "הדפדפן יודע אילו מסמכי Bento פתחתם, והוא יכול לומר באילו תיקיות הם נמצאים."
+    "message": "הדפדפן יודע אילו מסמכי bentoo פתחתם, והוא יכול לומר באילו תיקיות הם נמצאים."
   },
   "surveyDeclined": {
     "message": "אין בעיה — אפשר להוסיף תיקיות ידנית."
@@ -540,7 +540,7 @@
     "message": "מוכן במכשיר הזה."
   },
   "asstBuiltinDownload": {
-    "message": "המודל עדיין לא במכשיר הזה. לחצו על „הורדת המודל” בהגדרות התוסף bento/home."
+    "message": "המודל עדיין לא במכשיר הזה. לחצו על „הורדת המודל” בהגדרות התוסף bentoo/home."
   },
   "asstBuiltinUnsupported": {
     "message": "ב־Chrome הזה אין מודל מובנה. בחרו ספק אחר בהגדרות התוסף."
@@ -549,7 +549,7 @@
     "message": "המכשיר הזה"
   },
   "asstNotConfigured": {
-    "message": "העוזר עדיין לא הוגדר — פתחו את הגדרות התוסף bento/home."
+    "message": "העוזר עדיין לא הוגדר — פתחו את הגדרות התוסף bentoo/home."
   },
   "asstUnreachable": {
     "message": "לא ניתן להגיע אל $1. האם השרת פועל, והאם הוא מאפשר בקשות מתוספי דפדפן (CORS)?"
@@ -699,13 +699,13 @@
     "message": "„$1” כבר נוספה."
   },
   "bentoFolderBtn": {
-    "message": "יצירת תיקיית Bento…"
+    "message": "יצירת תיקיית bentoo…"
   },
   "bentoFolderHow": {
-    "message": "בתיבת הדו־שיח צרו תיקייה חדשה בשם „Bento” בתוך מסמכים ובחרו אותה."
+    "message": "בתיבת הדו־שיח צרו תיקייה חדשה בשם „bentoo” בתוך מסמכים ובחרו אותה."
   },
   "bentoFolderMade": {
-    "message": "„$1” היא תיקיית ה־Bento שלכם — מסמכים חדשים הולכים לשם ונשמרים במקום."
+    "message": "„$1” היא תיקיית ה־bentoo שלכם — מסמכים חדשים הולכים לשם ונשמרים במקום."
   },
   "bentoFolderTip": {
     "message": "תיקייה בתוך מסמכים ששומרת במקום ומקבלת מסמכים חדשים. Chrome לא ימסור את תיקיית מסמכים עצמה."
@@ -720,10 +720,10 @@
     "message": "לחבר מחדש את „$1”?"
   },
   "fgLead": {
-    "message": "bento/home שומר הרשאה לקובץ הזה בלבד, כך שכל שמירה כותבת ישירות אליו. בחרו את אותו קובץ בתיבת הדו־שיח הבאה."
+    "message": "bentoo/home שומר הרשאה לקובץ הזה בלבד, כך שכל שמירה כותבת ישירות אליו. בחרו את אותו קובץ בתיבת הדו־שיח הבאה."
   },
   "fgLeadLapsed": {
-    "message": "ל־bento/home כבר יש את הקובץ הזה; הדפדפן מבקש שתאשרו אותו שוב."
+    "message": "ל־bentoo/home כבר יש את הקובץ הזה; הדפדפן מבקש שתאשרו אותו שוב."
   },
   "fgChoose": {
     "message": "בחירת הקובץ…"
@@ -753,7 +753,7 @@
     "message": "„$1”: הדפדפן לא מסר ידית קובץ עבור הגרירה הזו."
   },
   "dropNotBento": {
-    "message": "„$1” אינו מסמך Bento ‏(.bento.html) — לא נוסף."
+    "message": "„$1” אינו מסמך bentoo ‏(.bento.html) — לא נוסף."
   },
   "setDownloadsTitle": {
     "message": "הורדות"
@@ -789,7 +789,7 @@
     "message": "שואל היכן לשמור, בכל פעם"
   },
   "badgeNotSavingTip": {
-    "message": "המסמך הזה עדיין לא יכול להישמר במקום — פתחו את חלונית bento/home כדי לתקן זאת."
+    "message": "המסמך הזה עדיין לא יכול להישמר במקום — פתחו את חלונית bentoo/home כדי לתקן זאת."
   },
   "noticeOsBlocked": {
     "message": "macOS מונע מהדפדפן גישה ל־$1, ולכן מסמכים שם לא מוצגים עד שתאשרו: הגדרות המערכת → פרטיות ואבטחה → קבצים ותיקיות → Google Chrome."
@@ -849,25 +849,25 @@
     "message": "„$1” כבר קיים. יש לבחור שם אחר."
   },
   "setIdTitle": {
-    "message": "Bento ID"
+    "message": "bentoo/id"
   },
   "setIdSub": {
     "message": "הזהות שלך לשיתוף ולמסמכים חיים. היא נשמרת בדפדפן הזה, וההגדרה יוצרת מפתח גישה וקוד שחזור כדי שתוכל לקבל אותה בחזרה."
   },
   "setIdNone": {
-    "message": "עדיין אין Bento ID בדפדפן הזה."
+    "message": "עדיין אין bentoo/id בדפדפן הזה."
   },
   "setIdCreate": {
-    "message": "יצירת Bento ID…"
+    "message": "יצירת bentoo/id…"
   },
   "setIdLocal": {
-    "message": "ה־Bento ID שלך הוגדר בדפדפן הזה. השלב הבא הוא אימות כתובת הדוא״ל."
+    "message": "ה־bentoo/id שלך הוגדר בדפדפן הזה. השלב הבא הוא אימות כתובת הדוא״ל."
   },
   "idSetupTitle": {
-    "message": "יצירת Bento ID"
+    "message": "יצירת bentoo/id"
   },
   "idSetupLead": {
-    "message": "בזכות ה־Bento ID מי שאתה משתף איתו יודע שזה באמת אתה. ההגדרה יוצרת מפתח גישה וקוד שחזור, כדי שתוכל לקבל אותו בחזרה במכשיר אחר."
+    "message": "בזכות ה־bentoo/id מי שאתה משתף איתו יודע שזה באמת אתה. ההגדרה יוצרת מפתח גישה וקוד שחזור, כדי שתוכל לקבל אותו בחזרה במכשיר אחר."
   },
   "idSetupLight": {
     "message": "בתוסף הדפדפן המפתחות שלך נשמרים בפרופיל הדפדפן הזה. הסרת התוסף מוחקת אותם, לכן שמור היטב על מפתח הגישה ועל קוד השחזור."
@@ -909,13 +909,13 @@
     "message": "יש בקוד שגיאת הקלדה: תו שגוי או חסר."
   },
   "idNoPrf": {
-    "message": "מפתח הגישה שלך לא יכול לפתוח את ה־Bento ID במכשירים אחרים, לכן קוד השחזור הזה הוא הדרך היחידה שלך חזרה."
+    "message": "מפתח הגישה שלך לא יכול לפתוח את ה־bentoo/id במכשירים אחרים, לכן קוד השחזור הזה הוא הדרך היחידה שלך חזרה."
   },
   "idNoCode": {
-    "message": "המכשיר הזה לא יכול ליצור קוד שחזור, לכן מפתח הגישה הוא הדרך היחידה שלך חזרה: אם תאבד אותו, תאבד את ה־Bento ID הזה. אפשר ליצור קוד שחזור מאוחר יותר במכשיר אחר."
+    "message": "המכשיר הזה לא יכול ליצור קוד שחזור, לכן מפתח הגישה הוא הדרך היחידה שלך חזרה: אם תאבד אותו, תאבד את ה־bentoo/id הזה. אפשר ליצור קוד שחזור מאוחר יותר במכשיר אחר."
   },
   "idDoneTitle": {
-    "message": "ה־Bento ID שלך הוגדר"
+    "message": "ה־bentoo/id שלך הוגדר"
   },
   "idDoneLead": {
     "message": "הוא מוכן בדפדפן הזה. השלב הבא הוא אימות כתובת הדוא״ל שלך."
@@ -933,49 +933,49 @@
     "message": "משהו השתבש ושום דבר לא נשמר. נסה שוב."
   },
   "idErrNoWayBack": {
-    "message": "שום דבר לא הוגדר: מפתח הגישה לא יכול לפתוח את ה־Bento ID והמכשיר הזה לא יכול ליצור קוד שחזור, כך שלא הייתה דרך חזרה."
+    "message": "שום דבר לא הוגדר: מפתח הגישה לא יכול לפתוח את ה־bentoo/id והמכשיר הזה לא יכול ליצור קוד שחזור, כך שלא הייתה דרך חזרה."
   },
   "setIdServe": {
-    "message": "פתיחה עם Bento ID (תצוגה מקדימה)",
+    "message": "פתיחה עם bentoo/id (תצוגה מקדימה)",
     "description": "Library settings, Bento ID section: checkbox, off by default; turns on the preview of opening documents with a Bento ID."
   },
   "setIdServeNote": {
-    "message": "מוסיף „פתיחה עם Bento ID” לתפריט של מסמך: המסמך נפתח בדף מוגן שיכול להשתמש ב-Bento ID שלך. לחיצה כפולה על קובץ לא משתנה.",
+    "message": "מוסיף „פתיחה עם bentoo/id” לתפריט של מסמך: המסמך נפתח בדף מוגן שיכול להשתמש ב-bentoo/id שלך. לחיצה כפולה על קובץ לא משתנה.",
     "description": "Library settings: note under that checkbox."
   },
   "menuOpenWithId": {
-    "message": "פתיחה עם Bento ID",
+    "message": "פתיחה עם bentoo/id",
     "description": "Library: an item in a document card's menu (only when the preview is on)."
   },
   "twMismatchTitle": {
-    "message": "bento/home לא מגיש גרסה של Bento"
+    "message": "bentoo/home לא מגיש גרסה של bentoo"
   },
   "twMismatchBody": {
     "message": "הקוד ש-home.bento.page שלח לדפדפן הזה לא תואם אף גרסה ש-Bento חתם עליה. סגרו את הכרטיסייה ואל תפתחו בה מסמכים. לחצו לפרטים."
   },
   "twOldTitle": {
-    "message": "bento/home מגיש גרסה ישנה יותר"
+    "message": "bentoo/home מגיש גרסה ישנה יותר"
   },
   "twOldBody": {
-    "message": "הקוד ש-home.bento.page שלח לדפדפן הזה הוא גרסה אמיתית של Bento, אבל לא החדשה ביותר."
+    "message": "הקוד ש-home.bento.page שלח לדפדפן הזה הוא גרסה אמיתית של bentoo, אבל לא החדשה ביותר."
   },
   "twListTitle": {
-    "message": "רשימת הגרסאות של bento/home אינה אמיתית"
+    "message": "רשימת הגרסאות של bentoo/home אינה אמיתית"
   },
   "twListBody": {
-    "message": "bento.page שלח רשימת גרסאות שאינה חתומה על ידי Bento, ולכן אי אפשר לבדוק את home.bento.page. לחצו לפרטים."
+    "message": "bento.page שלח רשימת גרסאות שאינה חתומה על ידי bentoo, ולכן אי אפשר לבדוק את home.bento.page. לחצו לפרטים."
   },
   "twBadgeTitle": {
-    "message": "bento/home לא תאם גרסה חתומה"
+    "message": "bentoo/home לא תאם גרסה חתומה"
   },
   "twPageTitle": {
-    "message": "בדיקת הקוד של bento/home"
+    "message": "בדיקת הקוד של bentoo/home"
   },
   "twPageLead": {
     "message": "התוסף הזה משווה את הקוד ש-home.bento.page שולח לדפדפן שלכם לגרסאות ש-Bento חותם עליהן במפתח ההפצה הלא מקוון שלו. הוא רק מדווח: הוא לא שינה ולא חסם דבר."
   },
   "twPageDo": {
-    "message": "סגרו את הכרטיסייה של bento/home, ואל תפתחו, תערכו או תשמרו בה מסמכים עד שהעניין יוסבר. הבדיקה לא משנה קבצים בדיסק שלכם."
+    "message": "סגרו את הכרטיסייה של bentoo/home, ואל תפתחו, תערכו או תשמרו בה מסמכים עד שהעניין יוסבר. הבדיקה לא משנה קבצים בדיסק שלכם."
   },
   "twPageReport": {
     "message": "נא לדווח על כך באופן פרטי, עם הפרטים שלמטה:"
@@ -1005,9 +1005,9 @@
     "message": "הבדיקה מול רשימת הגרסאות מס' $1, שנטענה ב-$2."
   },
   "twNeverTitle": {
-    "message": "bento/home לא נבדק"
+    "message": "bentoo/home לא נבדק"
   },
   "twNeverBody": {
-    "message": "התוסף הזה לא הצליח לטעון את רשימת הגרסאות החתומה של Bento במשך 3 ימים, ולכן הקוד ש-home.bento.page שולח לא נבדק."
+    "message": "התוסף הזה לא הצליח לטעון את רשימת הגרסאות החתומה של bentoo במשך 3 ימים, ולכן הקוד ש-home.bento.page שולח לא נבדק."
   }
 }

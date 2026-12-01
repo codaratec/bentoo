@@ -15,7 +15,7 @@ const ANA: Address = { name: 'Ana Ruiz', addr: 'ana@example.org' };
 const BEN: Address = { name: 'Ben Okafor', addr: 'ben@example.com' };
 const MEI: Address = { name: 'Mei Tanaka', addr: 'mei@example.org' };
 const CHIDI: Address = { name: 'Chidi Sato', addr: 'chidi@example.com' };
-const HELLO: Address = { name: 'bento/mail', addr: 'hello@example.com' };
+const HELLO: Address = { name: 'bentoo/mail', addr: 'hello@example.com' };
 
 const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 const two = (n: number) => String(n).padStart(2, '0');
@@ -157,7 +157,7 @@ export function starterMail(now: number): { inbox: StoredMessage[]; sent: Stored
   const welcome = stored(buildMessage({
     from: HELLO, to: [ME], subject: 'This file is your mailbox', date: now - 5 * MIN, messageId: mid('welcome', 'example.com'),
     text: [
-      'Welcome to bento/mail.',
+      'Welcome to bentoo/mail.',
       '',
       'The file you have open is the mailbox. The messages below are stored inside it, with the app that reads them, so it opens anywhere, offline, with nothing installed and no account. Save it (the button at the top right) and the mail goes wherever the file goes.',
       '',

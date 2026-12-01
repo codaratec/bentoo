@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "bento/home",
-  "short_name": "bento/home",
-  "description": "Open Bento documents from your device. The file stays on your device.",
+  "name": "bentoo/home",
+  "short_name": "bentoo/home",
+  "description": "Open bentoo documents from your device. The file stays on your device.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

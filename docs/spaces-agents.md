@@ -1,4 +1,4 @@
-# bento/spaces — for AI agents
+# bentoo/spaces — for AI agents
 
 **Guide version `__APP_VERSION__`** · document format `bento/spaces` (v1).
 

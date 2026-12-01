@@ -108,7 +108,7 @@ export async function sameMtime(handle, path, deps = defaultDeps()) {
  * that path. Returns null (with a reason) when it is not that file.
  */
 export async function grantPickedFile(handle, path, deps = defaultDeps()) {
-  const log = (...a) => console.info('[bento/home] grant:', ...a)
+  const log = (...a) => console.info('[bentoo/home] grant:', ...a)
   const perm = await handle.requestPermission({ mode: 'readwrite' })
   log('permission', perm, 'for', handle.name)
   if (perm !== 'granted') return { ok: false, reason: 'denied' }

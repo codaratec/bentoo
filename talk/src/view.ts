@@ -87,7 +87,7 @@ const BAR = `
         <rect x="5" y="5" width="7" height="22" rx="2.5" fill="#5E7699"/>
         <rect x="14" y="5" width="13" height="10" rx="2.5" fill="#FF9E8A"/>
         <rect x="14" y="17" width="13" height="10" rx="2.5" fill="#F0EBE0"/>
-      </svg><b class="tk-word">bento<span>/</span>talk</b>
+      </svg><b class="tk-word">bentoo<span>/</span>talk</b>
     </button>
     <input class="tk-title" id="tkTitle" spellcheck="false">
     <span class="tk-status" id="tkStatus" role="status"></span>
@@ -423,7 +423,7 @@ export class View {
     title.title = t('Name of this talk')
     title.setAttribute('aria-label', t('Name of this talk'))
     // neutral while sealed, like the saved file's own <title> and its filename
-    document.title = isBodySealed() ? 'bento/talk' : `${doc.title} — bento/talk`
+    document.title = isBodySealed() ? 'bentoo/talk' : `${doc.title} — bentoo/talk`
 
     const save = this.$('tkSave')
     save.textContent = this.store.dirty ? t('Save') + ' •' : t('Save')

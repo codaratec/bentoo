@@ -28,7 +28,7 @@ import type { Dropped } from './untrusted'
 
 /** Say on the console what the open-file guard neutralised, if anything. */
 function reportGuard(dropped: Dropped[]) {
-  if (dropped.length) console.info('[bento] opened file: neutralised', dropped)
+  if (dropped.length) console.info('[bentoo] opened file: neutralised', dropped)
 }
 import { validateDoc, type ValidateOpts } from './validate'
 import { buildSchema } from './schema'
@@ -45,7 +45,7 @@ import { onlineTransport, startSharing, stopSharing, disconnectOnline, joinFromD
 // (window title suffix, save-picker label, update manifest + its `app` check).
 configureApp({
   appId: 'bento-slides',
-  appName: 'bento/slides',
+  appName: 'bentoo/slides',
   manifestUrl: 'https://bento.page/releases/slides/manifest.json',
 })
 
