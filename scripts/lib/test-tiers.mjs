@@ -40,6 +40,9 @@ export const TIERS = ['fast', 'full', 'deep']
 
 /** @type {Entry[]} */
 export const ENTRIES = [
+  { rig: 'test-dash-xlsx-independent.ts', tier: 'fast', why: 'independently authored Excel package retains native charts, pictures, comments, styles and hidden data through import/edit/intake/export' },
+  { rig: 'test-dash-xlsx-roundtrip.ts', tier: 'fast', why: 'source-vs-model baseline overlays, preserved formulas and macro content, workbook identities and date epochs' },
+  { rig: 'test-dash-xlsx-drawings.ts', tier: 'fast', why: 'native editable DrawingML charts and embedded pictures, worksheet values, caches and package relationship closure' },
   { rig: 'test-type-docx-import-fixtures.ts', tier: 'fast', why: 'detached DOCX reader over independent compressed Word fixtures, fidelity reports and malformed/encrypted input refusals' },
   { rig: 'test-type-docx-browser.mjs', tier: 'full', why: 'actual offline Word file chooser, review/apply, undo, sharing/readonly restrictions and encrypted save/reopen' },
   { rig: 'docx-page.mjs', tier: 'full', why: 'actual CSP-protected converter page imports Word and downloads type JSON with no network requests' },
