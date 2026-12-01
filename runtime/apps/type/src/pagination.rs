@@ -68,12 +68,14 @@ impl Session {
                 id: v["id"].as_str().ok_or("note id must be a string")?.into(),
             });
         }
-        // Account for retained strings, line indices, atoms and page results,
-        // rather than trusting a per-request budget to bound all sessions.
+        // A carried note can coexist in marks, carried, notes and pending.
+        // Six copies also leave room for constructing the serialized reply;
+        // three would undercount long IDs after a cycle defers a note. Account
+        // for line indices, atoms and page results across all sessions too.
         let bytes = req
             .to_string()
             .len()
-            .checked_mul(3)
+            .checked_mul(6)
             .and_then(|n| n.checked_add(entries * 128 + MAX_PAGES * 96))
             .ok_or("pagination byte budget exceeded")?;
         if bytes > MAX_BYTES {
@@ -303,6 +305,41 @@ mod tests {
         assert_eq!(
             dispatch(&json!({"op":"type.paginate.stats"})).unwrap()["sessions"],
             0
+        );
+    }
+    #[test]
+    fn budget_covers_long_carried_note_copies() {
+        // A deferred marker has left the page range but is retained in marks,
+        // carried, notes and the pending request simultaneously. Small IDs hide
+        // this under the fixed page allowance; a long opaque ID exposes it.
+        let long_id = "long-note-".repeat(100_000);
+        let request = json!({
+            "height":110,"body":[],
+            "boxes":[{"top":0,"bottom":20},{"top":80,"bottom":100},{"top":120,"bottom":140}],
+            "marks":[{"id":"a","y":5},{"id":long_id,"y":85}],
+        });
+        let mut session = Session::new(&request).unwrap();
+        assert_eq!(session.next(1, None)["ids"].as_array().unwrap().len(), 2);
+        for height in [40.0, 10.0, 40.0, 10.0] {
+            assert_eq!(session.next(1, Some(height))["status"], "measure");
+        }
+        assert_eq!(session.carried.len(), 1);
+        let payload_bytes: usize = session.marks.iter().map(|m| m.id.capacity()).sum::<usize>()
+            + session.carried.iter().map(String::capacity).sum::<usize>()
+            + session.notes.iter().map(String::capacity).sum::<usize>()
+            + session
+                .pending
+                .as_ref()
+                .unwrap()
+                .ids
+                .iter()
+                .map(String::capacity)
+                .sum::<usize>();
+        assert!(
+            session.bytes >= payload_bytes,
+            "budget {} undercounts {} retained string bytes",
+            session.bytes,
+            payload_bytes
         );
     }
 }
