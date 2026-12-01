@@ -89,8 +89,8 @@ try {
   const g = open('genuine', genuine)
   ok(g.verdict === 'genuine' && g.version === '1.0.0', `gate 1 in the app: ${g.verdict} ${g.version ?? g.why ?? ''}`)
   const ss = (g.csp ?? '').split('; ').find((d) => d.startsWith('script-src ')) ?? ''
-  ok(ss === `script-src ${pinsOf('1.0.0').map((h) => `'${h}'`).join(' ')} blob:` && (g.csp ?? '').startsWith("default-src 'none'"),
-    "served under exactly 1.0.0's pins and blob:, default-src 'none'")
+  ok(ss === `script-src ${pinsOf('1.0.0').map((h) => `'${h}'`).join(' ')} blob: 'wasm-unsafe-eval'` && (g.csp ?? '').startsWith("default-src 'none'"),
+    "served under exactly 1.0.0's pins, blob: and wasm-unsafe-eval, default-src 'none'")
   ok(g.previews === 0, `the pinned remover ran under that policy (${g.previews} preview elements left)`)
 
   console.log('an extra plain script: UNKNOWN, served as before')

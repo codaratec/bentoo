@@ -607,7 +607,7 @@ pub fn match_release(history: &History, html: &str) -> Option<Entry> {
 pub fn host_policy(pins: &Pins, frame_ancestors: &str) -> String {
     [
         "default-src 'none'".to_string(),
-        format!("script-src {} blob:", pins.script_src.iter().map(|h| format!("'{h}'")).collect::<Vec<_>>().join(" ")),
+        format!("script-src {} blob: 'wasm-unsafe-eval'", pins.script_src.iter().map(|h| format!("'{h}'")).collect::<Vec<_>>().join(" ")),
         "style-src 'unsafe-inline'".into(),
         "img-src data: blob: https:".into(),
         "media-src data: blob: https:".into(),
