@@ -211,6 +211,16 @@ export class SyncSession {
       beforePatch?: (fn: (patches: Patch[]) => Patch[] | void) => () => void
       afterPatch?: (fn: () => void) => () => void
     }
+    // Replacing the workbook bypasses patch hooks. Both Store generations
+    // must adopt its sheet/column identities before later edits or snapshots
+    // use the session state. The hook path used to return before this wrapper.
+    const replaceDoc = store.replaceDoc.bind(store)
+    store.replaceDoc = (next: DashDoc) => {
+      replaceDoc(next)
+      if (this.applying) return
+      this.attach()
+      this.shipSnapshot()
+    }
     if (typeof store.beforePatch === 'function' && typeof store.afterPatch === 'function') {
       store.beforePatch((patches) => this.localPatches(patches))
       store.afterPatch(() => this.afterLocal())
@@ -220,7 +230,6 @@ export class SyncSession {
     const runEdit = store.runEdit.bind(store)
     const undo = store.undo.bind(store)
     const redo = store.redo.bind(store)
-    const replaceDoc = store.replaceDoc.bind(store)
     store.commit = (patches: Patch | Patch[]) => {
       const list = this.localPatches(Array.isArray(patches) ? patches : [patches])
       if (list.length) commit(list)
@@ -240,12 +249,6 @@ export class SyncSession {
       const ok = redo()
       if (ok) this.shipSnapshot()
       return ok
-    }
-    store.replaceDoc = (next: DashDoc) => {
-      replaceDoc(next)
-      // a wholesale replacement re-keys everything; re-adopt and tell the room
-      this.attach()
-      this.shipSnapshot()
     }
   }
 
