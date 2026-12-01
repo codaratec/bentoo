@@ -35,6 +35,8 @@ import {
   type SpacesDoc,
 } from '../spaces/src/model.ts'
 import nodeFs from 'node:fs'
+// Source-shape assertions use LF boundaries. Git may check out these sources
+// with CRLF on Windows; normalize each source read before matching or slicing.
 import { countOutsideTags, replaceOutsideTags } from '../spaces/src/findreplace.ts'
 import {
   DEFAULT_FIELDS, fieldsOf, fieldByKey, optionOf, propHtml, propBlock,
@@ -262,7 +264,7 @@ for (const [label, input, err] of [
 // pins the discipline in the source, where the mistake is made.
 {
   const src = await import('node:fs').then((fs) =>
-    fs.readFileSync(new URL('../spaces/src/sanitize.ts', import.meta.url), 'utf8'))
+    fs.readFileSync(new URL('../spaces/src/sanitize.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n'))
   ok(src.includes("getAttribute('href')"),
     'sanitize.ts tests the href ATTRIBUTE')
   ok(!/\bel\.href\b|\ba\.href\b/.test(src),
@@ -285,7 +287,7 @@ for (const [label, input, err] of [
 // go through inertBody().
 {
   const fs = await import('node:fs')
-  const read = (f: string) => fs.readFileSync(new URL(`../spaces/src/${f}`, import.meta.url), 'utf8')
+  const read = (f: string) => fs.readFileSync(new URL(`../spaces/src/${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 
   // EVERY source file, globbed — never a hand-written list. The list version
   // named the five files that existed when the hole was found, so findreplace.ts
@@ -390,7 +392,7 @@ for (const [label, input, err] of [
 
   // and the renderer must actually consult it
   const fs = await import('node:fs')
-  const ren = fs.readFileSync(new URL('../spaces/src/render.ts', import.meta.url), 'utf8')
+  const ren = fs.readFileSync(new URL('../spaces/src/render.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
   // EVERY gate asks the resolved question. Counting them is the point: the
   // hole was one call site out of five asking `isRemote` about the written
   // string, and a regex that merely finds "a gate exists" would have passed
@@ -402,7 +404,7 @@ for (const [label, input, err] of [
     'no gate asks about the WRITTEN src — that is the hole an asset: key hid in')
   ok(/loadsRemotely\(rawSrc, doc\)\s*&&\s*!opts\.allowRemote/.test(ren),
     'render.ts gates remote images on the reader\'s consent')
-  ok(!/allowRemote/.test(fs.readFileSync(new URL('../spaces/src/model.ts', import.meta.url), 'utf8')),
+  ok(!/allowRemote/.test(fs.readFileSync(new URL('../spaces/src/model.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')),
     'consent is NOT a document field — it belongs to the reader, not the file')
 
   // The link card's thumbnail is the surface with no gate at all: linkCard()
@@ -423,10 +425,10 @@ for (const [label, input, err] of [
 // already written, and later edits write none.
 {
   const fs = await import('node:fs')
-  const main = fs.readFileSync(new URL('../spaces/src/main.ts', import.meta.url), 'utf8')
+  const main = fs.readFileSync(new URL('../spaces/src/main.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
   // the password and the timeline are Save-menu commands now (doccmds.ts),
   // as slides keeps them; About no longer holds either
-  const about = fs.readFileSync(new URL('../spaces/src/doccmds.ts', import.meta.url), 'utf8')
+  const about = fs.readFileSync(new URL('../spaces/src/doccmds.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 
   // the debounce body must stand down while the body is sealed: a password OR
   // the identity seal (isBodySealed; isEncryptionActive is only the password)
@@ -458,7 +460,7 @@ for (const [label, input, err] of [
   // (through restoreVersion → restoreInto since the restore gate: the stored
   // entry is foreign input, gated first — restoregate.ts — and then handed to
   // replaceDoc, going 'back')
-  const gate = fs.readFileSync(new URL('../spaces/src/restoregate.ts', import.meta.url), 'utf8')
+  const gate = fs.readFileSync(new URL('../spaces/src/restoregate.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
   ok(/restoreVersion\(h\.store, v\.json\)/.test(about) && /store\.replaceDoc\(g\.doc, direction/.test(gate) &&
     /function restoreVersion\([^)]*\)[^{]*\{\s*return restoreInto\(store, json, 'back'\)/.test(gate),
     '…and restores through replaceDoc, so ⌘Z walks it back')
@@ -472,9 +474,9 @@ for (const [label, input, err] of [
 // A 13" laptop is worse.
 {
   const fs = await import('node:fs')
-  const ed = fs.readFileSync(new URL('../spaces/src/editor.ts', import.meta.url), 'utf8')
-  const css = fs.readFileSync(new URL('../spaces/src/styles.css', import.meta.url), 'utf8')
-  const props = fs.readFileSync(new URL('../spaces/src/props.ts', import.meta.url), 'utf8')
+  const ed = fs.readFileSync(new URL('../spaces/src/editor.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+  const css = fs.readFileSync(new URL('../spaces/src/styles.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+  const props = fs.readFileSync(new URL('../spaces/src/props.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 
   ok(!/\.sp-pop \{[^}]*max-height: 44vh/.test(css), 'the popover is not capped at a fraction of the window')
   ok(/pop\.style\.maxHeight = /.test(ed), '…place() gives it the room the anchor actually leaves')
@@ -509,7 +511,7 @@ for (const [label, input, err] of [
 // the reference should not go with it.
 {
   const fs = await import('node:fs')
-  const ed = fs.readFileSync(new URL('../spaces/src/editor.ts', import.meta.url), 'utf8')
+  const ed = fs.readFileSync(new URL('../spaces/src/editor.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 
   ok(/openHelp\(\): void/.test(ed), 'there is a shortcut list')
   ok(/e\.key === '\?' && !isTyping\(\)/.test(ed),
@@ -546,7 +548,7 @@ for (const [label, input, err] of [
 // half-fix that looks done.
 {
   const fs = await import('node:fs')
-  const ed = fs.readFileSync(new URL('../spaces/src/editor.ts', import.meta.url), 'utf8')
+  const ed = fs.readFileSync(new URL('../spaces/src/editor.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
   const setsClass = (ed.match(/sp-here/g) ?? []).length
   const setsAria = (ed.match(/setAttribute\('aria-current', 'page'\)/g) ?? []).length
   ok(setsAria >= 2, `every row that can be current announces it (${setsAria} call sites)`)
@@ -569,9 +571,9 @@ for (const [label, input, err] of [
 // status would have no status field to group by.
 {
   const fs = await import('node:fs')
-  const fields = fs.readFileSync(new URL('../spaces/src/fields.ts', import.meta.url), 'utf8')
-  const ed = fs.readFileSync(new URL('../spaces/src/editor.ts', import.meta.url), 'utf8')
-  const props = fs.readFileSync(new URL('../spaces/src/props.ts', import.meta.url), 'utf8')
+  const fields = fs.readFileSync(new URL('../spaces/src/fields.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+  const ed = fs.readFileSync(new URL('../spaces/src/editor.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+  const props = fs.readFileSync(new URL('../spaces/src/props.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 
   ok(/export function withField\(/.test(fields), 'there is one way to add a field to the vocabulary')
   // The seeding is the whole point: it must start from fieldsOf(doc), never
@@ -599,9 +601,9 @@ for (const [label, input, err] of [
 // one that never moved — the same rule `filter` already follows.
 {
   const fs = await import('node:fs')
-  const fields = fs.readFileSync(new URL('../spaces/src/fields.ts', import.meta.url), 'utf8')
-  const render = fs.readFileSync(new URL('../spaces/src/render.ts', import.meta.url), 'utf8')
-  const ed = fs.readFileSync(new URL('../spaces/src/editor.ts', import.meta.url), 'utf8')
+  const fields = fs.readFileSync(new URL('../spaces/src/fields.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+  const render = fs.readFileSync(new URL('../spaces/src/render.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+  const ed = fs.readFileSync(new URL('../spaces/src/editor.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 
   ok(/export function viewRows\(/.test(fields), 'a view selects its rows through one function')
   // BEHAVIOURAL, not a source grep. This assertion used to read
@@ -632,7 +634,7 @@ for (const [label, input, err] of [
   ok(/layout === 'table'/.test(render), 'a view can be a table')
   ok(/rows\.some\(\(r\) => r\.values\.has\(k\)\)/.test(render),
     '…whose columns are the fields the rows actually carry')
-  ok(/overflow-x/.test(fs.readFileSync(new URL('../spaces/src/styles.css', import.meta.url), 'utf8')
+  ok(/overflow-x/.test(fs.readFileSync(new URL('../spaces/src/styles.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
     .split('.sp-view-tablewrap')[1]?.slice(0, 120) ?? ''),
     '…and scrolls inside itself, so a wide table never scrolls the page sideways')
 
@@ -726,9 +728,9 @@ for (const [label, input, err] of [
     '…and the bytes it lands on are the ones it arrived with')
 
   // 5. THE GALLERY. The shape the covers exist for.
-  const render = fs.readFileSync(new URL('../spaces/src/render.ts', import.meta.url), 'utf8')
-  const ed2 = fs.readFileSync(new URL('../spaces/src/editor.ts', import.meta.url), 'utf8')
-  const props2 = fs.readFileSync(new URL('../spaces/src/props.ts', import.meta.url), 'utf8')
+  const render = fs.readFileSync(new URL('../spaces/src/render.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+  const ed2 = fs.readFileSync(new URL('../spaces/src/editor.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+  const props2 = fs.readFileSync(new URL('../spaces/src/props.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
   ok(/layout === 'gallery'/.test(render), 'a view can be a gallery')
   ok(nextLayout('table') === 'gallery' && VIEW_LAYOUTS.includes('gallery'),
     '…reachable from the one layout control, which cycles through it')
@@ -760,7 +762,7 @@ for (const [label, input, err] of [
   ok(CARD_HUES.includes(hueOf('p-one')) && hueOf('p-one') === hueOf('p-one'),
     'the hue is one of the curated stops, and stable')
   // CODE lines only — the file's own commentary explains why it never does
-  const genSrc = fs.readFileSync(new URL('../spaces/src/procedural.ts', import.meta.url), 'utf8')
+  const genSrc = fs.readFileSync(new URL('../spaces/src/procedural.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
     .split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n')
   ok(!/Math\.random|Date\.now|new Date/.test(genSrc), 'nothing in the generator reads a clock or a die')
   const svg = proceduralCoverSvg('p-one', 'page')
@@ -827,7 +829,7 @@ for (const [label, input, err] of [
     // prose — two doc comments that quote `t(MAP[key])` while explaining why it
     // is wrong. A source scan that cannot tell code from a sentence about code
     // reports the documentation as the bug.
-    const text = fs.readFileSync(new URL(f, srcDir), 'utf8')
+    const text = fs.readFileSync(new URL(f, srcDir), 'utf8').replace(/\r\n/g, '\n')
       .replace(/\/\*[\s\S]*?\*\//g, '')
       .replace(/(^|[^:])\/\/[^\n]*/g, '$1')
     // t(NAME[...]) or t(NAME.prop) — a lookup whose result is displayed
@@ -907,9 +909,9 @@ for (const [label, input, err] of [
 // no width at all.
 {
   const fs = await import('node:fs')
-  const render = fs.readFileSync(new URL('../spaces/src/render.ts', import.meta.url), 'utf8')
-  const editor = fs.readFileSync(new URL('../spaces/src/editor.ts', import.meta.url), 'utf8')
-  const model = fs.readFileSync(new URL('../spaces/src/model.ts', import.meta.url), 'utf8')
+  const render = fs.readFileSync(new URL('../spaces/src/render.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+  const editor = fs.readFileSync(new URL('../spaces/src/editor.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+  const model = fs.readFileSync(new URL('../spaces/src/model.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 
   ok(/width\?: 'wide' \| 'full'/.test(model), "Page.width is 'wide' | 'full' — absent is the default")
   ok(/\[extra: string\]: unknown/.test(model), '…on a Page that still round-trips unknown fields')
@@ -946,8 +948,8 @@ for (const [label, input, err] of [
 // the drift is invisible until someone opens the app on a phone.
 {
   const fs = await import('node:fs')
-  const ed = fs.readFileSync(new URL('../spaces/src/editor.ts', import.meta.url), 'utf8')
-  const css = fs.readFileSync(new URL('../spaces/src/styles.css', import.meta.url), 'utf8')
+  const ed = fs.readFileSync(new URL('../spaces/src/editor.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+  const css = fs.readFileSync(new URL('../spaces/src/styles.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 
   // ONE list for the bar's secondary row, rendered inline and — once the bar
   // has folded — into ⋯, which is then the only place it is visible (⋯ exists
@@ -1010,7 +1012,7 @@ for (const [label, input, err] of [
   // The bar is sized by MEASUREMENT, and the measurement is the overflow of
   // the bar's own box — not a number written down twice.
   // The fit lives in topbar.ts (slides' algorithm, shaped to move to the kernel).
-  const tb = fs.readFileSync(new URL('../spaces/src/topbar.ts', import.meta.url), 'utf8')
+  const tb = fs.readFileSync(new URL('../spaces/src/topbar.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
   ok(/export function createTopbarFit\(/.test(tb) && /createTopbarFit\(bar,/.test(ed), 'the editor fits its bar with createTopbarFit')
   ok(/bar\.scrollWidth - bar\.clientWidth/.test(tb), '…and it measures overflow rather than matching a width')
   ok(/new ResizeObserver\(\(\) => fit\(\)\)/.test(tb), 'a ResizeObserver drives it on viewport change')
@@ -1105,7 +1107,7 @@ for (const [label, input, err] of [
     `the / menu offers every type except the deliberately unlisted (${hidden.join(', ') || 'none'})`)
   {
     const fsm = await import('node:fs')
-    const ed2 = fsm.readFileSync(new URL('../spaces/src/editor.ts', import.meta.url), 'utf8')
+    const ed2 = fsm.readFileSync(new URL('../spaces/src/editor.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
     for (const h of hidden) {
       ok(new RegExp(`propBlock|newBlock\\('${h}'\\)`).test(ed2),
         `…and ${h} has another way in`)
@@ -1117,7 +1119,7 @@ for (const [label, input, err] of [
 
   // and the consumers must actually derive, rather than keeping a second copy
   const fs = await import('node:fs')
-  const read = (f: string) => fs.readFileSync(new URL(`../spaces/src/${f}`, import.meta.url), 'utf8')
+  const read = (f: string) => fs.readFileSync(new URL(`../spaces/src/${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
   const ren = read('render.ts'), ed = read('editor.ts'), ab = read('about.ts')
   ok(/import \{[^}]*\bTAG_OF\b[^}]*\bLIST_OF\b[^}]*\} from '\.\/blocks'/.test(ren) &&
      !/const TAG_OF: Record/.test(ren) && !/const LIST_OF: Record/.test(ren),
@@ -1210,7 +1212,7 @@ for (const [label, input, err] of [
   // the tone NAME is localized in render.ts, because the i18n sweep only sees
   // literal strings — a tone with no case there ships as an English word
   const fs = await import('node:fs')
-  const ren = fs.readFileSync(new URL('../spaces/src/render.ts', import.meta.url), 'utf8')
+  const ren = fs.readFileSync(new URL('../spaces/src/render.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
   for (const { tone } of CALLOUT_TONES) {
     const cap = tone[0].toUpperCase() + tone.slice(1)
     ok(new RegExp(`case '${tone}': return t\\('${cap}'\\)`).test(ren), `${tone}: its name is translated`)
@@ -1220,7 +1222,7 @@ for (const [label, input, err] of [
   // other string as text", and both take the name out of a file someone mailed
   // you. ICONS is an object literal, so `'toString' in ICONS` is TRUE and the
   // lookup returns a FUNCTION, which then gets stringified into the page.
-  const ed = fs.readFileSync(new URL('../spaces/src/editor.ts', import.meta.url), 'utf8')
+  const ed = fs.readFileSync(new URL('../spaces/src/editor.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
   // comments stripped, or the sentence explaining the rule breaks the rule
   const code = (s: string) => s.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n')
   ok(!/\bin ICONS\b/.test(code(ren)) && !/\bin ICONS\b/.test(code(ed)),
@@ -1357,13 +1359,13 @@ for (const [label, input, err] of [
 }
 
 function fsTable(f: string): string {
-  return nodeFs.readFileSync(new URL(`../spaces/src/${f}`, import.meta.url), 'utf8')
+  return nodeFs.readFileSync(new URL(`../spaces/src/${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 }
 
 // ---- four things that were wrong in a shipped file ------------------------
 {
   const fs2 = await import('node:fs')
-  const rd = (f: string) => fs2.readFileSync(new URL(`../spaces/src/${f}`, import.meta.url), 'utf8')
+  const rd = (f: string) => fs2.readFileSync(new URL(`../spaces/src/${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
   const main = rd('main.ts'), ed = rd('editor.ts'), mod = rd('model.ts')
 
   // 1. "Save a copy…" must not become the ⌘S target. saveFile(doc, true)
@@ -1439,7 +1441,7 @@ function fsTable(f: string): string {
 // execCommand('insertText'), which is the only way to reproduce the NBSP.
 {
   const fs2 = await import('node:fs')
-  const ed = fs2.readFileSync(new URL('../spaces/src/editor.ts', import.meta.url), 'utf8')
+  const ed = fs2.readFileSync(new URL('../spaces/src/editor.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
   const fn = ed.slice(ed.indexOf('private autoformat('), ed.indexOf('private autoformat(') + 1600)
   ok(/replace\(\/\\u00a0\/g, ' '\)/.test(fn),
     'autoformat normalises U+00A0 before testing its patterns')
@@ -1664,7 +1666,7 @@ function fsTable(f: string): string {
 // highlighter on the web does it and why they all need their own escaper.
 {
   const fs = await import('node:fs')
-  const read = (f: string) => fs.readFileSync(new URL(`../spaces/src/${f}`, import.meta.url), 'utf8')
+  const read = (f: string) => fs.readFileSync(new URL(`../spaces/src/${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 
   const hl = read('highlight.ts')
   ok(!/innerHTML|outerHTML|insertAdjacentHTML|document\./.test(hl),
@@ -1714,7 +1716,7 @@ function fsTable(f: string): string {
 // changes, and then it is wrong in a way nothing reports.
 {
   const fs3 = await import('node:fs')
-  const rd3 = (f: string) => fs3.readFileSync(new URL(`../spaces/src/${f}`, import.meta.url), 'utf8')
+  const rd3 = (f: string) => fs3.readFileSync(new URL(`../spaces/src/${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
   const strip = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
 
   // the known block types come from the registry, not a second const
@@ -1789,7 +1791,7 @@ function fsTable(f: string): string {
   // below still earns its place — it proves termination rather than the
   // presence of a variable.
   ok(/const seen = new Set<string>\(\)[\s\S]{0,220}!seen\.has\(up\)/.test(
-    (await import('node:fs')).readFileSync(new URL('../spaces/src/agent.ts', import.meta.url), 'utf8')),
+    (await import('node:fs')).readFileSync(new URL('../spaces/src/agent.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')),
     'the ancestor walk carries a visited set')
 
   ok(cyc.ok, 'a document carrying a page cycle still loads')
@@ -1803,7 +1805,7 @@ function fsTable(f: string): string {
   //    — a code block's body is one multi-line string, and an unquoted 2nd line
   //    ends the blockquote and unterminates the fence.
   const fsq = await import('node:fs')
-  const ab = fsq.readFileSync(new URL('../spaces/src/about.ts', import.meta.url), 'utf8')
+  const ab = fsq.readFileSync(new URL('../spaces/src/about.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
   ok(/flatMap\(\(l\) => l\.split\('\\n'\)\)/.test(ab),
     'markdown export quotes each LINE of a multi-line block')
 }
@@ -1815,15 +1817,15 @@ function fsTable(f: string): string {
 // was invisible until you happened to pass over a 5px strip.
 {
   const fsp = await import('node:fs')
-  const ed = fsp.readFileSync(new URL('../spaces/src/editor.ts', import.meta.url), 'utf8')
-  const css = fsp.readFileSync(new URL('../spaces/src/styles.css', import.meta.url), 'utf8')
-  const ic = fsp.readFileSync(new URL('../spaces/src/icons.ts', import.meta.url), 'utf8')
+  const ed = fsp.readFileSync(new URL('../spaces/src/editor.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+  const css = fsp.readFileSync(new URL('../spaces/src/styles.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+  const ic = fsp.readFileSync(new URL('../spaces/src/icons.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 
   // THE PANELS ARE THE KERNEL'S (kernel/src/ui/panel.ts): its strip resizes,
   // double-click resets to `defaultWidth`, it clamps to min/max, and its
   // chevron rides the strip. What spaces still owns is asserted here.
-  const kpanel = fsp.readFileSync(new URL('../kernel/src/ui/panel.ts', import.meta.url), 'utf8')
-  const kcss = fsp.readFileSync(new URL('../kernel/src/ui/panel.css', import.meta.url), 'utf8')
+  const kpanel = fsp.readFileSync(new URL('../kernel/src/ui/panel.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+  const kcss = fsp.readFileSync(new URL('../kernel/src/ui/panel.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
   ok(/createPanel\(\{[\s\S]{0,240}defaultWidth: o\.def, minWidth: o\.min, maxWidth: o\.max/.test(ed),
     'the page list is a kernel panel with a default and a clamped width')
   ok(/addEventListener\('dblclick'[\s\S]{0,120}resetWidth\(\)/.test(kpanel) && /col-resize/.test(kcss),
@@ -1861,7 +1863,7 @@ function fsTable(f: string): string {
 // preview pane that renders HTML without executing it. Reported from the field.
 {
   const fsv = await import('node:fs')
-  const rdv = (f: string) => fsv.readFileSync(new URL(`../spaces/src/${f}`, import.meta.url), 'utf8')
+  const rdv = (f: string) => fsv.readFileSync(new URL(`../spaces/src/${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
   const main = rdv('main.ts'), pv = rdv('preview.ts')
 
   ok(/registerPreview\(/.test(main), 'spaces registers a static first-page preview')
@@ -1893,7 +1895,7 @@ function fsTable(f: string): string {
 // not be reordered or removed at all.
 {
   const fsb = await import('node:fs')
-  const rdb = (f: string) => fsb.readFileSync(new URL(`../spaces/src/${f}`, import.meta.url), 'utf8')
+  const rdb = (f: string) => fsb.readFileSync(new URL(`../spaces/src/${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
   const ed = rdb('editor.ts'), css = rdb('styles.css')
 
   ok(/private blockActions\(/.test(ed), 'the block actions are declared as ONE list')
@@ -2317,8 +2319,8 @@ function fsTable(f: string): string {
 // button, a drag) and they must not become three writers.
 {
   const fs = await import('node:fs')
-  const ed = fs.readFileSync(new URL('../spaces/src/editor.ts', import.meta.url), 'utf8')
-  const ren = fs.readFileSync(new URL('../spaces/src/render.ts', import.meta.url), 'utf8')
+  const ed = fs.readFileSync(new URL('../spaces/src/editor.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+  const ren = fs.readFileSync(new URL('../spaces/src/render.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 
   ok((ed.match(/propHtml\(/g) ?? []).length === 1,
     'editor.ts calls propHtml in exactly ONE place — applyField, the single writer')
@@ -2480,8 +2482,8 @@ function fsTable(f: string): string {
 // button a reader can press and a shape on paper that means nothing.
 {
   const fs = nodeFs
-  const ren = fs.readFileSync(new URL('../spaces/src/render.ts', import.meta.url), 'utf8')
-  const ed = fs.readFileSync(new URL('../spaces/src/editor.ts', import.meta.url), 'utf8')
+  const ren = fs.readFileSync(new URL('../spaces/src/render.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+  const ed = fs.readFileSync(new URL('../spaces/src/editor.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
   const tbl = ren.slice(ren.indexOf("if (layout === 'table') {"), ren.indexOf("if (layout === 'list') {"))
 
   ok(/if \(opts\.editable\) \{[\s\S]{0,900}?sortB\.dataset\.sortCol/.test(tbl),
@@ -2624,7 +2626,7 @@ function fsTable(f: string): string {
 
   // THE CONSUMERS AGREE, checked as source: four implementations was the bug
   const fs2 = await import('node:fs')
-  const src = (f: string) => fs2.readFileSync(new URL(`../spaces/src/${f}`, import.meta.url), 'utf8')
+  const src = (f: string) => fs2.readFileSync(new URL(`../spaces/src/${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
   ok(/descendantsOf\(page, id\)/.test(src('agent.ts')),
     'agent.ts delegates rather than sweeping the graph itself')
   // scoped to the BLOCK sweep: planRemovePage still sweeps the PAGE graph, and
@@ -2732,7 +2734,7 @@ function fsTable(f: string): string {
 // clip; a node rig cannot run them (they need a DOM), so they are read.
 {
   const fs3 = await import('node:fs')
-  const src = (f: string) => fs3.readFileSync(new URL(`../spaces/src/${f}`, import.meta.url), 'utf8')
+  const src = (f: string) => fs3.readFileSync(new URL(`../spaces/src/${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
   const render = src('render.ts')
   ok(/mediaPlayback/.test(render), 'render.ts asks the registry what it may apply')
   ok(!/\.autoplay\s*=/.test(render) && !/autoplay\s*=\s*['"]/.test(render),
@@ -2768,8 +2770,8 @@ function fsTable(f: string): string {
 // screen is (viewer data, localStorage, never written to the file) — the same
 // rule locale and reduced motion already follow.
 {
-  const render = nodeFs.readFileSync(new URL('../spaces/src/render.ts', import.meta.url), 'utf8')
-  const editor = nodeFs.readFileSync(new URL('../spaces/src/editor.ts', import.meta.url), 'utf8')
+  const render = nodeFs.readFileSync(new URL('../spaces/src/render.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+  const editor = nodeFs.readFileSync(new URL('../spaces/src/editor.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 
   ok(/readerWidth\?: 'wide' \| 'full'/.test(render), 'the renderer takes a reader width')
   ok(/page\.width === undefined \? \(opts\.readerWidth \?\? auto\)/.test(render),
@@ -2782,7 +2784,7 @@ function fsTable(f: string): string {
   ok(/min\(75ch, max\(\$\{m\}px, 42vw\)\)/.test(render),
     'the column is capped in CHARACTERS, so a wide screen buys bigger type rather than a longer line')
   const cssSrc = (await import('node:fs')).readFileSync(
-    new URL('../spaces/src/styles.css', import.meta.url), 'utf8')
+    new URL('../spaces/src/styles.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
   ok(/--sp-read: clamp\(16px,/.test(cssSrc),
     'and the reading size grows with the viewport from a PX floor')
   ok(/@media print[\s\S]{0,400}--sp-read: 16px/.test(cssSrc),
@@ -2877,7 +2879,7 @@ function fsTable(f: string): string {
   // than trusted to stay in step by eye. (sanitizeInline itself needs a DOM and
   // is exercised in the browser, not here.)
   const fs3 = await import('node:fs')
-  const ssrc = fs3.readFileSync(new URL('../spaces/src/sanitize.ts', import.meta.url), 'utf8')
+  const ssrc = fs3.readFileSync(new URL('../spaces/src/sanitize.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
   const inlineOk = new RegExp(/const HREF_OK = (\/.+\/)i/.exec(ssrc)![1].slice(1, -1), 'i')
   for (const u of ['https://a.b/x', 'http://a.b/x', 'mailto:a@b.c', 'MAILTO:A@B.C']) {
     ok(externalHref(u) !== '' && inlineOk.test(u),
@@ -2911,7 +2913,7 @@ function fsTable(f: string): string {
     'a card that is not clickable does not export as something a reader will click')
 
   // --- and the renderer really is on that path ------------------------------
-  const rsrc = fs3.readFileSync(new URL('../spaces/src/render.ts', import.meta.url), 'utf8')
+  const rsrc = fs3.readFileSync(new URL('../spaces/src/render.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
   ok(!/\bfetch\s*\(|XMLHttpRequest|new Image\s*\(|navigator\.sendBeacon/.test(rsrc),
     'render.ts contains no fetch, no XHR and no image preloader — the render path cannot reach the network')
   const linkCase = rsrc.slice(rsrc.indexOf("case 'link':"), rsrc.indexOf("case 'todo':"))
@@ -2969,7 +2971,7 @@ function fsTable(f: string): string {
   // mistake is made in the source, which is where the model rig checks the
   // other four properties of this shape.
   const fs3 = await import('node:fs')
-  const spSrc = (f: string) => fs3.readFileSync(new URL(`../spaces/src/${f}`, import.meta.url), 'utf8')
+  const spSrc = (f: string) => fs3.readFileSync(new URL(`../spaces/src/${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
   // `comments` as a PROPERTY or a class, not the word — render.ts's own prose
   // discusses html comments, and a gate that trips on its documentation gets
   // deleted rather than fixed.
@@ -3168,7 +3170,7 @@ function fsTable(f: string): string {
 // typed at all. Shipped since #237, found while building the properties panel.
 {
   const fs = await import('node:fs')
-  const ed = fs.readFileSync(new URL('../spaces/src/editor.ts', import.meta.url), 'utf8')
+  const ed = fs.readFileSync(new URL('../spaces/src/editor.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 
   ok(/if \(!mod && e\.key === '\[' && !isTyping\(\)\)/.test(ed),
     'the bare `[` shortcut is guarded by whether text is being edited')
@@ -3435,7 +3437,7 @@ function fsTable(f: string): string {
 {
   const fs = await import('node:fs')
   const src = (f: string) =>
-    fs.readFileSync(new URL(`../spaces/src/${f}`, import.meta.url), 'utf8')
+    fs.readFileSync(new URL(`../spaces/src/${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
   const css = src('styles.css')
 
   // Strip comments first: prose about `#fff` is not a rule painting `#fff`,
@@ -3575,8 +3577,8 @@ function fsTable(f: string): string {
 // them. Only teaching the SWEEP about them works.
 {
   const fs = await import('node:fs')
-  const sweep = fs.readFileSync(new URL('../scripts/build-spaces-i18n.mjs', import.meta.url), 'utf8')
-  const packed = fs.readFileSync(new URL('../spaces/src/i18n/packed.ts', import.meta.url), 'utf8')
+  const sweep = fs.readFileSync(new URL('../scripts/build-spaces-i18n.mjs', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+  const packed = fs.readFileSync(new URL('../spaces/src/i18n/packed.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 
   ok(/'blocks\.ts', 'inserts\.ts'/.test(sweep) && /label\|hint/.test(sweep),
     'the key sweep reads block spec labels and hints, not only literal t() calls')
@@ -4549,7 +4551,7 @@ function fsTable(f: string): string {
   const { validateDoc } = await import('../spaces/src/agent.ts')
   const { orphanAssets } = await import('../spaces/src/assets.ts')
   const fsd = await import('node:fs')
-  const rdd = (f: string) => fsd.readFileSync(new URL(`../spaces/src/${f}`, import.meta.url), 'utf8')
+  const rdd = (f: string) => fsd.readFileSync(new URL(`../spaces/src/${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
   const css = rdd('designs.css')
   const base = (): SpacesDoc => {
     const r = parseDoc(JSON.stringify({ format: FORMAT, version: 1, docId: 'dsg-doc', title: 'D', pages: [{ id: 'p1', title: 'P', blocks: [{ id: 'b1', type: 'p', html: 'hi' }] }] }))
@@ -5667,7 +5669,7 @@ function fsTable(f: string): string {
 // duplicates are the thing to fail on, not any one of their contents.
 {
   const fs = await import('node:fs')
-  const ren = fs.readFileSync(new URL('../spaces/src/render.ts', import.meta.url), 'utf8')
+  const ren = fs.readFileSync(new URL('../spaces/src/render.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 
   const seen = new Map<string, number>()
   for (const [, word] of ren.matchAll(/layout === '([a-z]+)'/g)) {
@@ -5886,7 +5888,7 @@ function fsTable(f: string): string {
 {
   const D = await import('../spaces/src/designs.ts')
   const { validateDoc } = await import('../spaces/src/agent.ts')
-  const rdm = (f: string) => nodeFs.readFileSync(new URL(`../spaces/src/${f}`, import.meta.url), 'utf8')
+  const rdm = (f: string) => nodeFs.readFileSync(new URL(`../spaces/src/${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
   const tree = (): SpacesDoc => {
     const r = parseDoc(JSON.stringify({ format: FORMAT, version: 1, docId: 'pd-doc', title: 'T', design: 'almanac', pages: [
       { id: 'home', title: 'Home', blocks: [{ id: 'b0', type: 'p', html: 'x' }] },
