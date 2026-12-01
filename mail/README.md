@@ -65,6 +65,23 @@ Three rules the format is built on:
 
 ## The pieces
 
+### Rust conversation core
+
+The independent `bentoo_mail_runtime.wasm` now groups conversations through
+Message-ID and reference chains. `src/thread.ts` sends only folder identities,
+roles and message reference/timestamp metadata; Rust returns index groups and
+their display order. The reader keeps the original message and folder objects.
+Raw MIME, bodies, attachments and account credentials never enter this request.
+Trash and Spam retain their separate folder namespaces, missing references
+still join replies, and equal timestamps preserve the previous stable order.
+
+If WASM is unavailable or a projection cannot safely cross JSON, the original
+TypeScript algorithm remains active. This migration does not move mailbox
+writes/history, MIME parsing, search, transport, credentials, calendar logic or
+the reader DOM into Rust. Build with `node scripts/build-runtime.mjs --app mail`,
+then run `node mail/tests/runtime-threads-parity.mjs` for actual-WASM differential
+coverage and the integrated unavailable-engine path.
+
 - `src/model.ts`: the format, `emptyDoc()`, `parseDoc()`. Pure, no DOM.
 - `src/store.ts`: `Store`, one undo step per `commit`, the unsaved flag. Undo
   snapshots share the message sources rather than copying them, and never move
