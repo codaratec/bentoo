@@ -6,8 +6,8 @@
   "license": "MIT",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
-    "build:single": "tsc -b && SINGLEFILE=1 vite build --outDir dist-single && mv dist-single/index.html dist-single/Bento_Draw.bento.html && node ../scripts/postbuild-compress.mjs dist-single/Bento_Draw.bento.html --generator bento-draw --title \"bento/draw\"",
+    "build": "node ../scripts/build-app.mjs",
+    "build:single": "node ../scripts/build-app.mjs --single",
     "preview": "vite preview"
   },
   "devDependencies": {

@@ -6,9 +6,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
-    "build:single": "tsc -b && SINGLEFILE=1 vite build --outDir dist-single && mv dist-single/index.html dist-single/Bento_Slides.bento.html && node ../scripts/postbuild-compress.mjs dist-single/Bento_Slides.bento.html --codec lzma --encoding b91",
-    "build:sealtest": "rm -rf dist-sealtest && tsc -b && SINGLEFILE=1 BENTO_TEST_SEAL=1 vite build --outDir dist-sealtest && mv dist-sealtest/index.html dist-sealtest/Bento_Slides.bento.html && node ../scripts/postbuild-compress.mjs dist-sealtest/Bento_Slides.bento.html --codec lzma --encoding b91 && touch dist-sealtest/.complete",
+    "build": "node ../scripts/build-app.mjs",
+    "build:single": "node ../scripts/build-app.mjs --single",
+    "build:sealtest": "node ../scripts/build-app.mjs --sealtest",
     "preview": "vite preview"
   },
   "dependencies": {

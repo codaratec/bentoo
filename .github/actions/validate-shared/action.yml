@@ -16,6 +16,13 @@ description: validate, shared slice (runs inside the required validate job)
 runs:
   using: composite
   steps:
+    - name: Embedded Rust runtime and branding compatibility
+      shell: bento-step {0}
+      run: |
+        node scripts/build-runtime.mjs --check
+        node scripts/test-rust-runtime.ts
+        node scripts/test-bentoo-brand.ts
+
     - name: Language coverage
       # Core catalogs ship inside every saved file and cannot be corrected
       # without a release, so they must be complete. Packs are downloadable

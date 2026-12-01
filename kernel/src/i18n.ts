@@ -3,8 +3,8 @@
 // Internationalization, Bento-sized: a ~1KB t() with English-string-as-key
 // (gettext philosophy — the source stays readable, fallback is free), catalogs
 // compiled into the bundle (self-containment: nothing is fetched), and locale
-// resolution that follows the VIEWER (navigator.language, with a per-browser
-// override). Language never enters the document format — a deck authored in
+// English by default, with the viewer's saved language choice. Language never
+// enters the document format — a deck authored in
 // Tokyo opens with French chrome in Paris.
 //
 // The ENGINE lives here; the CATALOGS are per-app string data and stay in the
@@ -19,6 +19,7 @@
 
 
 import { lsGet, lsSet } from './storage.ts'
+import { brandText } from './brand.ts'
 
 export type Catalog = Record<string, string>
 export interface LocaleChoice { code: string; label: string }
@@ -178,12 +179,8 @@ const canonical = (code: string): string => PACKED?.alias?.[code] ?? code
 
 function resolve(): string {
   const saved = lsGet('bento-lang')
-  if (saved) return canonical(saved)
-  const nav = navigator.language || 'en'
-  if (hasLocale(nav)) return canonical(nav)
-  const base = nav.split('-')[0]
-  if (base === 'zh') return 'zh-Hans'
-  return hasLocale(base) ? canonical(base) : 'en'
+  if (saved && (saved === 'en' || saved === 'x-pseudo' || hasLocale(canonical(saved)))) return canonical(saved)
+  return 'en'
 }
 
 let current: string | null = null
@@ -197,9 +194,8 @@ export const locale = (): string => activeLocale()
 
 /** Persist the override and switch. Callers re-render their own UI. */
 export function setLocale(code: string): void {
-  // English is stored too, never cleared: clearing it meant "follow the
-  // browser", so on a pt-BR browser choosing English came back Portuguese
-  // after a reload.
+  // English is stored too. Existing saved preferences remain authoritative;
+  // a fresh installation starts in English regardless of browser language.
   lsSet('bento-lang', canonical(code))
   current = canonical(code)
 }
@@ -207,7 +203,7 @@ export function setLocale(code: string): void {
 /** Translate an English source string, then interpolate {placeholders}. */
 export function t(en: string, vars?: Record<string, string | number>): string {
   const cur = activeLocale()
-  let out = cur === 'x-pseudo' ? pseudo(en) : (lookup(en, cur) ?? en)
+  let out = cur === 'x-pseudo' ? pseudo(brandText(en)) : brandText(lookup(en, cur) ?? en)
   if (vars) {
     for (const [k, v] of Object.entries(vars)) out = out.replaceAll(`{${k}}`, String(v))
   }

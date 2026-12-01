@@ -278,12 +278,12 @@ if (!['native', 'auto', 'js'].includes(inflateMode)) throw new Error(`--inflate 
 // DecompressionStream knows deflate, not LZMA: the loader would hand it bytes it cannot read.
 if (CODEC === 'lzma' && inflateMode !== 'js') throw new Error('--codec lzma needs --inflate js: no browser decodes LZMA natively')
 const INFLATE_JS = inflateMode === 'native' ? '' : (() => {
-  const { execFileSync } = createRequire(import.meta.url)('node:child_process')
   const src = CODEC === 'lzma'
     ? readFileSync(new URL('./lib/unlzma.js', import.meta.url), 'utf8').replace(/^export function unlzma/m, 'function inflateRaw')
     : readFileSync(new URL('./lib/inflate-raw.js', import.meta.url), 'utf8').replace(/^export function/m, 'function')
-  const esbuild = join(process.cwd(), 'node_modules/.bin/esbuild')
-  const min = execFileSync(esbuild, ['--minify', '--format=esm', '--target=es2017'], { input: src + '\nexport { inflateRaw }', encoding: 'utf8' })
+  const requireFromApp = createRequire(join(process.cwd(), 'package.json'))
+  const { transformSync } = requireFromApp('esbuild')
+  const min = transformSync(src + '\nexport { inflateRaw }', { minify: true, format: 'esm', target: 'es2017' }).code
   // esbuild renames the function; the export clause says what it became
   const m = /export\s*\{\s*(\w+)(?:\s+as\s+inflateRaw)?\s*\};?\s*$/.exec(min)
   if (!m) throw new Error('inflater: export clause not found after minify')
@@ -759,8 +759,8 @@ const loaderSource = `
 // comments and indentation stripped, 6,703 B minified (slides, deflate). The
 // source above stays the readable copy; what a saved file carries is not meant
 // to be read, and the Tooling note already sends agents to #bento-doc.
-const loader = '\n' + createRequire(import.meta.url)('node:child_process').execFileSync(
-  join(process.cwd(), 'node_modules/.bin/esbuild'), ['--minify', '--target=es2017'], { input: loaderSource, encoding: 'utf8' }).trim() + '\n'
+const { transformSync: minifyLoader } = createRequire(join(process.cwd(), 'package.json'))('esbuild')
+const loader = '\n' + minifyLoader(loaderSource, { minify: true, target: 'es2017' }).code.trim() + '\n'
 if (loader.includes('</scr' + 'ipt>')) throw new Error('loader contains script-close')
 // --loader-source <path>: also write the loader as authored, for the rig that
 // asserts its shape (test-shell-loader.ts reads both: the shape from the

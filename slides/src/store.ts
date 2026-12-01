@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The Bento authors
-import { inLinearFlow } from './model'
 import type { BentoDoc, Slide, SlideElement } from './model'
-import { FROM_LIVE } from './restoregate'
+import { DocumentRuntime, reconcileRuntimeView, navigateRuntime } from '../../kernel/src/runtime.ts'
 
 export type StoreEvent =
   | 'doc'        // any document mutation
@@ -21,7 +20,6 @@ export type ViewSnapshot = {
 }
 
 type HistoryEntry = {
-  doc: string
   view: ViewSnapshot
 }
 
@@ -44,6 +42,7 @@ export class Store {
   private undoStack: HistoryEntry[] = []
   private redoStack: HistoryEntry[] = []
   private listeners = new Map<StoreEvent, Set<Listener>>()
+  private runtime: DocumentRuntime<BentoDoc>
 
   /** read-only viewer: block user edits (commit) while remote ops — which
    *  apply via the session's direct state.apply + emit, NOT commit — still
@@ -52,6 +51,7 @@ export class Store {
 
   constructor(doc: BentoDoc) {
     this.doc = doc
+    this.runtime = new DocumentRuntime(doc)
   }
 
   on(event: StoreEvent, fn: Listener): () => void {
@@ -104,7 +104,8 @@ export class Store {
 
   /** Snapshot current doc state onto the undo stack. Call BEFORE a mutation. */
   checkpoint() {
-    this.undoStack.push({ doc: JSON.stringify(this.doc), view: this.captureView() })
+    this.runtime.checkpoint(this.doc)
+    this.undoStack.push({ view: this.captureView() })
     if (this.undoStack.length > MAX_UNDO) this.undoStack.shift()
     this.redoStack.length = 0
   }
@@ -139,29 +140,11 @@ export class Store {
     before: ViewSnapshot,
     preferred: ViewSnapshot = before,
   ): { currentChanged: boolean; selectionChanged: boolean } {
-    const slides = this.doc.slides
-    const byId = new Map(slides.map((slide, index) => [slide.id, index]))
-
-    let nextIndex = preferred.currentId == null ? undefined : byId.get(preferred.currentId)
-    if (nextIndex == null) {
-      const neighbourId = preferred.slideIds.slice(preferred.currentIndex + 1).find((id) => byId.has(id))
-        ?? preferred.slideIds.slice(0, preferred.currentIndex).reverse().find((id) => byId.has(id))
-      nextIndex = neighbourId == null
-        ? Math.max(0, Math.min(preferred.currentIndex, slides.length - 1))
-        : byId.get(neighbourId)!
-    }
-
-    this.currentIndex = nextIndex
-    const currentChanged = slides[nextIndex]?.id !== before.currentId
-    const selection = currentChanged
-      ? []
-      : this.selection.filter((id) => slides[nextIndex]?.elements.some((element) => element.id === id))
-    const selectionChanged = currentChanged
-      || selection.length !== this.selection.length
-      || selection.some((id, index) => id !== this.selection[index])
-    this.selection = selection
-    if (currentChanged) this.hoverPreview = null
-    return { currentChanged, selectionChanged }
+    const view = reconcileRuntimeView(this.doc, before, preferred, this.selection)
+    this.currentIndex = view.currentIndex
+    this.selection = view.selection
+    if (view.clearHover) this.hoverPreview = null
+    return { currentChanged: view.currentChanged, selectionChanged: view.selectionChanged }
   }
 
   /** Mark dirty and notify after an in-place mutation (no checkpoint). */
@@ -172,25 +155,18 @@ export class Store {
     if (event !== 'doc') this.emit(event)
   }
 
-  undo() { this.restore(this.undoStack, this.redoStack) }
-  redo() { this.restore(this.redoStack, this.undoStack) }
+  undo() { this.restore(this.undoStack, this.redoStack, 'undo') }
+  redo() { this.restore(this.redoStack, this.undoStack, 'redo') }
 
-  private restore(from: HistoryEntry[], to: HistoryEntry[]) {
-    const entry = from.pop()
+  private restore(from: HistoryEntry[], to: HistoryEntry[], operation: 'undo' | 'redo') {
+    const entry = from.at(-1)
     if (!entry) return
     const before = this.captureView()
-    to.push({ doc: JSON.stringify(this.doc), view: before })
-    const live = this.doc // identity/capability is the open file's, not undoable
-    this.doc = JSON.parse(entry.doc)
-    // Undo/redo move CONTENT, never identity: keep the live docId, collab and
-    // read-only mode (restoregate's FROM_LIVE) rather than the snapshot's, so
-    // Cmd-Z can't flip sharing back on, resurrect a pre-"Duplicate as new deck"
-    // docId, or drop a present-only save's mode. One shared list, no second copy.
-    for (const k of FROM_LIVE) {
-      const v = (live as unknown as Record<string, unknown>)[k]
-      if (v !== undefined) (this.doc as unknown as Record<string, unknown>)[k] = v
-      else delete (this.doc as unknown as Record<string, unknown>)[k]
-    }
+    const next = this.runtime[operation](this.doc)
+    if (!next) throw new Error('bentoo runtime history is out of sync')
+    from.pop()
+    to.push({ view: before })
+    this.doc = next
     this.reconcileView(before, entry.view)
     this.setDirty(true)
     this.emit('doc')
@@ -210,7 +186,7 @@ export class Store {
   // --- navigation & selection ----------------------------------------------
 
   goTo(index: number) {
-    const clamped = Math.max(0, Math.min(index, this.doc.slides.length - 1))
+    const clamped = navigateRuntime(this.doc, index)
     if (clamped === this.currentIndex) return
     this.currentIndex = clamped
     this.selection = []
@@ -222,10 +198,7 @@ export class Store {
   /** Step forward/back one slide, skipping interactive states (stateOf) the way
    *  linear presentation does. dir = +1 next, -1 prev. */
   goToLinear(dir: 1 | -1) {
-    const slides = this.doc.slides
-    for (let i = this.currentIndex + dir; i >= 0 && i < slides.length; i += dir) {
-      if (inLinearFlow(slides[i])) { this.goTo(i); return }
-    }
+    this.goTo(navigateRuntime(this.doc, this.currentIndex, dir))
   }
 
   select(ids: string[]) {
