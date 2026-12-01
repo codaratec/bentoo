@@ -13,7 +13,7 @@ const OFFICE = 'http://schemas.openxmlformats.org/officeDocument/2006/relationsh
 const enc = new TextEncoder(), dec = new TextDecoder(), part = 'xl/worksheets/sheet1.xml'
 let checks = 0
 function ok(value: unknown, label: string) { checks++; assert(value, label) }
-async function pkg(sheet: string) {
+async function pkg(sheet: string, overrides: Record<string, string> = {}) {
   const contents: Record<string, string> = {
     '[Content_Types].xml': '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
     '_rels/.rels': `<Relationships xmlns="${REL}"><Relationship Id="office" Type="${OFFICE}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
@@ -21,6 +21,7 @@ async function pkg(sheet: string) {
     'xl/_rels/workbook.xml.rels': `<Relationships xmlns="${REL}"><Relationship Id="sheet" Type="${OFFICE}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`,
     [part]: sheet,
   }
+  Object.assign(contents, overrides)
   return writeZip(Object.entries(contents).map(([name, data]) => ({ name, data: enc.encode(data) })))
 }
 const mapping = { id: 'model-sheet', sourcePart: part, baselinePart: part, currentPart: part, rowOffset: 4, sourceName: 'Original', currentName: 'Renamed' }
@@ -71,4 +72,60 @@ await refused(async () => apply(source, baseline, await pkg(baselineXml('<cols><
 await refused(async () => apply(await pkg(sourceXml.replace('</s:sheetView>', '<s:selection pane="topLeft"/></s:sheetView>')), baseline, generated), 'views', 'ambiguous multi-selection pane changes refuse')
 await refused(async () => apply(await pkg(sourceXml.replace('</s:sheetViews>', '<s:sheetView workbookViewId="0"/></s:sheetViews>')), baseline, generated), 'views', 'duplicate original view identities refuse')
 await refused(async () => apply(await pkg(sourceXml.replace('state="frozen"', 'state="split"')), baseline, generated), 'views', 'pixel split panes are not coerced to frozen rows')
+const validated = (sheet: string, rules: string, prefix = '') => sheet.replace(`<${prefix}sheetData`, `<${prefix}sheetData`).replace(`</${prefix}worksheet>`, `<${prefix}dataValidations count="1"${prefix ? ' e:keep="validation-container"' : ''}>${rules}</${prefix}dataValidations></${prefix}worksheet>`)
+const rule = (low: number, high = 9) => `<dataValidation type="decimal" operator="between" allowBlank="1" error="Keep this message" sqref="A2:A4"><formula1>${low}</formula1><formula2>${high}</formula2></dataValidation>`
+const sourceRule = '<s:dataValidation type="whole" operator="between" allowBlank="0" error="Original opaque message" promptTitle="Source prompt" sqref="A5:A1048576" e:keep="validation"><s:formula1>1</s:formula1><s:formula2>9</s:formula2><s:extLst><e:keep/></s:extLst></s:dataValidation>'
+const validationSource = await pkg(validated(sourceXml, sourceRule, 's:'))
+const validationBase = await pkg(validated(baselineXml(), rule(1)))
+const validationNext = await pkg(validated(baselineXml(), rule(5)))
+const validationOutput = dec.decode((await apply(validationSource, validationBase, validationNext)).parts[0].data)
+ok(validationOutput.includes('<s:formula1>5</s:formula1>') && validationOutput.includes('<s:formula2>9</s:formula2>'), 'only changed validation bound is updated')
+ok(validationOutput.includes('type="whole"') && validationOutput.includes('allowBlank="0"') && validationOutput.includes('error="Original opaque message"'), 'validation defaults coerced by import are not false edits')
+ok(validationOutput.includes('sqref="A5:A1048576"') && validationOutput.includes('promptTitle="Source prompt"') && validationOutput.includes('e:keep="validation"') && validationOutput.includes('<s:extLst><e:keep/></s:extLst>'), 'validation source range, prompts and opaque extensions survive')
+ok(validationOutput.includes(opaqueCells), 'validation overlay retains already-patched cell XML')
+const customRule = '<dataValidation type="custom" sqref="B2:B4"><formula1>A2&gt;0</formula1></dataValidation>'
+const added = dec.decode((await apply(source, baseline, await pkg(validated(baselineXml(), customRule)))).parts[0].data)
+ok(added.includes('sqref="B5:B7"') && added.includes('<s:formula1>A5&gt;0</s:formula1>'), 'new custom rule maps both scope and local formula into source coordinates')
+await refused(async () => apply(await pkg(validated(sourceXml, sourceRule.replace('A5:A1048576', 'A5:B1048576'), 's:')), validationBase, validationNext), 'validation', 'editing one column refuses a source rule shared across modeled columns')
+await refused(() => apply(validationSource, validationBase, baseline), 'validation', 'removal refuses opaque validation extensions')
+const simpleSourceRule = sourceRule.replace(' e:keep="validation"', '').replace('<s:extLst><e:keep/></s:extLst>', '')
+const removed = dec.decode((await apply(await pkg(validated(sourceXml, simpleSourceRule, 's:')), validationBase, baseline)).parts[0].data)
+ok(!removed.includes('<s:dataValidation ') && removed.includes('count="0"'), 'removing a simple rule retains its container and updates count')
+const dateRule = (n: number) => `<dataValidation type="date" sqref="A2:A4"><formula1>${n}</formula1></dataValidation>`
+const dateSourceXml = sourceXml.replace('</s:worksheet>', '<s:dataValidations count="1"><s:dataValidation type="date" sqref="A5:A7"><s:formula1>43830</s:formula1></s:dataValidation></s:dataValidations></s:worksheet>')
+const dateWb = `<workbook xmlns="${MAIN}" xmlns:r="${OFFICE}"><workbookPr date1904="1"/><sheets><sheet name="Renamed" sheetId="1" r:id="sheet"/></sheets></workbook>`
+const dated = dec.decode((await apply(await pkg(dateSourceXml, { 'xl/workbook.xml': dateWb }), await pkg(validated(baselineXml(), dateRule(45292))), await pkg(validated(baselineXml(), dateRule(45658))))).parts[0].data)
+ok(dated.includes('<s:formula1>44196</s:formula1>'), 'changed date-validation bounds adopt original 1904 epoch')
+
+const wb = (names: string) => `<workbook xmlns="${MAIN}" xmlns:r="${OFFICE}"><sheets><sheet name="Renamed" sheetId="1" r:id="sheet"/></sheets>${names}<calcPr calcMode="auto"/></workbook>`
+const sourceNames = '<definedNames fixture="opaque"><definedName name="Rate" hidden="1" customMenu="keep">0.2</definedName><definedName name="Area" comment="Original note">Renamed!$A$5:$A$7</definedName><definedName name="_xlnm.Print_Area" localSheetId="0">Renamed!$A$1:$D$50</definedName><definedName name="Unsupported">OFFSET(Renamed!A1,0,0,3,1)</definedName></definedNames>'
+const baseNames = '<definedNames><definedName name="Rate">0.2</definedName><definedName name="Area">Original!$A$2:$A$4</definedName></definedNames>'
+const nextNames = '<definedNames><definedName name="Rate">0.3</definedName><definedName name="Area">Renamed!$B$2:$B$4</definedName><definedName name="Greeting" comment="emoji 😀">&quot;hello 中文&quot;</definedName></definedNames>'
+const namesSource = await pkg(sourceXml, { 'xl/workbook.xml': wb(sourceNames) }), namesBase = await pkg(baselineXml(), { 'xl/workbook.xml': wb(baseNames) }), namesNext = await pkg(baselineXml(), { 'xl/workbook.xml': wb(nextNames) })
+const namesResult = await apply(namesSource, namesBase, namesNext), namesOutput = dec.decode(namesResult.parts.find(p => p.name === 'xl/workbook.xml')?.data)
+ok(namesResult.parts.length === 1 && namesOutput.includes('<definedName name="Rate" hidden="1" customMenu="keep">0.3</definedName>'), 'constant name edits retain original hidden and opaque attributes')
+ok(namesOutput.includes('<definedName name="Area" comment="Original note">Renamed!$B$5:$B$7</definedName>'), 'changed name references map row offsets once and preserve unchanged source comment')
+ok(namesOutput.includes('<definedName name="_xlnm.Print_Area" localSheetId="0">Renamed!$A$1:$D$50</definedName>') && namesOutput.includes('OFFSET(Renamed!A1,0,0,3,1)'), 'scoped print names and unsupported formulas remain exact')
+ok(namesOutput.includes('name="Greeting" comment="emoji 😀"') && namesOutput.includes('&quot;hello 中文&quot;'), 'new Unicode text constants and comments are escaped correctly')
+const scopedSource = await pkg(sourceXml, { 'xl/workbook.xml': wb(sourceNames.replace('name="Rate" hidden=', 'name="Rate" localSheetId="0" hidden=')) })
+await refused(() => apply(scopedSource, namesBase, namesNext), 'names', 'a modeled global edit cannot overwrite an original local name')
+const collisionNext = await pkg(baselineXml(), { 'xl/workbook.xml': wb(baseNames.replace('</definedNames>', '<definedName name="Unsupported">3</definedName></definedNames>')) })
+await refused(() => apply(namesSource, namesBase, collisionNext), 'names', 'a new model name cannot overwrite an unsupported original definition')
+const withoutRate = await pkg(baselineXml(), { 'xl/workbook.xml': wb(baseNames.replace('<definedName name="Rate">0.2</definedName>', '')) })
+const nameRemoved = dec.decode((await apply(namesSource, namesBase, withoutRate)).parts.find(p => p.name === 'xl/workbook.xml')?.data)
+ok(!nameRemoved.includes('name="Rate"') && nameRemoved.includes('name="Unsupported"'), 'removing a known name preserves unrelated unknown names')
+const tableXml = (last = 7) => `<table xmlns="${MAIN}" id="1" name="SourceTable" displayName="SourceTable" ref="A4:C${last}" headerRowCount="1" totalsRowCount="1"><tableColumns count="3"><tableColumn id="1" name="Name"/><tableColumn id="2" name="Amount" totalsRowFunction="sum"/><tableColumn id="3" name="Other"/></tableColumns></table>`
+async function withTable(sheet: string, table = tableXml()) {
+  const prefix = sheet.startsWith('<s:') ? 's:' : ''
+  const value = sheet.replace(`</${prefix}worksheet>`, `<${prefix}tableParts count="1"><${prefix}tablePart xmlns:r="${OFFICE}" r:id="table"/></${prefix}tableParts></${prefix}worksheet>`)
+  return pkg(value, {
+    'xl/worksheets/_rels/sheet1.xml.rels': `<Relationships xmlns="${REL}"><Relationship Id="table" Type="${OFFICE}/table" Target="../tables/source.xml"/></Relationships>`,
+    'xl/tables/source.xml': table,
+  })
+}
+const tableSource = await withTable(sourceXml), tableBase = await withTable(baselineXml())
+ok((await apply(tableSource, tableBase, tableBase)).parts.length === 0, 'unchanged generated tables retain original table metadata')
+await refused(async () => apply(tableSource, tableBase, await withTable(baselineXml(), tableXml(8))), 'table', 'unimplemented totals/table range changes refuse instead of silently keeping stale metadata')
+const headed = (name: string) => baselineXml().replace('<sheetData/>', `<sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>${name}</t></is></c></row></sheetData>`)
+await refused(async () => apply(tableSource, await pkg(headed('Name')), await pkg(headed('Renamed header'))), 'table', 'source table header changes cannot leave stale tableColumn names')
 console.log(`${checks}/${checks} source-preserving Excel metadata checks passed`)

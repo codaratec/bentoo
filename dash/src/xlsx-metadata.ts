@@ -5,6 +5,7 @@
 // normalize unrelated attributes, extensions, relationships or XML whitespace.
 import { readXlsxPackageParts, xlsxXmlTools as x } from './xlsx-package.ts'
 import type { ZipEntry } from './zip.ts'
+import { parseRef, formatRef, mapRefs, quoteSheet } from './a1.ts'
 
 export interface XlsxMetadataMapping {
   id: string; sourcePart: string; baselinePart: string; currentPart: string
@@ -27,8 +28,229 @@ const child = (root: Node, local: string): Node | undefined => children(root, lo
 function worksheet(value: string): Node {
   const root = x.xml(value)
   if (root.local !== 'worksheet' || !main(root)) fail('mapping', 'Worksheet metadata requires a supported spreadsheet namespace.')
-  for (const name of ['cols', 'sheetViews']) if (children(root, name).length > 1) fail('mapping', 'Duplicate worksheet metadata containers cannot be mapped safely.')
+  for (const name of ['cols', 'sheetViews', 'dataValidations', 'tableParts']) if (children(root, name).length > 1) fail('mapping', 'Duplicate worksheet metadata containers cannot be mapped safely.')
   return root
+}
+
+const REL = 'http://schemas.openxmlformats.org/package/2006/relationships'
+const escape = (value: string): string => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+const decode = (value: string): string => x.attr(x.xml(`<text value="${value.replace(/"/g, '&quot;')}"/>`), 'value')!
+const body = (value: string, node: Node): string => {
+  if (node.children.length) return fail('metadata', 'A known metadata value has unsupported nested XML.')
+  return decode(x.inside(value, node))
+}
+function findPart(parts: Map<string, Uint8Array>, requested: string): string {
+  const key = decodeURIComponent(requested).toLowerCase()
+  const found = [...parts.keys()].find(name => decodeURIComponent(name).toLowerCase() === key)
+  if (!found) return fail('mapping', 'An Excel metadata relationship refers to a missing part.')
+  return found
+}
+function relationships(parts: Map<string, Uint8Array>, owner: string): Array<{ id: string; type: string; part?: string }> {
+  const wanted = x.relationshipsPart(owner), path = [...parts.keys()].find(name => name.toLowerCase() === wanted.toLowerCase())
+  if (!path) return []
+  const root = x.xml(text(parts, path))
+  return root.children.filter(n => n.local === 'Relationship' && x.namespaceOf(n, root) === REL).map(node => {
+    const id = x.attr(node, 'Id')!, type = x.attr(node, 'Type')!
+    if (x.attr(node, 'TargetMode') === 'External') return { id, type }
+    const target = x.attr(node, 'Target')!, segments = target.startsWith('/') ? [] : owner.split('/').slice(0, -1)
+    for (const segment of target.split('/')) {
+      if (segment === '..') segments.pop()
+      else if (segment && segment !== '.') segments.push(segment)
+    }
+    return { id, type, part: findPart(parts, segments.join('/')) }
+  })
+}
+function workbook(parts: Map<string, Uint8Array>): { path: string; value: string; root: Node; epoch1904: boolean } {
+  const path = relationships(parts, '').find(r => r.type.endsWith('/officeDocument'))?.part
+  if (!path) return fail('mapping', 'The workbook metadata part is missing.')
+  const value = text(parts, path), root = x.xml(value), epoch = child(root, 'workbookPr')
+  return { path, value, root, epoch1904: !!epoch && ['1', 'true'].includes(x.attr(epoch, 'date1904') ?? '') }
+}
+function mappedFormula(value: string, mappings: XlsxMetadataMapping[], local?: XlsxMetadataMapping): string {
+  return mapRefs(value, unit => {
+    const mapping = unit.sheet === undefined ? local : mappings.find(m => m.currentName.toLowerCase() === unit.sheet!.toLowerCase())
+    const delta = mapping ? mapping.rowOffset - 1 : 0
+    const move = (ref: typeof unit.from) => {
+      const row = ref.row + delta
+      if (row < 0 || row >= 1048576 || ref.col >= 16384) fail('mapping', 'A metadata formula points outside the original worksheet.')
+      return formatRef({ ...ref, row })
+    }
+    return (unit.sheet === undefined ? '' : quoteSheet(unit.sheet) + '!') + move(unit.from) + (unit.to ? ':' + move(unit.to) : '')
+  })
+}
+type Box = { left: number; right: number; top: number; bottom: number }
+function box(value: string, delta = 0): Box {
+  const pieces = value.split(':'), a = parseRef(pieces[0]), b = parseRef(pieces[1] ?? pieces[0])
+  if (pieces.length > 2 || !a || !b || a.col > b.col || a.row > b.row || b.col >= 16384 || a.row + delta < 0 || b.row + delta >= 1048576) return fail('validation', 'A metadata range has no safe rectangular worksheet mapping.')
+  return { left: a.col, right: b.col, top: a.row + delta, bottom: b.row + delta }
+}
+const overlaps = (a: Box, b: Box): boolean => a.left <= b.right && a.right >= b.left && a.top <= b.bottom && a.bottom >= b.top
+const contains = (a: Box, b: Box): boolean => a.left <= b.left && a.right >= b.right && a.top <= b.top && a.bottom >= b.bottom
+const boxText = (b: Box): string => formatRef({ col: b.left, row: b.top, absCol: false, absRow: false }) + ':' + formatRef({ col: b.right, row: b.bottom, absCol: false, absRow: false })
+const VALIDATION = ['type', 'operator', 'allowBlank', 'showDropDown', 'errorStyle', 'error', 'errorTitle', 'showErrorMessage', 'showInputMessage', 'prompt', 'promptTitle']
+function rules(value: string, root: Node): Map<string, { node: Node; range: Box; signature: string }> {
+  const out = new Map<string, { node: Node; range: Box; signature: string }>(), container = child(root, 'dataValidations')
+  for (const node of container?.children.filter(n => n.local === 'dataValidation' && main(n, container!, root)) ?? []) {
+    const range = box(x.attr(node, 'sqref') ?? ''), key = boxText(range)
+    if (out.has(key)) fail('validation', 'Duplicate generated validation ranges cannot be mapped safely.')
+    const signature = JSON.stringify([VALIDATION.map(a => x.attr(node, a) ?? null), ['formula1', 'formula2'].map(name => {
+      const formula = node.children.find(n => n.local === name && main(n, node, container!, root))
+      return formula ? body(value, formula) : null
+    })])
+    out.set(key, { node, range, signature })
+  }
+  return out
+}
+function validationChanges(before: string, after: string): boolean {
+  const a = rules(before, worksheet(before)), b = rules(after, worksheet(after))
+  return [...new Set([...a.keys(), ...b.keys()])].some(key => a.get(key)?.signature !== b.get(key)?.signature)
+}
+function patchValidations(source: string, before: string, after: string, mapping: XlsxMetadataMapping, mappings: XlsxMetadataMapping[], epoch1904: boolean): string {
+  const root = worksheet(source), container = child(root, 'dataValidations'), a = rules(before, worksheet(before)), b = rules(after, worksheet(after))
+  const original = container?.children.filter(n => n.local === 'dataValidation' && main(n, container!, root)) ?? []
+  const originalBoxes = original.map(node => (x.attr(node, 'sqref') ?? '').trim().split(/\s+/).map(v => box(v)))
+  const edits: Edit[] = [], additions: string[] = [], touched = new Set<Node>()
+  let count = original.length
+  for (const key of new Set([...a.keys(), ...b.keys()])) {
+    const prior = a.get(key), next = b.get(key)
+    if (prior?.signature === next?.signature) continue
+    const range = box(key, mapping.rowOffset - 1)
+    const candidates = original.filter((_, i) => originalBoxes[i].some(r => overlaps(r, range)))
+    if (candidates.length > 1) fail('validation', 'Overlapping source validation rules cannot be changed safely.')
+    const old = candidates[0], oldBoxes = old ? originalBoxes[original.indexOf(old)] : []
+    if (old && (oldBoxes.length !== 1 || !contains(oldBoxes[0], range) || oldBoxes[0].left !== range.left || oldBoxes[0].right !== range.right || touched.has(old))) fail('validation', 'A source validation spanning other modeled columns or ranges cannot be changed safely.')
+    if (prior && !old) fail('validation', 'The source validation corresponding to an imported rule is missing.')
+    if (!prior && old) fail('validation', 'A new validation would overwrite an unsupported source rule.')
+    if (old) touched.add(old)
+    if (!next) {
+      if (old!.children.some(n => !['formula1', 'formula2'].includes(n.local) || !main(n, old!, container!, root)) || old!.attrs.some(attr => attr.name.includes(':') && !attr.name.startsWith('xmlns'))) fail('validation', 'Removing this validation would discard opaque extensions.')
+      edits.push({ start: old!.start, end: old!.end, value: '' }); count--; continue
+    }
+    const nextRoot = worksheet(after), nextContainer = child(nextRoot, 'dataValidations')!
+    let fragment = old ? x.raw(source, old) : `<${root.prefix}dataValidation sqref="${boxText(range)}"/>`
+    let node = x.xml(fragment)
+    const attrs: Record<string, string | null> = {}
+    for (const name of VALIDATION) if (!prior || x.attr(prior.node, name) !== x.attr(next.node, name)) attrs[name] = x.attr(next.node, name) ?? null
+    fragment = setElement(fragment, node, attrs)
+    for (const name of ['formula1', 'formula2']) {
+      const oldFormula = prior?.node.children.find(n => n.local === name), newFormula = next.node.children.find(n => n.local === name && main(n, next.node, nextContainer, nextRoot))
+      const was = oldFormula ? body(before, oldFormula) : null, now = newFormula ? body(after, newFormula) : null
+      if (prior && was === now) continue
+      node = x.xml(fragment)
+      const existing = node.children.find(n => n.local === name && main(n, node, ...(container ? [container] : []), root))
+      let formula = now === null ? null : mappedFormula(now, mappings, mapping)
+      if (formula !== null && epoch1904 && (x.attr(next.node, 'type') === 'date') && /^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(formula)) formula = String(Number(formula) - 1462)
+      if (existing) {
+        if (existing.children.length || (formula === null && existing.attrs.some(a => a.name.includes(':') && !a.name.startsWith('xmlns')))) fail('validation', 'Changing this validation formula would discard opaque extensions.')
+        const value = formula === null ? '' : existing.self ? `<${existing.name}${existing.attrs.map(a => ` ${a.name}="${escape(a.value)}"`).join('')}>${escape(formula)}</${existing.name}>` : x.opening(fragment, existing, {}) + escape(formula) + fragment.slice(existing.close, existing.end)
+        fragment = x.replace(fragment, [{ start: existing.start, end: existing.end, value }])
+      } else if (formula !== null) fragment = x.append(fragment, node, `<${node.prefix}${name}>${escape(formula)}</${node.prefix}${name}>`)
+    }
+    if (old) edits.push({ start: old.start, end: old.end, value: fragment })
+    else { additions.push(fragment); count++ }
+  }
+  if (!container) return additions.length ? setChild(source, 'dataValidations', `<${root.prefix}dataValidations count="${count}">${additions.join('')}</${root.prefix}dataValidations>`) : source
+  if (container.self) return setChild(source, 'dataValidations', x.opening(source, container, { count: String(count) }, true) + additions.join('') + `</${container.name}>`)
+  edits.push({ start: container.start, end: container.open, value: x.opening(source, container, { count: String(count) }) })
+  if (additions.length) edits.push({ start: container.close, end: container.close, value: additions.join('') })
+  return x.replace(source, edits)
+}
+function names(value: string, root: Node): Map<string, { node: Node; signature: string }> {
+  if (children(root, 'definedNames').length > 1) fail('names', 'Duplicate defined-name containers cannot be changed safely.')
+  const container = child(root, 'definedNames'), out = new Map<string, { node: Node; signature: string }>()
+  for (const node of container?.children.filter(n => n.local === 'definedName' && main(n, container!, root)) ?? []) {
+    const key = (x.attr(node, 'name') ?? '').toLowerCase()
+    if (!key || out.has(key) || x.attr(node, 'localSheetId') !== undefined) fail('names', 'Generated defined-name identities are ambiguous or scoped.')
+    out.set(key, { node, signature: JSON.stringify([x.attr(node, 'name'), body(value, node), x.attr(node, 'comment') ?? null]) })
+  }
+  return out
+}
+function patchNames(source: ReturnType<typeof workbook>, before: ReturnType<typeof workbook>, after: ReturnType<typeof workbook>, mappings: XlsxMetadataMapping[]): string {
+  const a = names(before.value, before.root), b = names(after.value, after.root)
+  const keys = [...new Set([...a.keys(), ...b.keys()])].filter(key => a.get(key)?.signature !== b.get(key)?.signature)
+  if (!keys.length) return source.value
+  if (children(source.root, 'definedNames').length > 1) fail('names', 'Duplicate source defined-name containers cannot be changed safely.')
+  const container = child(source.root, 'definedNames')
+  const originals = container?.children.filter(n => n.local === 'definedName' && main(n, container!, source.root)) ?? []
+  const edits: Edit[] = [], additions: string[] = []
+  for (const key of keys) {
+    const prior = a.get(key), next = b.get(key), matches = originals.filter(n => x.attr(n, 'name')?.toLowerCase() === key), old = matches[0]
+    if (key.startsWith('_xlnm.') || matches.length > 1 || (old && x.attr(old, 'localSheetId') !== undefined) || (prior && !old) || (!prior && old)) fail('names', 'A scoped or unsupported source name cannot be overwritten by a workbook name.')
+    if (!next) {
+      if (old!.children.length || old!.attrs.some(attr => attr.name.includes(':') && !attr.name.startsWith('xmlns'))) fail('names', 'Removing this defined name would discard opaque extensions.')
+      edits.push({ start: old!.start, end: old!.end, value: '' }); continue
+    }
+    const formula = mappedFormula(body(after.value, next.node), mappings)
+    const values: Record<string, string | null> = {}
+    if (prior && x.attr(prior.node, 'name') !== x.attr(next.node, 'name')) values.name = x.attr(next.node, 'name')!
+    if (!prior || x.attr(prior.node, 'comment') !== x.attr(next.node, 'comment')) values.comment = x.attr(next.node, 'comment') ?? null
+    if (old) {
+      if (old.children.length) fail('names', 'A source defined name has unsupported nested XML.')
+      const opening = x.opening(source.value, old, values, true)
+      edits.push({ start: old.start, end: old.end, value: opening + escape(formula) + `</${old.name}>` })
+    } else {
+      const prefix = container?.prefix ?? source.root.prefix
+      additions.push(`<${prefix}definedName name="${escape(x.attr(next.node, 'name')!)}"${values.comment === null || values.comment === undefined ? '' : ` comment="${escape(values.comment)}"`}>${escape(formula)}</${prefix}definedName>`)
+    }
+  }
+  if (!container) {
+    const value = `<${source.root.prefix}definedNames>${additions.join('')}</${source.root.prefix}definedNames>`
+    const following = source.root.children.find(n => main(n, source.root) && ['calcPr', 'oleSize', 'customWorkbookViews', 'pivotCaches', 'smartTagPr', 'smartTagTypes', 'webPublishing', 'fileRecoveryPr', 'webPublishObjects', 'extLst'].includes(n.local))
+    return x.replace(source.value, [{ start: following?.start ?? source.root.close, end: following?.start ?? source.root.close, value }])
+  }
+  if (container.self) return x.replace(source.value, [{ start: container.start, end: container.end, value: x.opening(source.value, container, {}, true) + additions.join('') + `</${container.name}>` }])
+  if (additions.length) edits.push({ start: container.close, end: container.close, value: additions.join('') })
+  return x.replace(source.value, edits)
+}
+function sharedStrings(parts: Map<string, Uint8Array>, wb: ReturnType<typeof workbook>): string[] {
+  const path = relationships(parts, wb.path).find(r => r.type.endsWith('/sharedStrings'))?.part
+  if (!path) return []
+  const value = text(parts, path), root = x.xml(value)
+  const collect = (node: Node, ancestors: Node[]): string => node.local === 't' && main(node, ...ancestors) ? body(value, node) : node.children.map(n => collect(n, [node, ...ancestors])).join('')
+  return children(root, 'si').map(n => collect(n, [root]))
+}
+function headers(value: string, shared: string[]): Map<number, string> {
+  const root = worksheet(value), data = child(root, 'sheetData'), row = data?.children.find(n => n.local === 'row' && main(n, data!, root) && x.attr(n, 'r') === '1'), out = new Map<number, string>()
+  if (!row) return out
+  for (const cell of row.children.filter(n => n.local === 'c' && main(n, row, data!, root))) {
+    const ref = parseRef(x.attr(cell, 'r') ?? '')
+    if (!ref || ref.row !== 0 || ref.col >= 16384 || out.has(ref.col)) return fail('table', 'Generated header cells cannot be mapped safely.')
+    const type = x.attr(cell, 't'), v = cell.children.find(n => n.local === 'v' && main(n, cell, row, data!, root))
+    if (type === 's') {
+      const index = v ? Number(body(value, v)) : NaN
+      if (!Number.isInteger(index) || shared[index] === undefined) fail('table', 'Generated header shared strings are missing.')
+      out.set(ref.col, shared[index])
+    } else if (type === 'inlineStr') {
+      const inline = cell.children.find(n => n.local === 'is' && main(n, cell, row, data!, root))
+      const collect = (node: Node, ancestors: Node[]): string => node.local === 't' && main(node, ...ancestors) ? body(value, node) : node.children.map(n => collect(n, [node, ...ancestors])).join('')
+      out.set(ref.col, inline ? collect(inline, [cell, row, data!, root]) : '')
+    } else out.set(ref.col, v ? body(value, v) : '')
+  }
+  return out
+}
+type Table = { path: string; value: string; root: Node }
+function tables(parts: Map<string, Uint8Array>, sheetPart: string, sheet: Node): Table[] {
+  const container = child(sheet, 'tableParts'), rels = relationships(parts, sheetPart)
+  return (container?.children.filter(n => n.local === 'tablePart' && main(n, container!, sheet)) ?? []).map(node => {
+    const id = node.attrs.find(a => a.name.endsWith(':id'))?.value, rel = rels.find(r => r.id === id && r.type.endsWith('/table'))
+    if (!rel?.part) return fail('table', 'A table metadata relationship has no safe internal target.')
+    const value = text(parts, rel.part), root = x.xml(value)
+    if (root.local !== 'table' || !main(root)) fail('table', 'A table has an unsupported spreadsheet namespace.')
+    return { path: rel.part, value, root }
+  })
+}
+function tableKey(table: Table): string {
+  const cols = child(table.root, 'tableColumns')
+  return JSON.stringify([['ref', 'headerRowCount', 'totalsRowCount'].map(a => x.attr(table.root, a) ?? null), (cols?.children ?? []).filter(n => n.local === 'tableColumn' && main(n, cols!, table.root)).map(n => ['name', 'totalsRowFunction', 'totalsRowLabel'].map(a => x.attr(n, a) ?? null))])
+}
+function guardTables(source: Map<string, Uint8Array>, baseline: Map<string, Uint8Array>, generated: Map<string, Uint8Array>, mapping: XlsxMetadataMapping, beforeText: string, afterText: string, beforeShared: string[], afterShared: string[]): void {
+  const before = tables(baseline, mapping.baselinePart, worksheet(beforeText)), after = tables(generated, mapping.currentPart, worksheet(afterText))
+  if (JSON.stringify(before.map(tableKey)) !== JSON.stringify(after.map(tableKey))) fail('table', 'This table or totals-row metadata change cannot yet be mapped safely to its original Excel objects.')
+  const a = headers(beforeText, beforeShared), b = headers(afterText, afterShared)
+  if ([...new Set([...a.keys(), ...b.keys()])].some(key => a.get(key) !== b.get(key))) {
+    const sourceText = text(source, mapping.sourcePart)
+    if (tables(source, mapping.sourcePart, worksheet(sourceText)).length) fail('table', 'A table heading change requires updating its original table-column definitions and structured references together.')
+  }
 }
 function text(parts: Map<string, Uint8Array>, path: string): string {
   const bytes = parts.get(path)
@@ -152,17 +374,25 @@ function patchPane(source: string, before: Node | undefined, desired: Node | und
 export async function overlayXlsxMetadata(input: XlsxMetadataInput): Promise<{ parts: ZipEntry[] }> {
   const [source, baseline, generated] = await Promise.all([readXlsxPackageParts(input.source), readXlsxPackageParts(input.baseline), readXlsxPackageParts(input.generated)])
   const parts: ZipEntry[] = []
+  const sourceWorkbook = workbook(source), beforeWorkbook = workbook(baseline), afterWorkbook = workbook(generated)
+  const beforeShared = sharedStrings(baseline, beforeWorkbook), afterShared = sharedStrings(generated, afterWorkbook)
   const seen = new Set<string>()
   for (const mapping of input.mappings) {
     if (seen.has(mapping.sourcePart) || !Number.isInteger(mapping.rowOffset) || mapping.rowOffset < 0 || mapping.rowOffset > 1048576) fail('mapping', 'Worksheet metadata mapping is ambiguous or out of bounds.')
     seen.add(mapping.sourcePart)
-    const before = worksheet(text(baseline, mapping.baselinePart)), after = worksheet(text(generated, mapping.currentPart))
+    const beforeText = text(baseline, mapping.baselinePart), afterText = text(generated, mapping.currentPart)
+    const before = worksheet(beforeText), after = worksheet(afterText)
+    guardTables(source, baseline, generated, mapping, beforeText, afterText, beforeShared, afterShared)
     const widths = widthChanges(before, after), freezeChanged = paneKey(before) !== paneKey(after)
-    if (!widths.size && !freezeChanged) continue
+    const validationsChanged = validationChanges(beforeText, afterText)
+    if (!widths.size && !freezeChanged && !validationsChanged) continue
     const original = text(source, mapping.sourcePart)
     let current = patchWidths(original, widths)
     if (freezeChanged) current = patchPane(current, pane(before), pane(after), mapping.rowOffset - 1)
+    if (validationsChanged) current = patchValidations(current, beforeText, afterText, mapping, input.mappings, sourceWorkbook.epoch1904)
     if (current !== original) parts.push({ name: mapping.sourcePart, data: enc.encode(current) })
   }
+  const currentWorkbook = patchNames(sourceWorkbook, beforeWorkbook, afterWorkbook, input.mappings)
+  if (currentWorkbook !== sourceWorkbook.value) parts.push({ name: sourceWorkbook.path, data: enc.encode(currentWorkbook) })
   return { parts }
 }
