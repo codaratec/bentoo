@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
-const path = process.argv[2] ?? new URL('../target/wasm32-unknown-unknown/release/bentoo_runtime.wasm', import.meta.url)
+const path = process.argv[2] ?? new URL('../target/wasm32-unknown-unknown/release/bentoo_slides_runtime.wasm', import.meta.url)
 const { instance } = await WebAssembly.instantiate(await readFile(path), {})
 const wasm = instance.exports
 const encoder = new TextEncoder()
@@ -34,7 +34,7 @@ function bytes(input) {
 }
 
 const send = (request) => bytes(encoder.encode(JSON.stringify(request)))
-assert.equal(send({ op: 'capabilities' }).name, 'bentoo/runtime')
+assert.equal(send({ op: 'capabilities' }).name, 'bentoo/slides/runtime')
 const original = { docId: 'live', title: '中文 🦀👩‍💻', future: [null, { arbitrary: '保留' }] }
 const created = send({ op: 'create', doc: original })
 assert.equal(created.ok, true)
@@ -164,4 +164,4 @@ for (let fixture = 0; fixture < 250; fixture++) {
   assert.equal(send({ op: 'navigate', doc: { slides }, index: 200 }).index, Math.max(0, slides.length - 1))
 }
 assert.equal(send({ op: 'navigate', doc: { slides: [] }, index: null }).ok, false)
-console.log('bentoo/runtime wasm ABI: ownership, UTF-8, JSON history, 2000 f64 bit patterns and 250 differential view/navigation fixtures passed')
+console.log('bentoo/slides/runtime wasm ABI: ownership, UTF-8, JSON history, 2000 f64 bit patterns and 250 differential view/navigation fixtures passed')
