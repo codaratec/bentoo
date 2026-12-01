@@ -37,13 +37,13 @@ in [FEATURES.md](FEATURES.md).
 | App | Executing in its own Rust module | Still in the existing TypeScript implementation |
 | --- | --- | --- |
 | slides | Full-document snapshot history, undo/redo, view reconciliation and slide navigation. | Editing commands and controls, rich text/IME, render/animation/presentation, validation, persistence and collaboration. |
-| spaces | Page/block indexes, backlinks, parent resolution and descendants with cached identity/link projections. Browser Maps retain original page/block objects. | Link lexing, scoped history and typing runs, block editor, Markdown, rendering, persistence and collaboration. |
-| dash | Formula lexer/parser, function aliases, scalar/vector evaluation, all 123 existing function names, range shapes/hidden masks, dependency analysis and dataset column recalculation; canonical date arithmetic and visible-cell status summaries. | Input/import inference and Intl/Unicode/local-clock primitives, cell/structured-reference binding and spill placement, filters/sort, pivots, SQL, grid, patch history, import/export and collaboration. |
+| spaces | Page/block indexes, backlinks, parent resolution and descendants; query normalization/metadata, all field predicates, open/is/where view filtering, all/any composition and relative date-window decisions. Browser Maps retain original page/block objects. | String/Number/Unicode/Intl/local-calendar primitives, view sorting, link lexing, scoped history and typing runs, block editor, Markdown, rendering, persistence and collaboration. |
+| dash | Formula lexer/parser, function aliases, scalar/vector evaluation, all 123 existing function names, range shapes/hidden masks, dependency analysis and dataset column recalculation; canonical date arithmetic, visible-cell summaries, filter predicates, survivor-based rank, distinct menu decisions and multi-key order vectors. | Input/import inference and Intl/Unicode/local-clock primitives, exact accessor/display callback scheduling, cell/structured-reference binding and spill placement, pivots, SQL, grid, patch history, import/export and collaboration. |
 | type | Structural units and block movement/drop planning; page/paragraph geometry and properties, line atomization, page-break selection and complete footnote pagination fixpoint. Plans map back to original blocks and exact measured lines. | DOM Range/font/image/note measurement, text input, tracked changes/comments, citations/math, scoped history, persistence and collaboration. |
 | draw | Stateful uniform-grid spatial index; both format-frozen connector routing rules, anchors, rotation, elbows/curves, obstacle search, route bounds, label position and route-distance hit geometry. | Kind registry/hull projection, SVG/DOM editing, patch history, formats, persistence and password UI. |
 | form | Conditional display/visible pages and questions, answer cleaning, quiz scoring, validation and builder lint. | Exact ECMAScript lexical normalization, browser URL validation, results/export UI, encryption, collector and Store history. |
-| mail | Reference-based conversation union/find and stable ordering, including missing references and separate trash/spam namespaces. Browser maps plans to original message/folder objects. | MIME/mbox/ICS handling, reader/compose/calendar, search, structural history and persistence. |
-| talk | Thread roots/membership/summaries, reaction groups, pins and unread/mention counts. File pools and message bodies do not cross the bridge. | Message authoring/formatting/search, DOM UI, timestamps, persistence, crypto and live transport. |
+| mail | Reference-based conversation union/find and stable ordering; search grammar, term/scope decisions, grouped matching, body normalization and day-start correction. Browser maps plans to original message/folder/thread objects. | Unicode/Intl wall-clock and lazy body lookup primitives, MIME/mbox/ICS handling, reader/compose/calendar, structural history and persistence. |
+| talk | Thread roots/membership/summaries, reactions, pins and unread counts; message formatting trees/link policy/previews, mention runs/ids, people names and local text/attachment-name search. Original channel/message references are retained. | Unicode lower/category primitives, message authoring/autocomplete UI, DOM creation, timestamps, Markdown export, persistence, crypto and live transport. |
 
 The common document-state/history ABI is compiled into all app crates, but
 only slides currently uses that history engine. Other apps' scoped/diff/structural
@@ -97,6 +97,38 @@ replays the deterministic query tape until a complete route is available.
 Candidate/query/byte limits and lost replies preserve the original route and
 work-budget behavior through an atomic compatibility path.
 
+Dash filtering retains the original accessor phases: ordinary predicates are
+prepared first, ranks read only survivors, and sorting reads the remaining
+columns in their existing order. Distinct menus advance with bounded chunks
+and stop at the original cap/blank rules. A lost reply resumes from acknowledged
+state and cached pending get/display results rather than replaying callbacks.
+Sort uses a bounded native merge with an ordering proof; legacy mixed temporal
+comparators that cannot be proved to form a weak order use the original sort.
+Filtering/sorting remains view state and adds no document checkpoint.
+
+Spaces projects field metadata and view-row values, never page blocks or a
+whole document per row. Rust owns the full open/is/where composition and unknown
+operator superset rule. Browser Unicode/Intl/local Date primitives resolve
+the reader's calendar, while Rust chooses the relative windows and matches
+rows. Client-owned sessions are cleaned up on every outcome, including lost
+start/advance replies, and bounded by 32 sessions/32 MiB plus cumulative work
+and text/option-expansion budgets.
+
+Mail scans at most 32 threads/256 summaries per ordinary batch, returns original
+thread references and requests indexed body text lazily at the original term
+position. A request-local journal retains callback multiplicity, exceptions
+and already-returned bodies for whole-batch recovery. Raw MIME and file pools
+are excluded. Talk's text operations project only message text, author names,
+mention choices and file names; files/credentials remain outside the bridge.
+Its formatting result is a data tree rendered with textContent, never HTML.
+Tagged UTF-16 preserves lone units and preview cuts; browser Unicode category
+and lowercasing tables remain explicit primitives. Neither app persists a new
+plaintext search index.
+Talk's displayed dates/times also follow the selected interface language:
+English on a fresh Chinese browser, the chosen language after a live switch,
+and safe English formatting for pseudo/unsupported Intl tags. This changes
+only the reader's display and persists no language in the document.
+
 ## Build and verification
 
 The native eight-app source build, typecheck, shell checks, browser driver and
@@ -121,14 +153,22 @@ node scripts/test-rust-runtime.ts
 node scripts/test-rust-apps.ts
 node scripts/test-form-rust-runtime.ts
 node scripts/test-spaces-rust-runtime.ts
+node scripts/test-spaces-rust-query.ts
+node scripts/test-spaces-rust-query-browser.mjs
 node scripts/test-dash-rust-formula.ts
 node scripts/test-dash-rust-formula-browser.mjs
+node scripts/test-dash-rust-filter.ts
+node scripts/test-dash-rust-filter-browser.mjs
 node scripts/test-type-rust-pagination.ts
 node scripts/test-type-rust-pagination-browser.mjs
 node scripts/test-draw-rust-routing.ts
 node scripts/test-draw-rust-routing-browser.mjs
 node talk/tests/runtime-parity.mjs
 node mail/tests/runtime-threads-parity.mjs
+node scripts/test-mail-rust-search.ts
+node scripts/test-mail-rust-search-browser.mjs
+node scripts/test-talk-rust-text.ts
+node scripts/test-talk-rust-text-browser.mjs
 cd slides
 npm ci
 npm run build:single
@@ -156,20 +196,20 @@ Measured local build on 2026-12-02 (KiB rounded, excluding later user assets):
 | App | Own WASM | Single compressed HTML |
 | --- | ---: | ---: |
 | slides | 240 KiB | 799 KiB |
-| spaces | 249 KiB | 566 KiB |
-| dash | 652 KiB | 968 KiB |
+| spaces | 352 KiB | 624 KiB |
+| dash | 734 KiB | 1016 KiB |
 | type | 351 KiB | 487 KiB |
 | draw | 423 KiB | 371 KiB |
 | form | 299 KiB | 305 KiB |
-| talk | 296 KiB | 298 KiB |
-| mail | 252 KiB | 288 KiB |
+| talk | 398 KiB | 354 KiB |
+| mail | 333 KiB | 335 KiB |
 
-The integrated workspace passed 66 native Rust tests and strict clippy, all
+The integrated workspace passed 85 native Rust tests and strict clippy, all
 eight app typechecks (TypeScript 5.8 and native 7), builds and shell gates,
 actual embedded ABI/host/differential fixtures, eight offline browser loads and
 packaged-payload isolation with 32 negative variants. The formula engine passed
 8,901 differential/boundary checks; its trusted browser edit/undo/save/reopen
-flow reported 143 Rust calls and zero compatibility calls. Finite numeric
+flow is covered by the dedicated packaged-editor rig. Finite numeric
 comparisons allow a relative tolerance of 1e-12; signed zero, errors and their
 diagnostics are checked exactly.
 
@@ -178,6 +218,20 @@ comparison, DOCX import/review/undo/save/reopen (45) and password flows (52).
 Draw passed 55,294 differential assertions including 4,800 generated routes,
 137 packaged routing checks and the complete editor interaction rig (174).
 These include unavailable/lost-reply recovery separately from normal execution.
+
+The subsequent view/text migration passed 2,605 dash filter/access-order
+checks and four dropped native replies without callback replay. Its packaged
+checkbox/search/rank/multi-sort proof reported 545 Rust calls and zero
+compatibility calls, with unchanged document JSON and existing view/data undo
+behavior. Spaces passed 8,962 native query checks across five time zones,
+72 packaged filter/calendar/history/recovery checks, 1,676 original model
+checks, 10,267 index assertions and 111 existing fields UI checks. Mail passed
+17,495 search checks, real packaged search/body-index/scoped reader interaction,
+and its real loopback reader/security checks. Talk passed 12,197 exact text
+comparisons, 33 packaged formatting/mention/search/edit/save/recovery checks,
+the existing full 191-check browser suite, 166 model checks and 43 Markdown
+export checks. Ordinary cases assert actual native execution separately from
+explicit budget, unavailable-engine and legacy-comparator recovery controls.
 
 The static export was refreshed and exercised through local Nginx: all eight
 HTTP app links, English default, one own module per editor, slides presentation
@@ -198,14 +252,17 @@ Mail now embeds 360 English/Simplified Chinese UI keys, switches language
 without losing document/history/search/reader state, and disposes old view
 subscriptions and timers. Native modal dialogs and a controlled focusable
 message body fix the link action and keyboard reader issues. The existing full
-reader rig reaches 69/70 on local Chrome 157: opaque-frame image request
-interception remains stalled. A separate real loopback-server browser rig
+reader rig reaches 68/70 on local Chrome 157: opaque-frame image request
+interception records zero requests instead of two, and the 5,000-message render
+measures 162 ms against a 150 ms threshold. The untouched pre-search-port file
+also fails both assertions (169 ms for rendering). These checks remain unchanged.
+A separate real loopback-server browser rig
 verifies the two actual image requests, no tracker/CSS request, one-render
 consent and keyboard scrolling without DevTools request interception. The
 mail calendar browser rig passes 39/39. Full UI suites are therefore not
 reported as universally green. The spaces chrome rig also has a
 pre-existing button-height assertion (31 px measured against 30 px expected);
-the relevant UI/CSS sources are unchanged by the index port. Its actual offline
+the relevant UI/CSS sources are unchanged by the index/query ports. Its actual offline
 index workflow passed link/backlink edits, nested page navigation and undo/redo,
 without page errors. Mobile/native host builds were not run for this change.
 
