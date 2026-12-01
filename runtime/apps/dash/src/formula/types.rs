@@ -188,13 +188,28 @@ pub fn as_vec(value: &EvalValue) -> VecData {
 pub fn at(value: &EvalValue, index: usize) -> Cell {
     match value {
         EvalValue::Scalar(c) => c.clone(),
-        EvalValue::Vector(v) => v.values.get(index).cloned().unwrap_or(Cell::Null),
+        EvalValue::Vector(v) => v
+            .values
+            .get(index)
+            .cloned()
+            .filter(|c| !matches!(c, Cell::Undefined))
+            .unwrap_or(Cell::Null),
     }
 }
 pub fn utf16(value: &Cell) -> Vec<u16> {
     match value {
         Cell::Utf16(s) => s.clone(),
         Cell::Text(s) => s.encode_utf16().collect(),
+        Cell::Array(values) => {
+            let mut units = Vec::new();
+            for (i, value) in values.iter().enumerate() {
+                if i > 0 {
+                    units.push(44)
+                }
+                units.extend(utf16(value));
+            }
+            units
+        }
         _ => str(value).encode_utf16().collect(),
     }
 }
@@ -228,29 +243,7 @@ pub fn js_number(n: f64) -> String {
     if n == 0.0 {
         return "0".into();
     }
-    // Replaced by the workspace-pinned ECMAScript shortest formatter once the
-    // dependency owner lands it; no browser formatting is used for arithmetic.
-    let s = n.to_string();
-    let negative = s.starts_with('-');
-    let body = s.trim_start_matches('-');
-    if (1e-6..1e21).contains(&n.abs()) {
-        return s;
-    }
-    let digits = body.replace('.', "");
-    let first = digits.bytes().position(|b| b != b'0').unwrap_or(0);
-    let dot = body.find('.').unwrap_or(body.len());
-    let exp = dot as i32 - first as i32 - 1;
-    let significant = digits[first..].trim_end_matches('0');
-    let mantissa = if significant.len() > 1 {
-        format!("{}.{}", &significant[..1], &significant[1..])
-    } else {
-        significant.to_string()
-    };
-    format!(
-        "{}{mantissa}e{}{exp}",
-        if negative { "-" } else { "" },
-        if exp >= 0 { "+" } else { "" }
-    )
+    ryu_js::Buffer::new().format(n).to_owned()
 }
 pub fn boolean(value: &Cell) -> bool {
     match value {
@@ -266,6 +259,11 @@ pub fn boolean(value: &Cell) -> bool {
 pub struct Host {
     pub results: Value,
     pub requests: Vec<Value>,
+    pub fault: Option<String>,
+    pub exhausted: bool,
+    cells: usize,
+    text_units: usize,
+    work_units: usize,
     seen: BTreeSet<String>,
 }
 impl Host {
@@ -273,12 +271,24 @@ impl Host {
         Self {
             results,
             requests: Vec::new(),
+            fault: None,
+            exhausted: false,
+            cells: 0,
+            text_units: 0,
+            work_units: 0,
             seen: BTreeSet::new(),
         }
     }
     pub fn get(&mut self, kind: &str, args: Value) -> Option<Value> {
+        if kind == "compatibility" {
+            self.exhausted = true;
+        }
         let id = serde_json::to_string(&json!({"kind":kind,"args":args})).unwrap();
         if let Some(value) = self.results.get(&id) {
+            if let Some(message) = value.get("$hostError").and_then(Value::as_str) {
+                self.fault = Some(message.into());
+                return None;
+            }
             return Some(value.clone());
         }
         if self.seen.insert(id.clone()) {
@@ -288,6 +298,43 @@ impl Host {
     }
     pub fn input(&mut self, value: &Cell) -> Option<Value> {
         self.get("input", json!({"value":value.wire()}))
+    }
+    pub fn charge(&mut self, cells: usize, units: usize) -> bool {
+        if self.exhausted {
+            return false;
+        }
+        self.cells = self.cells.saturating_add(cells);
+        self.text_units = self.text_units.saturating_add(units);
+        if self.cells > 500_000 || self.text_units > 4_000_000 {
+            self.get(
+                "compatibility",
+                json!({"reason":"formula cumulative intermediate budget"}),
+            );
+            return false;
+        }
+        true
+    }
+    pub fn charge_vector(&mut self, value: &VecData) -> bool {
+        if !self.charge(value.values.len(), 0) {
+            return false;
+        }
+        for cell in &value.values {
+            if !self.charge(0, text_cost(cell)) {
+                return false;
+            }
+        }
+        true
+    }
+    pub fn work(&mut self, units: usize) -> bool {
+        self.work_units = self.work_units.saturating_add(units);
+        if self.work_units > 4_000_000 {
+            self.get(
+                "compatibility",
+                json!({"reason":"formula lookup work budget"}),
+            );
+            return false;
+        }
+        !self.exhausted
     }
     pub fn infer(&mut self, text: &str) -> Option<Value> {
         self.get("infer", json!({"text":text}))
@@ -310,7 +357,23 @@ impl Host {
         )
     }
 }
+pub fn text_cost(value: &Cell) -> usize {
+    match value {
+        Cell::Text(s) => s.encode_utf16().count(),
+        Cell::Utf16(u) => u.len(),
+        Cell::Error(e) => e.code.len() + e.why.as_ref().map_or(0, |s| s.encode_utf16().count()),
+        Cell::Array(a) => a.iter().fold(0usize, |n, c| n.saturating_add(text_cost(c))),
+        _ => 0,
+    }
+}
 pub fn num(value: &Cell, host: &mut Host) -> Result<f64, Cell> {
+    if has_unpaired(value) {
+        host.get(
+            "compatibility",
+            json!({"reason":"UTF16 numeric diagnostic compatibility"}),
+        );
+        return Err(simple_error("#HOST!"));
+    }
     match value {
         Cell::Error(_) => return Err(value.clone()),
         Cell::Null | Cell::Undefined => return Ok(0.0),
@@ -339,6 +402,13 @@ pub fn num(value: &Cell, host: &mut Host) -> Result<f64, Cell> {
         return Err(value_error(format!("\"{text}\" is a date, not a number. Add or subtract days (A1 + 7), subtract two dates for the days between them, or take it apart with YEAR, MONTH and DAY.")));
     }
     Err(value_error(format!("\"{text}\" is not a number")))
+}
+pub fn has_unpaired(value: &Cell) -> bool {
+    match value {
+        Cell::Utf16(_) => true,
+        Cell::Array(v) => v.iter().any(has_unpaired),
+        _ => false,
+    }
 }
 pub fn numbers_in(values: &[Cell]) -> Vec<f64> {
     values.iter().filter_map(Cell::as_number).collect()

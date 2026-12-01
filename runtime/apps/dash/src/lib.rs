@@ -4,14 +4,23 @@
 //! The independent bentoo/dash runtime. Only this app's modules are linked.
 
 use bentoo_runtime_core::{AppConfig, Runtime};
+mod formula;
 mod summary;
+fn dispatch(request: &serde_json::Value) -> Option<serde_json::Value> {
+    formula::dispatch(request).or_else(|| summary::dispatch(request))
+}
 
 pub fn runtime() -> Runtime {
     Runtime::for_app(AppConfig {
         app: "dash",
         name: "bentoo/dash/runtime",
-        features: &["document-state", "history", "visible-cell-summary"],
-        dispatch: Some(summary::dispatch),
+        features: &[
+            "document-state",
+            "history",
+            "visible-cell-summary",
+            "formula-engine",
+        ],
+        dispatch: Some(dispatch),
     })
 }
 
