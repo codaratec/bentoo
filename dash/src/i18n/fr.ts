@@ -7,6 +7,13 @@
 import type { Catalog } from '../i18n.ts'
 
 export const fr: Catalog = {
+  "The Excel file exceeds the local import or export budget.": "Le fichier Excel dépasse la limite locale d’importation ou d’exportation.",
+  "These worksheet settings cannot be safely updated while preserving the original Excel workbook.": "Ces paramètres de feuille ne peuvent pas être modifiés en toute sécurité en préservant le classeur Excel d’origine.",
+  "Excel pictures must be embedded PNG, JPEG or GIF images within the local size limit.": "Les images Excel doivent être intégrées au format PNG, JPEG ou GIF et respecter la limite locale de taille.",
+  "This edit cannot be safely written into the original Excel workbook.": "Cette modification ne peut pas être appliquée en toute sécurité au classeur Excel d’origine.",
+  "The original Excel package is damaged or uses an unsupported package structure.": "Le paquet Excel d’origine est endommagé ou utilise une structure non prise en charge.",
+  "The original workbook signature was retained, but may no longer be valid after these edits.": "La signature d’origine du classeur a été conservée, mais elle peut ne plus être valide après ces modifications.",
+  "A new dataset column formula cannot be safely overlaid on the original Excel worksheet.": "Une nouvelle formule de colonne de données ne peut pas être appliquée en toute sécurité à la feuille Excel d’origine.",
   "Only the supported spreadsheet data was imported; the original Excel package was not retained.": "Seules les données de feuille de calcul prises en charge ont été importées ; le paquet Excel d’origine n’a pas été conservé.",
   "This Excel worksheet exceeds the local import cell budget.": "Cette feuille Excel dépasse la limite locale de cellules à importer.",
   "{n} formula(s) in “{sheet}” were retained for Excel to recalculate; dash cannot fully verify their compatibility.": "{n} formule(s) de « {sheet} » ont été conservées pour être recalculées dans Excel ; dash ne peut pas vérifier entièrement leur compatibilité.",

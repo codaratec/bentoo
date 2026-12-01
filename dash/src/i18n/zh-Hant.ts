@@ -7,6 +7,13 @@
 import type { Catalog } from '../i18n.ts'
 
 export const zhHant: Catalog = {
+  "The Excel file exceeds the local import or export budget.": "Excel 檔案超出本機匯入或匯出預算。",
+  "These worksheet settings cannot be safely updated while preserving the original Excel workbook.": "無法在保留原始 Excel 活頁簿的同時安全更新這些工作表設定。",
+  "Excel pictures must be embedded PNG, JPEG or GIF images within the local size limit.": "Excel 圖片必須是嵌入的 PNG、JPEG 或 GIF 圖片，且不能超過本機大小限制。",
+  "This edit cannot be safely written into the original Excel workbook.": "無法將此編輯安全地寫入原始 Excel 活頁簿。",
+  "The original Excel package is damaged or uses an unsupported package structure.": "原始 Excel 檔案套件已損毀或使用了不受支援的套件結構。",
+  "The original workbook signature was retained, but may no longer be valid after these edits.": "原始活頁簿簽章已保留，但在這些編輯後可能不再有效。",
+  "A new dataset column formula cannot be safely overlaid on the original Excel worksheet.": "無法將新的資料集欄公式安全地寫入原始 Excel 工作表。",
   "Only the supported spreadsheet data was imported; the original Excel package was not retained.": "僅匯入了受支援的試算表資料，未保留原始 Excel 檔案套件。",
   "This Excel worksheet exceeds the local import cell budget.": "此 Excel 工作表超出本機匯入的儲存格預算。",
   "{n} formula(s) in “{sheet}” were retained for Excel to recalculate; dash cannot fully verify their compatibility.": "「{sheet}」中的 {n} 個公式已保留，供 Excel 重新計算；dash 無法完全驗證其相容性。",

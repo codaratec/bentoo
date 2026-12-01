@@ -7,6 +7,13 @@
 import type { Catalog } from '../i18n.ts'
 
 export const ja: Catalog = {
+  "The Excel file exceeds the local import or export budget.": "Excel ファイルがローカルの読み込みまたはエクスポートの上限を超えています。",
+  "These worksheet settings cannot be safely updated while preserving the original Excel workbook.": "元の Excel ブックを保持しながら、これらのシート設定を安全に更新することはできません。",
+  "Excel pictures must be embedded PNG, JPEG or GIF images within the local size limit.": "Excel の画像には、ローカルのサイズ制限内の埋め込み PNG、JPEG、GIF を使用してください。",
+  "This edit cannot be safely written into the original Excel workbook.": "この編集を元の Excel ブックに安全に書き込むことはできません。",
+  "The original Excel package is damaged or uses an unsupported package structure.": "元の Excel パッケージが破損しているか、非対応のパッケージ構造を使用しています。",
+  "The original workbook signature was retained, but may no longer be valid after these edits.": "元のブックの署名は保持されていますが、これらの編集後は有効でなくなっている可能性があります。",
+  "A new dataset column formula cannot be safely overlaid on the original Excel worksheet.": "新しいデータセットの列数式を元の Excel シートに安全に適用することはできません。",
   "Only the supported spreadsheet data was imported; the original Excel package was not retained.": "対応する表計算データのみを読み込みました。元の Excel パッケージは保持されていません。",
   "This Excel worksheet exceeds the local import cell budget.": "この Excel シートはローカル読み込みのセル数上限を超えています。",
   "{n} formula(s) in “{sheet}” were retained for Excel to recalculate; dash cannot fully verify their compatibility.": "「{sheet}」の {n} 個の数式は Excel で再計算できるよう保持されました。dash では互換性を完全には検証できません。",
