@@ -7,6 +7,9 @@ mod parser;
 mod types;
 use serde_json::{json, Value};
 use types::{Host, VecData};
+pub(crate) fn filter_compare_temporal(a: &str, b: &str) -> Option<f64> {
+    date::compare_temporal(&types::Cell::Text(a.into()), &types::Cell::Text(b.into()))
+}
 
 pub fn dispatch(request: &Value) -> Option<Value> {
     let op = request["op"].as_str()?;
