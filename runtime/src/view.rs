@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Copyright (c) 2026 The Bento authors
+// Copyright (c) 2026 The bentoo authors
 
 //! DOM-free counterparts of slides Store::reconcileView/goTo/goToLinear.
 //! Consume only a caller-supplied projection; no document handle is required.
