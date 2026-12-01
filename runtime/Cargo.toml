@@ -11,7 +11,7 @@ description = "JSON document state and history engine for bentoo single-file app
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-serde_json = { version = "1.0", features = ["preserve_order"] }
+serde_json = { version = "1.0", features = ["preserve_order", "float_roundtrip"] }
 
 [profile.release]
 opt-level = "s"

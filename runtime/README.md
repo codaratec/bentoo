@@ -26,7 +26,7 @@ Native users can call `bentoo_runtime::Runtime::dispatch_json(&bytes)` or
 ## JSON protocol 1
 
 Each request is one JSON object. Successful state operations return
-`{ok:true,handle,doc,undoDepth,redoDepth}`. An unavailable undo/redo returns
+`{ok:true,handle,doc,undoDepth,redoDepth,historyBytes}`. An unavailable undo/redo returns
 `doc:null` and leaves the current document unchanged. Failures return
 `{ok:false,error:{code,message}}`; validation finishes before state changes.
 
@@ -54,20 +54,31 @@ object shape; the app must apply its existing untrusted input gate first.
 A typing group is `checkpoint` followed by multiple `commit` calls with the
 default `checkpoint:false`. One undo then restores the state before the group.
 Use `commit` with `checkpoint:true` for an atomic single edit. Both history
-stacks are limited to 100 snapshots per handle; assets are currently included
-in each full snapshot. `reconcile` is a trusted synchronization operation,
+stacks are limited to 100 snapshots per handle. History retains compact JSON
+strings, like the original browser store, rather than a full `serde_json::Value`
+allocation tree for every entry; the current document remains a `Value`.
+Assets are included in each full snapshot. Checkpoint serializes the current
+document; undo/redo and `history` parse the selected trusted string before
+changing any state. This describes the storage migration, not a performance
+guarantee. `serde_json`'s `float_roundtrip` feature preserves finite f64 bit
+patterns through decimal JSON and history parsing. `reconcile` is a trusted synchronization operation,
 not a replacement for a user's new edit, which should invalidate redo.
 
 The read-only `history` operation returns the snapshot's original full `doc`,
-`handle`, `undoDepth` and `redoDepth`. It does not replace snapshot identity
+`handle`, `undoDepth`, `redoDepth` and `historyBytes`. It does not replace snapshot identity
 with the current document identity. Invalid stack names, negative/noninteger
 indices and indices outside the chosen stack return errors and leave both
 history stacks untouched. Reading indices from 0 up to depth minus one exports
-each stack in its `VecDeque` order, from oldest to newest.
+each stack in its `VecDeque` order, from oldest to newest. `historyBytes` is the
+sum of UTF-8 byte lengths of the JSON strings in both history stacks, excluding
+the live document and allocator/container overhead. State replies and history
+getter replies share this metadata so the host can enforce a cumulative history
+budget before taking another checkpoint.
 
 The JavaScript host can preflight document JSON before opening it in wasm.
-Its compatibility policy may select JavaScript for a document above 16 MiB or
-nesting depth 96; these are host limits, not extra schema restrictions in this
+Its compatibility policy may select JavaScript for a document above 16 MiB,
+nesting depth 96, a cumulative history budget of 32 MiB, or isolated UTF-16
+surrogates; these are host limits, not extra schema restrictions in this
 crate. If a document grows past those limits while editing, the host can read
 the live document and export each history snapshot individually with `history`
 before switching its backend, preserving every undo/redo entry. Exporting
