@@ -49,6 +49,11 @@ try {
   assert(sheet.includes('STDEV.S(B2:B4)'), 'original prefixed formula source survives')
   assert(sheet.includes('conditionalFormatting') && sheet.includes('tablePart'), 'conditional formatting and table binding remain present')
   assert(text('xl/workbook.xml').includes('SalesAmounts'), 'defined names survive')
+  read.doc.chart = { sheet: sales.id, binding: { x: sales.columns[0].id, series: [column.id], kind: 'bar', aggregate: 'sum', title: 'Added native chart' } }
+  const added = await readZip((await exportXlsx(read.doc)).bytes)
+  assert.deepEqual(added.get('xl/charts/chart1.xml'), original.get('xl/charts/chart1.xml'), 'adding an authored chart retains original chart bytes')
+  assert.deepEqual(added.get('xl/media/image1.png'), original.get('xl/media/image1.png'), 'adding a chart retains original picture bytes')
+  assert.equal([...added.keys()].filter(name => /\/charts\/[^/]+\.xml$/.test(name)).length, 2, 'source and authored charts coexist as two native chart parts')
   assert.equal(requests, 0, 'external image and hyperlink relationships are never fetched')
-  console.log(`Independent Excel round-trip: ${protectedParts.length} original object/style parts retained; edited B2, source formula, names and formatting verified`)
+  console.log(`Independent Excel round-trip: ${protectedParts.length} original object/style parts retained; edited B2, source formula, names, formatting and added native chart verified`)
 } finally { globalThis.fetch = prior }
