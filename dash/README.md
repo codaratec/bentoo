@@ -4,16 +4,30 @@ A spreadsheet where **one HTML file is the whole workbook**: the grid, the
 formulas, the charts built from them, the viewer, and the editor.
 
 Excel export includes dataset and free-cell spreadsheet sheets in workbook order.
-Spreadsheet cells keep their coordinates, scalar types, date/number formats,
-appearance, row heights, column widths and frozen panes. A conservative subset
-of formulas stays live; unsupported expressions and array spills export their
-calculated values with a notice. Ordinary text beginning with `=` stays text.
-Export is sparse, with Excel's address limits and a 200,000 stored-cell budget
-per spreadsheet; skipped cells and calculation limits are reported.
+Cells keep their coordinates, scalar types, number/date formats and appearance.
+Hidden dataset columns stay in the file. Formula sources and array extents are
+retained with calculated caches where available; unsupported formulas remain
+available for Excel to recalculate. Ordinary text beginning with `=` stays text.
 
-This is not a complete Excel round trip: imported worksheets still become
-datasets, placed tables export on separate dataset worksheets, and charts,
-images, pivots, conditional formatting, comments and VBA are not exported.
+Excel imports retain the original package and a compressed import baseline as
+document assets. Export patches proven edits into that package: unchanged
+charts, pictures, comments, VBA, custom parts and unsupported XML survive.
+An unchanged imported workbook exports as the exact original archive. Macro
+projects remain opaque and are never run; their output is `.xlsm`, with the
+macro-enabled MIME type. Saving and reopening the HTML keeps these assets.
+
+Authored chart bindings and dashboard chart tiles export as native editable
+Excel charts backed by a hidden data worksheet. Canvas `images` supplied through
+document JSON export as embedded PNG, JPEG or GIF pictures. Imported worksheets
+still display through the dataset projection; retaining an original object does
+not imply that its editor exists in dash.
+
+Full preservation uses one original source package per workbook. Missing source
+assets, incompatible source-package unions, and unsafe imported row/column or
+sheet-kind changes stop export with an explanation. The preservation budget is
+16 MiB compressed and 64 MiB expanded; a spreadsheet export is sparse with a
+200,000 stored-cell limit. Calculation limits are reported without discarding
+formula sources. This is not an Excel calculation or VBA execution engine.
 
 ## Status: in development. Not released.
 
