@@ -340,6 +340,14 @@ runs:
       shell: bento-step {0}
       run: node scripts/test-dash-xlsx-carry.ts
 
+    - name: bentoo/dash canvas XLSX values, formulas and sparse bounds
+      shell: bento-step {0}
+      run: node scripts/test-dash-xlsx-canvas.ts
+
+    - name: bentoo/dash canvas XLSX offline UI download
+      shell: bento-step {0}
+      run: node scripts/test-dash-xlsx-canvas-browser.mjs
+
     - name: bento/dash WebGL
       shell: bento-step {0}
       run: node scripts/test-dash-gl.ts

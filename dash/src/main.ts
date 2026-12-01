@@ -1433,7 +1433,7 @@ function boot(doc: DashDoc, repaired: number, frozen?: 'policy' | 'version', sav
     void pickXlsx(store, findingsEl, grid)
   })
   app.querySelector('[data-act="export-xlsx"]')!.addEventListener('click', () => {
-    // WORKBOOK-SCOPED: it writes every dataset in the file, so the sheet on
+    // WORKBOOK-SCOPED: it writes every dataset and spreadsheet in the file, so the sheet on
     // screen cannot make it unavailable. All it takes from the grid is the
     // computed map, and only when the sheet on screen is the one that map
     // belongs to — it used to reach for `grid.sheet.id` unconditionally and
@@ -3078,21 +3078,21 @@ async function saveXlsx(
   store: Store, host: HTMLElement,
   shown: { id: string; computed: Map<string, unknown[]> } | null,
 ): Promise<void> {
-  // WHAT IS NOT IN THE FILE HAS TO BE SAID. `exportXlsx` writes dataset sheets
-  // and skips every other kind in silence, so a workbook of two datasets and a
-  // spreadsheet downloads as a plausible-looking .xlsx that is quietly missing a
-  // third of the work. It reports the no-datasets case itself; the dropped ones
-  // it does not, and a colleague opening the file has no way to know.
-  const dropped = store.doc.sheets.filter((s) => s.kind !== 'table')
-  if (dropped.length === store.doc.sheets.length) {
+  if (!store.doc.sheets.some((s) => s.kind === 'table' || s.kind === 'canvas')) {
     showFindings(host, [{
-      message: t('This workbook has no dataset sheet, and .xlsx export writes datasets. Nothing was downloaded.'),
+      message: t('This workbook has no dataset or spreadsheet sheet to export.'),
     }])
     return
   }
+  const computed: Record<string, Map<string, unknown[]>> = {}
+  for (const sheet of store.doc.sheets) if (sheet.kind === 'table') {
+    const table = sheet as TableSheet
+    if (shown?.id === table.id) computed[table.id] = shown.computed
+    else if (table.columns.some((column) => column.formula)) computed[table.id] = recalc(table, store.doc.modified).values as Map<string, unknown[]>
+  }
   const r = await exportXlsx(store.doc, {
     at: new Date(),
-    computed: shown ? { [shown.id]: shown.computed } : {},
+    computed,
   })
   const a = document.createElement('a')
   a.href = URL.createObjectURL(new Blob([r.bytes as BlobPart], {
@@ -3101,13 +3101,6 @@ async function saveXlsx(
   a.download = xlsxFileName(store.doc.title)
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
-  showFindings(host, [
-    ...(r.findings as unknown as Notice[]),
-    ...(dropped.length ? [{
-      message: t('{n} sheet(s) are not datasets and are not in the .xlsx: {names}.')
-        .replace('{n}', String(dropped.length))
-        .replace('{names}', dropped.map((s) => s.name).join(', ')),
-    }] : []),
-  ])
+  showFindings(host, r.findings as unknown as Notice[])
 }
 

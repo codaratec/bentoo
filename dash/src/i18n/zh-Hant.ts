@@ -7,6 +7,13 @@
 import type { Catalog } from '../i18n.ts'
 
 export const zhHant: Catalog = {
+  "This workbook has no dataset or spreadsheet sheet to export.": "此活頁簿沒有可匯出的資料集或試算表工作表。",
+  "{n} sheet(s) are not datasets or spreadsheets and are not in the .xlsx: {names}.": "{n} 個工作表既不是資料集也不是試算表，未包含在 .xlsx 中：{names}。",
+  "“{sheet}” has {n} cell(s) outside Excel’s limits or the sparse export budget; those cells were not exported.": "「{sheet}」中有 {n} 個儲存格超出 Excel 的限制或稀疏匯出預算；這些儲存格未匯出。",
+  "{n} formula(s) in “{sheet}” were exported as calculated values because their references or functions cannot be preserved in Excel.": "「{sheet}」中的 {n} 個公式已匯出為計算值，因為其參照或函式無法在 Excel 中保留。",
+  "Placed tables on “{sheet}” are exported as separate dataset worksheets.": "「{sheet}」上放置的表格將匯出為獨立的資料集工作表。",
+  "The name “{name}” was not exported because its definition cannot be preserved in Excel.": "名稱「{name}」未匯出，因為其定義無法在 Excel 中保留。",
+  "Some formulas could not be calculated within the export budget; unsupported formulas were exported as #VALUE!.": "部分公式無法在匯出預算內完成計算；不相容的公式已匯出為 #VALUE!。",
   "(Blanks)": "（空白）",
   "(Select all)": "（全選）",
   "(blank)": "（空白）",
@@ -548,7 +555,6 @@ export const zhHant: Catalog = {
   "This workbook declares rules this build does not know. It is open read-only so nothing is lost.": "此活頁簿宣告了這個版本不認識的規則。已以唯讀方式開啟，以免遺失任何內容。",
   "This workbook did not finish opening.": "此活頁簿沒有開啟完成。",
   "This workbook has no dashboard yet.": "此活頁簿還沒有儀表板。",
-  "This workbook has no dataset sheet, and .xlsx export writes datasets. Nothing was downloaded.": "此活頁簿沒有資料集工作表，而 .xlsx 匯出寫入的是資料集。未下載任何內容。",
   "This workbook is open read-only, so its sheets cannot be changed.": "此活頁簿以唯讀方式開啟，因此無法變更其工作表。",
   "This workbook is open read-only, so nothing can be written into it. Save a copy first.": "此活頁簿以唯讀方式開啟，因此無法寫入任何內容。請先儲存一份副本。",
   "This workbook is open read-only, so nothing here writes to it.": "此活頁簿以唯讀方式開啟，因此這裡的操作不會寫入它。",
@@ -701,7 +707,6 @@ export const zhHant: Catalog = {
   "{n} of {all} rows — a filter is hiding the rest.": "{all} 列中的 {n} 列 — 其餘被篩選器隱藏。",
   "{n} replaced": "已取代 {n} 處",
   "{n} rows": "{n} 列",
-  "{n} sheet(s) are not datasets and are not in the .xlsx: {names}.": "有 {n} 個工作表不是資料集，未包含在 .xlsx 中：{names}。",
   "{n} source rows": "{n} 列來源資料",
   "{n} value(s) are not numbers and were not counted": "有 {n} 個值不是數字，未列入計算",
   "{n} value(s) could not be read as this format, and were left as they are.": "有 {n} 個值無法以此格式讀取，已保持原樣。",
@@ -851,7 +856,6 @@ export const zhHant: Catalog = {
   "This workbook defines a name that this import doesn’t bring in. Formulas that used it show the value Excel last calculated, with the formula text kept beside it.": "此活頁簿定義了一個名稱，本次匯入不會帶入。使用它的公式會顯示 Excel 上次計算的值，公式文字保留在旁邊。",
   "This workbook defines {n} names ({list}) that this import doesn’t bring in. Formulas that used them show the value Excel last calculated, with the formula text kept beside it.": "此活頁簿定義了 {n} 個名稱（{list}），本次匯入不會帶入。使用它們的公式會顯示 Excel 上次計算的值，公式文字保留在旁邊。",
   "This workbook defines {n} names that this import doesn’t bring in. Formulas that used them show the value Excel last calculated, with the formula text kept beside it.": "此活頁簿定義了 {n} 個名稱，本次匯入不會帶入。使用它們的公式會顯示 Excel 上次計算的值，公式文字保留在旁邊。",
-  "This workbook has no datasets to export.": "此活頁簿沒有可匯出的資料集。",
   "This workbook uses the 1904 date system (from Excel for Mac). Its dates were converted, so they read correctly here.": "此活頁簿使用 1904 日期系統（來自 Mac 版 Excel）。其日期已轉換，因此在這裡顯示正確。",
   "Two columns are called “{column}”; the second is kept as a separate column.": "有兩欄都叫「{column}」；第二欄作為單獨的欄保留。",
   "Write a percentage as a number here: 15% is 0.15.": "這裡請把百分比寫成數字：15% 就是 0.15。",

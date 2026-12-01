@@ -7,6 +7,13 @@
 import type { Catalog } from '../i18n.ts'
 
 export const es: Catalog = {
+  "This workbook has no dataset or spreadsheet sheet to export.": "Este libro no tiene ninguna hoja de datos ni de cálculo para exportar.",
+  "{n} sheet(s) are not datasets or spreadsheets and are not in the .xlsx: {names}.": "{n} hoja(s) no son hojas de datos ni de cálculo y no se incluyen en el .xlsx: {names}.",
+  "“{sheet}” has {n} cell(s) outside Excel’s limits or the sparse export budget; those cells were not exported.": "«{sheet}» tiene {n} celda(s) fuera de los límites de Excel o del presupuesto de exportación; esas celdas no se exportaron.",
+  "{n} formula(s) in “{sheet}” were exported as calculated values because their references or functions cannot be preserved in Excel.": "{n} fórmula(s) de «{sheet}» se exportaron como valores calculados porque sus referencias o funciones no se pueden conservar en Excel.",
+  "Placed tables on “{sheet}” are exported as separate dataset worksheets.": "Las tablas colocadas en «{sheet}» se exportan como hojas de datos independientes.",
+  "The name “{name}” was not exported because its definition cannot be preserved in Excel.": "El nombre «{name}» no se exportó porque su definición no se puede conservar en Excel.",
+  "Some formulas could not be calculated within the export budget; unsupported formulas were exported as #VALUE!.": "Algunas fórmulas no se pudieron calcular dentro del presupuesto de exportación; las fórmulas no compatibles se exportaron como #VALUE!.",
   "(Blanks)": "(En blanco)",
   "(Select all)": "(Seleccionar todo)",
   "(blank)": "(en blanco)",
@@ -548,7 +555,6 @@ export const es: Catalog = {
   "This workbook declares rules this build does not know. It is open read-only so nothing is lost.": "Este libro declara reglas que esta versión no conoce. Se abre en solo lectura para no perder nada.",
   "This workbook did not finish opening.": "Este libro no ha terminado de abrirse.",
   "This workbook has no dashboard yet.": "Este libro todavía no tiene panel.",
-  "This workbook has no dataset sheet, and .xlsx export writes datasets. Nothing was downloaded.": "Este libro no tiene ninguna hoja de conjunto de datos, y la exportación .xlsx escribe conjuntos de datos. No se ha descargado nada.",
   "This workbook is open read-only, so its sheets cannot be changed.": "Este libro está abierto en solo lectura, así que sus hojas no se pueden cambiar.",
   "This workbook is open read-only, so nothing can be written into it. Save a copy first.": "Este libro está abierto en solo lectura, así que no se puede escribir nada en él. Guarda antes una copia.",
   "This workbook is open read-only, so nothing here writes to it.": "Este libro está abierto en solo lectura, así que nada de esto se escribe en él.",
@@ -701,7 +707,6 @@ export const es: Catalog = {
   "{n} of {all} rows — a filter is hiding the rest.": "{n} de {all} filas: un filtro oculta el resto.",
   "{n} replaced": "{n} reemplazadas",
   "{n} rows": "{n} filas",
-  "{n} sheet(s) are not datasets and are not in the .xlsx: {names}.": "{n} hoja(s) no son conjuntos de datos y no están en el .xlsx: {names}.",
   "{n} source rows": "{n} filas de origen",
   "{n} value(s) are not numbers and were not counted": "{n} valor(es) no son números y no se han contado",
   "{n} value(s) could not be read as this format, and were left as they are.": "No se pudieron leer {n} valor(es) con este formato, y se han dejado como estaban.",
@@ -851,7 +856,6 @@ export const es: Catalog = {
   "This workbook defines a name that this import doesn’t bring in. Formulas that used it show the value Excel last calculated, with the formula text kept beside it.": "Este libro define un nombre que esta importación no incorpora. Las fórmulas que lo usaban muestran el último valor calculado por Excel, con el texto de la fórmula al lado.",
   "This workbook defines {n} names ({list}) that this import doesn’t bring in. Formulas that used them show the value Excel last calculated, with the formula text kept beside it.": "Este libro define {n} nombres ({list}) que esta importación no incorpora. Las fórmulas que los usaban muestran el último valor calculado por Excel, con el texto de la fórmula al lado.",
   "This workbook defines {n} names that this import doesn’t bring in. Formulas that used them show the value Excel last calculated, with the formula text kept beside it.": "Este libro define {n} nombres que esta importación no incorpora. Las fórmulas que los usaban muestran el último valor calculado por Excel, con el texto de la fórmula al lado.",
-  "This workbook has no datasets to export.": "Este libro no tiene conjuntos de datos que exportar.",
   "This workbook uses the 1904 date system (from Excel for Mac). Its dates were converted, so they read correctly here.": "Este libro usa el sistema de fechas 1904 (de Excel para Mac). Sus fechas se convirtieron, así que aquí se leen correctamente.",
   "Two columns are called “{column}”; the second is kept as a separate column.": "Dos columnas se llaman «{column}»; la segunda se conserva como una columna aparte.",
   "Write a percentage as a number here: 15% is 0.15.": "Aquí escribe los porcentajes como números: 15 % es 0,15.",
