@@ -2,7 +2,10 @@
 // Copyright (c) 2026 The Bento authors
 
 //! Format-neutral document state and undo history. The browser owns rendering,
-//! app-specific validation and view selection; this runtime owns document data.
+//! app-specific validation and UI events; this runtime owns document data and
+//! computes slide view reconciliation and navigation from a small projection.
+
+mod view;
 
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, VecDeque};
@@ -153,6 +156,13 @@ impl Runtime {
                 "maxHistory": MAX_HISTORY,
                 "identityFields": IDENTITY_FIELDS,
             }));
+        }
+
+        if op == "view" {
+            return view::reconcile(request);
+        }
+        if op == "navigate" {
+            return view::navigate(request);
         }
 
         if op == "create" {

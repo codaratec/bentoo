@@ -60,4 +60,65 @@ assert.equal(wasm.bentoo_alloc(0), 0)
 assert.equal(wasm.bentoo_alloc(64 * 1024 * 1024 + 1), 0)
 send({ op: 'dispose', handle })
 assert.equal(send({ op: 'get', handle }).error.code, 'unknown_handle')
-console.log('bentoo/runtime wasm ABI: exports, UTF-8, history, ownership and invalid inputs passed')
+
+// The pre-migration Store algorithm is the differential oracle, exercised
+// against the actual Rust wasm exports with duplicate ids and empty documents.
+function referenceView(slides, before, preferred, selection) {
+  const byId = new Map(slides.map((slide, index) => [slide.id, index]))
+  let nextIndex = preferred.currentId == null ? undefined : byId.get(preferred.currentId)
+  if (nextIndex == null) {
+    const neighbourId = preferred.slideIds.slice(preferred.currentIndex + 1).find((id) => byId.has(id))
+      ?? preferred.slideIds.slice(0, preferred.currentIndex).reverse().find((id) => byId.has(id))
+    nextIndex = neighbourId == null
+      ? Math.max(0, Math.min(preferred.currentIndex, slides.length - 1))
+      : byId.get(neighbourId)
+  }
+  const currentChanged = slides[nextIndex]?.id !== before.currentId
+  const nextSelection = currentChanged
+    ? []
+    : selection.filter((id) => slides[nextIndex]?.elements.some((element) => element.id === id))
+  return {
+    currentIndex: nextIndex,
+    selection: nextSelection,
+    currentChanged,
+    selectionChanged: currentChanged || nextSelection.length !== selection.length
+      || nextSelection.some((id, index) => id !== selection[index]),
+    clearHover: currentChanged,
+  }
+}
+
+let seed = 9197
+const random = (max) => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed % max }
+const slideIds = ['首页', 'second', '第三🦀', 'duplicate', 'tail']
+const elementIds = ['标题', 'x', 'x', 'emoji👩‍💻', 'missing']
+const snapshot = () => {
+  const ids = Array.from({ length: random(7) }, () => slideIds[random(slideIds.length)])
+  const index = random(Math.max(1, ids.length))
+  return { slideIds: ids, currentIndex: index, ...(ids[index] === undefined ? {} : { currentId: ids[index] }) }
+}
+for (let fixture = 0; fixture < 250; fixture++) {
+  const slides = Array.from({ length: random(8) }, () => ({
+    id: slideIds[random(slideIds.length)],
+    elements: Array.from({ length: random(5) }, () => ({ id: elementIds[random(elementIds.length)] })),
+    ...(random(3) === 0 ? { stateOf: slideIds[random(slideIds.length)] } : {}),
+    ...(random(3) === 0 ? { hidden: true } : {}),
+    unnumbered: random(2) === 0,
+  }))
+  const before = snapshot()
+  const preferred = fixture % 2 === 0 ? snapshot() : before
+  const selection = Array.from({ length: random(7) }, () => elementIds[random(elementIds.length)])
+  const actual = send({ op: 'view', doc: { slides }, before, ...(fixture % 2 === 0 ? { preferred } : {}), selection, hoverPreview: 'hover' })
+  assert.equal(actual.ok, true)
+  assert.deepEqual(actual.view, referenceView(slides, before, preferred, selection), `view fixture ${fixture}`)
+  const index = random(Math.max(1, slides.length))
+  for (const dir of [-1, 1]) {
+    let expected = index
+    for (let next = index + dir; next >= 0 && next < slides.length; next += dir) {
+      if (!slides[next].stateOf && !slides[next].hidden) { expected = next; break }
+    }
+    assert.equal(send({ op: 'navigate', doc: { slides }, index, dir }).index, expected, `navigation fixture ${fixture}`)
+  }
+  assert.equal(send({ op: 'navigate', doc: { slides }, index: 200 }).index, Math.max(0, slides.length - 1))
+}
+assert.equal(send({ op: 'navigate', doc: { slides: [] }, index: null }).ok, false)
+console.log('bentoo/runtime wasm ABI: ownership, UTF-8, history and 250 differential view/navigation fixtures passed')
