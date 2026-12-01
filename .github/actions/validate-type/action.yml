@@ -288,3 +288,11 @@ runs:
     - name: Type password protection and offline reopen
       shell: bento-step {0}
       run: node scripts/test-type-password-browser.mjs
+
+    - name: Type DOCX independent OOXML and rejection fixtures
+      shell: bento-step {0}
+      run: node scripts/test-type-docx-import-fixtures.ts
+
+    - name: Type DOCX offline file import, undo and encrypted reopen
+      shell: bento-step {0}
+      run: node scripts/test-type-docx-browser.mjs

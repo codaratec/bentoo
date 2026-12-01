@@ -32,6 +32,7 @@ export interface MarkIn {
   at?: string
   family?: string
   size?: number
+  color?: string
 }
 
 export interface RunCtx {
@@ -59,6 +60,7 @@ function markProps(m: MarkIn, ctx: RunCtx, into: RunProps): void {
       ctx.note('math-as-source', 'approximated', 'equations are written as their LaTeX source, not as Word equations')
       break
     case 'font':
+      if (typeof m.color === 'string' && /^#[0-9a-f]{6}$/i.test(m.color)) into.color = m.color.slice(1).toUpperCase()
       if (m.family) into.font = ctx.font(m.family)
       if (typeof m.size === 'number' && Number.isFinite(m.size) && m.size > 0) into.sz = Math.max(1, Math.round(m.size * 1.5))
       break

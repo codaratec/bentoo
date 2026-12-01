@@ -28,6 +28,7 @@ import { SAMPLE_DECK, SAMPLE_DECK_NAME } from './sample-deck.ts'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const input = $<HTMLInputElement>('file')
+input.accept += ',.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 const drop = $('drop')
 const status = $('status')
 const result = $('result')
@@ -211,7 +212,9 @@ function show(c: Conversion, name: string, mime: string, bytes: Uint8Array, repo
       : '<p class="meta">Everything the converter looked at came across.</p>'}
     ${toPptx ? `<p class="nudge"><strong>Sharing with someone?</strong> You can send the .bento.html itself.
       It opens in any browser, with nothing to install, and keeps its animations, morphs and interactive states, which PowerPoint does not.</p>`
-      : '<p class="meta">Open it in any browser to edit and present. Save once in bento/slides and it gets its file thumbnail.</p>'}`
+      : c.id === 'docx-to-type-json'
+        ? '<p class="meta">Open bentoo/type, choose About → Replace from JSON…, and paste this JSON. You can also import the original .docx directly in the type editor.</p>'
+        : '<p class="meta">Open it in any browser to edit and present. Save once in bento/slides and it gets its file thumbnail.</p>'}`
   result.hidden = false
 }
 

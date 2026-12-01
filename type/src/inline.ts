@@ -78,6 +78,8 @@ export interface Mark {
    */
   family?: string;
   size?: number;
+  /** Safe sRGB color for an imported character run. */
+  color?: string;
 }
 
 /** The tag each mark renders as. `link` is special-cased (it carries an href). */
@@ -127,6 +129,7 @@ export function normalize(marks: Mark[], len: number): Mark[] {
     if (m.at !== undefined) n.at = m.at;
     if (m.family !== undefined) n.family = m.family;
     if (m.size !== undefined) n.size = m.size;
+    const color = safeColor(m.color); if (color) n.color = color;
     out.push(n);
   }
   // Merge PER KIND, not against whatever happens to sort next to it.
@@ -151,7 +154,7 @@ export function normalize(marks: Mark[], len: number): Mark[] {
     // one Georgia, are not one run: merging by type alone would join them and
     // give both whichever sorted first — the same bug two authors' insertions
     // had before `by` joined this key.
-    const key = `${m.t}\u0000${m.href ?? ''}\u0000${m.by ?? ''}\u0000${m.family ?? ''}\u0000${m.size ?? ''}`;
+    const key = `${m.t}\u0000${m.href ?? ''}\u0000${m.by ?? ''}\u0000${m.family ?? ''}\u0000${m.size ?? ''}\u0000${m.color ?? ''}`;
     (byKind.get(key) ?? byKind.set(key, []).get(key)!).push(m);
   }
   const merged: Mark[] = [];
@@ -168,7 +171,8 @@ export function normalize(marks: Mark[], len: number): Mark[] {
                         || (a.href ?? '').localeCompare(b.href ?? '')
                         || (a.by ?? '').localeCompare(b.by ?? '')
                         || (a.family ?? '').localeCompare(b.family ?? '')
-                        || (a.size ?? 0) - (b.size ?? 0));
+                        || (a.size ?? 0) - (b.size ?? 0)
+                        || (a.color ?? '').localeCompare(b.color ?? ''));
   return merged;
 }
 
@@ -206,7 +210,7 @@ export function removeMark(marks: Mark[], len: number, from: number, to: number,
   return normalize(out, len);
 }
 
-export interface FontAttrs { family?: string | null; size?: number | null }
+export interface FontAttrs { family?: string | null; size?: number | null; color?: string | null }
 
 /**
  * Set a typeface and/or size across [from,to).
@@ -246,11 +250,13 @@ export function setFont(marks: Mark[], len: number, from: number, to: number, at
     const under = marks.find(m => m.t === 'font' && m.from <= a && m.to >= b);
     const family = attrs.family === undefined ? under?.family : (attrs.family ?? undefined);
     const size = attrs.size === undefined ? under?.size : (attrs.size ?? undefined);
+    const color = attrs.color === undefined ? under?.color : (attrs.color ?? undefined);
     // a mark carrying neither is not worth storing — the run simply inherits
-    if (family === undefined && size === undefined) continue;
+    if (family === undefined && size === undefined && color === undefined) continue;
     const m: Mark = { t: 'font', from: a, to: b };
     if (family !== undefined) m.family = family;
     if (size !== undefined) m.size = size;
+    if (color !== undefined) m.color = color;
     added.push(m);
   }
   return normalize([...kept, ...added], len);
@@ -377,6 +383,8 @@ export const safeSize = (raw: number | undefined): number | null => {
   return n >= 4 && n <= 200 ? n : null;
 };
 
+export const safeColor = (v: unknown): string | null => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : null;
+
 /** The style attribute for a font mark — '' when it would carry nothing. */
 export function fontStyle(m: Mark): string {
   const parts: string[] = [];
@@ -384,6 +392,8 @@ export function fontStyle(m: Mark): string {
   if (fam) parts.push(`font-family:${fam}`);
   const size = safeSize(m.size);
   if (size !== null) parts.push(`font-size:${size}px`);
+  const color = safeColor(m.color);
+  if (color) parts.push(`color:${color}`);
   return parts.join(';');
 }
 
@@ -398,7 +408,7 @@ const openTag = (m: Mark) => {
     // already has.
     const fam = safeFamily(m.family);
     const size = safeSize(m.size);
-    const data = (fam ? ` data-family="${escAttr(fam)}"` : '') + (size !== null ? ` data-size="${size}"` : '');
+    const data = (fam ? ` data-family="${escAttr(fam)}"` : '') + (size !== null ? ` data-size="${size}"` : '') + (safeColor(m.color) ? ` data-color="${m.color}"` : '');
     return style ? `<span class="t-font"${data} style="${escAttr(style)}">` : `<span class="t-font"${data}>`;
   }
   if (m.t === 'ins' || m.t === 'del') {
@@ -546,10 +556,12 @@ export function fromDom(root: Node, isAtom: (el: Element) => boolean = () => fal
         if (isFont) {
           const fam = el.getAttribute('data-family');
           const size = Number(el.getAttribute('data-size'));
+          const color = safeColor(el.getAttribute('data-color'));
+          if (color) m.color = color;
           if (fam) m.family = fam;
           if (Number.isFinite(size) && size > 0) m.size = size;
           // a span carrying neither is not a font mark, just a span
-          if (m.family === undefined && m.size === undefined) continue;
+          if (m.family === undefined && m.size === undefined && m.color === undefined) continue;
         }
         marks.push(m);
       }

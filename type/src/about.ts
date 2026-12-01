@@ -31,6 +31,7 @@ export interface AboutHooks {
   /** pages, from the last pagination pass — the dialog does not re-measure */
   pages: number;
   onPassword(): void;
+  onImportDocx(): void;
   onReplaceDoc(json: string): void;
   /**
    * Restore a version THIS BROWSER kept. Not onReplaceDoc: a pasted document
@@ -43,7 +44,7 @@ export interface AboutHooks {
 const esc = (s: string) => s.replace(/[&<>"]/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
-export function openAbout({ store, pages, onReplaceDoc, onRestoreDoc, onPassword }: AboutHooks): void {
+export function openAbout({ store, pages, onReplaceDoc, onRestoreDoc, onPassword, onImportDocx }: AboutHooks): void {
   const back = document.createElement('div');
   back.className = 't-overlay';
   const card = document.createElement('div');
@@ -206,6 +207,9 @@ export function openAbout({ store, pages, onReplaceDoc, onRestoreDoc, onPassword
 
   // ---- the document, for tools --------------------------------------------
   card.append(h(t('Document')));
+  const importWord = button(t('Import Word (.docx)…'), () => { if (store.locked || store.doc.readonly) return; close(); onImportDocx(); });
+  importWord.disabled = store.locked || !!store.doc.readonly;
+  card.append(importWord);
   card.append(row(t('Document id'), p(String(store.doc.docId ?? ''), 't-about-val t-mono')));
   const jsonRow = document.createElement('div');
   jsonRow.className = 't-row';

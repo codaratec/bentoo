@@ -6,6 +6,7 @@
 // DOCX_FIXTURE_SOURCE_ROOT may point at another worktree while importer and
 // independent tests are being integrated; CI always uses this checkout.
 import { pathToFileURL } from 'node:url'
+import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { makeDocxFixture, declaredSize, paragraph, drawing, EXPECTED, PNG_BASE64, W, R } from './fixtures/type-docx.mjs'
 import { readZip, writeZip } from '../kernel/src/convert/zip.ts'
@@ -98,6 +99,37 @@ try {
   if (index < 0) throw new Error('stored XML fixture has no corruption target')
   corrupt[index + 1] ^= 1
   await refuse(corrupt, ['invalid-zip'], 'CRC-corrupted ZIP data')
+  const encodedRelations = new TextDecoder().decode((await readZip(bytes)).get('word/_rels/document.xml.rels')!).replace('media/pixel.png', 'media/%70ixel.png')
+  const encoded = await importDocx(await makeDocxFixture({ overrides: { 'word/_rels/document.xml.rels': encodedRelations } }))
+  ok(encoded.stats.images === 1, 'percent-encoded internal package relationship resolves without fetching')
+  await refuse(await makeDocxFixture({ extra: [{ name: 'word/%64ocument.xml', data: enc.encode('duplicate canonical name') }] }), ['invalid-zip'], 'percent-encoded duplicate package path')
+  const utf16Xml = `<w:document xmlns:w="${W}" xmlns:r="${R}"><w:body>${paragraph('UTF16 文本 😀')}</w:body></w:document>`
+  const utf16Bytes = new Uint8Array(2 + utf16Xml.length * 2), utf16View = new DataView(utf16Bytes.buffer)
+  utf16Bytes.set([255, 254]); for (let i = 0; i < utf16Xml.length; i++) utf16View.setUint16(2 + i * 2, utf16Xml.charCodeAt(i), true)
+  const utf16Doc = await importDocx(await makeDocxFixture({ overrides: { 'word/document.xml': utf16Bytes } }))
+  ok(utf16Doc.doc.body[0].text === 'UTF16 文本 😀', 'UTF-16 XML with BOM is decoded without mojibake')
+  const inheritedHeading = await importDocx(await makeDocxFixture({ body: paragraph('Inherited heading', '<w:pStyle w:val="Custom"/>'), overrides: { 'word/styles.xml': `<w:styles xmlns:w="${W}"><w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:pPr><w:outlineLvl w:val="1"/></w:pPr></w:style><w:style w:type="paragraph" w:styleId="Custom"><w:basedOn w:val="Heading2"/></w:style></w:styles>` } }))
+  ok(inheritedHeading.doc.body[0].kind === 'h2', 'custom styles inherit semantic heading outline level through basedOn')
+  const toggles = await importDocx(await makeDocxFixture({ body: '<w:p><w:r><w:rPr><w:b w:val="0"/><w:u w:val="none"/></w:rPr><w:t>not bold or underlined</w:t></w:r></w:p>', overrides: { 'word/styles.xml': `<w:styles xmlns:w="${W}"><w:docDefaults><w:rPrDefault><w:rPr><w:b/><w:u/></w:rPr></w:rPrDefault></w:docDefaults></w:styles>` } }))
+  ok(!toggles.doc.body[0].marks?.some((m: { t: string }) => m.t === 'b' || m.t === 'u'), 'explicit false Word run toggles override inherited bold and underline')
+  const alternate = await importDocx(await makeDocxFixture({ body: `<w:p><mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><mc:Choice Requires="drawing">${drawing()}</mc:Choice><mc:Fallback>${drawing()}</mc:Fallback></mc:AlternateContent></w:p>` }))
+  ok(alternate.stats.images === 1, 'alternate picture Choice and Fallback import once, preferring the supported image branch')
+  await refuse(await makeDocxFixture({ extra: [{ name: 'word/vbaProject.bin', data: new Uint8Array([1, 2, 3]) }] }), ['not-docx'], 'macro-bearing Word archive')
+  const encryptedZip = bytes.slice(), encryptedView = new DataView(encryptedZip.buffer)
+  for (let at = 0; at + 46 <= encryptedZip.length; at++) if (encryptedView.getUint32(at, true) === 0x02014b50) { encryptedView.setUint16(at + 8, 1, true); break }
+  await refuse(encryptedZip, ['encrypted'], 'password-encrypted ZIP entry')
+  const produced = await importDocx(new Uint8Array(readFileSync(new URL('./fixtures/type-docx-python.docx', import.meta.url))))
+  ok(produced.doc.title === 'python-docx independent source' && produced.doc.body.some((b: Block) => b.kind === 'h1' && b.text === 'Python producer heading 😀'), 'a real python-docx document preserves producer metadata and heading semantics')
+  ok(produced.doc.body.some((b: Block) => b.text.includes('colored bold') && b.marks?.some(m => m.t === 'font' && m.color === '#8B1234')), 'python-docx character properties preserve a colored Unicode run')
+  ok(produced.doc.body.some((b: Block) => b.kind === 'ul') && produced.doc.body.filter((b: Block) => b.kind === 'cell').length === 4 && produced.stats.images === 1, 'python-docx style-inherited bullet, real table and image import')
+  const { setFont, fontStyle, normalize } = await import(new URL('type/src/inline.ts', source).href)
+  const coloredMarks = setFont([{ t: 'font', from: 0, to: 4, color: '#123ABC' }], 4, 0, 4, { size: 24 })
+  ok(coloredMarks[0]?.color === '#123ABC' && coloredMarks[0]?.size === 24, 'changing a font size retains the imported text color')
+  ok(!fontStyle({ t: 'font', from: 0, to: 4, color: 'red;display:none' }).includes('color') && !normalize([{ t: 'font', from: 0, to: 1, color: '#fff;bad' }], 1)[0]?.color, 'invalid run colors cannot inject CSS or survive canonicalization')
+  const { typeToDocx } = await import(new URL('convert/src/export-docx.ts', source).href)
+  const written = await typeToDocx(JSON.stringify(parsed.doc))
+  const reimported = await importDocx(written.bytes)
+  ok(reimported.doc.body.some((b: Block) => b.marks?.some(m => m.t === 'font' && m.color === '#123ABC')), 'the existing Word writer carries imported character colors back into OOXML')
   ok(network === 0, 'every real import, including hostile external relationships, completed without fetching')
 } finally {
   globalThis.fetch = originalFetch

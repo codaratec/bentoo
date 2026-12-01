@@ -39,3 +39,15 @@ runs:
       # DOM global.
       shell: bento-step {0}
       run: node scripts/test-convert.ts
+
+    - name: DOCX reader fidelity and security fixtures
+      shell: bento-step {0}
+      run: node scripts/test-type-docx-import-fixtures.ts
+
+    - name: Build offline DOCX converter page
+      shell: bento-step {0}
+      run: node scripts/build-convert-page.mjs scripts/.cache/convert-docx/index.html
+
+    - name: DOCX converter page offline browser flow
+      shell: bento-step {0}
+      run: node scripts/test-convert/docx-page.mjs
