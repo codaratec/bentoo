@@ -18379,3 +18379,26 @@ Message action dialogs use the native modal top layer; the opaque scriptless
 frame body has a controlled keyboard focus stop. Empty sandbox and explicit
 per-render image consent remain in force. Owner: Codex, maintainer-authorized
 feature completion.
+
+## 2026-12-01 — embedded Word import and Excel package preservation
+
+At the maintainer's explicit request to implement DOCX import, the earlier
+converter-only boundary (#88) has one narrow exception: type's import adapter
+may embed the DOM-free DOCX reader and its data-only dependencies. The complete
+converter, its browser page, DOCX/PPTX writers and other applications' runtimes
+remain outside every editor shell. The boundary rig checks the actual reader
+bundle graph. Parsed content is reviewed before replacement; applying an import
+is one undoable change and retains the open document's identity, sharing,
+readonly restrictions and password.
+
+At the maintainer's request for complete Excel export, preserve the original
+OPC package as an opaque document asset. Compare edits with an import-model
+baseline before patching original cell coordinates. Unmodeled source features
+must survive untouched rather than being reconstructed from the displayed
+grid: drawings, charts, macro projects, styles and unknown extension parts are
+part of the document. Macro-enabled packages export as XLSM; macro bytes are
+preserved without execution. Preserve unhandled formula source and cached
+values and request recalculation in Excel. Reject combinations or structural
+edits that cannot safely preserve references instead of silently discarding
+content. This does not assert that the browser implements all Excel functions
+or VBA. Each application continues to carry only its own WASM module.
