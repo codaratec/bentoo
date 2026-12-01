@@ -125,6 +125,7 @@ function directory(bytes: Uint8Array): Directory {
 interface Attr { name: string; value: string; start: number; end: number }
 interface Xml { name: string; local: string; prefix: string; start: number; open: number; close: number; end: number; self: boolean; attrs: Attr[]; children: Xml[] }
 function unescape(s: string): string {
+  if (/&(?!amp;|lt;|gt;|quot;|apos;|#x[\da-f]+;|#\d+;)/i.test(s)) refuse('Malformed XML entity')
   return s.replace(/&([^;]+);/g, (_all, entity: string) => {
     if (entity === 'amp') return '&'
     if (entity === 'lt') return '<'
@@ -139,6 +140,7 @@ function unescape(s: string): string {
 }
 function xml(text: string): Xml {
   if (text.length > XLSX_PACKAGE_LIMITS.xmlChars) budget('Excel XML part exceeds the preservation budget')
+  if (/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/.test(text)) refuse('XML contains forbidden control characters')
   const stack: Xml[] = []
   let root: Xml | undefined, at = 0, nodes = 0
   while ((at = text.indexOf('<', at)) >= 0) {
@@ -644,6 +646,7 @@ export async function applyXlsxPackage(input: Uint8Array | string, patch: XlsxPa
     const removedScopes = new Set(source.sheets.map((s, i) => patch.removeSheets?.includes(s.part) ? i : -1).filter(i => i >= 0))
     put(part, renamePartReferences(text, renames, skipCells, removedScopes))
   }
+  let invalidateChain = !!patch.removeSheets?.length
   const needsStyles = !!patch.newSheets?.length || (patch.sheets ?? []).some(s => {
     const root = xml(getText(s.part)), refs = new Set(child(root, 'sheetData')?.children.flatMap(row => row.children.map(c => attr(c, 'r'))) ?? [])
     return (s.cells ?? []).some(c => c.xml !== null && (c.style === 'generated' || c.styleOnly || !refs.has(c.ref)))
@@ -664,7 +667,12 @@ export async function applyXlsxPackage(input: Uint8Array | string, patch: XlsxPa
   for (const sheet of patch.sheets ?? []) {
     const binding = source.sheets.find(s => s.part === sheet.part && s.type === 'worksheet')
     if (!binding) throw new XlsxPackageError('mapping', 'A changed worksheet has no original relationship binding')
-    if (sheet.cells?.length) put(sheet.part, patchWorksheet(getText(sheet.part), sheet.cells, shared, styles))
+    if (sheet.cells?.length) {
+      const text = getText(sheet.part), root = xml(text)
+      const formulas = new Set(child(root, 'sheetData')?.children.flatMap(row => row.children.filter(c => child(c, 'f')).map(c => attr(c, 'r'))) ?? [])
+      if (sheet.cells.some(c => !c.preserveFormula && !c.styleOnly && (formulas.has(c.ref) || (c.xml !== null && child(xml(c.xml), 'f'))))) invalidateChain = true
+      put(sheet.part, patchWorksheet(text, sheet.cells, shared, styles))
+    }
     if (sheet.name !== undefined && sheet.name !== binding.name) {
       if (!sheet.name || sheet.name.length > 31 || /[\[\]:*?/\\]/.test(sheet.name)) throw new XlsxPackageError('mapping', 'Invalid Excel worksheet name')
       const root = xml(workbook), sheets = child(root, 'sheets')!
@@ -690,6 +698,7 @@ export async function applyXlsxPackage(input: Uint8Array | string, patch: XlsxPa
     let text = sheet.xml, root = xml(text)
     if (root.local !== 'worksheet') throw new XlsxPackageError('mapping', 'Expected a generated worksheet')
     const cells = child(root, 'sheetData')?.children.flatMap(r => r.children.filter(c => c.local === 'c')) ?? []
+    if (cells.some(c => child(c, 'f'))) invalidateChain = true
     const changes = cells.map(c => ({ ref: attr(c, 'r') ?? '', xml: raw(text, c), style: 'generated' as const }))
     text = patchWorksheet(text, changes, shared, styles)
     put(sheet.part, text)
@@ -705,6 +714,23 @@ export async function applyXlsxPackage(input: Uint8Array | string, patch: XlsxPa
   }
   if (stylesPart && !source.stylesPart) newOverrides.push({ part: stylesPart, contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml' })
   for (const part of patch.parts ?? []) put(part.name, part.data)
+  const workbookOverride = patch.parts?.find(part => part.name === source.workbookPart)
+  const relationshipsOverride = patch.parts?.find(part => part.name === source.workbookRels)
+  if (workbookOverride) {
+    if (patch.newSheets?.length || patch.removeSheets?.length || patch.sheetOrder || patch.sheets?.some(s => s.name !== undefined)) {
+      throw new XlsxPackageError('mapping', 'Explicit workbook XML and workbook identity edits must be applied in separate package overlays')
+    }
+    const replacement = dec.decode(workbookOverride.data)
+    const beforeNames = child(xml(workbook), 'definedNames'), afterNames = child(xml(replacement), 'definedNames')
+    if ((beforeNames ? raw(workbook, beforeNames) : '') !== (afterNames ? raw(replacement, afterNames) : '')) invalidateChain = true
+    workbook = replacement
+  }
+  if (relationshipsOverride) {
+    if (patch.newSheets?.length || patch.removeSheets?.length || stylesPart !== source.stylesPart) {
+      throw new XlsxPackageError('mapping', 'Explicit workbook relationships conflict with workbook graph edits')
+    }
+    rels = dec.decode(relationshipsOverride.data)
+  }
   for (const part of patch.removeSheets ?? []) {
     const binding = source.sheets.find(s => s.part === part)
     if (!binding) throw new XlsxPackageError('mapping', 'Deleted sheet has no source binding')
@@ -739,22 +765,19 @@ export async function applyXlsxPackage(input: Uint8Array | string, patch: XlsxPa
     throw new XlsxPackageError('mapping', 'Excel output needs at least one visible worksheet or chartsheet')
   }
   for (const name of patch.removeParts ?? []) { keyOf(name); if (source.sheets.some(s => s.part === name) || [source.workbookPart, source.workbookRels, '[Content_Types].xml', '_rels/.rels'].includes(name)) throw new XlsxPackageError('mapping', 'Removing a workbook identity part requires explicit workbook graph edits'); parts.delete(name) }
-  const changedBeforeMeta = [...parts].some(([name, data]) => source.parts.get(name) !== data) || parts.size !== source.parts.size || workbook !== getText(source.workbookPart) || rels !== (source.parts.has(source.workbookRels) ? getText(source.workbookRels) : '')
-  if (changedBeforeMeta) {
-    const root = xml(workbook), calc = child(root, 'calcPr')
-    const attributes = { calcMode: 'auto', fullCalcOnLoad: '1', forceFullCalc: '1', calcCompleted: '0' }
-    if (calc) workbook = replace(workbook, [{ start: calc.start, end: calc.open, value: opening(workbook, calc, attributes) }])
-    else {
-      const afterCalc = new Set(['oleSize', 'customWorkbookViews', 'pivotCaches', 'smartTagPr', 'smartTagTypes', 'webPublishing', 'fileRecoveryPr', 'webPublishObjects', 'extLst'])
-      const at = root.children.find(n => afterCalc.has(n.local))?.start ?? root.close
-      workbook = replace(workbook, [{ start: at, end: at, value: `<${root.prefix}calcPr calcMode="auto" fullCalcOnLoad="1" forceFullCalc="1" calcCompleted="0"/>` }])
-    }
+  if (invalidateChain) {
+    const root = xml(rels), names = new Map([...parts.keys()].map(name => [keyOf(name), name]))
+    const chain = root.children.filter(n => attr(n, 'Type')?.endsWith('/calcChain') && attr(n, 'TargetMode') !== 'External')
+    for (const node of chain) parts.delete(resolveTarget(source.workbookPart, attr(node, 'Target')!, names))
+    rels = replace(rels, chain.map(n => ({ start: n.start, end: n.end, value: '' })))
   }
   put(source.workbookPart, workbook); put(source.workbookRels, rels)
   let types = getText('[Content_Types].xml')
   const removedTypes = xml(types).children.filter(n => n.local === 'Override' && ![...parts.keys()].some(name => keyOf(name) === keyOf((attr(n, 'PartName') ?? '/').slice(1))))
   if (removedTypes.length) types = replace(types, removedTypes.map(n => ({ start: n.start, end: n.end, value: '' })))
-  newOverrides.push({ part: source.workbookPart, contentType: source.macroEnabled ? XLSM_MAIN : XLSX_MAIN })
+  const macroEnabled = source.macroEnabled || [...parts.keys()].some(n => /(^|\/)vbaProject\.bin$/i.test(n))
+    || xml(rels).children.some(n => attr(n, 'Type')?.endsWith('/vbaProject'))
+  newOverrides.push({ part: source.workbookPart, contentType: macroEnabled ? XLSM_MAIN : XLSX_MAIN })
   for (const override of newOverrides) {
     keyOf(override.part)
     if (!parts.has(override.part) || !/^[\w!#$&^.+-]+\/[\w!#$&^.+-]+$/.test(override.contentType)) refuse('Invalid added OPC content type')
@@ -764,6 +787,9 @@ export async function applyXlsxPackage(input: Uint8Array | string, patch: XlsxPa
     } else types = append(types, root, `<${root.prefix}Override PartName="/${esc(override.part)}" ContentType="${esc(override.contentType)}"/>`)
   }
   put('[Content_Types].xml', types)
+  if ([...parts].some(([name, data]) => source.parts.get(name) !== data) || parts.size !== source.parts.size) {
+    put(source.workbookPart, automaticCalculation(getText(source.workbookPart)))
+  }
   const changedParts = [...new Set([...source.parts.keys(), ...parts.keys()])].filter(name => source.parts.get(name) !== parts.get(name))
   if (!changedParts.length) return { ...info(source), bytes: source.bytes.slice(), changedParts, signaturesInvalidated: false }
   let total = 0
@@ -773,6 +799,15 @@ export async function applyXlsxPackage(input: Uint8Array | string, patch: XlsxPa
   // Revalidate the completed graph, including caller-supplied drawing parts.
   const finished = await open(bytes)
   return { ...info(finished), bytes, changedParts, signaturesInvalidated: source.signed }
+}
+
+function automaticCalculation(text: string): string {
+  const root = xml(text), calc = child(root, 'calcPr')
+  const attributes = { calcMode: 'auto', fullCalcOnLoad: '1', forceFullCalc: '1', calcCompleted: '0' }
+  if (calc) return replace(text, [{ start: calc.start, end: calc.open, value: opening(text, calc, attributes) }])
+  const afterCalc = new Set(['oleSize', 'customWorkbookViews', 'pivotCaches', 'smartTagPr', 'smartTagTypes', 'webPublishing', 'fileRecoveryPr', 'webPublishObjects', 'extLst'])
+  const at = root.children.find(n => afterCalc.has(n.local))?.start ?? root.close
+  return replace(text, [{ start: at, end: at, value: `<${root.prefix}calcPr calcMode="auto" fullCalcOnLoad="1" forceFullCalc="1" calcCompleted="0"/>` }])
 }
 
 function renameFormula(text: string, names: Map<string, string>): string {
