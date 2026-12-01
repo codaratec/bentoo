@@ -31,7 +31,7 @@ import {
   buildThreads, threadsIn, threadsLabelled, threadUnread, threadStarred, isApart,
   type Thread, type ThreadIndex, type ThreadMessage,
 } from './thread.ts';
-import { parseQuery, matches, bodyText, type Query } from './search.ts';
+import { parseQuery, matchingGroups, bodyText, type Query } from './search.ts';
 import {
   icon, iconButton, textButton, openDialog, confirmDialog, openMenu, closeTop, overlayOpen,
   listDate, fullDate, count, download, safeName, mem, hex, LABEL_COLORS, type MenuItem, exportOut, decoded } from './mail-ui.ts';
@@ -366,7 +366,8 @@ export function mountMailView(root: HTMLElement, ctx: AppContext): View {
     if (query) {
       const q = query;
       const labels = store.doc.labels;
-      rows = index.threads.filter((th) => th.items.some((it) => matches(q, it.msg, { folder: it.folder, labels, tz, body: bodyOf })));
+      const accepted = matchingGroups(q, index.threads.map(th => th.items), { labels, tz, body: bodyOf });
+      rows = index.threads.filter((_th, i) => accepted[i]);
     } else if (sel.kind === 'label') rows = threadsLabelled(index, sel.id);
     else rows = threadsIn(index, sel.id);
     rowAt = new Map();
