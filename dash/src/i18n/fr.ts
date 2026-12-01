@@ -7,6 +7,13 @@
 import type { Catalog } from '../i18n.ts'
 
 export const fr: Catalog = {
+  "This workbook has no dataset or spreadsheet sheet to export.": "Ce classeur ne contient aucune feuille de données ni feuille de calcul à exporter.",
+  "{n} sheet(s) are not datasets or spreadsheets and are not in the .xlsx: {names}.": "{n} feuille(s) ne sont ni des feuilles de données ni des feuilles de calcul et sont absentes du .xlsx : {names}.",
+  "“{sheet}” has {n} cell(s) outside Excel’s limits or the sparse export budget; those cells were not exported.": "« {sheet} » contient {n} cellule(s) dépassant les limites d’Excel ou le budget d’exportation ; ces cellules n’ont pas été exportées.",
+  "{n} formula(s) in “{sheet}” were exported as calculated values because their references or functions cannot be preserved in Excel.": "{n} formule(s) de « {sheet} » ont été exportées comme valeurs calculées, car leurs références ou fonctions ne peuvent pas être conservées dans Excel.",
+  "Placed tables on “{sheet}” are exported as separate dataset worksheets.": "Les tables placées sur « {sheet} » sont exportées dans des feuilles de données distinctes.",
+  "The name “{name}” was not exported because its definition cannot be preserved in Excel.": "Le nom « {name} » n’a pas été exporté, car sa définition ne peut pas être conservée dans Excel.",
+  "Some formulas could not be calculated within the export budget; unsupported formulas were exported as #VALUE!.": "Certaines formules n’ont pas pu être calculées dans le budget d’exportation ; les formules non prises en charge ont été exportées sous la forme #VALUE!.",
   "(Blanks)": "(Vides)",
   "(Select all)": "(Tout sélectionner)",
   "(blank)": "(vide)",
@@ -548,7 +555,6 @@ export const fr: Catalog = {
   "This workbook declares rules this build does not know. It is open read-only so nothing is lost.": "Ce classeur déclare des règles que cette version ne connaît pas. Il est ouvert en lecture seule afin que rien ne soit perdu.",
   "This workbook did not finish opening.": "Ce classeur n’a pas fini de s’ouvrir.",
   "This workbook has no dashboard yet.": "Ce classeur n’a pas encore de tableau de bord.",
-  "This workbook has no dataset sheet, and .xlsx export writes datasets. Nothing was downloaded.": "Ce classeur n’a aucune feuille de jeu de données, et l’export .xlsx écrit des jeux de données. Rien n’a été téléchargé.",
   "This workbook is open read-only, so its sheets cannot be changed.": "Ce classeur est ouvert en lecture seule : ses feuilles ne peuvent pas être modifiées.",
   "This workbook is open read-only, so nothing can be written into it. Save a copy first.": "Ce classeur est ouvert en lecture seule : rien ne peut y être écrit. Enregistrez d’abord une copie.",
   "This workbook is open read-only, so nothing here writes to it.": "Ce classeur est ouvert en lecture seule : rien ici n’y écrit.",
@@ -701,7 +707,6 @@ export const fr: Catalog = {
   "{n} of {all} rows — a filter is hiding the rest.": "{n} lignes sur {all} — un filtre masque les autres.",
   "{n} replaced": "{n} remplacée(s)",
   "{n} rows": "{n} lignes",
-  "{n} sheet(s) are not datasets and are not in the .xlsx: {names}.": "{n} feuille(s) ne sont pas des jeux de données et ne figurent pas dans le .xlsx : {names}.",
   "{n} source rows": "{n} lignes sources",
   "{n} value(s) are not numbers and were not counted": "{n} valeur(s) ne sont pas des nombres et n’ont pas été comptées",
   "{n} value(s) could not be read as this format, and were left as they are.": "{n} valeur(s) n’ont pas pu être lues avec ce format et ont été laissées telles quelles.",
@@ -851,7 +856,6 @@ export const fr: Catalog = {
   "This workbook defines a name that this import doesn’t bring in. Formulas that used it show the value Excel last calculated, with the formula text kept beside it.": "Ce classeur définit un nom que cet import ne reprend pas. Les formules qui l’utilisaient affichent la dernière valeur calculée par Excel, avec le texte de la formule conservé à côté.",
   "This workbook defines {n} names ({list}) that this import doesn’t bring in. Formulas that used them show the value Excel last calculated, with the formula text kept beside it.": "Ce classeur définit {n} noms ({list}) que cet import ne reprend pas. Les formules qui les utilisaient affichent la dernière valeur calculée par Excel, avec le texte de la formule conservé à côté.",
   "This workbook defines {n} names that this import doesn’t bring in. Formulas that used them show the value Excel last calculated, with the formula text kept beside it.": "Ce classeur définit {n} noms que cet import ne reprend pas. Les formules qui les utilisaient affichent la dernière valeur calculée par Excel, avec le texte de la formule conservé à côté.",
-  "This workbook has no datasets to export.": "Ce classeur n’a aucun jeu de données à exporter.",
   "This workbook uses the 1904 date system (from Excel for Mac). Its dates were converted, so they read correctly here.": "Ce classeur utilise le calendrier depuis 1904 (Excel pour Mac). Ses dates ont été converties et s’affichent donc correctement ici.",
   "Two columns are called “{column}”; the second is kept as a separate column.": "Deux colonnes s’appellent « {column} » ; la seconde est conservée comme colonne distincte.",
   "Write a percentage as a number here: 15% is 0.15.": "Ici, écrivez un pourcentage sous forme de nombre : 15 % vaut 0.15.",

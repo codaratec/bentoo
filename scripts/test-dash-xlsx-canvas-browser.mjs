@@ -1,0 +1,120 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 The Bento authors
+// Exercise the packaged offline UI and inspect its downloaded XLSX package.
+// A pure writer test cannot catch saveXlsx refusing a canvas-only workbook.
+import { readFile, writeFile, mkdtemp, unlink, rmdir } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { readZip } from '../dash/src/zip.ts'
+import { _internals } from '../dash/src/xlsx.ts'
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright')
+
+let checks = 0, failures = 0
+function ok(test, message) {
+  checks++
+  if (!test) failures++
+  console.log(`  ${test ? 'ok  ' : 'FAIL'} ${message}`)
+}
+const shell = new URL('../dash/dist-single/bentoo_dash.bento.html', import.meta.url).href
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, headless: true })
+const context = await browser.newContext({ viewport: { width: 1360, height: 900 }, acceptDownloads: true, locale: 'zh-CN' })
+await context.route(/^https?:/, (route) => route.abort())
+await context.addInitScript(() => {
+  if (!sessionStorage.getItem('xlsx-fixture-started')) {
+    localStorage.removeItem('bento-lang')
+    sessionStorage.setItem('xlsx-fixture-started', '1')
+  }
+})
+const page = await context.newPage()
+page.setDefaultTimeout(10_000)
+const errors = []
+page.on('pageerror', (error) => errors.push(error.message))
+page.on('dialog', (dialog) => dialog.type() === 'beforeunload' ? dialog.accept() : dialog.dismiss())
+const temp = await mkdtemp(join(tmpdir(), 'bentoo-dash-canvas-xlsx-'))
+const fixture = join(temp, 'fixture.bento.html')
+const source = await readFile(new URL(shell), 'utf8')
+let base, fixtureNumber = 0
+const canvas = {
+  id: 'canvas-export', name: '中文 canvas', kind: 'canvas', cols: { C: 145 }, rows: { '3': 40 },
+  frozen: { rows: 2, cols: 1 }, cells: {
+    C3: { v: '中文 😀', bold: true }, D3: { v: 12.5 }, E3: { v: false },
+    C4: { f: '=D3*2' }, D4: { v: '=WEBSERVICE("https://invalid.test")' },
+    E4: { v: '2026-12-01', format: 'yyyy-mm-dd' },
+    C5: { f: '=TRANSPOSE(D3:E3)' },
+  },
+}
+async function load(sheets) {
+  const doc = { ...base, title: 'Canvas export 中文', names: undefined, sheets }
+  const json = JSON.stringify(doc).replace(/</g, '\\u003c')
+  const html = source.replace(/(<script\b[^>]*id="bento-doc"[^>]*>)[\s\S]*?(?=<\/script>)/, (_, open) => open + json)
+  if (html === source) throw new Error('fixture document block was not spliced')
+  await writeFile(fixture, html)
+  await page.goto(pathToFileURL(fixture).href + '?fixture=' + ++fixtureNumber)
+  await page.waitForFunction(() => window.bento?.doc && document.querySelector('[data-act="export-xlsx"]'))
+  return page.evaluate((expected) => ({ loaded: window.bento.doc.sheets.length > 0, docId: window.bento.doc.docId, expected }), base.docId)
+}
+async function download() {
+  const [result] = await Promise.all([
+    page.waitForEvent('download'),
+    page.evaluate(() => document.querySelector('[data-act="export-xlsx"]').click()),
+  ])
+  const bytes = new Uint8Array(await readFile(await result.path()))
+  const pkg = await readZip(bytes)
+  const part = (name) => new TextDecoder().decode(pkg.get(name))
+  const strings = _internals.readSharedStrings(part('xl/sharedStrings.xml'))
+  const sheet = (index) => _internals.readSheetCells(part(`xl/worksheets/sheet${index}.xml`), strings)
+  return { pkg, part, sheet, name: result.suggestedFilename() }
+}
+try {
+  await page.goto(shell)
+  await page.waitForFunction(() => window.bento?.doc && document.querySelector('[data-act="export-xlsx"]'))
+  base = await page.evaluate(() => window.bento.doc)
+  ok((await page.locator('[data-act="export-xlsx"]').textContent()).includes('Export Excel'), 'English remains the default on a Chinese browser with no saved language')
+  const loaded = await load([canvas])
+  ok(loaded.loaded && loaded.docId === loaded.expected, 'canvas-only file boots through the real document block and retains identity')
+  const xlsx = await download()
+  const cells = xlsx.sheet(1).cells
+  const at = (row, col) => cells.find((cell) => cell.row === row - 1 && cell.col === col - 1)
+  ok(xlsx.name.endsWith('.xlsx') && xlsx.pkg.has('xl/workbook.xml') && [...xlsx.pkg.keys()].filter((key) => /^xl\/worksheets\/sheet\d+\.xml$/.test(key)).length === 1, 'the actual export button downloads a valid canvas-only XLSX package offline')
+  ok(at(3, 3)?.text === '中文 😀' && at(3, 4)?.v === '12.5' && at(3, 5)?.t === 'b' && !at(1, 1), 'UI download preserves sparse positions and typed values without adding a header')
+  ok(at(4, 3)?.f === 'D3*2' && at(4, 3)?.v === '25' && at(4, 4)?.t === 's' && !at(4, 4)?.f, 'UI preserves a compatible formula while formula-looking ordinary text remains inert')
+  ok(Number(at(4, 5)?.v) === 46357 && !at(5, 3)?.f && at(6, 3)?.t === 'b', 'UI export carries date serial and calculated spill outputs')
+  ok(xlsx.sheet(1).pane.rows === 2 && xlsx.sheet(1).widths.get(2) === 145 && xlsx.part('xl/styles.xml').includes('<b/>'), 'UI export carries frozen panes, widths and appearance')
+  ok((await page.locator('.dx-findings').innerText()).includes('calculated values'), 'unsupported array formula export is explained in the UI')
+
+  const table = {
+    id: 'dataset-export', name: 'Dataset', kind: 'table', rids: [[1, 2]], steps: [],
+    columns: [{ id: 'value', name: 'Value', type: 'number' }, { id: 'double', name: 'Double', type: 'number', formula: 'Value*2' }],
+    data: { value: { enc: 'raw', v: [7, 9] } }, totals: { value: 'sum' },
+  }
+  const mixedCanvas = structuredClone(canvas)
+  mixedCanvas.cells.F3 = { f: '=Dataset!B1' }
+  await load([mixedCanvas, table, { id: 'tail', name: 'Empty', kind: 'canvas', cells: {} }])
+  const mixed = await download()
+  const names = [...mixed.part('xl/workbook.xml').matchAll(/<sheet name="([^"]+)"/g)].map((m) => m[1])
+  ok(names.join('|') === '中文 canvas|Dataset|Empty', 'mixed UI export preserves document sheet order from an active canvas')
+  const dataset = mixed.sheet(2).cells
+  ok(dataset.find((cell) => cell.row === 0 && cell.col === 1)?.text === 'Double' && dataset.find((cell) => cell.row === 1 && cell.col === 1)?.v === '14', 'inactive dataset formula columns are calculated and exported, not left empty')
+  const reference = mixed.sheet(1).cells.find((cell) => cell.row === 2 && cell.col === 5)
+  ok(reference?.f === 'Dataset!B2' && reference?.v === '14', 'canvas-to-dataset formula uses exported header offset and a current cache')
+  ok(mixed.pkg.has('xl/tables/table2.xml'), 'dataset totals relationship still points to the correct mixed worksheet index')
+
+  // English is the default, but an explicit persisted Chinese choice must still
+  // translate these new notices (and every catalog is checked by the i18n rig).
+  await page.evaluate(() => localStorage.setItem('bento-lang', 'zh-Hans'))
+  await page.reload()
+  await page.waitForFunction(() => window.bento?.doc)
+  await load([canvas])
+  await download()
+  ok((await page.locator('.dx-findings').innerText()).includes('计算值'), 'new export findings honor an explicit Chinese locale')
+  ok(errors.length === 0, `the complete UI export path has no page errors (${errors.join(' | ') || 'none'})`)
+} catch (error) {
+  ok(false, `browser export scenario completed: ${error.stack || error}; page errors: ${errors.join(' | ')}`)
+} finally {
+  await browser.close()
+  await unlink(fixture).catch(() => {})
+  await rmdir(temp)
+}
+console.log(`\ndash canvas XLSX browser: ${checks - failures}/${checks} passed`)
+if (failures) process.exitCode = 1

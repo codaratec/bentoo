@@ -7,6 +7,13 @@
 import type { Catalog } from '../i18n.ts'
 
 export const ja: Catalog = {
+  "This workbook has no dataset or spreadsheet sheet to export.": "このブックにはエクスポートできるデータセットまたはスプレッドシートがありません。",
+  "{n} sheet(s) are not datasets or spreadsheets and are not in the .xlsx: {names}.": "{n} 個のシートはデータセットでもスプレッドシートでもないため、.xlsx に含まれません: {names}。",
+  "“{sheet}” has {n} cell(s) outside Excel’s limits or the sparse export budget; those cells were not exported.": "「{sheet}」の {n} 個のセルは Excel の制限または疎なデータのエクスポート上限を超えるため、エクスポートされませんでした。",
+  "{n} formula(s) in “{sheet}” were exported as calculated values because their references or functions cannot be preserved in Excel.": "「{sheet}」の {n} 個の数式は、参照または関数を Excel で維持できないため、計算済みの値としてエクスポートされました。",
+  "Placed tables on “{sheet}” are exported as separate dataset worksheets.": "「{sheet}」に配置されたテーブルは、個別のデータセットシートとしてエクスポートされます。",
+  "The name “{name}” was not exported because its definition cannot be preserved in Excel.": "名前「{name}」の定義を Excel で維持できないため、エクスポートされませんでした。",
+  "Some formulas could not be calculated within the export budget; unsupported formulas were exported as #VALUE!.": "一部の数式はエクスポートの計算上限内で計算できませんでした。非対応の数式は #VALUE! としてエクスポートされました。",
   "(Blanks)": "（空白）",
   "(Select all)": "（すべて選択）",
   "(blank)": "(空白)",
@@ -548,7 +555,6 @@ export const ja: Catalog = {
   "This workbook declares rules this build does not know. It is open read-only so nothing is lost.": "このブックには、このビルドが知らないルールが宣言されています。何も失われないよう、読み取り専用で開いています。",
   "This workbook did not finish opening.": "このブックを最後まで開けませんでした。",
   "This workbook has no dashboard yet.": "このブックには、まだダッシュボードがありません。",
-  "This workbook has no dataset sheet, and .xlsx export writes datasets. Nothing was downloaded.": "このブックにはデータセットのシートがなく、.xlsx 書き出しはデータセットを書き出します。ダウンロードは行われませんでした。",
   "This workbook is open read-only, so its sheets cannot be changed.": "このブックは読み取り専用で開かれているため、シートを変更できません。",
   "This workbook is open read-only, so nothing can be written into it. Save a copy first.": "このブックは読み取り専用で開いているため、何も書き込めません。先にコピーを保存してください。",
   "This workbook is open read-only, so nothing here writes to it.": "このブックは読み取り専用で開いているため、ここでの操作は書き込まれません。",
@@ -701,7 +707,6 @@ export const ja: Catalog = {
   "{n} of {all} rows — a filter is hiding the rest.": "{all} 行中 {n} 行 — 残りはフィルターで非表示です。",
   "{n} replaced": "{n} 件を置換しました",
   "{n} rows": "{n} 行",
-  "{n} sheet(s) are not datasets and are not in the .xlsx: {names}.": "{n} 件のシートはデータセットではないため .xlsx に含まれていません: {names}。",
   "{n} source rows": "元データ {n} 行",
   "{n} value(s) are not numbers and were not counted": "{n} 個の値は数値ではないため集計されませんでした",
   "{n} value(s) could not be read as this format, and were left as they are.": "{n} 件の値をこの書式として読み取れなかったため、そのままにしました。",
@@ -851,7 +856,6 @@ export const ja: Catalog = {
   "This workbook defines a name that this import doesn’t bring in. Formulas that used it show the value Excel last calculated, with the formula text kept beside it.": "このブックには、今回のインポートで取り込まない名前が定義されています。これを使っていた数式は Excel が最後に計算した値を表示し、数式のテキストは横に保持されます。",
   "This workbook defines {n} names ({list}) that this import doesn’t bring in. Formulas that used them show the value Excel last calculated, with the formula text kept beside it.": "このブックには、今回のインポートで取り込まない名前が {n} 個（{list}）定義されています。これらを使っていた数式は Excel が最後に計算した値を表示し、数式のテキストは横に保持されます。",
   "This workbook defines {n} names that this import doesn’t bring in. Formulas that used them show the value Excel last calculated, with the formula text kept beside it.": "このブックには、今回のインポートで取り込まない名前が {n} 個定義されています。これらを使っていた数式は Excel が最後に計算した値を表示し、数式のテキストは横に保持されます。",
-  "This workbook has no datasets to export.": "このブックには書き出すデータセットがありません。",
   "This workbook uses the 1904 date system (from Excel for Mac). Its dates were converted, so they read correctly here.": "このブックは 1904 年日付システム（Mac 版 Excel）を使っています。日付は変換済みなので、ここで正しく表示されます。",
   "Two columns are called “{column}”; the second is kept as a separate column.": "「{column}」という列が 2 つあります。2 つ目は別の列として残しました。",
   "Write a percentage as a number here: 15% is 0.15.": "ここではパーセントを数値で書いてください: 15% は 0.15 です。",

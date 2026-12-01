@@ -3,6 +3,18 @@
 A spreadsheet where **one HTML file is the whole workbook**: the grid, the
 formulas, the charts built from them, the viewer, and the editor.
 
+Excel export includes dataset and free-cell spreadsheet sheets in workbook order.
+Spreadsheet cells keep their coordinates, scalar types, date/number formats,
+appearance, row heights, column widths and frozen panes. A conservative subset
+of formulas stays live; unsupported expressions and array spills export their
+calculated values with a notice. Ordinary text beginning with `=` stays text.
+Export is sparse, with Excel's address limits and a 200,000 stored-cell budget
+per spreadsheet; skipped cells and calculation limits are reported.
+
+This is not a complete Excel round trip: imported worksheets still become
+datasets, placed tables export on separate dataset worksheets, and charts,
+images, pivots, conditional formatting, comments and VBA are not exported.
+
 ## Status: in development. Not released.
 
 **This directory is a construction site, not a product.** `bento/dash` has no
