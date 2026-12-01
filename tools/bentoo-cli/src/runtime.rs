@@ -80,7 +80,16 @@ pub fn source_hash(root: &Path, app: &str) -> io::Result<String> {
             .replace('\\', "/");
         files.push((name, fs::read_to_string(path)?.replace("\r\n", "\n")));
     }
-    files.sort_by(|a, b| a.0.encode_utf16().cmp(b.0.encode_utf16()));
+    files.sort_by(|a, b| {
+        let native = |name: &str| {
+            if cfg!(windows) {
+                name.replace('/', "\\")
+            } else {
+                name.to_owned()
+            }
+        };
+        native(&a.0).encode_utf16().cmp(native(&b.0).encode_utf16())
+    });
     let mut hash = Sha256::new();
     for (name, text) in files {
         hash.update(name.as_bytes());
@@ -98,6 +107,9 @@ pub fn capabilities(binary: &[u8], app: &str) -> io::Result<Value> {
     apps(Some(app))?;
     if binary.is_empty() || binary.len() > MAX_WASM {
         return Err(error("embedded WASM exceeds the verification budget"));
+    }
+    if !binary.starts_with(b"\0asm\x01\0\0\0") {
+        return Err(error("runtime must be a version-1 WASM binary"));
     }
     let mut config = Config::default();
     config.consume_fuel(true);
@@ -161,6 +173,14 @@ pub fn capabilities(binary: &[u8], app: &str) -> io::Result<Value> {
         let len = reply_len as u32 as usize;
         if reply_ptr == 0 || len == 0 || len > MAX_REPLY {
             return Err(error("missing or oversized runtime capabilities"));
+        }
+        let input_start = ptr as u32 as usize;
+        let reply_start = reply_ptr as u32 as usize;
+        if reply_start < input_start + input.len() && input_start < reply_start.saturating_add(len)
+        {
+            return Err(error(
+                "runtime reply overlaps the caller-owned input buffer",
+            ));
         }
         let mut bytes = vec![0; len];
         memory
@@ -399,6 +419,7 @@ mod tests {
     #[test]
     fn malformed_or_incomplete_abi_and_base64_are_refused() {
         assert!(capabilities(b"not wasm", "slides").is_err());
+        assert!(capabilities(b"(module)", "slides").is_err());
         assert!(capabilities(b"\0asm\x01\0\0\0", "slides").is_err());
         let source = embedded("slides");
         let bad = source.replace(constant(&source, "WASM_BASE64").unwrap(), "!!!!");
@@ -498,6 +519,16 @@ mod tests {
     fn no_imports_bounds_utf8_and_fuel_gates_are_exercised() {
         let reply = br#"{"ok":true,"protocol":1,"app":"slides","name":"bentoo/slides/runtime","features":[]}"#;
         assert!(capabilities(&fixture(reply, false, false, false), "slides").is_ok());
+        let mut aliased = fixture(reply, false, false, false);
+        let dispatch = aliased
+            .windows(5)
+            .position(|bytes| bytes == [0, 0x41, 0x80, 0x10, 0x0b])
+            .unwrap();
+        aliased[dispatch + 3] = 0x08;
+        assert!(capabilities(&aliased, "slides")
+            .unwrap_err()
+            .to_string()
+            .contains("overlaps"));
         assert!(capabilities(&fixture(reply, false, true, false), "slides")
             .unwrap_err()
             .to_string()
