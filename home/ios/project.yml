@@ -42,14 +42,16 @@ targets:
       - name: Check the bundled release histories
         basedOnDependencyAnalysis: false
         script: |
-          export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
+          export PATH="$HOME/.cargo/bin:$PATH:/opt/homebrew/bin:/usr/local/bin"
           MODE=--warn
           if [ "$CONFIGURATION" = "Release" ]; then MODE=; fi
-          if ! command -v node >/dev/null 2>&1; then
-            if [ -z "$MODE" ]; then echo "error: node is needed to check the bundled release histories"; exit 1; fi
-            echo "warning: node not found, so the bundled release histories were not checked"; exit 0
+          if ! command -v cargo >/dev/null 2>&1; then
+            if [ -z "$MODE" ]; then echo "error: Rust/Cargo is needed to check the bundled release histories"; exit 1; fi
+            echo "warning: Cargo not found, so the bundled release histories were not checked"; exit 0
           fi
-          node "$SRCROOT/../../scripts/check-ios-release-history.mjs" $MODE
+          if cargo run --locked --manifest-path "$SRCROOT/../../tools/bentoo-cli/Cargo.toml" -- release-history --root "$SRCROOT/../.." $MODE; then exit 0; fi
+          if [ -n "$MODE" ]; then echo "warning: the native bundled release-history check could not run"; exit 0; fi
+          exit 1
     settings:
       base:
         INFOPLIST_FILE: Info.plist
