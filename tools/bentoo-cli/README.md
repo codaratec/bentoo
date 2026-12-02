@@ -29,7 +29,7 @@ ports three foundational rigs; the historical full collection remains separate.
 `node-audit --json` lists that remaining migration work; `--strict` fails while
 full regression/release orchestration remains unfinished.
 
-`test-scripts --all` runs twenty-four original TypeScript regression rigs (13,574
+`test-scripts --all` runs forty-five original TypeScript regression rigs (15,637
 checks) in isolated Chrome module workers, bundled by native esbuild and
 driven by Rust CDP. `--list` names the supported rigs; `--test type-math` selects
 one. Assertions and fixtures come from the existing scripts unchanged. Worker
@@ -51,6 +51,22 @@ The source suites also exercise the type document model, styles, captions and
 cross-references, signed redline operations, the drawing model, and talk message
 and Markdown behavior. Their original scripts and assertions are unchanged;
 each admitted suite retains its own nonvacuous assertion baseline.
+
+Additional suites cover comments, links, search, images and print output;
+drawing history/preview/SVG; strict Markdown; mail invitations; and canvas cells,
+XLSX canvas round trips and Excel formulas. The original undo rig still requires
+timers and remains unported; the native driver does not suppress that refusal.
+
+Source tests default to UTC. Repeat `--timezone ZONE` for an explicit matrix,
+for example `test-scripts --test spaces-journal --timezone UTC --timezone
+Europe/Berlin --timezone Australia/Lord_Howe`. Six zones are admitted: UTC,
+Europe/Berlin, America/Los_Angeles, Pacific/Kiritimati, Australia/Lord_Howe and
+Pacific/Niue. Every zone gets a fresh worker, actual Chrome timezone override
+and its own report entry. Native execution recognizes the four complete original
+journal/gantt/calc/trail loops, preserving all 18 cases and the trail bundle
+recipe. Altered commands, unsupported zones, repeated zones and shell injection
+remain blocked. Real Date/Intl, DST, half-hour DST and wrong-zone controls guard
+against replacing the matrix with UTC labels.
 
 Native offline artifact commands are `sign-payload`, `sign-release`,
 `sign-history`, `sign-packs`, `verify-signature`, `pack-list`, `pack-index-check`,
@@ -82,6 +98,17 @@ arguments/conditions/environment variants/providers stay blocked. Reports bind
 actual copied source/artifacts, tool recipe, executable, environment and logs;
 pass reuse is disabled. Timeout/cancellation clean up the native process tree.
 
+Child/provider reports include observed process-tree resident-memory peaks.
+Windows starts roots suspended and assigns their owned job before resuming,
+so early children join the same ownership boundary. Successful verified jobs
+can teach future reservations through the ignored `native-memory.json` cache;
+identity includes platform, builder recipe, executable and environment. Each
+semantic job keeps four observations and uses the maximum of its last two.
+Failed/flaky/rerun/dry/incomplete results cannot teach estimates. The memory
+budget schedules reservations; an oversized job runs alone. It is not an OS
+memory limit or a reusable test pass. Linux measurements remain observation-only
+until detached-process ownership is complete; macOS measurements are unavailable.
+
 `native-check --affected BASE --dry-run` previews a quick check. `native-sweep`
 previews or attempts the full/release selection, with every unported or
 unavailable step visible. Full, release and sweep completion are still gated:
@@ -94,6 +121,15 @@ version snapshots. Working-tree CRLF is accepted when checking the current
 schema; pinned files retain their exact bytes. `site-assets --shell PATH --out
 DIRECTORY` assembles the landing page, embedded fonts/posters and static root
 assets without Node. Gallery, QR, guestbook and publication remain separate.
+
+`site-host --tree DIRECTORY [--json]` stages `_headers`, `_redirects`,
+`wrangler.toml` and `.assetsignore` from the original authored host templates.
+It preserves the original routing, charset/MIME rules, rule limits and UTF-16
+sorting. Use a legacy-shaped site tree, such as the `site-assets` output; the
+original MIME table deliberately refuses unsupported extensions, including the
+Nginx launcher's `.mjs` files. Links, unsafe routing paths and inherited MIME
+prototype names are refused before output writes. This command only stages local
+files; it does not publish a site.
 
 Build a standalone executable once, then run it without a Rust installation:
 

@@ -186,7 +186,7 @@ fn parse(args: &[String]) -> io::Result<Arguments> {
     }
     Ok(out)
 }
-const HELP: &str = "bentoo native-check [--affected [BASE] | --full | --release APP [--since BASE]] [options]\nbentoo native-sweep [--affected [BASE] | --full | --release APP [--since BASE]] [options]\n\nNative-check defaults to affected; native-sweep defaults to full. Options:\n  --only TERMS       Comma-separated literal id/name/script terms; full mode only.\n  --deep             Include the deep tier; preserve actual host-platform checks.\n  --jobs N           Concurrent native jobs, 1..64.\n  --memory MB        Job memory budget in MiB.\n  --budget SECONDS   Affected selection estimate, default 15; pinned checks remain selected.\n  --timeout SECONDS  Per-provider/step timeout; default 2700, maximum 86400.\n  --dry-run          Plan only; the report is not a test pass.\n  --json             Write structured plan/run output to stdout.\n  --out FILE         Write structured plan/run output to a file.\n  --logs DIR         Native child logs (no shell execution).\n  --results DIR      Append-only native sweep receipt, after a real run.\n  --rerun-failed     Rerun failures alone; flaky runs still fail.\n  --root PATH        Repository root.\n\nAffected execution has the original 45-second start deadline. Full/release runs\nhave no quick deadline. Unsupported commands/providers/variants stay blocked.\nPartial native runs never authorize releases. Historical --head execution and\nplatform overrides are refused; use affected-plan for historical read-only plans.";
+const HELP: &str = "bentoo native-check [--affected [BASE] | --full | --release APP [--since BASE]] [options]\nbentoo native-sweep [--affected [BASE] | --full | --release APP [--since BASE]] [options]\n\nNative-check defaults to affected; native-sweep defaults to full. Options:\n  --only TERMS       Comma-separated literal id/name/script terms; full mode only.\n  --deep             Include the deep tier; preserve actual host-platform checks.\n  --jobs N           Concurrent native jobs, 1..64.\n  --memory MB        Reservation budget in MiB; oversized jobs run alone.\n  --budget SECONDS   Affected selection estimate, default 15; pinned checks remain selected.\n  --timeout SECONDS  Per-provider/step timeout; default 2700, maximum 86400.\n  --dry-run          Plan only; the report is not a test pass.\n  --json             Write structured plan/run output to stdout.\n  --out FILE         Write structured plan/run output to a file.\n  --logs DIR         Native child logs (no shell execution).\n  --results DIR      Append-only native sweep receipt, after a real run.\n  --rerun-failed     Rerun failures alone; flaky runs still fail.\n  --root PATH        Repository root.\n\nAffected execution has the original 45-second start deadline. Full/release runs\nhave no quick deadline. Unsupported commands/providers/variants stay blocked.\nPartial native runs never authorize releases. Historical --head execution and\nplatform overrides are refused; use affected-plan for historical read-only plans.";
 
 #[derive(Serialize)]
 struct SourceSummary {
@@ -216,6 +216,34 @@ struct WorkflowReport {
     plan: runner::ExecutionPlan,
     run: runner::RunReport,
     remembered_receipt: Option<PathBuf>,
+    memory_estimates: MemoryEstimates,
+}
+#[derive(Serialize)]
+struct MemoryEstimates {
+    cache: PathBuf,
+    loaded_reservations: usize,
+    learned_jobs: usize,
+    saved: bool,
+    notes: Vec<String>,
+}
+fn memory_learning_permitted(
+    report: &runner::RunReport,
+    identity: &runner::memory::Identity,
+) -> bool {
+    let digest = |value: &str| {
+        value.len() == 64
+            && value
+                .bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    };
+    !report.dry_run
+        && report.diagnostics.is_empty()
+        && digest(&report.source_sha256)
+        && report.source_sha256 == report.staged_source_sha256
+        && digest(&report.staged_artifacts_sha256)
+        && report.recipe_sha256 == identity.recipe_sha256
+        && report.executable_sha256 == identity.executable_sha256
+        && report.environment_sha256 == identity.environment_sha256
 }
 #[derive(Debug)]
 struct Completion {
@@ -367,7 +395,15 @@ pub fn run(args: &[String]) -> io::Result<()> {
             .collect(),
     );
     options.base = Some(source_plan.base.clone());
-    let execution = runner::plan(&root, &source_plan.catalog, &options)?;
+    let mut execution = runner::plan(&root, &source_plan.catalog, &options)?;
+    let memory_path = root.join("tools/bentoo-cli/.cache/native-memory.json");
+    let memory_identity = runner::memory::Identity::current(&root, &options.executable)?;
+    let mut memory_weights = runner::memory::Weights::load(&memory_path, &memory_identity)?;
+    options.memory_weights_mb = memory_weights.reservations(&execution)?;
+    let loaded_reservations = options.memory_weights_mb.len();
+    if loaded_reservations > 0 {
+        execution = runner::plan(&root, &source_plan.catalog, &options)?;
+    }
     // The affected graph and the execution snapshot must refer to the same bytes.
     // The runner independently checks its snapshot again before staging/execution.
     if affected::TreeView::load(&root, None)?.sha256 != source_plan.source_view_sha256 {
@@ -377,6 +413,26 @@ pub fn run(args: &[String]) -> io::Result<()> {
     }
     options.elapsed_before_run_ms = started.elapsed().as_millis().min(u64::MAX as u128) as u64;
     let mut result = runner::run(&root, &execution, &options)?;
+    let mut learned_jobs = 0;
+    if memory_learning_permitted(&result, &memory_identity) {
+        for entry in &result.results {
+            let item = execution
+                .items
+                .iter()
+                .find(|item| item.step.id == entry.id)
+                .ok_or_else(|| invalid("memory observation is absent from its execution plan"))?;
+            if memory_weights.learn(item, entry, result.mode)? {
+                learned_jobs += 1;
+            }
+        }
+    } else {
+        memory_weights.notes.push(
+            "memory estimates were not learned: dry run or incomplete execution integrity".into(),
+        );
+    }
+    if learned_jobs > 0 {
+        memory_weights.save_atomic(&memory_path)?;
+    }
     let coverage = completion(
         &args.command,
         args.mode,
@@ -428,6 +484,13 @@ pub fn run(args: &[String]) -> io::Result<()> {
         plan: execution,
         run: result,
         remembered_receipt: remembered,
+        memory_estimates: MemoryEstimates {
+            cache: memory_path,
+            loaded_reservations,
+            learned_jobs,
+            saved: learned_jobs > 0,
+            notes: memory_weights.notes,
+        },
     };
     if let Some(path) = &args.output {
         write_report(&root.join(path), &report)?;
@@ -515,6 +578,15 @@ fn print_summary(report: &WorkflowReport) {
     for diagnostic in &report.run.diagnostics {
         println!("  diagnostic: {diagnostic}");
     }
+    println!(
+        "memory estimates: {} loaded reservations, {} learned jobs; {}",
+        report.memory_estimates.loaded_reservations,
+        report.memory_estimates.learned_jobs,
+        report.memory_estimates.cache.display()
+    );
+    for note in &report.memory_estimates.notes {
+        println!("  memory: {note}");
+    }
     if let Some(path) = &report.run.logs {
         println!("logs: {path}");
     }
@@ -579,6 +651,48 @@ fn write_report(path: &Path, report: &impl Serialize) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn memory_history_rejects_dry_runs_and_invalidated_execution_evidence() {
+        let identity = runner::memory::Identity {
+            platform: "windows-x86_64".into(),
+            recipe_sha256: "1".repeat(64),
+            executable_sha256: "2".repeat(64),
+            environment_sha256: "3".repeat(64),
+        };
+        let original = serde_json::json!({
+            "format":1,"mode":"full","scope":"all","base":null,
+            "commit":"a".repeat(40),"source_sha256":"4".repeat(64),
+            "staged_source_sha256":"4".repeat(64),"staged_artifacts_sha256":"5".repeat(64),
+            "generated_inputs":{},"definition_sha256":"6".repeat(64),
+            "executable_sha256":identity.executable_sha256,"recipe_sha256":identity.recipe_sha256,
+            "environment_sha256":identity.environment_sha256,"started_unix_ms":1,"milliseconds":1,
+            "dry_run":false,"ok":false,"complete":false,"release_eligible":false,
+            "cache_policy":"no-pass-reuse","jobs":1,"memory_mb":2048,
+            "providers":[],"results":[],"omitted":["unported"],"diagnostics":[],"logs":null
+        });
+        let valid: runner::RunReport = serde_json::from_value(original.clone()).unwrap();
+        // Partial historical coverage does not discard an independently sound
+        // executed job's resource observation. Each job still has its own guard.
+        assert!(memory_learning_permitted(&valid, &identity));
+        for (field, bad) in [
+            ("dry_run", serde_json::json!(true)),
+            (
+                "diagnostics",
+                serde_json::json!(["source changed after execution"]),
+            ),
+            ("staged_source_sha256", serde_json::json!("7".repeat(64))),
+            ("source_sha256", serde_json::json!("")),
+            ("staged_artifacts_sha256", serde_json::json!("x".repeat(64))),
+            ("recipe_sha256", serde_json::json!("7".repeat(64))),
+            ("executable_sha256", serde_json::json!("7".repeat(64))),
+            ("environment_sha256", serde_json::json!("7".repeat(64))),
+        ] {
+            let mut value = original.clone();
+            value[field] = bad;
+            let invalid = serde_json::from_value(value).unwrap();
+            assert!(!memory_learning_permitted(&invalid, &identity), "{field}");
+        }
+    }
     #[test]
     fn subset_success_cannot_turn_into_full_or_release_success() {
         let subset = completion(

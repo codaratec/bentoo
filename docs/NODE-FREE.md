@@ -53,12 +53,13 @@ tools/bentoo-cli/target/release/bentoo convert --out local-converter
 | `build` | Fresh isolated sources, native esbuild 0.28.1, audited Reveal/Moveable transforms, inline assets, Rust Zopfli packing and shell/splice checks. Both branded and historical filenames are written. |
 | `check` | Current runtimes/catalogs, semantic typechecks, native shell/splice checks and inspection of the actual packed JS for one own WASM and no other app's dormant payload. |
 | `test-runtime` | Actual Wasmi ABI/history checks, 2,000 floating-point patterns, 250 view fixtures, eight app boundaries and all 32 packaged isolation negative controls. |
-| `test-scripts` | Twenty-four unchanged source rigs in isolated Chrome workers, with 13,574 original checks, explicit assertion/byte capabilities and independent driver failure controls. |
+| `test-scripts` | Forty-five unchanged source rigs in isolated Chrome workers, with 15,637 original checks, explicit assertion/byte capabilities, real timezone matrices and independent driver failure controls. |
 | `ci-catalog [--check]` | Native parsing of the historical workflows, matrices, composite actions, providers and tier registrations. Registration is recorded separately from execution. |
 | `affected-plan` | Native Git snapshots, dependency graph, tier/budget selection and conservative Rust/deleted-import/CI-context edges. Planning executes no listed commands. |
 | `native-check` / `native-sweep` | Exact admitted commands in a sealed local clone, native providers, bounded process trees/logs and source/artifact/tool evidence. Unsupported steps remain visible and blocked; partial passes cannot certify a full sweep or release. |
 | `schema [--check]` | The authoritative schema function runs through native esbuild and Chrome. Published version snapshots retain their exact bytes. |
 | `site-assets --shell PATH --out DIRECTORY` | Native assembly of the landing page, embedded fonts/posters, download size and static root assets. Gallery/QR/guestbook/publication remain separate migration work. |
+| `site-host --tree DIRECTORY` | Local staging of the four original host routing/configuration files, with exact valid-output parity and guarded paths. Does not publish. |
 | `node-audit [--strict] [--json]` | Static CI inventory and explicit unfinished work. Not a proof of transitive execution or full historical coverage. |
 | `browser-check` / `check --browser` | Native WebSocket CDP driver and Chrome/Chromium. Offline startup, English default, one own module, no remote WASM, screenshots, synchronous loader conformance and key DOCX/XLSX editor workflows. |
 | `serve` | Read-only loopback HTTP server with fixed routes, GET/HEAD, bounded workers/headers and traversal/symlink rejection. |
