@@ -17,6 +17,7 @@ const encodeNumber = (n: number): number | string => Object.is(n, -0) ? '-0' : N
 const decodeNumber = (n: unknown): number => typeof n === 'number' ? n : n === '-0' ? -0 : n === 'NaN' ? NaN : n === 'Infinity' ? Infinity : n === '-Infinity' ? -Infinity : fail()
 function encodeVal(v: Val): Record<string, unknown> {
   plain(v)
+  if (!Object.hasOwn(v,'n') || ['u','date','clock'].some(k=>k in v&&!Object.hasOwn(v,k))) fail()
   if (typeof v.n !== 'number' || Reflect.ownKeys(v).some(k => !['n', 'u', 'date', 'clock'].includes(String(k)))) fail()
   const out: Record<string, unknown> = { n: encodeNumber(v.n) }
   if ('u' in v) { if (v.u !== undefined && (typeof v.u !== 'string' || v.u.length > 65536)) fail(); out.u = v.u ?? null }
@@ -32,6 +33,7 @@ export function decodeVal(v: unknown): Val {
 }
 function context(ctx: CalcCtx): Record<string, unknown> {
   plain(ctx)
+  if (['vars','above','today'].some(k=>k in ctx&&!Object.hasOwn(ctx,k))) fail()
   const out: Record<string, unknown> = {}
   if (ctx.vars !== undefined) {
     if (!(ctx.vars instanceof Map) || Object.getPrototypeOf(ctx.vars) !== Map.prototype || Reflect.ownKeys(ctx.vars).length || ctx.vars.size > 4096) fail()
@@ -39,7 +41,7 @@ function context(ctx: CalcCtx): Record<string, unknown> {
     out.vars = Array.from(ctx.vars, ([k, v]) => { if (typeof k !== 'string' || k.length > 200) fail(); const val=encodeVal(v); chars+=k.length+(typeof val.u==='string'?val.u.length:0); if(chars>65536)fail(); return [k, val] })
   }
   if (ctx.above !== undefined) {
-    if (!Array.isArray(ctx.above) || ctx.above.length > 4096 || Object.getPrototypeOf(ctx.above) !== Array.prototype || Reflect.ownKeys(ctx.above).some(k => k !== 'length' && (typeof k !== 'string' || !/^\d+$/.test(k) || !('value' in Object.getOwnPropertyDescriptor(ctx.above!, k)!)))) fail()
+    if (!Array.isArray(ctx.above) || ctx.above.length > 4096 || Object.getPrototypeOf(ctx.above) !== Array.prototype || Reflect.ownKeys(ctx.above).length!==ctx.above.length+1 || Reflect.ownKeys(ctx.above).some(k => k !== 'length' && (typeof k !== 'string' || !/^\d+$/.test(k) || !('value' in Object.getOwnPropertyDescriptor(ctx.above!, k)!)))) fail()
     out.above = Array.from(ctx.above, n => typeof n === 'number' ? encodeNumber(n) : fail())
   }
   if (ctx.today !== undefined) { if (typeof ctx.today !== 'string' || ctx.today.length > 200) fail(); out.today = ctx.today }
@@ -71,7 +73,7 @@ export function calcRequest(mode: string, args: { source?: string; ctx?: CalcCtx
       if (args.lines.length > 512) fail()
       if (!Array.isArray(args.lines) || Object.getPrototypeOf(args.lines)!==Array.prototype || Reflect.ownKeys(args.lines).some(k=>k!=='length'&&(typeof k!=='string'||!/^\d+$/.test(k)||!('value' in Object.getOwnPropertyDescriptor(args.lines!,k)!))))fail()
       let chars=0
-      request.lines = args.lines.map(l => { plain(l); if (typeof l.id !== 'string' || typeof l.text !== 'string' || l.id.length > 200 || l.text.length > 65536) fail(); chars+=l.id.length+l.text.length;if(chars>65536)fail();return { id: l.id, text: l.text } })
+      request.lines = args.lines.map(l => { plain(l); if (!Object.hasOwn(l,'id')||!Object.hasOwn(l,'text')||typeof l.id !== 'string' || typeof l.text !== 'string' || l.id.length > 200 || l.text.length > 65536) fail(); chars+=l.id.length+l.text.length;if(chars>65536)fail();return { id: l.id, text: l.text } })
       request.upTo = args.upTo
     }
     if (JSON.stringify(request).length > 256 * 1024) fail()
