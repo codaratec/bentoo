@@ -72,8 +72,8 @@ export function calcRequest(mode: string, args: { source?: string; ctx?: CalcCtx
     if (args.source !== undefined) { if (typeof args.source !== 'string' || args.source.length > 65536) fail(); request.source = args.source }
     if (args.val !== undefined) request.val = encodeVal(args.val)
     if (args.lines !== undefined) {
-      if (args.lines.length > 512) fail()
-      if (!Array.isArray(args.lines) || Object.getPrototypeOf(args.lines)!==Array.prototype || Reflect.ownKeys(args.lines).some(k=>k!=='length'&&(typeof k!=='string'||!/^\d+$/.test(k)||!('value' in Object.getOwnPropertyDescriptor(args.lines!,k)!))))fail()
+      if (!Array.isArray(args.lines) || Object.getPrototypeOf(args.lines)!==Array.prototype) fail()
+      if (args.lines.length > 512 || Reflect.ownKeys(args.lines).some(k=>k!=='length'&&(typeof k!=='string'||!/^\d+$/.test(k)||!('value' in Object.getOwnPropertyDescriptor(args.lines!,k)!))))fail()
       let chars=0
       request.lines = args.lines.map(l => { plain(l); if (!Object.hasOwn(l,'id')||!Object.hasOwn(l,'text')||typeof l.id !== 'string' || typeof l.text !== 'string' || l.id.length > 200 || l.text.length > 65536) fail(); chars+=l.id.length+l.text.length;if(chars>65536)fail();return { id: l.id, text: l.text } })
       request.upTo = args.upTo

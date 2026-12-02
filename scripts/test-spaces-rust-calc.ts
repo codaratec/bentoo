@@ -93,6 +93,11 @@ assert.throws(()=>calc.evaluate(undefined as never),TypeError);assert.throws(()=
 assert.throws(()=>calc.feed(calc.freshContext(),undefined as never),TypeError);assert.throws(()=>old.feed(old.freshContext(),undefined as never),TypeError);checks++
 eq(calc.asksForAnswer(undefined as never),old.asksForAnswer(undefined as never),'missing opt-in string keeps original coercion')
 eq(calc.definition(undefined as never),old.definition(undefined as never),'missing definition keeps original coercion')
+const pageReads:string[]=[]
+const iterable={get length(){pageReads.push('length');return 0},*[Symbol.iterator](){pageReads.push('iter');yield{id:'a',text:'3'}}}
+const pageActual=calc.pageContext(iterable as never,''),actualReads=pageReads.splice(0)
+eq(pageActual,old.pageContext(iterable as never,''),'legacy iterable page context')
+eq(actualReads,pageReads,'non-array page preflight never reads length')
 for(const val of [{n:-0,u:''},{n:2,u:undefined,date:false,clock:false},{n:5,u:'unknown'}])for(const s of ['x','x+0','x*2','x^2']){
   const ctx={vars:new Map([['x',val]])};eq(calc.evaluate(s,ctx),old.evaluate(s,ctx),'optional flags, empty units and signed zero')
 }
