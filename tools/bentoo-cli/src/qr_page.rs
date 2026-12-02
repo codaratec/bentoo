@@ -875,8 +875,11 @@ pub fn check_browser(path: &Path) -> io::Result<usize> {
     // Observer negative control: a separate HTTP page without CSP requests
     // another loopback origin. Fetch must refuse it before forwarding it;
     // this does not depend on mixed-content or CSP rejection.
+    // A lax-policy probe otherwise permits Chrome's automatic /favicon.ico
+    // fetch. Give that browser resource an explicit local data URL; every
+    // unexpected HTTP path must still fail rather than being filtered out.
     let probe_server = LocalServer::start(
-        b"<!doctype html><meta charset=utf-8><title>transport probe</title>".to_vec(),
+        b"<!doctype html><meta charset=utf-8><link rel=icon href=\"data:,\"><title>transport probe</title>".to_vec(),
     )?;
     let mut probe = new_page(
         &browser,
@@ -901,8 +904,11 @@ pub fn check_browser(path: &Path) -> io::Result<usize> {
         ));
     }
     probe.command("Page.close", json!({}))?;
-    if probe_server.finish()?.iter().any(|path| path != "/q/") {
-        return Err(invalid("QR transport probe received an unexpected request"));
+    let probe_paths = probe_server.finish()?;
+    if probe_paths.iter().any(|path| path != "/q/") {
+        return Err(invalid(format!(
+            "QR transport probe received an unexpected request: {probe_paths:?}"
+        )));
     }
     checks += 1;
     let paths = server.finish()?;
