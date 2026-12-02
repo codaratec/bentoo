@@ -6,6 +6,8 @@
 //! Pass reuse is deliberately disabled until every native proof is migrated.
 #[path = "check_runner/evidence.rs"]
 mod evidence;
+#[path = "check_runner/memory.rs"]
+pub mod memory;
 #[path = "check_runner/process.rs"]
 mod process;
 #[path = "check_runner/sweep.rs"]
@@ -159,6 +161,8 @@ pub struct ResultEntry {
     pub key: String,
     pub flaky: bool,
     pub rerun: Option<Box<ResultEntry>>,
+    #[serde(default)]
+    pub memory: memory::Usage,
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ProviderResult {
@@ -170,6 +174,8 @@ pub struct ProviderResult {
     pub exit_code: Option<i32>,
     pub log: Option<String>,
     pub log_sha256: Option<String>,
+    #[serde(default)]
+    pub memory: memory::Usage,
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RunReport {
@@ -226,6 +232,7 @@ fn here() -> &'static str {
     }
 }
 fn validate_options(options: &Options) -> io::Result<()> {
+    memory::validate_weights(&options.memory_weights_mb)?;
     if options.jobs == 0
         || options.jobs > 64
         || options.memory_mb == 0
@@ -330,12 +337,6 @@ pub fn plan(root: &Path, catalog: &Catalog, options: &Options) -> io::Result<Exe
             .get(&step.signature)
             .copied()
             .unwrap_or_else(|| (options.memory_mb / options.jobs).max(1));
-        if memory_mb > options.memory_mb {
-            blocked.push(format!(
-                "step memory reservation {memory_mb} MB exceeds run budget {} MB",
-                options.memory_mb
-            ));
-        }
         items.push(Item {
             step: step.clone(),
             invocation,
@@ -717,6 +718,7 @@ pub fn run(root: &Path, plan: &ExecutionPlan, options: &Options) -> io::Result<R
                 exit_code: None,
                 log: None,
                 log_sha256: None,
+                memory: memory::Usage::default(),
             }
         } else if name == "browser" {
             match evidence::browser() {
@@ -729,6 +731,7 @@ pub fn run(root: &Path, plan: &ExecutionPlan, options: &Options) -> io::Result<R
                     exit_code: None,
                     log: None,
                     log_sha256: Some(evidence::hash_file(&path)?),
+                    memory: memory::Usage::default(),
                 },
                 Err(e) => ProviderResult {
                     name: name.clone(),
@@ -739,6 +742,7 @@ pub fn run(root: &Path, plan: &ExecutionPlan, options: &Options) -> io::Result<R
                     exit_code: None,
                     log: None,
                     log_sha256: None,
+                    memory: memory::Usage::default(),
                 },
             }
         } else if let Some(invocation) = provider_invocation(&name) {
@@ -763,6 +767,7 @@ pub fn run(root: &Path, plan: &ExecutionPlan, options: &Options) -> io::Result<R
                 exit_code: outcome.code,
                 log: Some(log.display().to_string()),
                 log_sha256: Some(evidence::hash_file(&log)?),
+                memory: outcome.memory,
             }
         } else {
             ProviderResult {
@@ -774,6 +779,7 @@ pub fn run(root: &Path, plan: &ExecutionPlan, options: &Options) -> io::Result<R
                 exit_code: None,
                 log: None,
                 log_sha256: None,
+                memory: memory::Usage::default(),
             }
         };
         provider_results.insert(name, result);
@@ -1012,11 +1018,35 @@ fn entry(item: &Item, status: Status, note: String) -> ResultEntry {
         key: String::new(),
         flaky: false,
         rerun: None,
+        memory: memory::Usage::default(),
     }
 }
 struct Reservation {
     amount: usize,
     total: Arc<Mutex<usize>>,
+}
+fn reserve_memory(
+    memory: &Arc<Mutex<usize>>,
+    amount: usize,
+    budget: usize,
+) -> io::Result<Option<Reservation>> {
+    if amount == 0 || budget == 0 {
+        return Err(invalid("invalid native memory reservation"));
+    }
+    let mut total = memory.lock().map_err(invalid)?;
+    // Like the legacy ledger, a measured job larger than the budget may
+    // run alone. This is a scheduling reservation, not an OS memory limit.
+    if *total == 0 || total.checked_add(amount).is_some_and(|sum| sum <= budget) {
+        *total = total
+            .checked_add(amount)
+            .ok_or_else(|| invalid("native memory reservation overflow"))?;
+        Ok(Some(Reservation {
+            amount,
+            total: memory.clone(),
+        }))
+    } else {
+        Ok(None)
+    }
 }
 impl Drop for Reservation {
     fn drop(&mut self) {
@@ -1086,15 +1116,9 @@ fn run_item(
         ));
     }
     let _reservation = loop {
-        let mut total = memory.lock().map_err(invalid)?;
-        if total.saturating_add(item.memory_mb) <= options.memory_mb {
-            *total += item.memory_mb;
-            break Reservation {
-                amount: item.memory_mb,
-                total: memory.clone(),
-            };
+        if let Some(reservation) = reserve_memory(memory, item.memory_mb, options.memory_mb)? {
+            break reservation;
         }
-        drop(total);
         if options.cancellation.load(Ordering::Acquire) {
             return Ok(entry(
                 item,
@@ -1160,6 +1184,7 @@ fn run_item(
     let mut result = entry(item, outcome.status, outcome.note);
     result.ms = outcome.ms;
     result.exit_code = outcome.code;
+    result.memory = outcome.memory;
     result.log = Some(log.display().to_string());
     result.log_sha256 = Some(evidence::hash_file(&log)?);
     result.key = key;
