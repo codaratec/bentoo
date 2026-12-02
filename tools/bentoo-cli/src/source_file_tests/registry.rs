@@ -1,0 +1,183 @@
+// SPDX-License-Identifier: MIT
+//! Manually reviewed complete original sources at 1b9803f8; never generated at build time.
+pub(super) struct Rig {
+    pub name: &'static str,
+    pub extension: &'static str,
+    pub pin: &'static str,
+    pub terminal: bool,
+    pub minimum: usize,
+    pub reads: &'static [&'static str],
+    pub modules: &'static [(&'static str, &'static str)],
+}
+const CSS: &[&str] = &["slides/src/styles.css"];
+pub(super) const RIGS: &[Rig] = &[
+    Rig {
+        name: "slides-accent-contrast",
+        extension: "ts",
+        pin: "fcd188b0f75ee5ed77e127b1416f9e909f0d89d925a975bbe8f37d0fe18417ea",
+        terminal: true,
+        minimum: 44,
+        reads: CSS,
+        modules: &[],
+    },
+    Rig {
+        name: "slides-edit-listeners",
+        extension: "ts",
+        pin: "17f99272a347aa2ad90aaf92d7fa77b88dfadbf2bfb8463d2855a053f8827b50",
+        terminal: true,
+        minimum: 8,
+        reads: &["slides/src/editor/canvas.ts"],
+        modules: &[],
+    },
+    Rig {
+        name: "slides-pt-br",
+        extension: "mjs",
+        pin: "a9e52e9a896754bd5baa4dfb7e3b8936b7d99734ee687c27a958878895d9445b",
+        terminal: true,
+        minimum: 29,
+        reads: &[
+            "slides/src/i18n/pt.ts",
+            "slides/src/editor/editor.ts",
+            "slides/src/editor/inspector/text.ts",
+            "slides/src/i18n/ja.ts",
+            "slides/src/i18n/zh-Hans.ts",
+            "slides/src/i18n/zh-Hant.ts",
+            "slides/src/i18n/es.ts",
+            "slides/src/i18n/fr.ts",
+            "slides/src/i18n/de.ts",
+            "slides/src/i18n/it.ts",
+        ],
+        modules: &[],
+    },
+    Rig {
+        name: "slides-theme",
+        extension: "mjs",
+        pin: "9ad5cf222697db4199486807bc8f1475b0d7214c97e5768947bec31d978a3ff2",
+        terminal: false,
+        minimum: 10,
+        reads: &["slides/src/styles.css", "slides/src/main.ts"],
+        modules: &[],
+    },
+    Rig {
+        name: "type-theme",
+        extension: "mjs",
+        pin: "3675b08064a4a7b7325f4e8066c016cfd145849565d55152992423a4a0e2a370",
+        terminal: false,
+        minimum: 8,
+        reads: &["type/src/styles.css"],
+        modules: &[],
+    },
+    Rig {
+        name: "slides-inspector-math",
+        extension: "ts",
+        pin: "127234def0fbbf59a93123019964e305fd9ad3566ffaded7378e6e3891e2fdc7",
+        terminal: true,
+        minimum: 53,
+        reads: &["slides/src/editor/inspector/numexpr.ts"],
+        modules: &[(
+            "slides/src/editor/inspector/numexpr.ts",
+            "61232390f1113e0eaaf31c4f29ee15222391dfa23c2c063fc94f9c590b2570a6",
+        )],
+    },
+    Rig {
+        name: "slides-math-href",
+        extension: "ts",
+        pin: "c0a7900d09d3d96df48608b0eee2f91fa1ffe38663de165fd5cef609c417fd0a",
+        terminal: true,
+        minimum: 12,
+        reads: &["slides/src/render.ts", "slides/src/maths/delimiters.ts"],
+        modules: &[
+            (
+                "slides/src/maths/delimiters.ts",
+                "c54c56dae953188b8e82238f99fe362b5e667f91d840229d06e0cfbf4a65b451",
+            ),
+            (
+                "slides/src/maths/mathml.ts",
+                "94a0de1eaa246d581ade5a1c5ca77a6c278ad0ee8f5d517e131bc09ef0be63da",
+            ),
+            (
+                "slides/src/maths/symbols.ts",
+                "1ec1f2a8c58697c806775588025bb724540a63a0383340833687d7b8799cfd02",
+            ),
+        ],
+    },
+    Rig {
+        name: "code-palette",
+        extension: "ts",
+        pin: "8023592297bba2278df4db4874b9d159fbc788bc2e3c5dc70f159276102de461",
+        terminal: true,
+        minimum: 19,
+        reads: &[
+            "slides/src/model.ts",
+            "slides/src/starterdeck.ts",
+            "slides/src/editor/inspector/color.ts",
+            "slides/src/editor/inspector/slide.ts",
+            "slides/src/code.ts",
+            "slides/src/editor/tokenspane.ts",
+            "slides/src/editor/inspector/tokenpicker.ts",
+        ],
+        modules: &[
+            (
+                "slides/src/code.ts",
+                "e3b416aabb519d8d422b6474bd14a4d7e36131d285a61b15ff716ab2ccc91bfb",
+            ),
+            (
+                "slides/src/diff.ts",
+                "f5997eacc292e15c276fa50b29a0667ec527fc1418744dc36ba94bd450f724b2",
+            ),
+            (
+                "kernel/src/tokenize.ts",
+                "c9492366e8378aff98f29948c3982b435d7fe94909a35e488f3f2e0b4b9b9ab2",
+            ),
+            (
+                "slides/src/palette.ts",
+                "8ffb3f1d58a6efe100c261696e39ab3b3b379daa2cd52be88059d58d76976dbb",
+            ),
+        ],
+    },
+    Rig {
+        name: "slides-fields",
+        extension: "ts",
+        pin: "e10f7ccce0182e0cee4377686d17c6ac04294dbba25e48a18c104d3194fcd536",
+        terminal: true,
+        minimum: 43,
+        reads: &[
+            "slides/src/render.ts",
+            "slides/src/editor/inspector/text.ts",
+        ],
+        modules: &[(
+            "slides/src/datefmt.ts",
+            "992d7bbf61efe70f1998623866b3c3a3f6a6b1cd85b37a637bc82edb4b72fe28",
+        )],
+    },
+    Rig {
+        name: "release-apps",
+        extension: "mjs",
+        pin: "a443b2454e1c6e8b25bec720691e5f78ddf5edffeb16adcdaa807b55120601d4",
+        terminal: false,
+        minimum: 50,
+        reads: &[
+            "slides/package.json",
+            "spaces/package.json",
+            "dash/package.json",
+            "slides/src/main.ts",
+            "spaces/src/main.ts",
+            "dash/src/main.ts",
+            "CHANGELOG.md",
+            "spaces/CHANGELOG.md",
+            "dash/CHANGELOG.md",
+            "docs/agents.md",
+            "docs/spaces-agents.md",
+        ],
+        modules: &[
+            (
+                "scripts/apps.mjs",
+                "9b9463db5460482f2a8b3458b4694d3d1ab0c1d36846f037b6587e7d551bce52",
+            ),
+            (
+                "scripts/lib/app-artifacts.mjs",
+                "6fcd0c9eb53fff562317ade7bc070b3c299b8b95c7f98bcec2bd871ea136e578",
+            ),
+        ],
+    },
+];

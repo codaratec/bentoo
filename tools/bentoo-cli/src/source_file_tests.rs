@@ -1,0 +1,426 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 The bentoo authors
+//! Original source-file rigs over a bounded, authenticated read-only snapshot.
+//! No Node, filesystem writes from scripts, or rewritten original assertions.
+mod registry;
+mod snapshot;
+#[cfg(test)]
+mod tests;
+
+use crate::{browser::Browser, deps, frontend, script_tests};
+use registry::{Rig, RIGS};
+use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
+use snapshot::{host_path, Snapshot};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs, io,
+    path::{Path, PathBuf},
+    process::Command,
+};
+
+fn invalid(message: impl std::fmt::Display) -> io::Error {
+    io::Error::other(message.to_string())
+}
+fn hash(bytes: impl AsRef<[u8]>) -> String {
+    format!("{:x}", Sha256::digest(bytes.as_ref()))
+}
+pub fn available_sources() -> Vec<String> {
+    RIGS.iter()
+        .map(|rig| format!("scripts/test-{}.{}", rig.name, rig.extension))
+        .collect()
+}
+pub fn native_invocation(args: &[&str]) -> bool {
+    matches!(args, ["--all"])
+        || matches!(args,["--test",name] if RIGS.iter().any(|rig|rig.name==*name))
+}
+fn approval(source: &str, pin: &str) -> io::Result<()> {
+    if hash(source.replace("\r\n", "\n")) != pin {
+        return Err(invalid("complete approved original source changed; review its body before updating the fixed source-file rig pin"));
+    }
+    Ok(())
+}
+fn entry_path(rig: &Rig) -> String {
+    format!("scripts/test-{}.{}", rig.name, rig.extension)
+}
+fn manifest(rig: &Rig) -> Vec<String> {
+    std::iter::once(entry_path(rig))
+        .chain(rig.reads.iter().map(|p| p.to_string()))
+        .chain(rig.modules.iter().map(|(p, _)| p.to_string()))
+        .collect()
+}
+struct Capability {
+    key: String,
+    bootstrap: String,
+    table: Value,
+}
+impl Capability {
+    fn new(table: Value) -> io::Result<Self> {
+        let key = script_tests::terminal_registration_token()?;
+        let bootstrap = include_str!("source_file_tests/audit.js")
+            .replace("__TOKEN__", &serde_json::to_string(&key).map_err(invalid)?);
+        Ok(Self {
+            key,
+            bootstrap,
+            table,
+        })
+    }
+    fn adapter(&self, windows: bool) -> io::Result<String> {
+        let encoded_key =
+            serde_json::to_string(&serde_json::to_string(&self.key).map_err(invalid)?)
+                .map_err(invalid)?;
+        Ok(include_str!("source_file_tests/adapter.js")
+            .replace("__WINDOWS__", if windows { "true" } else { "false" })
+            .replace("__KEY_JSON__", &encoded_key)
+            .replace(
+                "__TABLE__",
+                &serde_json::to_string(&self.table).map_err(invalid)?,
+            ))
+    }
+}
+fn write(
+    stage: &Path,
+    name: &str,
+    content: &str,
+    allowed: &mut BTreeMap<PathBuf, String>,
+) -> io::Result<PathBuf> {
+    let path = stage.join(name);
+    fs::create_dir_all(
+        path.parent()
+            .ok_or_else(|| invalid("missing stage parent"))?,
+    )?;
+    fs::write(&path, content)?;
+    allowed.insert(path.canonicalize()?, hash(content));
+    Ok(path)
+}
+fn native_output(command: &mut Command, context: &str) -> io::Result<()> {
+    let output = command
+        .env_remove("NODE_OPTIONS")
+        .env_remove("NODE_PATH")
+        .output()?;
+    if !output.status.success() || !output.stderr.is_empty() {
+        return Err(invalid(format!(
+            "{context}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        )));
+    }
+    Ok(())
+}
+fn transform(
+    esbuild: &Path,
+    stage: &Path,
+    snapshot: &Snapshot,
+    name: &str,
+    source: &str,
+    allowed: &mut BTreeMap<PathBuf, String>,
+) -> io::Result<PathBuf> {
+    let input = stage.join(if name.ends_with(".ts") {
+        "transform-input.ts"
+    } else {
+        "transform-input.mjs"
+    });
+    fs::write(&input, source)?;
+    let output = stage.join(name);
+    fs::create_dir_all(
+        output
+            .parent()
+            .ok_or_else(|| invalid("missing transformed source parent"))?,
+    )?;
+    let definition = format!(
+        "--define:import.meta.url={}",
+        serde_json::to_string(&snapshot.file_url(name)?).map_err(invalid)?
+    );
+    // A single nonbundled input keeps no compiler-discovered source reads.
+    // The original URL is an AST definition; comments/strings are untouched.
+    let mut command = Command::new(esbuild);
+    command
+        .current_dir(stage)
+        .arg(input)
+        .args(["--format=esm", "--target=chrome120", "--log-level=warning"])
+        .arg(definition)
+        .arg(format!("--outfile={}", output.display()));
+    native_output(&mut command, "native per-module source transform")?;
+    allowed.insert(output.canonicalize()?, hash(fs::read(&output)?));
+    Ok(output)
+}
+fn bundle(
+    esbuild: &Path,
+    stage: &Path,
+    entry: &Path,
+    allowed: &BTreeMap<PathBuf, String>,
+) -> io::Result<String> {
+    let output = stage.join("bundle.js");
+    let meta = stage.join("bundle-meta.json");
+    let mut command = Command::new(esbuild);
+    command
+        .current_dir(stage)
+        .arg(entry)
+        .args([
+            "--bundle",
+            "--format=esm",
+            "--platform=browser",
+            "--target=chrome120",
+            "--log-level=warning",
+        ])
+        .arg(format!("--outfile={}", output.display()))
+        .arg(format!("--metafile={}", meta.display()));
+    for alias in ["fs", "path", "url"] {
+        command.arg(format!(
+            "--alias:node:{alias}={}",
+            stage.join(format!("capabilities/{alias}.mjs")).display()
+        ));
+    }
+    native_output(
+        &mut command,
+        "native source-file rig bundle (unknown imports are blocked)",
+    )?;
+    let metadata: Value = serde_json::from_slice(&fs::read(meta)?).map_err(invalid)?;
+    validate_inputs(&metadata, stage, allowed)?;
+    fs::read_to_string(output)
+}
+fn validate_inputs(
+    meta: &Value,
+    stage: &Path,
+    allowed: &BTreeMap<PathBuf, String>,
+) -> io::Result<()> {
+    let inputs = meta["inputs"]
+        .as_object()
+        .filter(|m| !m.is_empty())
+        .ok_or_else(|| invalid("missing source-file module graph"))?;
+    let outputs = meta["outputs"]
+        .as_object()
+        .filter(|m| m.len() == 1)
+        .ok_or_else(|| invalid("source-file rig must have one output"))?;
+    for output in outputs.values() {
+        if output["imports"].as_array().is_none_or(|v| !v.is_empty())
+            || output["exports"].as_array().is_none_or(|v| !v.is_empty())
+        {
+            return Err(invalid(
+                "source-file rig has unresolved imports/entry exports",
+            ));
+        }
+    }
+    let canonical = stage.canonicalize()?;
+    for name in inputs.keys() {
+        let path = stage.join(name).canonicalize()?;
+        if !path.starts_with(&canonical)
+            || allowed
+                .get(&path)
+                .is_none_or(|expected| hash(fs::read(&path).unwrap_or_default()) != *expected)
+        {
+            return Err(invalid(format!(
+                "unowned/changed source-file bundle input: {name}"
+            )));
+        }
+    }
+    Ok(())
+}
+fn validate_audits(result: &Value, snapshot: &Snapshot, reads: &[&str]) -> io::Result<()> {
+    let events = result["fileAudits"]
+        .as_array()
+        .filter(|v| !v.is_empty())
+        .ok_or_else(|| invalid("missing authenticated source-file read evidence"))?;
+    let mut seen = BTreeSet::new();
+    for (at, event) in events.iter().enumerate() {
+        let path = event["path"]
+            .as_str()
+            .ok_or_else(|| invalid("source-file operation denied or invalid audit path"))?;
+        let source = snapshot
+            .files
+            .get(path)
+            .filter(|_| reads.contains(&path))
+            .ok_or_else(|| invalid("unapproved source-file read evidence"))?;
+        if event["seq"].as_u64() != Some(at as u64 + 1)
+            || event["sha256"] != source.sha256
+            || event["bytes"].as_u64() != Some(source.bytes as u64)
+            || !matches!(event["op"].as_str(), Some("read" | "exists"))
+            || (event["op"] == "exists" && event["missing"] != false)
+            || event.get("capability").is_some()
+        {
+            return Err(invalid("invalid authenticated source-file read evidence"));
+        }
+        seen.insert(path);
+    }
+    if reads.iter().any(|path| !seen.contains(path)) {
+        return Err(invalid(
+            "original source-file rig did not exercise every reviewed input",
+        ));
+    }
+    Ok(())
+}
+fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) -> io::Result<Value> {
+    let stage = frontend::Stage::new()?;
+    let source_name = entry_path(rig);
+    let source = snapshot.text(&source_name)?;
+    approval(source, rig.pin)?;
+    let token = rig
+        .terminal
+        .then(script_tests::terminal_registration_token)
+        .transpose()?;
+    if rig.terminal
+        && (source.matches("process.exit(").count() != 1
+            || !source
+                .trim_end()
+                .ends_with("process.exit(failures ? 1 : 0)"))
+    {
+        return Err(invalid("approved final source-file exit shape changed"));
+    }
+    let capability = Capability::new(snapshot.table(rig.reads)?)?;
+    let mut allowed = BTreeMap::new();
+    write(
+        &stage.path,
+        "capabilities/core.mjs",
+        &capability.adapter(cfg!(windows))?,
+        &mut allowed,
+    )?;
+    for (name, exports) in [
+        ("fs", "readFileSync, existsSync"),
+        ("path", "join, dirname"),
+        ("url", "fileURLToPath"),
+    ] {
+        write(
+            &stage.path,
+            &format!("capabilities/{name}.mjs"),
+            &format!("export {{ {exports} }} from './core.mjs';"),
+            &mut allowed,
+        )?;
+    }
+    for (name, pin) in rig.modules {
+        let content = snapshot.text(name)?;
+        approval(content, pin)?;
+        transform(esbuild, &stage.path, snapshot, name, content, &mut allowed)?;
+    }
+    let entry_source = script_tests::source_entry(source, true, token.as_deref())?;
+    let entry = transform(
+        esbuild,
+        &stage.path,
+        snapshot,
+        &source_name,
+        &entry_source,
+        &mut allowed,
+    )?;
+    let bundled = bundle(esbuild, &stage.path, &entry, &allowed)?;
+    let (result, verdict) = script_tests::execute_worker_with_terminal_audit(
+        browser,
+        &stage.path,
+        &bundled,
+        rig.minimum,
+        false,
+        "UTC",
+        script_tests::WorkerAudit {
+            terminal_token: token.as_deref(),
+            trusted_bootstrap: &capability.bootstrap,
+            audit_token: Some(&capability.key),
+        },
+    )?;
+    let error = verdict
+        .and_then(|_| validate_audits(&result, snapshot, rig.reads))
+        .err()
+        .map(|e| e.to_string());
+    let canonical_stage = stage.path.canonicalize()?;
+    Ok(
+        json!({"test":rig.name,"source":source_name,"source_sha256":snapshot.files[&source_name].sha256,"normalized_approval_sha256":rig.pin,"original_assertions":result["results"][0]["checks"],"timezone":"UTC","terminal_success_exit":rig.terminal,"inputs":snapshot.files,"transformed_inputs":allowed.iter().map(|(p,h)|(p.strip_prefix(&canonical_stage).unwrap_or(p).to_string_lossy().into_owned(),h)).collect::<BTreeMap<_,_>>(),"result":result,"error":error}),
+    )
+}
+pub fn run(args: &[String], default_root: &Path) -> io::Result<()> {
+    let mut root = default_root.to_path_buf();
+    let mut root_seen = false;
+    let mut choice = None;
+    let mut at = 1;
+    while at < args.len() {
+        match args[at].as_str() {
+            "--root" => {
+                if root_seen {
+                    return Err(invalid("repeated --root"));
+                }
+                root_seen = true;
+                root = args
+                    .get(at + 1)
+                    .filter(|p| !p.starts_with('-'))
+                    .ok_or_else(|| invalid("--root requires a path"))?
+                    .into();
+                at += 2;
+            }
+            "--test" => {
+                if choice.is_some() {
+                    return Err(invalid("choose exactly one --test, --all or --list"));
+                }
+                let value = args
+                    .get(at + 1)
+                    .filter(|p| !p.starts_with('-'))
+                    .ok_or_else(|| invalid("--test requires a name"))?;
+                choice = Some(value.clone());
+                at += 2;
+            }
+            "--all" | "--list" => {
+                if choice.replace(args[at].clone()).is_some() {
+                    return Err(invalid("choose exactly one --test, --all or --list"));
+                }
+                at += 1;
+            }
+            flag => return Err(invalid(format!("unknown test-source-files option {flag}"))),
+        }
+    }
+    if choice.as_deref() == Some("--list") {
+        for rig in RIGS {
+            println!("{}", rig.name);
+        }
+        return Ok(());
+    }
+    let choice =
+        choice.ok_or_else(|| invalid("test-source-files requires --all or --test NAME"))?;
+    let selected = RIGS
+        .iter()
+        .filter(|rig| choice == "--all" || choice == rig.name)
+        .collect::<Vec<_>>();
+    if selected.is_empty() {
+        return Err(invalid(
+            "unsupported source-file rig; unported tests remain blocked",
+        ));
+    }
+    let root = crate::canonical_root(root)?;
+    let snapshot = Snapshot::capture(&root, selected.iter().flat_map(|rig| manifest(rig)))?;
+    for rig in &selected {
+        approval(snapshot.text(&entry_path(rig))?, rig.pin)?;
+        for (name, pin) in rig.modules {
+            approval(snapshot.text(name)?, pin)?;
+        }
+    }
+    let tools = deps::prepare(&root)?;
+    let browser = Browser::launch()?;
+    let mut results = vec![];
+    let mut errors = vec![];
+    for rig in selected {
+        match execute(&browser, &tools.esbuild, &snapshot, rig) {
+            Ok(report) => {
+                if let Some(error) = report["error"].as_str() {
+                    eprintln!(
+                        "{}: FAILED: {error}\n{}",
+                        rig.name, report["result"]["results"][0]["logs"]
+                    );
+                    errors.push(json!({"test":rig.name,"error":error}));
+                } else {
+                    println!(
+                        "{}: passed ({} original assertions)",
+                        rig.name, report["original_assertions"]
+                    );
+                }
+                results.push(report);
+            }
+            Err(error) => {
+                eprintln!("{}: FAILED: {error}", rig.name);
+                errors.push(json!({"test":rig.name,"error":error.to_string()}));
+            }
+        }
+    }
+    snapshot.verify()?;
+    let path = root.join("tools/bentoo-cli/.cache/source-file-test-report.json");
+    fs::write(&path,serde_json::to_vec_pretty(&json!({"driver":"rust-bounded-source-files-chrome-worker","passed":errors.is_empty(),"source_inputs":snapshot.files,"tests":results,"errors":errors})).map_err(invalid)?)?;
+    if !errors.is_empty() {
+        return Err(invalid(format!(
+            "original source-file rig failed; evidence {}",
+            host_path(&path).display()
+        )));
+    }
+    Ok(())
+}

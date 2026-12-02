@@ -1,0 +1,178 @@
+// SPDX-License-Identifier: MIT
+use super::*;
+use serde::Serialize;
+use std::io::Read;
+
+const MAX_FILES: usize = 128;
+const MAX_FILE: u64 = 4 * 1024 * 1024;
+const MAX_TOTAL: usize = 16 * 1024 * 1024;
+
+#[derive(Serialize)]
+pub(super) struct Input {
+    pub sha256: String,
+    pub bytes: usize,
+    #[serde(skip)]
+    pub content: Vec<u8>,
+}
+pub(super) struct Snapshot {
+    pub root: PathBuf,
+    pub files: BTreeMap<String, Input>,
+    names: BTreeSet<String>,
+}
+fn names(root: &Path) -> io::Result<BTreeSet<String>> {
+    let program = std::env::var_os("BENTOO_GIT").unwrap_or_else(|| "git".into());
+    let output = Command::new(program)
+        .arg("-C")
+        .arg(host_path(root))
+        .args([
+            "ls-files",
+            "--cached",
+            "--others",
+            "--exclude-standard",
+            "-z",
+        ])
+        .stdin(std::process::Stdio::null())
+        .output()?;
+    if !output.status.success() || output.stdout.len() > 32 * 1024 * 1024 {
+        return Err(invalid(
+            "cannot obtain bounded tracked/nonignored source inventory",
+        ));
+    }
+    let mut names = BTreeSet::new();
+    for name in output.stdout.split(|b| *b == 0).filter(|n| !n.is_empty()) {
+        names.insert(std::str::from_utf8(name).map_err(invalid)?.to_string());
+    }
+    if names.len() > 100_000 {
+        return Err(invalid("source inventory file budget"));
+    }
+    Ok(names)
+}
+pub(super) fn host_path(path: &Path) -> PathBuf {
+    #[cfg(windows)]
+    {
+        let text = path.to_string_lossy();
+        if let Some(rest) = text.strip_prefix(r"\\?\UNC\") {
+            return PathBuf::from(format!(r"\\{rest}"));
+        }
+        if let Some(rest) = text.strip_prefix(r"\\?\") {
+            return PathBuf::from(rest);
+        }
+    }
+    path.to_path_buf()
+}
+pub(super) fn safe_path(root: &Path, name: &str) -> io::Result<PathBuf> {
+    if name.is_empty()
+        || name.contains(['\\', ':'])
+        || name
+            .split('/')
+            .any(|p| p.is_empty() || p == "." || p == "..")
+    {
+        return Err(invalid("non-normal source-file path"));
+    }
+    let mut path = root.to_path_buf();
+    for part in name.split('/') {
+        path.push(part);
+        let meta = fs::symlink_metadata(&path)?;
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::MetadataExt;
+            if meta.file_attributes() & 0x400 != 0 {
+                return Err(invalid("source-file reparse point refused"));
+            }
+        }
+        if meta.file_type().is_symlink() {
+            return Err(invalid("source-file link refused"));
+        }
+    }
+    if !fs::metadata(&path)?.is_file() {
+        return Err(invalid("source-file input is not regular"));
+    }
+    Ok(path)
+}
+fn read(root: &Path, name: &str) -> io::Result<Vec<u8>> {
+    let path = safe_path(root, name)?;
+    let mut file = fs::File::open(&path)?;
+    if file.metadata()?.len() > MAX_FILE {
+        return Err(invalid("source-file byte budget"));
+    }
+    let mut bytes = vec![];
+    file.by_ref().take(MAX_FILE + 1).read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > MAX_FILE {
+        return Err(invalid("source-file byte budget"));
+    }
+    Ok(bytes)
+}
+impl Snapshot {
+    pub fn capture(root: &Path, paths: impl IntoIterator<Item = String>) -> io::Result<Self> {
+        let root = root.canonicalize()?;
+        let names = names(&root)?;
+        let mut files = BTreeMap::new();
+        let mut total = 0;
+        for path in paths {
+            if files.contains_key(&path) {
+                continue;
+            }
+            if !names.contains(&path) {
+                return Err(invalid(format!(
+                    "source is ignored or outside tracked/nonignored inventory: {path}"
+                )));
+            }
+            let content = read(&root, &path)?;
+            total += content.len();
+            if total > MAX_TOTAL || files.len() >= MAX_FILES {
+                return Err(invalid("source-file snapshot budget"));
+            }
+            files.insert(
+                path,
+                Input {
+                    sha256: hash(&content),
+                    bytes: content.len(),
+                    content,
+                },
+            );
+        }
+        Ok(Self { root, files, names })
+    }
+    pub fn verify(&self) -> io::Result<()> {
+        let current = names(&self.root)?;
+        for (path, input) in &self.files {
+            if !current.contains(path)
+                || !self.names.contains(path)
+                || hash(&read(&self.root, path)?) != input.sha256
+            {
+                return Err(invalid(format!(
+                    "original source bytes changed during source-file rig: {path}"
+                )));
+            }
+        }
+        Ok(())
+    }
+    pub fn text(&self, name: &str) -> io::Result<&str> {
+        let input = self
+            .files
+            .get(name)
+            .ok_or_else(|| invalid("source absent from snapshot"))?;
+        std::str::from_utf8(&input.content).map_err(invalid)
+    }
+    pub fn file_url(&self, name: &str) -> io::Result<String> {
+        reqwest::Url::from_file_path(host_path(&self.root).join(name))
+            .map(|url| url.to_string())
+            .map_err(|_| invalid("original source file URL"))
+    }
+    pub fn table(&self, reads: &[&str]) -> io::Result<Value> {
+        let mut entries = serde_json::Map::new();
+        for name in reads {
+            let input = self
+                .files
+                .get(*name)
+                .ok_or_else(|| invalid("read input absent from snapshot"))?;
+            let path = host_path(&self.root)
+                .join(name)
+                .to_string_lossy()
+                .into_owned();
+            // Rust's lossy UTF-8 decoding preserves U+FEFF (unlike TextDecoder's default BOM stripping).
+            entries.insert(path,json!({"path":name,"text":String::from_utf8_lossy(&input.content),"sha256":input.sha256,"bytes":input.bytes}));
+        }
+        Ok(Value::Object(entries))
+    }
+}
