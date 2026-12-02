@@ -3,6 +3,7 @@
 //! Run original pure TypeScript rigs using native esbuild and isolated Chrome workers.
 //! No Node process, filesystem polyfill, or rewritten assertion body.
 use crate::{browser::Browser, deps, frontend};
+use p256::elliptic_curve::rand_core::{OsRng, RngCore};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::{collections::BTreeMap, fs, io, path::Path, process::Command};
@@ -89,18 +90,28 @@ fn validate_terminal_source(source: &str, approval: TerminalApproval) -> io::Res
     }
     Ok(hash)
 }
-fn source_entry(source: &str, failure_counter: bool, terminal: bool) -> String {
+fn terminal_registration_token() -> io::Result<String> {
+    let mut bytes = [0u8; 32];
+    OsRng.try_fill_bytes(&mut bytes).map_err(invalid)?;
+    Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
+}
+fn source_entry(
+    source: &str,
+    failure_counter: bool,
+    terminal_token: Option<&str>,
+) -> io::Result<String> {
     let source = source
         .strip_prefix("#!")
         .and_then(|_| source.split_once('\n').map(|(_, rest)| rest))
         .unwrap_or(source);
-    if terminal {
-        format!("__bentooSetTerminalCapture(() => ({{checks, failures}}));\n{source}\n;__bentooTerminalFallthrough();\n")
+    if let Some(token) = terminal_token {
+        let token = serde_json::to_string(token).map_err(invalid)?;
+        Ok(format!("__bentooSetTerminalCapture({token}, () => ({{checks, failures}}));\n{source}\n;__bentooTerminalFallthrough();\n"))
     } else {
-        format!(
+        Ok(format!(
             "{source}\n;__bentooDone({{checks, failures:{}}});\n",
             if failure_counter { "failures" } else { "0" }
-        )
+        ))
     }
 }
 const TESTS: &[SourceRig] = &[
@@ -419,11 +430,14 @@ pub fn run(args: &[String]) -> io::Result<()> {
         let normalized_sha256 = terminal
             .map(|approval| validate_terminal_source(&source, approval))
             .transpose()?;
+        let registration_token = terminal
+            .map(|_| terminal_registration_token())
+            .transpose()?;
         copied.insert(source_path, source_hash.clone());
         let entry = stage.path.join(format!("scripts/test-{name}.ts"));
         fs::write(
             &entry,
-            source_entry(&source, failure_counter, terminal.is_some()),
+            source_entry(&source, failure_counter, registration_token.as_deref())?,
         )?;
         allowed.insert(
             entry.canonicalize()?,
@@ -484,7 +498,7 @@ pub fn run(args: &[String]) -> io::Result<()> {
                 minimum,
                 buffer,
                 timezone,
-                terminal.is_some(),
+                registration_token.as_deref(),
             )?;
             if verdict.is_ok()
                 && assertions.is_some()
@@ -581,15 +595,7 @@ fn execute_worker_in_timezone(
     utf8_buffer: bool,
     timezone: &str,
 ) -> io::Result<(Value, io::Result<()>)> {
-    execute_worker_with_terminal(
-        browser,
-        stage,
-        bundle,
-        minimum,
-        utf8_buffer,
-        timezone,
-        false,
-    )
+    execute_worker_with_terminal(browser, stage, bundle, minimum, utf8_buffer, timezone, None)
 }
 fn execute_worker_with_terminal(
     browser: &Browser,
@@ -598,16 +604,26 @@ fn execute_worker_with_terminal(
     minimum: usize,
     utf8_buffer: bool,
     timezone: &str,
-    terminal_success_exit: bool,
+    terminal_token: Option<&str>,
 ) -> io::Result<(Value, io::Result<()>)> {
     if !supported_timezone(timezone) {
         return Err(invalid("unsupported source-test timezone"));
     }
     let zone = serde_json::to_string(timezone).map_err(invalid)?;
+    if terminal_token.is_some_and(|token| {
+        token.len() != 64
+            || !token
+                .bytes()
+                .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
+    }) {
+        return Err(invalid("invalid private terminal entry registration token"));
+    }
+    let terminal_success_exit = terminal_token.is_some();
+    let registration = serde_json::to_string(&terminal_token).map_err(invalid)?;
     // The original module cannot name the bootstrap's private token/state or
     // invoke its unwind handler. Only the three read-only entry APIs cross it.
     let bundle_literal = serde_json::to_string(bundle).map_err(invalid)?;
-    let worker = format!("const __bentooTimezone={zone};const __bentooTerminalEnabled={terminal_success_exit};\n{}\n{}\nconst __bentooBundleURL=URL.createObjectURL(new Blob([{bundle_literal}],{{type:'text/javascript'}}));try {{ await import(__bentooBundleURL); }} catch(error) {{ if(!__bentooTerminalProtocol.unwind(error)) __bentooEmit({{kind:'failure', error:String(error?.stack || error),logs:__bentooLogs}}); }} finally {{ URL.revokeObjectURL(__bentooBundleURL); }}", include_str!("script_tests/worker.js"), if utf8_buffer { include_str!("script_tests/buffer.js") } else {""});
+    let worker = format!("const __bentooTimezone={zone};const __bentooTerminalEnabled={terminal_success_exit};const __bentooEntryRegistrationToken={registration};\n{}\n{}\nconst __bentooBundleURL=URL.createObjectURL(new Blob([{bundle_literal}],{{type:'text/javascript'}}));try {{ await import(__bentooBundleURL); }} catch(error) {{ if(!__bentooTerminalProtocol.unwind(error)) __bentooEmit({{kind:'failure', error:String(error?.stack || error),logs:__bentooLogs}}); }} finally {{ URL.revokeObjectURL(__bentooBundleURL); }}", include_str!("script_tests/worker.js"), if utf8_buffer { include_str!("script_tests/buffer.js") } else {""});
     let mut page = browser.page()?;
     page.command("Runtime.enable", json!({}))?;
     page.command("Network.enable", json!({}))?;
