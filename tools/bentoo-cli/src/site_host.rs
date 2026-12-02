@@ -141,7 +141,7 @@ fn linked(metadata: &fs::Metadata) -> bool {
         metadata.file_type().is_symlink()
     }
 }
-fn plain_path(path: &Path, directory: bool) -> io::Result<PathBuf> {
+pub(crate) fn plain_path(path: &Path, directory: bool) -> io::Result<PathBuf> {
     let path = std::path::absolute(path)?;
     let mut current = PathBuf::new();
     for component in path.components() {
@@ -241,7 +241,7 @@ fn js_whitespace(c: char) -> bool {
         | '\u{2000}'..='\u{200a}' | '\u{2028}' | '\u{2029}' | '\u{202f}'
         | '\u{205f}' | '\u{3000}' | '\u{feff}')
 }
-fn atomic_write(path: &Path, body: &[u8]) -> io::Result<()> {
+pub(crate) fn atomic_write(path: &Path, body: &[u8]) -> io::Result<()> {
     let parent = path
         .parent()
         .ok_or_else(|| invalid("site-host output has no parent"))?;

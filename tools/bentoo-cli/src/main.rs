@@ -16,6 +16,7 @@ mod deps;
 mod frontend;
 mod history;
 mod i18n;
+mod id_pages;
 mod native_gates;
 mod node_audit;
 mod pack;
@@ -109,6 +110,7 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo schema [--check] [--out DIRECTORY]\n",
             "bentoo site-assets --shell PATH --out DIRECTORY\n",
             "bentoo site-host --tree DIRECTORY [--json]\n",
+            "bentoo id-pages --facts FILE --out DIRECTORY | --preview DIRECTORY\n",
             "bentoo derive-pins --shell PATH [--out PATH] [--historic]\n",
             "bentoo pins-check --file PATH --pins PATH\n",
             "bentoo sign-payload/sign-release/sign-history/sign-packs [explicit file/key options]\n",
@@ -141,6 +143,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if site_host::handles(&args[0]) {
         return site_host::run(&args, &default_root()?);
+    }
+    if args[0] == "id-pages" {
+        return id_pages::run(&args, &default_root()?);
     }
     if workflow_commands::handles(&args[0]) {
         return workflow_commands::run(&args);

@@ -6,6 +6,7 @@
 //! Pass reuse is deliberately disabled until every native proof is migrated.
 #[path = "check_runner/evidence.rs"]
 mod evidence;
+pub(crate) use evidence::current_recipe;
 #[path = "check_runner/lifecycle.rs"]
 pub mod lifecycle;
 #[path = "check_runner/memory.rs"]
