@@ -68,6 +68,15 @@ eq(bridge.calcRequest('page',{lines:Array.from({length:513},(_,i)=>({id:String(i
 eq(bridge.calcRequest('evaluate',{source:'3',ctx:{vars:new Map(Array.from({length:10},(_,i)=>[String(i),{n:1,u:'x'.repeat(65536)}]))}}),bridge.CALC_UNAVAILABLE,'cumulative context string budget before JSON allocation')
 const getterCtx={get above(){throw new Error('projection must not call accessor')}}
 eq(bridge.calcRequest('evaluate',{source:'2+2',ctx:getterCtx}),bridge.CALC_UNAVAILABLE,'accessors rejected without execution')
+let inheritedReads=0
+Object.defineProperty(Object.prototype,'above',{configurable:true,get(){inheritedReads++;return [5]}})
+try {
+  eq(bridge.calcRequest('evaluate',{source:'sum above',ctx:{}}),bridge.CALC_UNAVAILABLE,'inherited accessor rejected before projection')
+  eq(inheritedReads,0,'preflight never reads inherited accessor')
+  eq(calc.evaluate('sum above',{}),{n:5},'whole original operation handles inherited context')
+  eq(inheritedReads,1,'compatibility reads inherited context once')
+}finally{delete (Object.prototype as {above?:unknown}).above}
+eq(calc.evaluate('sum above',{above:Array(2)}),old.evaluate('sum above',{above:Array(2)}),'sparse figure runs retain original reduce semantics')
 for(const val of [{n:-0,u:''},{n:2,u:undefined,date:false,clock:false},{n:5,u:'unknown'}])for(const s of ['x','x+0','x*2','x^2']){
   const ctx={vars:new Map([['x',val]])};eq(calc.evaluate(s,ctx),old.evaluate(s,ctx),'optional flags, empty units and signed zero')
 }
