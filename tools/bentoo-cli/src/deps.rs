@@ -95,7 +95,7 @@ pub fn prepare_with_sources(root: &Path, extra: &[&str]) -> io::Result<NativeDep
             "locked native tool package has an unexpected executable layout",
         ));
     }
-    println!(
+    eprintln!(
         "native tools: esbuild {}, TypeScript {}; {} locked browser/type source packages",
         esbuild_spec["version"],
         ts_spec["version"],
