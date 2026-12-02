@@ -300,12 +300,14 @@ fn control(
         1,
         false,
         "UTC",
-        WorkerAudit {
-            terminal_token: None,
-            trusted_bootstrap: "",
-            audit_token: None,
+        WorkerExecution {
+            audit: WorkerAudit {
+                terminal_token: None,
+                trusted_bootstrap: "",
+                audit_token: None,
+            },
+            variant: Some(runtime),
         },
-        Some(runtime),
     )
     .unwrap();
     let verdict = verdict.and_then(|_| runtime.validate(&result));
