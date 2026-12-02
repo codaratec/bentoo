@@ -8,6 +8,9 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::{collections::BTreeMap, fs, io, path::Path, process::Command};
 #[cfg(test)]
+#[path = "script_tests/buffer_tests.rs"]
+mod buffer_tests;
+#[cfg(test)]
 #[path = "script_tests/terminal_tests.rs"]
 mod terminal_tests;
 
@@ -90,12 +93,12 @@ fn validate_terminal_source(source: &str, approval: TerminalApproval) -> io::Res
     }
     Ok(hash)
 }
-fn terminal_registration_token() -> io::Result<String> {
+pub(crate) fn terminal_registration_token() -> io::Result<String> {
     let mut bytes = [0u8; 32];
     OsRng.try_fill_bytes(&mut bytes).map_err(invalid)?;
     Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
 }
-fn source_entry(
+pub(crate) fn source_entry(
     source: &str,
     failure_counter: bool,
     terminal_token: Option<&str>,
@@ -597,7 +600,7 @@ fn execute_worker_in_timezone(
 ) -> io::Result<(Value, io::Result<()>)> {
     execute_worker_with_terminal(browser, stage, bundle, minimum, utf8_buffer, timezone, None)
 }
-fn execute_worker_with_terminal(
+pub(crate) fn execute_worker_with_terminal(
     browser: &Browser,
     stage: &Path,
     bundle: &str,
@@ -606,6 +609,60 @@ fn execute_worker_with_terminal(
     timezone: &str,
     terminal_token: Option<&str>,
 ) -> io::Result<(Value, io::Result<()>)> {
+    execute_worker_with_terminal_audit(
+        browser,
+        stage,
+        bundle,
+        minimum,
+        utf8_buffer,
+        timezone,
+        WorkerAudit {
+            terminal_token,
+            trusted_bootstrap: "",
+            audit_token: None,
+        },
+    )
+}
+
+pub(crate) struct WorkerAudit<'a> {
+    pub terminal_token: Option<&'a str>,
+    pub trusted_bootstrap: &'a str,
+    pub audit_token: Option<&'a str>,
+}
+
+/// A compiled source-file driver can install one authenticated evidence sink.
+/// The original bundled module never sees bootstrap lexical state or emit.
+pub(crate) fn execute_worker_with_terminal_audit(
+    browser: &Browser,
+    stage: &Path,
+    bundle: &str,
+    minimum: usize,
+    utf8_buffer: bool,
+    timezone: &str,
+    audit: WorkerAudit<'_>,
+) -> io::Result<(Value, io::Result<()>)> {
+    let WorkerAudit {
+        terminal_token,
+        trusted_bootstrap,
+        audit_token,
+    } = audit;
+    if trusted_bootstrap.len() > 64 * 1024 {
+        return Err(invalid("trusted source-file bootstrap exceeds 64 KiB"));
+    }
+    let audit_enabled = !trusted_bootstrap.is_empty();
+    if audit_enabled != audit_token.is_some()
+        || audit_token.is_some_and(|token| {
+            token.len() != 64
+                || !token
+                    .bytes()
+                    .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
+        })
+    {
+        return Err(invalid(
+            "source-file auditing requires an independent private registration token",
+        ));
+    }
+    let audit_registration = serde_json::to_string(&audit_token).map_err(invalid)?;
     if !supported_timezone(timezone) {
         return Err(invalid("unsupported source-test timezone"));
     }
@@ -623,7 +680,7 @@ fn execute_worker_with_terminal(
     // The original module cannot name the bootstrap's private token/state or
     // invoke its unwind handler. Only the three read-only entry APIs cross it.
     let bundle_literal = serde_json::to_string(bundle).map_err(invalid)?;
-    let worker = format!("const __bentooTimezone={zone};const __bentooTerminalEnabled={terminal_success_exit};const __bentooEntryRegistrationToken={registration};\n{}\n{}\nconst __bentooBundleURL=URL.createObjectURL(new Blob([{bundle_literal}],{{type:'text/javascript'}}));try {{ await import(__bentooBundleURL); }} catch(error) {{ if(!__bentooTerminalProtocol.unwind(error)) __bentooEmit({{kind:'failure', error:String(error?.stack || error),logs:__bentooLogs}}); }} finally {{ URL.revokeObjectURL(__bentooBundleURL); }}", include_str!("script_tests/worker.js"), if utf8_buffer { include_str!("script_tests/buffer.js") } else {""});
+    let worker = format!("const __bentooTimezone={zone};const __bentooTerminalEnabled={terminal_success_exit};const __bentooEntryRegistrationToken={registration};\n{}\n{}\n{trusted_bootstrap}\nconst __bentooBundleURL=URL.createObjectURL(new Blob([{bundle_literal}],{{type:'text/javascript'}}));try {{ await import(__bentooBundleURL); }} catch(error) {{ if(!__bentooTerminalProtocol.unwind(error)) __bentooEmit({{kind:'failure', error:String(error?.stack || error),logs:__bentooLogs}}); }} finally {{ URL.revokeObjectURL(__bentooBundleURL); }}", include_str!("script_tests/worker.js"), if utf8_buffer { include_str!("script_tests/buffer.js") } else {""});
     let mut page = browser.page()?;
     page.command("Runtime.enable", json!({}))?;
     page.command("Network.enable", json!({}))?;
@@ -638,12 +695,14 @@ fn execute_worker_with_terminal(
         json!({"timezoneId":timezone}),
     )?;
     let js = serde_json::to_string(&worker).map_err(invalid)?;
-    page.evaluate(&format!("window.__rigResults=[]; window.__rigErrors=[];window.__rigTerminalExits=[];window.__rigWorker=new Worker(URL.createObjectURL(new Blob([{js}],{{type:'text/javascript'}})),{{type:'module'}});__rigWorker.onmessage=e=>{{if(e.data?.kind==='terminal-exit-observed')__rigTerminalExits.push(e.data);else __rigResults.push(e.data)}};__rigWorker.onerror=e=>__rigErrors.push(String(e.message));true"))?;
+    page.evaluate(&format!("window.__rigResults=[];window.__rigErrors=[];window.__rigTerminalExits=[];window.__rigFileAudits=[];window.__rigAuditBytes=0;window.__rigAuditOverflow=false;window.__rigAuditAuthFailure=false;window.__rigWorker=new Worker(URL.createObjectURL(new Blob([{js}],{{type:'text/javascript'}})),{{type:'module'}});__rigWorker.onmessage=e=>{{if(e.data?.kind==='terminal-exit-observed')__rigTerminalExits.push(e.data);else if({audit_enabled}&&e.data?.kind==='source-file-audit'){{if(typeof e.data.capability!=='string'||e.data.capability!=={audit_registration}){{if(!__rigAuditAuthFailure)__rigErrors.push('source-file audit authentication failed');__rigAuditAuthFailure=true;return}}const frame={{...e.data}};delete frame.capability;__rigAuditBytes+=JSON.stringify(frame).length;if(__rigFileAudits.length>=10000||__rigAuditBytes>1024*1024){{if(!__rigAuditOverflow)__rigErrors.push('source-file audit budget exceeded');__rigAuditOverflow=true}}else __rigFileAudits.push(frame)}}else __rigResults.push(e.data)}};__rigWorker.onerror=e=>__rigErrors.push(String(e.message));true"))?;
     let waited = page.wait("__rigResults.length>0 || __rigErrors.length>0");
     page.evaluate("new Promise(resolve=>setTimeout(()=>resolve(true),100))")?;
-    let result = page.evaluate(
-        "({results:__rigResults, errors:__rigErrors, terminalExits:__rigTerminalExits})",
-    )?;
+    let result = page.evaluate(if audit_enabled {
+        "({results:__rigResults, errors:__rigErrors, terminalExits:__rigTerminalExits,fileAudits:__rigFileAudits})"
+    } else {
+        "({results:__rigResults, errors:__rigErrors, terminalExits:__rigTerminalExits})"
+    })?;
     page.evaluate("__rigWorker.terminate();true")?;
     let events = page.take_events();
     let verdict = waited.and_then(|_| {
@@ -972,7 +1031,7 @@ mod tests {
             assert!(logs.iter().map(|line| line.as_str().unwrap().len()).sum::<usize>() <= 1024 * 1024);
         }
     }
-    fn assertion_control_bundle(esbuild: &Path, stage: &Path, body: &str) -> String {
+    pub(super) fn assertion_control_bundle(esbuild: &Path, stage: &Path, body: &str) -> String {
         let files = [
             ("assert.ts", include_str!("script_tests/assert.ts")),
             (
