@@ -28,8 +28,11 @@ const __bentooExitFailure = (message) => {
   __bentooExitFailureSeen = true;
   throw new Error(error);
 };
-const __bentooSetTerminalCapture = (capture) => {
-  if (!__bentooTerminalEnabled || __bentooTerminalCapture !== null || typeof capture !== 'function')
+const __bentooSetTerminalCapture = (token, capture) => {
+  // Static dependencies run before the entry prefix. Only the driver's fresh
+  // literal authenticates that prefix; an imported subject cannot install its
+  // own counters first. Compare a primitive before inspecting the getter.
+  if (!__bentooTerminalEnabled || typeof token !== 'string' || token !== __bentooEntryRegistrationToken || __bentooTerminalCapture !== null || typeof capture !== 'function')
     __bentooExitFailure('capture is not an approved one-time registration');
   __bentooTerminalCapture = capture;
 };

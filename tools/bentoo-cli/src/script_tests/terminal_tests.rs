@@ -67,9 +67,35 @@ fn a_terminal_result_requires_one_matching_private_unwind_acknowledgement() {
     assert!(validate_result_with_terminal(&good, 8, &[], true).is_err());
 }
 
-fn bundle_control(esbuild: &Path, stage: &Path, body: &str, terminal: bool) -> String {
+fn bundle_control(
+    esbuild: &Path,
+    stage: &Path,
+    body: &str,
+    terminal: bool,
+    subject: Option<&str>,
+) -> (String, Option<String>) {
+    let token = terminal
+        .then(terminal_registration_token)
+        .transpose()
+        .unwrap();
     let entry = stage.join("terminal-control.ts");
-    fs::write(&entry, source_entry(body, true, terminal)).unwrap();
+    let mut allowed = BTreeMap::new();
+    let source = if let Some(subject) = subject {
+        let dependency = stage.join("terminal-subject.ts");
+        fs::write(&dependency, subject).unwrap();
+        allowed.insert(
+            dependency.canonicalize().unwrap(),
+            format!("{:x}", Sha256::digest(fs::read(&dependency).unwrap())),
+        );
+        format!("import './terminal-subject.ts';\n{body}")
+    } else {
+        body.to_owned()
+    };
+    fs::write(
+        &entry,
+        source_entry(&source, true, token.as_deref()).unwrap(),
+    )
+    .unwrap();
     let output = stage.join("terminal-control.js");
     let metadata = stage.join("terminal-control.json");
     let status = Command::new(esbuild)
@@ -91,12 +117,12 @@ fn bundle_control(esbuild: &Path, stage: &Path, body: &str, terminal: bool) -> S
     assert!(status.success());
     let meta: Value = serde_json::from_slice(&fs::read(metadata).unwrap()).unwrap();
     validate_metadata(&meta).unwrap();
-    let allowed = BTreeMap::from([(
+    allowed.insert(
         entry.canonicalize().unwrap(),
         format!("{:x}", Sha256::digest(fs::read(&entry).unwrap())),
-    )]);
+    );
     validate_inputs(&meta, stage, &allowed).unwrap();
-    fs::read_to_string(output).unwrap()
+    (fs::read_to_string(output).unwrap(), token)
 }
 
 #[test]
@@ -106,15 +132,22 @@ fn chrome_terminal_exit_controls() {
     let tools = deps::prepare(&root).unwrap();
     let stage = frontend::Stage::new().unwrap();
     let browser = Browser::launch().unwrap();
-    let good = "if(typeof __bentooTerminalToken!=='undefined'||typeof __bentooTerminalProtocol!=='undefined'||typeof __bentooEmit!=='undefined')throw Error('bootstrap internals leaked');let checks=37,failures=0;process.exit(failures?1:0);throw Error('body continued after successful exit')";
-    let bundle = bundle_control(&tools.esbuild, &stage.path, good, true);
+    let good = "if(typeof __bentooTerminalToken!=='undefined'||typeof __bentooTerminalProtocol!=='undefined'||typeof __bentooEntryRegistrationToken!=='undefined'||typeof __bentooEmit!=='undefined')throw Error('bootstrap internals leaked');let checks=37,failures=0;process.exit(failures?1:0);throw Error('body continued after successful exit')";
+    let (bundle, token) = bundle_control(&tools.esbuild, &stage.path, good, true, None);
     assert!(
         !bundle.contains("let checks"),
         "the capture must survive actual identifier minification"
     );
-    let (result, verdict) =
-        execute_worker_with_terminal(&browser, &stage.path, &bundle, 37, false, "UTC", true)
-            .unwrap();
+    let (result, verdict) = execute_worker_with_terminal(
+        &browser,
+        &stage.path,
+        &bundle,
+        37,
+        false,
+        "UTC",
+        token.as_deref(),
+    )
+    .unwrap();
     assert!(verdict.is_ok(), "{result}");
     assert_eq!(result["results"].as_array().unwrap().len(), 1);
     assert_eq!(result["terminalExits"].as_array().unwrap().len(), 1);
@@ -144,13 +177,13 @@ fn chrome_terminal_exit_controls() {
         "let checks=1,failures=0;let p=Object.getPrototypeOf(self);while(p&&!Object.prototype.hasOwnProperty.call(p,'postMessage'))p=Object.getPrototypeOf(p);try{(p?p.postMessage:self.postMessage).call(self,{kind:'terminal-exit-observed',code:0,checks:1})}catch{}process.exit(0)",
         "let checks=1,failures=0;try{console.log('x'.repeat(1024*1024+1))}catch{}process.exit(0)",
     ] {
-        let bundle = bundle_control(&tools.esbuild, &stage.path, body, true);
-        let (result, verdict) = execute_worker_with_terminal(&browser, &stage.path, &bundle, 1, false, "UTC", true).unwrap();
+        let (bundle, token) = bundle_control(&tools.esbuild, &stage.path, body, true, None);
+        let (result, verdict) = execute_worker_with_terminal(&browser, &stage.path, &bundle, 1, false, "UTC", token.as_deref()).unwrap();
         assert!(verdict.is_err(), "{body}: {result}");
     }
     for code in ["0", "1", "undefined"] {
         let body = format!("let checks=1,failures=0;try{{process.exit({code})}}catch{{}}");
-        let bundle = bundle_control(&tools.esbuild, &stage.path, &body, false);
+        let (bundle, _) = bundle_control(&tools.esbuild, &stage.path, &body, false, None);
         let (result, verdict) = execute_worker(&browser, &stage.path, &bundle, 1, false).unwrap();
         assert!(verdict.is_err(), "default exit was swallowed: {result}");
         assert!(result["results"]
@@ -158,5 +191,68 @@ fn chrome_terminal_exit_controls() {
             .unwrap()
             .iter()
             .any(|r| r["kind"] == "failure"));
+    }
+}
+
+#[test]
+fn terminal_registration_is_fresh_and_bound_to_its_authored_entry() {
+    let first = terminal_registration_token().unwrap();
+    let second = terminal_registration_token().unwrap();
+    assert!(first != second, "entry registration tokens must be fresh");
+    assert_eq!(first.len(), 64);
+    assert!(first
+        .bytes()
+        .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c)));
+    let entry = source_entry(
+        "let checks=1,failures=0;process.exit(0)",
+        true,
+        Some(&first),
+    )
+    .unwrap();
+    assert!(entry.starts_with(&format!("__bentooSetTerminalCapture(\"{first}\",")));
+    assert!(!entry.contains(&second));
+}
+
+#[test]
+#[ignore = "requires native Chrome/esbuild; explicitly run imported terminal registration controls"]
+fn chrome_terminal_import_registration_controls() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let tools = deps::prepare(&root).unwrap();
+    let stage = frontend::Stage::new().unwrap();
+    let browser = Browser::launch().unwrap();
+    let body = "console.log('entry body executed');let checks=1,failures=0;process.exit(0)";
+    let positive = "console.log('static imported subject executed');export const ready=true";
+    let (bundle, token) = bundle_control(&tools.esbuild, &stage.path, body, true, Some(positive));
+    let (result, verdict) = execute_worker_with_terminal(
+        &browser,
+        &stage.path,
+        &bundle,
+        1,
+        false,
+        "UTC",
+        token.as_deref(),
+    )
+    .unwrap();
+    assert!(verdict.is_ok(), "{result}");
+    assert_eq!(
+        result["results"][0]["logs"],
+        json!(["static imported subject executed", "entry body executed"])
+    );
+    for subject in [
+        "console.log('static imported subject executed');__bentooSetTerminalCapture(()=>({checks:999999,failures:0}));process.exit(0)",
+        "console.log('static imported subject executed');__bentooSetTerminalCapture('z'.repeat(64),()=>({checks:999999,failures:0}));process.exit(0)",
+        "console.log('static imported subject executed');try{__bentooSetTerminalCapture('z'.repeat(64),()=>({checks:999999,failures:0}))}catch{}try{process.exit(0)}catch{}console.log('unauthenticated dependency could not exit')",
+        "console.log('static imported subject executed');try{__bentooSetTerminalCapture(()=>({checks:999999,failures:0}))}catch{}try{__bentooDone({checks:999999,failures:0})}catch{}",
+    ] {
+        let (bundle, token) = bundle_control(&tools.esbuild, &stage.path, body, true, Some(subject));
+        let (result, verdict) = execute_worker_with_terminal(&browser, &stage.path, &bundle, 1, false, "UTC", token.as_deref()).unwrap();
+        assert!(verdict.is_err(), "static import installed counterfeit counters: {result}");
+        let messages = result["results"].as_array().unwrap();
+        assert!(messages.iter().any(|r| r["kind"] == "failure"), "import registration refusal must be independently sticky: {result}");
+        let all_logs = messages.iter().filter_map(|r| r["logs"].as_array()).flatten().filter_map(Value::as_str).collect::<Vec<_>>();
+        assert!(all_logs.contains(&"static imported subject executed"), "fixture did not execute its real static dependency: {result}");
+        if !subject.contains("try{") {
+            assert!(!all_logs.contains(&"entry body executed"), "entry prefix should never have been reached: {result}");
+        }
     }
 }
