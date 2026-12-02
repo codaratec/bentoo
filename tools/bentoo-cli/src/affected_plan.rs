@@ -320,12 +320,21 @@ pub fn annotate(
 }
 
 fn native_command(run: &str) -> Option<&'static str> {
-    let run = run.trim();
+    let normalized = run.replace("\r\n", "\n");
+    let run = normalized.trim_matches([' ', '\t', '\n']);
     let run = run
         .strip_prefix("tools/bentoo-cli/target/release/bentoo ")
         .or_else(|| run.strip_prefix("tools/bentoo-cli/target/release/bentoo.exe "))?;
+    if !run.contains([
+        '\n', '\r', ';', '&', '|', '>', '<', '$', '`', '\\', '\'', '"',
+    ]) && crate::script_tests::native_invocation(
+        &run.split([' ', '\t'])
+            .filter(|s| !s.is_empty())
+            .collect::<Vec<_>>(),
+    ) {
+        return Some("test-scripts");
+    }
     match run {
-        "test-scripts --all" => Some("test-scripts"),
         "test-runtime --all" => Some("test-runtime"),
         "ci-catalog --check" => Some("ci-catalog"),
         "schema --check" => Some("schema"),

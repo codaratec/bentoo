@@ -64,7 +64,55 @@ const TESTS: &[SourceRig] = &[
     rig("draw-model", 229),
     rig("talk-model", 166),
     rig("talk-md", 59),
+    rig("spaces-journal", 45),
+    rig("spaces-gantt", 114),
+    rig("spaces-trail", 175),
+    rig("type-comments", 105),
+    rig("type-link", 85),
+    rig("type-find", 51),
+    rig("type-image", 23),
+    rig("type-print", 24),
+    rig("draw-store", 264),
+    rig("draw-preview", 10),
+    rig("draw-svg", 318),
+    rig("spaces-md-strict", 163),
+    rig("mail-invite", 41),
+    rig("dash-a1", 114),
+    rig("dash-canvascells", 14),
+    rig("dash-cellprops", 123),
+    rig("dash-xlsx-canvas", 30),
+    rig("dash-cellformula", 50),
+    rig("dash-canvasformula", 66),
+    rig("dash-functions", 177),
+    rig("dash-excel-functions", 71),
 ];
+const TIMEZONES: &[&str] = &[
+    "UTC",
+    "Europe/Berlin",
+    "America/Los_Angeles",
+    "Pacific/Kiritimati",
+    "Australia/Lord_Howe",
+    "Pacific/Niue",
+];
+pub(crate) fn supported_timezone(zone: &str) -> bool {
+    TIMEZONES.contains(&zone)
+}
+pub(crate) fn native_invocation(args: &[&str]) -> bool {
+    if args == ["test-scripts", "--all"] {
+        return true;
+    }
+    if args.len() < 3
+        || args[..2] != ["test-scripts", "--test"]
+        || !TESTS.iter().any(|rig| rig.name == args[2])
+    {
+        return false;
+    }
+    let mut seen = std::collections::BTreeSet::new();
+    let mut rest = args[3..].chunks_exact(2);
+    let valid = rest
+        .all(|pair| pair[0] == "--timezone" && supported_timezone(pair[1]) && seen.insert(pair[1]));
+    valid && rest.remainder().is_empty()
+}
 pub fn available_sources() -> Vec<String> {
     TESTS
         .iter()
@@ -80,16 +128,25 @@ pub fn run(args: &[String]) -> io::Result<()> {
     let mut selected = None;
     let mut all = false;
     let mut list = false;
+    let mut timezones = vec![];
     let mut at = 1;
     while at < args.len() {
         match args[at].as_str() {
-            "--root" | "--test" => {
+            "--root" | "--test" | "--timezone" => {
                 let value = args
                     .get(at + 1)
                     .filter(|s| !s.starts_with("--"))
                     .ok_or_else(|| invalid("option needs a value"))?;
                 if args[at] == "--root" {
                     root = value.into();
+                } else if args[at] == "--timezone" {
+                    if !supported_timezone(value) || timezones.contains(value) {
+                        return Err(invalid(format!(
+                            "unsupported or repeated timezone {value}; supported: {}",
+                            TIMEZONES.join(", ")
+                        )));
+                    }
+                    timezones.push(value.clone());
                 } else if selected.replace(value.clone()).is_some() {
                     return Err(invalid("choose one --test or --all"));
                 }
@@ -110,7 +167,7 @@ pub fn run(args: &[String]) -> io::Result<()> {
         return Err(invalid("choose --test or --all"));
     }
     if list {
-        if all || selected.is_some() {
+        if all || selected.is_some() || !timezones.is_empty() {
             return Err(invalid("--list cannot execute tests"));
         }
         for test in TESTS {
@@ -123,6 +180,9 @@ pub fn run(args: &[String]) -> io::Result<()> {
         .copied()
         .filter(|test| selected.as_deref().is_none_or(|id| id == test.name))
         .collect();
+    if timezones.is_empty() {
+        timezones.push("UTC".into());
+    }
     if tests.is_empty() {
         return Err(invalid(
             "unsupported source rig; use --list (unported rigs are never skipped or marked passed)",
@@ -252,27 +312,35 @@ pub fn run(args: &[String]) -> io::Result<()> {
         validate_metadata(&metadata)?;
         validate_inputs(&metadata, &stage.path, &allowed)?;
         let bundle = fs::read_to_string(output)?;
-        let (result, mut verdict) =
-            execute_worker(&browser, &stage.path, &bundle, minimum, buffer)?;
-        if verdict.is_ok()
-            && assertions.is_some()
-            && result["results"][0]["nodeAssertions"]
-                .as_u64()
-                .is_none_or(|n| n == 0)
-        {
-            verdict = Err(invalid("admitted assertion bridge was never exercised"));
+        for timezone in &timezones {
+            let (result, mut verdict) = execute_worker_in_timezone(
+                &browser,
+                &stage.path,
+                &bundle,
+                minimum,
+                buffer,
+                timezone,
+            )?;
+            if verdict.is_ok()
+                && assertions.is_some()
+                && result["results"][0]["nodeAssertions"]
+                    .as_u64()
+                    .is_none_or(|n| n == 0)
+            {
+                verdict = Err(invalid("admitted assertion bridge was never exercised"));
+            }
+            let error = verdict.as_ref().err().map(ToString::to_string);
+            let checks = result["results"][0]["checks"].as_u64().unwrap_or(0);
+            println!(
+                "{name} [{timezone}]: {} ({checks} original assertions)",
+                if error.is_some() { "FAILED" } else { "passed" }
+            );
+            if let Some(error) = &error {
+                eprintln!("{name}: {error}\n{}", result["results"][0]["logs"]);
+                failed = true;
+            }
+            report.push(json!({"test":name,"timezone":timezone,"source":format!("scripts/test-{name}.ts"),"sha256":source_hash,"capabilities":{"assertion_mode":assertions,"utf8_buffer":buffer,"manual_failure_counter":failure_counter},"checks":checks,"result":result,"error":error}));
         }
-        let error = verdict.as_ref().err().map(ToString::to_string);
-        let checks = result["results"][0]["checks"].as_u64().unwrap_or(0);
-        println!(
-            "{name}: {} ({checks} original assertions)",
-            if error.is_some() { "FAILED" } else { "passed" }
-        );
-        if let Some(error) = &error {
-            eprintln!("{name}: {error}\n{}", result["results"][0]["logs"]);
-            failed = true;
-        }
-        report.push(json!({"test":name,"source":format!("scripts/test-{name}.ts"),"sha256":source_hash,"capabilities":{"assertion_mode":assertions,"utf8_buffer":buffer,"manual_failure_counter":failure_counter},"checks":checks,"result":result,"error":error}));
     }
     // Tests execute the copied bytes; a different final source tree invalidates the evidence.
     for (path, hash) in &copied {
@@ -329,6 +397,7 @@ fn validate_inputs(
     }
     Ok(())
 }
+#[cfg(test)]
 fn execute_worker(
     browser: &Browser,
     stage: &Path,
@@ -336,7 +405,21 @@ fn execute_worker(
     minimum: usize,
     utf8_buffer: bool,
 ) -> io::Result<(Value, io::Result<()>)> {
-    let worker = format!("{}\n{}\ntry {{\n{bundle}\n}} catch(error) {{ __bentooEmit({{kind:'failure', error:String(error?.stack || error),logs:__bentooLogs}}); }}", include_str!("script_tests/worker.js"), if utf8_buffer { include_str!("script_tests/buffer.js") } else {""});
+    execute_worker_in_timezone(browser, stage, bundle, minimum, utf8_buffer, "UTC")
+}
+fn execute_worker_in_timezone(
+    browser: &Browser,
+    stage: &Path,
+    bundle: &str,
+    minimum: usize,
+    utf8_buffer: bool,
+    timezone: &str,
+) -> io::Result<(Value, io::Result<()>)> {
+    if !supported_timezone(timezone) {
+        return Err(invalid("unsupported source-test timezone"));
+    }
+    let zone = serde_json::to_string(timezone).map_err(invalid)?;
+    let worker = format!("const __bentooTimezone={zone};\n{}\n{}\ntry {{\n{bundle}\n}} catch(error) {{ __bentooEmit({{kind:'failure', error:String(error?.stack || error),logs:__bentooLogs}}); }}", include_str!("script_tests/worker.js"), if utf8_buffer { include_str!("script_tests/buffer.js") } else {""});
     let mut page = browser.page()?;
     page.command("Runtime.enable", json!({}))?;
     page.command("Network.enable", json!({}))?;
@@ -346,7 +429,10 @@ fn execute_worker(
     let url = reqwest::Url::from_file_path(&html).map_err(|_| invalid("test file URL"))?;
     page.command("Page.navigate", json!({"url":url.as_str()}))?;
     page.wait("document.readyState === 'complete'")?;
-    page.command("Emulation.setTimezoneOverride", json!({"timezoneId":"UTC"}))?;
+    page.command(
+        "Emulation.setTimezoneOverride",
+        json!({"timezoneId":timezone}),
+    )?;
     let js = serde_json::to_string(&worker).map_err(invalid)?;
     page.evaluate(&format!("window.__rigResults=[]; window.__rigErrors=[];window.__rigWorker=new Worker(URL.createObjectURL(new Blob([{js}],{{type:'text/javascript'}})),{{type:'module'}});__rigWorker.onmessage=e=>__rigResults.push(e.data);__rigWorker.onerror=e=>__rigErrors.push(String(e.message));true"))?;
     let waited = page.wait("__rigResults.length>0 || __rigErrors.length>0");
@@ -433,6 +519,90 @@ fn validate_result(result: &Value, minimum: usize, events: &[Value]) -> io::Resu
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn native_source_arguments_preserve_explicit_rig_and_zone_selection() {
+        assert!(native_invocation(&["test-scripts", "--all"]));
+        assert!(native_invocation(&[
+            "test-scripts",
+            "--test",
+            "spaces-calc",
+            "--timezone",
+            "UTC",
+            "--timezone",
+            "Pacific/Kiritimati"
+        ]));
+        for args in [
+            vec!["test-scripts", "--all", "--test", "spaces-calc"],
+            vec!["test-scripts", "--test", "unknown"],
+            vec![
+                "test-scripts",
+                "--test",
+                "spaces-calc",
+                "--root",
+                "/elsewhere",
+            ],
+            vec!["test-scripts", "--test", "spaces-calc", "--timezone"],
+            vec![
+                "test-scripts",
+                "--test",
+                "spaces-calc",
+                "--timezone",
+                "Unknown/Place",
+            ],
+            vec![
+                "test-scripts",
+                "--test",
+                "spaces-calc",
+                "--timezone",
+                "UTC",
+                "--timezone",
+                "UTC",
+            ],
+        ] {
+            assert!(!native_invocation(&args), "{args:?}");
+        }
+        for args in [
+            vec!["test-scripts", "--timezone", "Unknown/Place"],
+            vec!["test-scripts", "--timezone", "UTC", "--timezone", "UTC"],
+            vec!["test-scripts", "--list", "--timezone", "UTC"],
+        ] {
+            assert!(run(&args.into_iter().map(String::from).collect::<Vec<_>>()).is_err());
+        }
+    }
+    #[test]
+    #[ignore = "requires native Chrome; explicitly run real timezone and DST controls"]
+    fn chrome_worker_timezone_and_dst_controls() {
+        let stage = frontend::Stage::new().unwrap();
+        let browser = Browser::launch().unwrap();
+        for (zone, winter, summer) in [
+            ("UTC", 0, 0),
+            ("Europe/Berlin", -60, -120),
+            ("America/Los_Angeles", 480, 420),
+            ("Pacific/Kiritimati", -840, -840),
+            ("Australia/Lord_Howe", -660, -630),
+            ("Pacific/Niue", 660, 660),
+        ] {
+            let literal = serde_json::to_string(zone).unwrap();
+            let code = format!("const expected={literal};if(process.env.TZ!==expected || Intl.DateTimeFormat().resolvedOptions().timeZone!==expected || new Date(2026,0,15,12).getTimezoneOffset()!=={winter} || new Date(2026,6,15,12).getTimezoneOffset()!=={summer})throw Error('actual timezone or DST mismatch');__bentooDone({{checks:4,failures:0}})");
+            let (result, verdict) =
+                execute_worker_in_timezone(&browser, &stage.path, &code, 4, false, zone).unwrap();
+            assert!(verdict.is_ok(), "{zone}: {result}");
+        }
+        let wrong = "if(new Date(2026,0,15,12).getTimezoneOffset()!==0)throw Error('UTC falsely substituted');__bentooDone({checks:1,failures:0})";
+        let (result, verdict) = execute_worker_in_timezone(
+            &browser,
+            &stage.path,
+            wrong,
+            1,
+            false,
+            "Pacific/Kiritimati",
+        )
+        .unwrap();
+        assert!(verdict.is_err(), "{result}");
+        let code = "if(process.env.TZ!=='UTC'||new Date(2026,0,15,12).getTimezoneOffset()!==0)throw Error('previous zone leaked');__bentooDone({checks:1,failures:0})";
+        let (result, verdict) = execute_worker(&browser, &stage.path, code, 1, false).unwrap();
+        assert!(verdict.is_ok(), "{result}");
+    }
     #[test]
     fn source_rigs_require_nonvacuous_single_success() {
         let good =

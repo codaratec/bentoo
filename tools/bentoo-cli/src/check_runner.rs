@@ -13,6 +13,8 @@ pub mod sweep;
 #[cfg(test)]
 #[path = "check_runner/tests.rs"]
 mod tests;
+#[path = "check_runner/timezones.rs"]
+mod timezones;
 
 use crate::ci_catalog::{Catalog, Step};
 use serde::{Deserialize, Serialize};
@@ -392,7 +394,8 @@ fn words(source: &str) -> io::Result<Vec<String>> {
     let mut out = vec![];
     let mut word = String::new();
     let mut quote = None;
-    for c in source.trim().chars() {
+    let normalized = source.replace("\r\n", "\n");
+    for c in normalized.trim_matches([' ', '\t', '\n']).chars() {
         if let Some(q) = quote {
             if c == q {
                 quote = None;
@@ -413,7 +416,7 @@ fn words(source: &str) -> io::Result<Vec<String>> {
                     "compound or dynamic shell text has no native translation",
                 ))
             }
-            c if c.is_whitespace() => {
+            ' ' | '\t' => {
                 if !word.is_empty() {
                     out.push(std::mem::take(&mut word));
                 }
@@ -489,14 +492,18 @@ fn translate(step: &Step, mode: Mode) -> (Option<Invocation>, Vec<String>) {
             ));
         }
     }
-    let tokens = match words(&step.run) {
-        Ok(tokens) => tokens,
-        Err(e) => {
-            blocked.push(e.to_string());
-            return (None, blocked);
-        }
+    let invocation = if let Some(matrix) = timezones::translate(step) {
+        Some(matrix)
+    } else {
+        let tokens = match words(&step.run) {
+            Ok(tokens) => tokens,
+            Err(e) => {
+                blocked.push(e.to_string());
+                return (None, blocked);
+            }
+        };
+        translate_tokens(step, &tokens)
     };
-    let invocation = translate_tokens(step, &tokens);
     if invocation.is_none() {
         blocked.push("the complete command/arguments have no audited native mapping".into());
     }
@@ -509,13 +516,12 @@ fn translate_tokens(step: &Step, tokens: &[String]) -> Option<Invocation> {
     }) && step.wd == "."
     {
         let args = tokens[1..].iter().map(String::as_str).collect::<Vec<_>>();
-        if matches!(
-            args.as_slice(),
-            ["test-scripts", "--all"]
-                | ["test-runtime", "--all"]
-                | ["ci-catalog", "--check"]
-                | ["schema", "--check"]
-        ) {
+        if crate::script_tests::native_invocation(&args)
+            || matches!(
+                args.as_slice(),
+                ["test-runtime", "--all"] | ["ci-catalog", "--check"] | ["schema", "--check"]
+            )
+        {
             return Some(Invocation {
                 args: tokens[1..].to_vec(),
                 kind: "native-regression-command".into(),

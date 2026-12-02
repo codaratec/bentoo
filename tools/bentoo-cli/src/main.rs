@@ -26,6 +26,7 @@ pub mod release_pins;
 mod runtime;
 mod script_tests;
 mod serve;
+mod site_host;
 mod workflow_commands;
 
 use std::{env, io, path::PathBuf, process::ExitCode};
@@ -56,12 +57,13 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo tools\n",
             "bentoo node-audit [--strict] [--json]\n",
             "bentoo test-runtime [--all | --app NAME]\n",
-            "bentoo test-scripts [--all | --test NAME | --list]\n",
+            "bentoo test-scripts [--all | --test NAME | --list] [--timezone ZONE ...]\n",
             "bentoo ci-catalog [--check] [--json] [--out PATH]\n",
             "bentoo affected-plan [--base REF] [--mode affected|full|release] [--out PATH]\n",
             "bentoo native-check/native-sweep [--affected BASE | --full | --release APP] [--only TERMS] [--dry-run]\n",
             "bentoo schema [--check] [--out DIRECTORY]\n",
             "bentoo site-assets --shell PATH --out DIRECTORY\n",
+            "bentoo site-host --tree DIRECTORY [--json]\n",
             "bentoo derive-pins --shell PATH [--out PATH] [--historic]\n",
             "bentoo pins-check --file PATH --pins PATH\n",
             "bentoo sign-payload/sign-release/sign-history/sign-packs [explicit file/key options]\n",
@@ -91,6 +93,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if codegen::handles(&args[0]) {
         return codegen::run(&args);
+    }
+    if site_host::handles(&args[0]) {
+        return site_host::run(&args, &default_root()?);
     }
     if workflow_commands::handles(&args[0]) {
         return workflow_commands::run(&args);

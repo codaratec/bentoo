@@ -27,7 +27,7 @@ const __bentooLog = (...args) => {
 };
 Object.defineProperty(self, 'console', { value: Object.freeze({ log: __bentooLog, warn: __bentooLog, error: __bentooLog, info: __bentooLog }) });
 Object.defineProperty(self, 'process', { value: Object.freeze({
-  env: Object.freeze({ TZ: 'UTC' }),
+  env: Object.freeze({ TZ: __bentooTimezone }),
   exit(code) { throw new Error('original regression rig called process.exit(' + code + ')'); }
 }) });
 // A pure regression rig must never reach a network or another worker.

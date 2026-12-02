@@ -550,6 +550,16 @@ fn unreadable_base_catalog_marks_every_current_command_as_changed() {
 
 #[test]
 fn audited_native_commands_are_supplemental_without_erasing_shell_env_platform() {
+    for whitespace in ['\u{a0}', '\u{b}', '\u{c}'] {
+        assert!(native_command(&format!(
+            "tools/bentoo-cli/target/release/bentoo test-scripts{whitespace}--all"
+        ))
+        .is_none());
+        assert!(native_command(&format!(
+            "{whitespace}tools/bentoo-cli/target/release/bentoo test-scripts --all"
+        ))
+        .is_none());
+    }
     let (s, base) = Scratch::fixture();
     s.write(
         ".github/workflows/ci.yml",
