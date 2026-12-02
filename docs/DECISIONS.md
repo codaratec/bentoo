@@ -18590,3 +18590,47 @@ semantics. Fixed original authority hashes prevent unnoticed algorithm drift;
 resource/file budgets remain explicit native hardening. A whole-body original
 Chrome oracle proves parity. This gate does not replace full release/sweep
 orchestration or authorize publication.
+
+## 2026-12-02 — native per-run leases and terminal source rigs
+
+Preserve the legacy job-slot scope: check.mjs creates a separate capacity
+directory per full/release run. It does not coordinate independent invocations,
+despite job-slots.mjs describing the capacity as machine-wide. Native runs use
+explicitly issued OS-lock leases, immutable capacity, nonce/file identities and
+an owner lock. Keep local jobs/memory admission and affected exceptions. Hold a
+lease through child/group/output cleanup; cancellation, deadline and owner loss
+do not spawn work or learn memory. Shared/exclusive capacity is per run, with no
+environment-based attachment or new global policy. Nested-mutant propagation
+remains unported and blocked.
+
+Admit terminal exits only for individually reviewed complete original sources
+with fixed normalized hashes, exact final exit statements and measured assertion
+minima. A successful exit must register the entry's original lexical counters,
+emit exactly one result, and reach the bootstrap's private unwind handler.
+Authenticate registration with a fresh per-entry capability: static imports run
+before an entry prefix and otherwise could forge counters before the rig ran.
+Caught failures, swallowed success, forged messages and early dependency exits
+remain independently failing. This is a finite browser test protocol, not a
+general Node process implementation. Keep form-seal unregistered until its
+base64url byte operations have a reviewed implementation.
+
+Build identity text pages with the complete original fact, escaping, placeholder
+and text/planned-label rules. Facts are supplied explicitly; previews leave
+placeholders visible. Canonical source/recipe checks and nonlinked paths bind
+the inputs. Reject preview output anywhere inside a site directory, including
+Windows paths and descendants: this intentionally closes the old CLI's
+slash-only destination check. Keep legacy builders/rigs intact; native builder
+parity does not claim the entire historical filesystem/content rig was ported.
+
+For QR pages, retain the reviewed original document/renderer algorithm and
+SRI-pinned source archives. Rust owns compression, files and CSP assembly;
+native esbuild plus a restricted Chrome build worker executes the existing SVG
+renderer. No QR algorithm rewrite or build-time Node is introduced. Normalize
+template line endings before the CSP hash, matching browser parsing: legacy
+byte parity is explicitly for LF-canonical inputs. Apply only the reviewed
+visible "Real Bento decks" to "Real bentoo decks" change; format and existing
+URLs stay frozen. Independently decode rendered SVG with a test-only Rust QR
+decoder and restore the exact document. Browser request evidence distinguishes
+CSP-prevented resource loads from actual Fetch interception, with real negative
+controls for both. Checked builds validate a candidate before atomic output;
+local generation does not authorize site publication or a release.

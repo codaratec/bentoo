@@ -300,6 +300,8 @@ pub fn generate(root: &Path) -> io::Result<(String, QrReport)> {
     generate_mode(root, true)
 }
 #[cfg(test)]
+// Used by the integration test's real module instance, not the binary's unit tests.
+#[allow(dead_code)]
 pub(crate) fn generate_original_for_test(root: &Path) -> io::Result<(String, QrReport)> {
     generate_mode(root, false)
 }

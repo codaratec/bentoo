@@ -29,14 +29,19 @@ ports three foundational rigs; the historical full collection remains separate.
 `node-audit --json` lists that remaining migration work; `--strict` fails while
 full regression/release orchestration remains unfinished.
 
-`test-scripts --all` runs sixty-four original TypeScript regression rigs (17,238
+`test-scripts --all` runs seventy-eight original TypeScript regression rigs (18,205
 checks) in isolated Chrome module workers, bundled by native esbuild and
 driven by Rust CDP. `--list` names the supported rigs; `--test type-math` selects
 one. Assertions and fixtures come from the existing scripts unchanged. Worker
-exceptions, process exit, empty/repeated completion, reported skips, missing
+exceptions, unapproved process exit, empty/repeated completion, reported skips, missing
 logs, log overflow and forbidden network capabilities fail the run. The narrow
 CSS import hook is resolved at bundle time; unsupported Node imports fail.
 Reports go to the ignored native cache.
+Fourteen reviewed terminal-exit rigs retain their complete original source and
+final success exit. Whole-source pins, a private registration capability and a
+separate unwind acknowledgement prevent early or caught exits from passing.
+The form seal rig still requires unsupported base64url byte operations and is
+not registered as migrated.
 The preview rig retains its encryption veto, hostile markup and historical
 PBKDF2 envelope assertions. This covers selected original rigs, not the complete
 historical collection.
@@ -120,7 +125,28 @@ and Chrome. `schema` writes the current schema and protects differing published
 version snapshots. Working-tree CRLF is accepted when checking the current
 schema; pinned files retain their exact bytes. `site-assets --shell PATH --out
 DIRECTORY` assembles the landing page, embedded fonts/posters and static root
-assets without Node. Gallery, QR, guestbook and publication remain separate.
+assets without Node. Gallery, guestbook and publication remain separate.
+
+`qr-page --check [--out PATH] [--json]` builds and checks the QR projector page.
+Rust compresses the document, verifies original locked QR sources and assembles
+the page/CSP; native esbuild and Chrome run the original QR SVG code at build
+time. The output has no Node dependency. LF-normalized output matches the old
+builder before the single reviewed bentoo text change. Tests independently
+decode rasterized SVG with Rust quircs and restore its compressed document.
+The default output is `tools/bentoo-cli/.cache/qr-page/index.html`; no publication
+occurs. `--check` tests a temporary candidate before replacing the target.
+
+`id-pages --facts FILE --out DIRECTORY` builds privacy and account-deletion text
+pages from explicitly supplied facts. `id-pages --preview DIRECTORY` keeps
+placeholders visible for local review and refuses any `site` tree. No facts are
+invented. The original text-only/planned-label rules and escaped substitution
+are checked against the complete original builder functions in real Chrome.
+
+Native check/sweep providers and steps hold OS-lock capacity leases until
+process-group/output cleanup finishes. Capacity belongs to that run's `--jobs`;
+independent invocations retain separate pools, matching the original workflow.
+Crash/cancellation/deadline/owner-loss controls use real child processes.
+Nested mutants do not receive a context and remain unported and blocked.
 
 `site-host --tree DIRECTORY [--json]` stages `_headers`, `_redirects`,
 `wrangler.toml` and `.assetsignore` from the original authored host templates.
