@@ -78,6 +78,10 @@ impl Sampler {
             self.usage.notes.push(note);
         }
     }
+    #[cfg(target_os = "linux")]
+    pub(super) fn observation_only(&mut self) {
+        self.failure("Linux /proc snapshots cannot prove ownership of unseen detached descendants; RSS is observation-only and cannot teach reservations".into());
+    }
     pub(super) fn finish(mut self) -> Usage {
         if self.usage.samples > 0 {
             self.usage

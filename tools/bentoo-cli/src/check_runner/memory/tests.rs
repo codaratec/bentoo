@@ -411,8 +411,27 @@ fn resident_memory_child_probe() {
     let Ok(mode) = std::env::var("BENTOO_MEMORY_PROBE") else {
         return;
     };
-    // Allow supervision to assign the root to its owned Windows JobObject.
-    thread::sleep(Duration::from_millis(75));
+    if mode == "fork" {
+        let child = spawn_probe("leaf", None);
+        // This owned helper exits before the first 200ms tick. Its child
+        // remains alive and must not disappear from the observed tree.
+        std::mem::forget(child);
+        std::process::exit(0);
+    }
+    // Spawn descendants immediately. The runner must assign the root to its
+    // Windows JobObject before resuming its initially suspended primary thread.
+    let mut child = if mode == "tree" || mode == "child" {
+        Some(spawn_probe(
+            if mode == "tree" { "child" } else { "leaf" },
+            None,
+        ))
+    } else if mode == "reparent" {
+        let mut helper = spawn_probe("fork", None);
+        assert!(helper.0.wait().unwrap().success());
+        None
+    } else {
+        None
+    };
     let mb = if mode == "unrelated" { 128 } else { 24 };
     let mut allocation = vec![0u8; mb * 1024 * 1024];
     for page in allocation.chunks_mut(4096) {
@@ -421,8 +440,7 @@ fn resident_memory_child_probe() {
     if mode == "unrelated" {
         fs::write(std::env::var_os("BENTOO_MEMORY_READY").unwrap(), b"ready").unwrap();
         thread::sleep(Duration::from_secs(20));
-    } else if mode == "tree" || mode == "child" {
-        let mut child = spawn_probe(if mode == "tree" { "child" } else { "leaf" }, None);
+    } else if let Some(child) = child.as_mut() {
         assert!(child.0.wait().unwrap().success());
     } else {
         thread::sleep(Duration::from_millis(1400));
@@ -463,7 +481,19 @@ fn real_owned_tree_counts_grandchildren_and_excludes_unrelated_processes() {
         "{}",
         fs::read_to_string(log).unwrap()
     );
+    #[cfg(windows)]
     assert!(run.memory.complete, "{:?}", run.memory);
+    #[cfg(target_os = "linux")]
+    assert!(
+        !run.memory.complete
+            && run
+                .memory
+                .notes
+                .iter()
+                .any(|n| n.contains("observation-only")),
+        "{:?}",
+        run.memory
+    );
     assert!(run.memory.samples >= 2, "{:?}", run.memory);
     let peak = run.memory.peak_rss_bytes.unwrap();
     assert!(
@@ -473,6 +503,25 @@ fn real_owned_tree_counts_grandchildren_and_excludes_unrelated_processes() {
     assert!(
         peak < 180 * MIB,
         "unrelated resident process was counted: {peak}"
+    );
+    let reparented = process::execute(
+        &std::env::current_exe().unwrap(),
+        &args,
+        &temp.path,
+        &BTreeMap::from([("BENTOO_MEMORY_PROBE".into(), "reparent".into())]),
+        &temp.path.join("reparent.log"),
+        10_000,
+        &AtomicBool::new(false),
+    )
+    .unwrap();
+    assert_eq!(reparented.status, Status::Passed);
+    assert!(
+        reparented
+            .memory
+            .peak_rss_bytes
+            .is_some_and(|v| v >= 42 * MIB),
+        "early orphan disappeared from observed RSS: {:?}",
+        reparented.memory
     );
     let cancelled = process::execute(
         &std::env::current_exe().unwrap(),
