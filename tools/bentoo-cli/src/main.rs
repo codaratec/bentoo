@@ -5,6 +5,7 @@ mod build_receipt;
 pub mod ci_catalog;
 #[cfg(test)]
 mod ci_tier_parity;
+mod codegen;
 mod commands;
 mod convert;
 mod deploy;
@@ -53,6 +54,8 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-runtime [--all | --app NAME]\n",
             "bentoo test-scripts [--all | --test NAME | --list]\n",
             "bentoo ci-catalog [--check] [--json] [--out PATH]\n",
+            "bentoo schema [--check] [--out DIRECTORY]\n",
+            "bentoo site-assets --shell PATH --out DIRECTORY\n",
             "bentoo derive-pins --shell PATH [--out PATH] [--historic]\n",
             "bentoo pins-check --file PATH --pins PATH\n",
             "bentoo sign-payload/sign-release/sign-history/sign-packs [explicit file/key options]\n",
@@ -76,6 +79,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if native_gates::handles(&args[0]) {
         return native_gates::run(&args);
+    }
+    if codegen::handles(&args[0]) {
+        return codegen::run(&args);
     }
     if release_commands::handles(&args[0]) {
         return release_commands::run(&args);
