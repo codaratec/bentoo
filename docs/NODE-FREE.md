@@ -366,3 +366,55 @@ The strict audit still fails intentionally. There are 68 available equivalents,
 while the 614-rig historical collection and remaining CI/release/site/host
 orchestration are not fully migrated. No historical gate or provider constraint
 was removed and no release or remote publication occurred.
+
+## 2026-12-02 — per-run leases, terminal rigs and site builders
+
+Fourteen more unchanged source rigs cover form logic/model/results/dash
+integration, drawing spatial queries, CSV/fill/placement/placed-reference/attribute
+operations, spaces round trips, restore, field classes and ZIP bombs. Their 967
+checks bring the default collection to 78 suites and 18,205 original checks.
+Terminal admission pins each complete original body and its exact final exit.
+Fresh entry capabilities, a private unwind acknowledgement and independently
+sticky failures reject caught exits, forged counters/messages and dependency
+side effects before the entry runs. Real static-import attack controls exercise
+that ordering. The attempted form-seal port failed on unsupported base64url
+byte operations and is explicitly unregistered; its legacy gate remains.
+
+Native check/sweep providers and work steps now hold per-run OS leases through
+owned-process-group and output cleanup. Real process controls cover shared
+capacity, exclusive intent, cancellation, deadline, holder/owner death, replaced
+file identities and independent capacities. The scope matches the original
+run-owned ledger; no cross-invocation global policy is introduced. Nested-mutant
+context propagation stays blocked.
+
+The native identity-page builder retains the complete original fact, escaping,
+placeholder, text and planned-label rules. It matches 155 original-function
+Chrome cases and renders both actual pages. Facts are supplied explicitly.
+Preview output rejects normalized Windows paths and all site descendants.
+
+The QR builder uses Rust compression/files/CSP and the original SRI-verified
+QR renderer through native esbuild/Chrome. Complete original-builder output
+matches on LF-canonical inputs; independent C zlib9 matches the compressed
+bytes. Only the reviewed visible bentoo text changes. Rust quircs decodes the
+actual rasterized SVG back to the exact URL/document. Eight focused tests,
+36 HTTP projector controls, real request-interception evidence and two CSP
+tampering controls pass. Checked generation validates a temporary candidate
+before atomic output. A data favicon makes the lax-policy transport probe
+deterministic while unexpected HTTP routes remain failures.
+
+Final Windows verification at code commit `ddaa9df5`: 282 ordinary native test
+executions passed, including the imported real runtime controls; 13 source-driver
+controls, the full identity/QR oracles, fmt and strict all-target Clippy passed.
+The optimized CLI rebuilt all eight apps plus the converter and checked each
+app's semantics, splice contract and independent packaged WASM. Every app HTML
+remained byte-identical to its previous browser-verified build. Sealed execution
+passed 17 providers and 11 commands with identical actual/staged source hashes
+and no diagnostics. The 78 UTC suites plus 18 timezone cases passed 20,060
+original checks; 11 clean process measurements were learned. Node/npm/npx
+denial fixtures recorded no invocation, and the native preview returned HTTP200.
+
+The strict migration audit remains intentionally red: 82 available equivalents,
+614 historical registered rigs, 833 legacy command lines and 111 JavaScript or
+unreviewed actions. Remaining historical tests, nested mutants, complete
+CI/sweep/release orchestration, gallery/guestbook and host development flows
+still require migration. Selected native passes do not certify that full scope.
