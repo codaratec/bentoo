@@ -57,6 +57,8 @@ strict.equal(Buffer.from('\ud800').toString('base64url'),'77-9');
         "try{Object.defineProperty(Buffer.from('x'),'0',{value:1})}catch{}",
         "try{Object.setPrototypeOf(Buffer.from('x'),{})}catch{}",
         "try{Object.keys(Buffer.from('x'))}catch{}",
+        "try{Object.getPrototypeOf(Buffer.from('x'))}catch{}",
+        "try{Object.getOwnPropertyDescriptor(Buffer.from('x'),'0')}catch{}",
         "try{Buffer.from('x').fill(0)}catch{}",
         "try{Buffer.from('x').toString('latin1')}catch{}",
         "try{Buffer.from(new Uint8Array(8*1024*1024+1))}catch{}",

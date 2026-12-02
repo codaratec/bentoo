@@ -70,7 +70,8 @@ function __bentooBuffer(bytes) {
     if (!Reflect.has(object,key)) __bentooUnsupportedAssert('unsupported Buffer instance API ' + String(key));
     return Reflect.get(object,key,receiver);
   }, set:unsupported, defineProperty:unsupported, deleteProperty:unsupported,
-  setPrototypeOf:unsupported, ownKeys:unsupported });
+  setPrototypeOf:unsupported, ownKeys:unsupported,
+  getPrototypeOf:unsupported, getOwnPropertyDescriptor:unsupported });
   __bentooBufferData.set(wrapped,bytes);
   return wrapped;
 }
