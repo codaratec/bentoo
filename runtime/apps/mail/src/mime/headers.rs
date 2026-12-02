@@ -240,7 +240,13 @@ pub(super) fn valid_name(raw: &[u16], start: usize, colon: usize) -> bool {
     }
     e > start && e - start <= 256 && raw[start..e].iter().all(|c| (33..=126).contains(c))
 }
-pub(super) fn header_block(raw: &[u16], start: usize, end: usize, top: bool) -> (Headers, usize) {
+pub(super) fn header_block(
+    raw: &[u16],
+    start: usize,
+    end: usize,
+    top: bool,
+    h: &mut Host,
+) -> Result<(Headers, usize)> {
     let mut list = vec![];
     let mut pos = start;
     if top {
@@ -274,11 +280,11 @@ pub(super) fn header_block(raw: &[u16], start: usize, end: usize, top: bool) -> 
             if have {
                 list.push((name, trim(&val).to_vec()))
             }
-            return (list, next);
+            return Ok((list, next));
         }
         if matches!(raw[pos], 32 | 9) {
             if !have {
-                return (list, first);
+                return Ok((list, first));
             }
             val.extend(&raw[pos..le]);
             pos = next;
@@ -290,8 +296,16 @@ pub(super) fn header_block(raw: &[u16], start: usize, end: usize, top: bool) -> 
                 list.push((name, trim(&val).to_vec()))
             }
             let body = if list.is_empty() { first } else { pos };
-            return (list, body);
+            return Ok((list, body));
         };
+        // Count structures before retaining another name/value pair. A short
+        // source can contain millions of empty headers even below text limits.
+        h.headers += 1;
+        h.charge(1)?;
+        if h.headers > 20000 {
+            h.failed = true;
+            return Err(());
+        }
         if have {
             list.push((name, trim(&val).to_vec()))
         }
@@ -303,7 +317,7 @@ pub(super) fn header_block(raw: &[u16], start: usize, end: usize, top: bool) -> 
     if have {
         list.push((name, trim(&val).to_vec()))
     }
-    (list, end)
+    Ok((list, end))
 }
 fn header_is(name: &[u16], lower: &str) -> bool {
     name.len() == lower.len()

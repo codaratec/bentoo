@@ -75,6 +75,11 @@ if(!lost&&!unavailable){
   const live={docId:'mime-resource',v:1},history=new DocumentRuntime(live);history.commit({...live,v:2},true)
   const boundary='-'.repeat(16000),overlap='Content-Type: multipart/mixed; boundary='+boundary+'\n\nx'+'-'.repeat(100000)
   const refusal=invokeRuntime({op:'mail.mime.parse',text:overlap});eq(refusal,null,'overlapping long multipart delimiters are explicitly work-bounded')
+  const manyHeaders='X:\n'.repeat(21000)+'\nbody'
+  eq(invokeRuntime({op:'mail.mime.parse',text:manyHeaders}),null,'header count bounded before retaining millions of structures')
+  const headerFallback=rust.mimeRuntimeStats().compatibilityCalls
+  eq(rust.parseMessage(manyHeaders),reference.parseMessage(manyHeaders),'many-header input retains complete original support')
+  assert(rust.mimeRuntimeStats().compatibilityCalls>headerFallback)
   const base={from:{name:'A',addr:'a@x'},to:[],subject:'x',text:'x',date:0,messageId:'fixed@x'}
   const long={...base,subject:'word '.repeat(50000)}
   eq(native(()=>rust.buildMessage(long),'linear long-header folding'),reference.buildMessage(long),'large header exact fold parity')
