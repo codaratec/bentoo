@@ -200,7 +200,7 @@ pub(super) fn execute(
         note,
     })
 }
-fn has_skip(text: &str) -> bool {
+pub(super) fn has_skip(text: &str) -> bool {
     let ansi = regex::Regex::new(r"\x1b\[[0-9;]*m").unwrap();
     let pass = regex::Regex::new(r"^(ok|✓|PASS|FAIL|===)(\s|$)").unwrap();
     let skip=regex::Regex::new(r"(?-u:\bSKIP(?:PED)?\b)|(?i:^(?:skip|skipped)\b|^(?:--|\.\.)\s+skipped\b|—\s*skipped\b|\(skipped\))").unwrap();
