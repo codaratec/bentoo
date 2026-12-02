@@ -81,12 +81,37 @@ if(!lost&&!unavailable){
   Object.defineProperty(crypto,'getRandomValues',{configurable:true,value:(b:Uint8Array)=>b.fill(0x62)})
   try{for(const m of [{...base,subject:'日本語'.repeat(120000)},{...base,attachments:Array.from({length:100},(_,i)=>({filename:'長いファイル名'.repeat(600)+i,type:'application/octet-stream',bytes:Uint8Array.of(1,2,3)}))}]){
     const before=rust.mimeRuntimeStats().compatibilityCalls;eq(rust.buildMessage(m),reference.buildMessage(m),'expanded writer atomically recovers before partial results');assert(rust.mimeRuntimeStats().compatibilityCalls>before)
-  }}finally{Object.defineProperty(crypto,'getRandomValues',{configurable:true,value:originalRandom})}
+  }
+    const calls:number[][]=[],bytes=Uint8Array.of(1,2,3)
+    Object.defineProperty(bytes,'subarray',{value:(a:number,b:number)=>{calls.push([a,b]);return Uint8Array.of(9)}})
+    const m={...base,attachments:[{filename:'a.bin',type:'application/octet-stream',bytes}]}
+    const actual=rust.buildMessage(m),nativeCalls=calls.splice(0),expected=reference.buildMessage(m)
+    eq(actual,expected,'custom byte slicing retains original attachment bytes');eq(nativeCalls,calls,'custom subarray invoked only by whole original operation')
+    let byteLengthReads=0;const ordinary=Uint8Array.of(1,2,3)
+    Object.defineProperty(ordinary,'byteLength',{get(){byteLengthReads++;return 3}})
+    eq(rust.bytesToBinary(ordinary),reference.bytesToBinary(ordinary),'byte projection does not read unrelated byteLength getter');eq(byteLengthReads,0,'no extra byteLength access')
+  }finally{Object.defineProperty(crypto,'getRandomValues',{configurable:true,value:originalRandom})}
   eq(history.undo({...live,v:2}),live,'native history survives multipart/writer refusal');eq(history.redo(live),{...live,v:2},'native redo survives multipart/writer refusal');history.dispose();native(()=>rust.parseMessage('Subject: bounded\n\nnormal'),'same native instance after resource cases')
   const originalParse=Date.parse
   try{Date.parse=()=>{throw new Error('failed browser ISO primitive')};const raw='Date: 2026-01-01T00:00:00Z\n\nbody';eq(rust.parseMessage(raw),reference.parseMessage(raw),'parser preserves never-throws primitive-failure contract');eq(rust.summarize(raw),reference.summarize(raw),'summary preserves parser primitive-failure contract')}
   finally{Date.parse=originalParse}
   native(()=>rust.parseMessage('Subject: host recovery\n\nnormal'),'native after primitive failure')
+}
+{
+  const base={from:{name:'Author',addr:'a@x'},to:[],subject:'Visible',text:'body',date:0,messageId:'fixed@x'}
+  const capture=(f:()=>unknown)=>{try{return{value:f()}}catch(e){return{error:(e as Error).name}}}
+  for(const patch of [{from:null},{from:undefined},{to:[null]},{cc:[undefined]},{attachments:[null]},{attachments:Array(1)}]){
+    const m={...base,...patch} as unknown as Outgoing
+    eq(capture(()=>rust.buildMessage(m)),capture(()=>reference.buildMessage(m)),'malformed outgoing retains original exception')
+  }
+  Object.defineProperty(crypto,'getRandomValues',{configurable:true,value:(a:Uint8Array)=>a.fill(7)})
+  try{for(const part of ['subject','from.name','from.addr','calendar.text']){
+    const m={...base,from:{...base.from},calendar:{method:'REQUEST',text:'BEGIN:VCALENDAR'}}
+    const [container,key]=part.split('.')
+    if(key)Object.defineProperty((m as unknown as Record<string,object>)[container],key,{value:'hidden value',enumerable:false})
+    else Object.defineProperty(m,part,{value:'hidden value',enumerable:false})
+    eq(rust.buildMessage(m),reference.buildMessage(m),'nonenumerable outgoing fields are read by original writer')
+  }}finally{Object.defineProperty(crypto,'getRandomValues',{configurable:true,value:originalRandom})}
 }
 if(!lost&&!unavailable){for(const mode of ['--lost-reply','--unavailable']){const child=spawnSync(process.execPath,[fileURLToPath(import.meta.url),mode],{stdio:'inherit'});assert.equal(child.status,0,mode)}}
 if(survivor){eq(survivor.undo({docId:'mime-preexisting',value:2}),{docId:'mime-preexisting',value:1},'pre-existing history survives all MIME calls and lost replies');eq(survivor.redo({docId:'mime-preexisting',value:1}),{docId:'mime-preexisting',value:2},'pre-existing redo survives all MIME calls and lost replies');survivor.dispose()}

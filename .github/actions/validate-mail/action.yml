@@ -123,3 +123,13 @@ runs:
     - name: Mail packaged Rust search interactions
       shell: bento-step {0}
       run: node scripts/test-mail-rust-search-browser.mjs
+
+    - name: Mail Rust MIME differential and recovery fixtures
+      # Exact parsed content and outgoing bytes, including entropy/time replay.
+      shell: bento-step {0}
+      run: node scripts/test-mail-rust-mime.ts
+
+    - name: Mail packaged Rust import, reader and composer
+      # Real .eml/.mbox chooser, attachment/source bytes and drafts/save/reopen.
+      shell: bento-step {0}
+      run: node scripts/test-mail-rust-mime-browser.mjs

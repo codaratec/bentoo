@@ -48,6 +48,7 @@ for (const app of apps) {
     { owner: 'spaces', features: ['spaces-query', 'spaces-filter'], request: { op: 'spaces.query.meta', filter: {} } },
     { owner: 'spaces', features: ['notes-calculator'], request: { op: 'spaces.calc', mode: 'evaluate', source: '2+2' } },
     { owner: 'mail', features: ['mail-search'], request: { op: 'mail.search.parse', source: 'from:ana', host: [] } },
+    { owner: 'mail', features: ['mime-engine'], request: { op: 'mail.mime.decodeWords', text: 'ASCII' } },
     { owner: 'talk', features: ['message-text', 'message-mentions', 'message-search'], request: { op: 'talk.text.safeHref', source: 'https://example.test' } },
     { owner: 'type', features: ['page-geometry', 'paragraph-layout', 'pagination', 'footnote-pagination'], request: { op: 'type.paginate.stats' } },
     { owner: 'draw', features: ['connector-routing-1', 'connector-routing-2'], request: { op: 'draw.routing.distance', flat: [{ x: 0, y: 0 }, { x: 1, y: 1 }], point: { x: 0, y: 0 } } },

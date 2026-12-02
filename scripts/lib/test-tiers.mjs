@@ -40,6 +40,8 @@ export const TIERS = ['fast', 'full', 'deep']
 
 /** @type {Entry[]} */
 export const ENTRIES = [
+  { rig: 'test-mail-rust-mime.ts', tier: 'fast', why: 'complete actual mail MIME versus frozen originals with byte-exact source, codecs/dates/mbox/attachments, request-local entropy/time recovery and bounded refusal' },
+  { rig: 'test-mail-rust-mime-browser.mjs', tier: 'full', why: 'actual file chooser, Unicode mailbox, isolated reader, binary/source downloads, composer/draft, scoped history and save/reopen in one own WASM' },
   { rig: 'test-dash-rust-pivot.ts', tier: 'fast', why: 'actual independent dash pivot planes, aggregation, headers, defaults and drill-down versus frozen originals, retained identity and explicit resource/lost-reply recovery' },
   { rig: 'test-dash-rust-pivot-browser.mjs', tier: 'full', why: 'trusted pivot creation, aggregate/field edits, undo/redo, source drill-down and offline save/reopen in the one own module' },
   { rig: 'test-spaces-rust-calc.ts', tier: 'fast', why: 'actual independent spaces WASM versus original calculator over exact arithmetic, units, local-calendar primitives, formats and reading-order context with bounded recovery' },

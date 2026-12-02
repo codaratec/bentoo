@@ -42,7 +42,7 @@ in [FEATURES.md](FEATURES.md).
 | type | Structural units and block movement/drop planning; page/paragraph geometry and properties, line atomization, page-break selection and complete footnote pagination fixpoint. Plans map back to original blocks and exact measured lines. | DOM Range/font/image/note measurement, text input, tracked changes/comments, citations/math, scoped history, persistence and collaboration. |
 | draw | Stateful uniform-grid spatial index; both format-frozen connector routing rules, anchors, rotation, elbows/curves, obstacle search, route bounds, label position and route-distance hit geometry. | Kind registry/hull projection, SVG/DOM editing, patch history, formats, persistence and password UI. |
 | form | Conditional display/visible pages and questions, answer cleaning, quiz scoring, validation and builder lint. | Exact ECMAScript lexical normalization, browser URL validation, results/export UI, encryption, collector and Store history. |
-| mail | Reference-based conversation union/find and stable ordering; search grammar, term/scope decisions, grouped matching, body normalization and day-start correction. Browser maps plans to original message/folder/thread objects. | Unicode/Intl wall-clock and lazy body lookup primitives, MIME/mbox/ICS handling, reader/compose/calendar, structural history and persistence. |
+| mail | Reference-based conversation union/find and stable ordering; search grammar, term/scope decisions, grouped matching, body normalization and day-start correction; complete MIME headers/addresses/transfers/parts, RFC 2047/2231 decoding, summaries/snippets, RFC dates, mbox splitting and message construction. Browser maps plans to original message/folder/thread objects. | Charset/Unicode/ISO-date/UTC-clock/entropy primitives, lazy body lookup, ICS/calendar decisions, reader/composer controls, structural history and persistence. |
 | talk | Thread roots/membership/summaries, reactions, pins and unread counts; message formatting trees/link policy/previews, mention runs/ids, people names and local text/attachment-name search. Original channel/message references are retained. | Unicode lower/category primitives, message authoring/autocomplete UI, DOM creation, timestamps, Markdown export, persistence, crypto and live transport. |
 
 The common document-state/history ABI is compiled into all app crates, but
@@ -69,7 +69,7 @@ calculator API read the changed context immediately.
 
 Projection is limited to 4,096 context entries, 512 page lines, 64 Ki UTF-16
 units of cumulative page/context text and 1,024 primitive steps. The original
-200-unit expression limit remains. Differential verification covers 6,286 exact
+200-unit expression limit remains. Differential verification covers 6,314 exact
 assertions, including signed zero, optional fields, prototype labels, units,
 timezones, formats and legacy exceptions. The ordinary corpus completes 6,011
 Rust operations without compatibility. Packaged browser checks cover 68 assertions
@@ -89,6 +89,26 @@ The packaged editor completes creation, field/aggregate changes, scoped history,
 eight-row source drill-down and save/reopen with 14 Rust calls and no compatibility.
 An existing grid reconciliation bug that closed a pivot after a field edit is
 fixed; actual tab changes and removals still close it.
+
+Mail routes its complete MIME surface through `mail.mime.*`. Rust owns the
+scanners, RFC headers and parameters, transfer codecs, MIME tree, attachments,
+calendar parts, summaries, snippets, RFC date parsing/calendar arithmetic,
+mbox and exact message serialization. Browser primitives retain WHATWG charset
+decoding, Unicode casing, ISO Date parsing, UTC date parts, clock and entropy.
+A request-local journal replays already-delivered time and random bytes when
+a reply is lost, so a whole-operation recovery cannot silently mint new IDs
+or boundaries. No native resources are retained between requests.
+
+MIME inputs are bounded to four million UTF-16 units with cumulative projection,
+continuation, work and output checks. Long multipart boundaries, overlapping
+non-line-start delimiter hits and expanded writer output refuse explicitly;
+header folding uses a cursor rather than repeatedly copying the remaining text.
+The original depth-50/node-20,000 degradation is preserved. Frozen compatibility
+retains large/special input support and never returns a plausible partial MIME
+result. Verification passes 3,587 exact differential checks, 95 actual lost-reply
+checks and 3,569 unavailable-engine checks, plus the original 225 MIME checks.
+Packaged chooser/import/reader/attachment/source-export/composer/draft/history/
+save-reopen flows complete in one own WASM with no native refusal or network.
 
 Existing `bento/*` formats, plaintext `#bento-doc`, MIME identifiers, `docId`,
 signed shell grammar and self-save splice contract remain unchanged.
@@ -208,6 +228,8 @@ node talk/tests/runtime-parity.mjs
 node mail/tests/runtime-threads-parity.mjs
 node scripts/test-mail-rust-search.ts
 node scripts/test-mail-rust-search-browser.mjs
+node scripts/test-mail-rust-mime.ts
+node scripts/test-mail-rust-mime-browser.mjs
 node scripts/test-talk-rust-text.ts
 node scripts/test-talk-rust-text-browser.mjs
 cd slides
