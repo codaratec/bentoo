@@ -66,7 +66,7 @@ pub fn run(args: &[String]) -> io::Result<()> {
             at += 1;
             continue;
         }
-        if !matches!(flag, "--root" | "--out") && !(flag == "--shell" && command == "site-assets") {
+        if !(matches!(flag, "--root" | "--out") || flag == "--shell" && command == "site-assets") {
             return Err(invalid(format!("unknown {command} option {flag}")));
         }
         let value = args
@@ -86,8 +86,9 @@ pub fn run(args: &[String]) -> io::Result<()> {
         let dir = root.join(output.unwrap_or_else(|| "schema".into()));
         let generated = schema_text(&root)?;
         if check {
-            let current=String::from_utf8(read(&dir.join("slides.json"),4*1024*1024)?).map_err(invalid)?;
-            if current.replace("\r\n","\n") != generated.body {
+            let current = String::from_utf8(read(&dir.join("slides.json"), 4 * 1024 * 1024)?)
+                .map_err(invalid)?;
+            if current.replace("\r\n", "\n") != generated.body {
                 return Err(invalid("slides.json is stale; run bentoo schema"));
             }
             println!(
@@ -312,7 +313,7 @@ fn tagged(root: &Path, tag: &str) -> io::Result<bool> {
     }
 }
 fn valid_version(value: &str) -> bool {
-    value.len()<=256 && Regex::new(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$").unwrap().is_match(value)
+    value.len()<=256 && Regex::new(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$").unwrap().is_match(value)
 }
 fn write_schema(root: &Path, dir: &Path, schema: &Schema) -> io::Result<bool> {
     if !valid_version(&schema.version) {
@@ -408,7 +409,9 @@ fn write_atomic(path: &Path, body: &[u8]) -> io::Result<()> {
     let mut ancestor = PathBuf::new();
     for component in parent.components() {
         ancestor.push(component);
-        if matches!(component,std::path::Component::Prefix(_)){continue;}
+        if matches!(component, std::path::Component::Prefix(_)) {
+            continue;
+        }
         match fs::symlink_metadata(&ancestor) {
             Ok(m) if m.file_type().is_symlink() => {
                 return Err(invalid("output ancestor is a link"))
@@ -565,8 +568,11 @@ mod tests {
             .canonicalize()
             .unwrap();
         let generated = schema_text(&root).unwrap();
-        let committed=fs::read_to_string(root.join("schema/slides.json")).unwrap();
-        assert!(generated.body==committed.replace("\r\n","\n"),"generated schema differs from committed schema after working-tree EOL normalization");
+        let committed = fs::read_to_string(root.join("schema/slides.json")).unwrap();
+        assert!(
+            generated.body == committed.replace("\r\n", "\n"),
+            "generated schema differs from committed schema after working-tree EOL normalization"
+        );
         assert!(generated.definitions > 20);
     }
 }

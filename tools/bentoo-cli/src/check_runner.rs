@@ -266,7 +266,15 @@ pub fn plan(root: &Path, catalog: &Catalog, options: &Options) -> io::Result<Exe
         .map(|d| format!("{}: {} ({})", d.code, d.message, d.source))
         .collect::<Vec<_>>();
     for step in &catalog.steps {
-        if !step.legacy_catalog || step.setup.is_some() || step.uses.is_some() {
+        if step.setup.is_some() || step.uses.is_some() {
+            continue;
+        }
+        if !step.legacy_catalog
+            && words(&step.run)
+                .ok()
+                .and_then(|tokens| translate_tokens(step, &tokens))
+                .is_none_or(|i| i.kind != "native-regression-command")
+        {
             continue;
         }
         let selection = selected.get(&step.id);
@@ -297,10 +305,13 @@ pub fn plan(root: &Path, catalog: &Catalog, options: &Options) -> io::Result<Exe
                 .into_iter()
                 .collect()
         };
-        if invocation
-            .as_ref()
-            .is_some_and(|i| i.kind == "original-source-rig")
-            && !needs.iter().any(|n| n == "native-tools")
+        if invocation.as_ref().is_some_and(|i| {
+            i.kind == "original-source-rig"
+                || i.kind == "native-regression-command"
+                    && i.args
+                        .first()
+                        .is_some_and(|s| s == "test-scripts" || s == "schema")
+        }) && !needs.iter().any(|n| n == "native-tools")
         {
             needs.push("native-tools".into());
         }
@@ -461,7 +472,13 @@ fn translate(step: &Step, mode: Mode) -> (Option<Invocation>, Vec<String>) {
         }
     }
     for (key, value) in &environment {
-        if key != "TZ" || value != "UTC" {
+        let operational = matches!(
+            (key.as_str(), value.as_str()),
+            ("CARGO_BUILD_JOBS", Some("1"))
+                | ("CARGO_PROFILE_DEV_DEBUG", Some("0"))
+                | ("CARGO_PROFILE_TEST_DEBUG", Some("0"))
+        );
+        if !operational && (key != "TZ" || value != "UTC") {
             blocked.push(format!(
                 "environment variant {key} is not implemented by the admitted native operation"
             ));
@@ -481,6 +498,40 @@ fn translate(step: &Step, mode: Mode) -> (Option<Invocation>, Vec<String>) {
     (invocation, blocked)
 }
 fn translate_tokens(step: &Step, tokens: &[String]) -> Option<Invocation> {
+    if tokens.first().is_some_and(|s| {
+        s == "tools/bentoo-cli/target/release/bentoo"
+            || s == "tools/bentoo-cli/target/release/bentoo.exe"
+    }) && step.wd == "."
+    {
+        let args = tokens[1..].iter().map(String::as_str).collect::<Vec<_>>();
+        if matches!(
+            args.as_slice(),
+            ["test-scripts", "--all"]
+                | ["test-runtime", "--all"]
+                | ["ci-catalog", "--check"]
+                | ["schema", "--check"]
+        ) {
+            return Some(Invocation {
+                args: tokens[1..].to_vec(),
+                kind: "native-regression-command".into(),
+                proof: "exact native CI command; all source/arguments/environment remain bound"
+                    .into(),
+            });
+        }
+        return None;
+    }
+    if tokens.len() == 3
+        && tokens[0] == "node"
+        && tokens[2] == "--check"
+        && normalized(&step.wd, &tokens[1]).ok().as_deref() == Some("scripts/build-schema.mjs")
+    {
+        return Some(Invocation {
+            args: vec!["schema".into(), "--check".into()],
+            kind: "native-regression-equivalent".into(),
+            proof: "authoritative buildSchema body, current schema check, frozen snapshot controls"
+                .into(),
+        });
+    }
     if tokens.len() != 2 || tokens[0] != "node" {
         return None;
     }
@@ -595,7 +646,9 @@ pub fn run(root: &Path, plan: &ExecutionPlan, options: &Options) -> io::Result<R
             .map(|item| {
                 entry(
                     item,
-                    if item.blocked.is_empty() {
+                    if item.step.platform != here() {
+                        Status::NotHere
+                    } else if item.blocked.is_empty() {
                         Status::Planned
                     } else {
                         Status::Blocked

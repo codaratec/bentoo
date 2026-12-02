@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The bentoo authors
+pub mod affected_plan;
 mod browser;
 mod build_receipt;
+pub mod cancel;
+pub mod check_runner;
 pub mod ci_catalog;
 #[cfg(test)]
 mod ci_tier_parity;
@@ -23,6 +26,7 @@ pub mod release_pins;
 mod runtime;
 mod script_tests;
 mod serve;
+mod workflow_commands;
 
 use std::{env, io, path::PathBuf, process::ExitCode};
 
@@ -54,6 +58,8 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-runtime [--all | --app NAME]\n",
             "bentoo test-scripts [--all | --test NAME | --list]\n",
             "bentoo ci-catalog [--check] [--json] [--out PATH]\n",
+            "bentoo affected-plan [--base REF] [--mode affected|full|release] [--out PATH]\n",
+            "bentoo native-check/native-sweep [--affected BASE | --full | --release APP] [--only TERMS] [--dry-run]\n",
             "bentoo schema [--check] [--out DIRECTORY]\n",
             "bentoo site-assets --shell PATH --out DIRECTORY\n",
             "bentoo derive-pins --shell PATH [--out PATH] [--historic]\n",
@@ -77,11 +83,17 @@ fn run(args: Vec<String>) -> io::Result<()> {
     if args[0] == "test-scripts" {
         return script_tests::run(&args);
     }
+    if args[0] == "affected-plan" {
+        return affected_plan::run(&args);
+    }
     if native_gates::handles(&args[0]) {
         return native_gates::run(&args);
     }
     if codegen::handles(&args[0]) {
         return codegen::run(&args);
+    }
+    if workflow_commands::handles(&args[0]) {
+        return workflow_commands::run(&args);
     }
     if release_commands::handles(&args[0]) {
         return release_commands::run(&args);

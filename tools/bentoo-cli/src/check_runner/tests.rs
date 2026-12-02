@@ -160,6 +160,44 @@ fn exact_commands_never_credit_partial_shells_or_variants() {
         ["test-scripts", "--test", "type-math"]
     );
 }
+
+#[test]
+fn native_ci_commands_are_explicit_and_keep_variant_guards() {
+    let root = repository();
+    let options = Options {
+        git: git_program(),
+        dry_run: true,
+        ..Options::default()
+    };
+    let mut st = step("tools/bentoo-cli/target/release/bentoo test-scripts --all");
+    st.legacy_catalog = false;
+    let p = plan(&root.path, &catalog(vec![st.clone()]), &options).unwrap();
+    assert_eq!(p.items.len(), 1);
+    assert!(p.items[0].blocked.is_empty());
+    assert!(p.items[0].needs.iter().any(|p| p == "native-tools"));
+    for command in [
+        "tools/bentoo-cli/target/release/bentoo test-scripts --all --test type-math",
+        "tools/bentoo-cli/target/release/bentoo test-scripts --all && node other.ts",
+        "tools/bentoo-cli/target/release/bentoo sign-release --key secret",
+    ] {
+        let mut bad = st.clone();
+        bad.run = command.into();
+        let p = plan(&root.path, &catalog(vec![bad]), &options).unwrap();
+        assert!(p.items.is_empty() && !p.diagnostics.is_empty());
+    }
+    st.env.insert("SEEDS".into(), json!(99));
+    let p = plan(&root.path, &catalog(vec![st]), &options).unwrap();
+    assert!(!p.items[0].blocked.is_empty());
+    assert!(translate_tokens(
+        &step("node scripts/build-schema.mjs --check"),
+        &[
+            "node".into(),
+            "scripts/build-schema.mjs".into(),
+            "--check".into()
+        ]
+    )
+    .is_some());
+}
 #[test]
 fn compiled_recipe_reader_uses_the_exact_builder_fingerprint() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
