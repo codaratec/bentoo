@@ -413,3 +413,103 @@ fn a_comment_cannot_register_a_rig() {
         BTreeSet::from(["scripts/test-real.ts"])
     );
 }
+
+#[cfg(any(unix, windows))]
+fn directory_link(target: &Path, link: &Path) {
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(target, link).unwrap();
+    #[cfg(windows)]
+    if let Err(error) = std::os::windows::fs::symlink_dir(target, link) {
+        // Windows symlink privileges vary. A junction exercises the same
+        // ancestor checks and needs no developer-mode privilege. The paths
+        // are generated fixtures, quoted after excluding cmd expansions.
+        use std::os::windows::process::CommandExt;
+        for path in [target, link] {
+            assert!(!path.to_string_lossy().contains(['%', '!', '"', '\r', '\n']));
+        }
+        let output = std::process::Command::new("cmd.exe")
+            .args(["/D", "/C"])
+            .raw_arg(format!(
+                "mklink /J \"{}\" \"{}\"",
+                link.display(),
+                target.display()
+            ))
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "symlink: {error}; junction: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+    assert!(fs::symlink_metadata(link).unwrap().file_type().is_symlink());
+}
+
+#[test]
+#[cfg(any(unix, windows))]
+fn ignored_dependency_directory_links_are_never_imported() {
+    let t = Scratch::new();
+    t.policy();
+    t.write("scripts/test-one.ts", "import ts from '../mail/node_modules/typescript/lib/typescript.js'; export const value = 1;");
+    t.write(
+        ".github/checks/test.yml",
+        "jobs:\n  sources:\n    steps:\n      - run: node scripts/test-one.ts\n",
+    );
+    t.write(
+        "fixture-deps/typescript/lib/typescript.js",
+        "// PLAYWRIGHT_MODULE is deliberately not part of the source graph",
+    );
+    fs::create_dir_all(t.0.join("mail")).unwrap();
+    directory_link(&t.0.join("fixture-deps"), &t.0.join("mail/node_modules"));
+    let c = load(&t.0).unwrap();
+    assert_eq!(c.steps.len(), 1);
+    assert_eq!(c.steps[0].scripts, vec!["scripts/test-one.ts"]);
+    assert!(!c.steps[0].needs.iter().any(|p| p == "browser"));
+}
+
+#[test]
+#[cfg(any(unix, windows))]
+fn actual_source_script_and_action_directory_links_stay_rejected() {
+    let t = Scratch::new();
+    t.policy();
+    t.write("fixture-source/helper.ts", "export const value = 1;");
+    t.write("fixture-source/test-linked.ts", "export const value = 2;");
+    t.write(
+        "scripts/test-one.ts",
+        "import {value} from './linked/helper.ts';",
+    );
+    t.write(
+        ".github/checks/test.yml",
+        "jobs:\n  sources:\n    steps:\n      - run: node scripts/test-one.ts\n",
+    );
+    directory_link(&t.0.join("fixture-source"), &t.0.join("scripts/linked"));
+    assert!(load(&t.0).unwrap_err().to_string().contains("symlink"));
+    // A directly registered script must not gain an exception either.
+    t.write(
+        ".github/checks/test.yml",
+        "jobs:\n  sources:\n    steps:\n      - run: node scripts/linked/test-linked.ts\n",
+    );
+    assert!(load(&t.0).unwrap_err().to_string().contains("symlink"));
+    // Matching is by component, not by a substring in an actual source name.
+    directory_link(
+        &t.0.join("fixture-source"),
+        &t.0.join("scripts/node_modules_source"),
+    );
+    t.write(".github/checks/test.yml", "jobs:\n  sources:\n    steps:\n      - run: node scripts/node_modules_source/test-linked.ts\n");
+    assert!(load(&t.0).unwrap_err().to_string().contains("symlink"));
+    // Neither should an action directory: only dependency imports are ignored.
+    t.write(
+        ".github/checks/test.yml",
+        "jobs:\n  sources:\n    steps:\n      - uses: ./.github/actions/linked\n",
+    );
+    t.write(
+        "fixture-action/action.yml",
+        "runs: {using: composite, steps: []}",
+    );
+    fs::create_dir_all(t.0.join(".github/actions")).unwrap();
+    directory_link(
+        &t.0.join("fixture-action"),
+        &t.0.join(".github/actions/linked"),
+    );
+    assert!(load(&t.0).unwrap_err().to_string().contains("symlink"));
+}
