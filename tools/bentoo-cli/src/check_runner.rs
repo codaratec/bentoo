@@ -6,6 +6,8 @@
 //! Pass reuse is deliberately disabled until every native proof is migrated.
 #[path = "check_runner/evidence.rs"]
 mod evidence;
+#[path = "check_runner/lifecycle.rs"]
+pub mod lifecycle;
 #[path = "check_runner/memory.rs"]
 pub mod memory;
 #[path = "check_runner/process.rs"]
