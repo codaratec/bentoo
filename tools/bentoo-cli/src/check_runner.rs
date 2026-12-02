@@ -12,6 +12,8 @@ pub mod lifecycle;
 pub mod memory;
 #[path = "check_runner/process.rs"]
 mod process;
+#[path = "check_runner/slots.rs"]
+pub mod slots;
 #[path = "check_runner/sweep.rs"]
 pub mod sweep;
 #[cfg(test)]
@@ -796,6 +798,10 @@ pub fn run(root: &Path, plan: &ExecutionPlan, options: &Options) -> io::Result<R
         evidence::write_json(&logs.join("run.json"), &report)?;
         return Ok(report);
     }
+    // A run owns its capacity; independent native-check invocations do not
+    // silently acquire a different global --jobs policy. Dry/all-blocked paths
+    // returned before allocating any slot context.
+    let slot_pool = slots::Pool::create_owned(&logs, options.jobs)?;
     let stage = evidence::Stage::create(&root, &current, &options.git)?;
     let execution_root = &stage.root;
     report.staged_artifacts_sha256 = digest(&stage.copied_artifacts)?;
@@ -849,7 +855,7 @@ pub fn run(root: &Path, plan: &ExecutionPlan, options: &Options) -> io::Result<R
             let log = logs.join(format!("provider-{}.log", stamp(&name)));
             let mut args = invocation.args.clone();
             args.extend(["--root".into(), execution_root.display().to_string()]);
-            let outcome = process::execute(
+            let outcome = process::execute_leased(
                 &executable,
                 &args,
                 execution_root,
@@ -857,6 +863,9 @@ pub fn run(root: &Path, plan: &ExecutionPlan, options: &Options) -> io::Result<R
                 &log,
                 options.timeout_ms,
                 &options.cancellation,
+                &slot_pool,
+                slots::Kind::Shared,
+                None,
             )?;
             ProviderResult {
                 name: name.clone(),
@@ -899,6 +908,7 @@ pub fn run(root: &Path, plan: &ExecutionPlan, options: &Options) -> io::Result<R
             let queue = queue.clone();
             let results = results.clone();
             let memory = memory.clone();
+            let slot_pool = &slot_pool;
             let providers = &provider_results;
             let logs = &logs;
             let current = &staged_source;
@@ -928,6 +938,7 @@ pub fn run(root: &Path, plan: &ExecutionPlan, options: &Options) -> io::Result<R
                         &report.environment_sha256,
                         &report.staged_artifacts_sha256,
                         &memory,
+                        slot_pool,
                         false,
                     );
                     if let Ok(mut values) = results.lock() {
@@ -955,6 +966,7 @@ pub fn run(root: &Path, plan: &ExecutionPlan, options: &Options) -> io::Result<R
                 &report.environment_sha256,
                 &report.staged_artifacts_sha256,
                 &memory,
+                &slot_pool,
                 false,
             );
             results
@@ -988,6 +1000,7 @@ pub fn run(root: &Path, plan: &ExecutionPlan, options: &Options) -> io::Result<R
                 &report.environment_sha256,
                 &report.staged_artifacts_sha256,
                 &memory,
+                &slot_pool,
                 true,
             )?;
             outcome.flaky = again.status == Status::Passed;
@@ -1170,6 +1183,7 @@ fn run_item(
     env_hash: &str,
     artifacts_hash: &str,
     memory: &Arc<Mutex<usize>>,
+    slot_pool: &slots::Pool,
     rerun: bool,
 ) -> io::Result<ResultEntry> {
     let note = item.blocked.join("; ");
@@ -1272,7 +1286,24 @@ fn run_item(
         stamp(&item.step.id),
         if rerun { "-rerun-alone" } else { "" }
     ));
-    let outcome = process::execute(
+    let kind = if rerun
+        || item.memory_mb > options.memory_mb
+        || options.mode != Mode::Affected && item.step.tier.alone
+    {
+        slots::Kind::Exclusive
+    } else {
+        slots::Kind::Shared
+    };
+    let deadline = if item.always || options.deadline_ms == u64::MAX {
+        None
+    } else {
+        clock.checked_add(Duration::from_millis(
+            options
+                .deadline_ms
+                .saturating_sub(options.elapsed_before_run_ms),
+        ))
+    };
+    let outcome = process::execute_leased(
         executable,
         &args,
         &cwd,
@@ -1280,6 +1311,9 @@ fn run_item(
         &log,
         options.timeout_ms,
         &options.cancellation,
+        slot_pool,
+        kind,
+        deadline,
     )?;
     let mut result = entry(item, outcome.status, outcome.note);
     result.ms = outcome.ms;
