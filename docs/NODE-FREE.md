@@ -53,13 +53,13 @@ tools/bentoo-cli/target/release/bentoo convert --out local-converter
 | `build` | Fresh isolated sources, native esbuild 0.28.1, audited Reveal/Moveable transforms, inline assets, Rust Zopfli packing and shell/splice checks. Both branded and historical filenames are written. |
 | `check` | Current runtimes/catalogs, semantic typechecks, native shell/splice checks and inspection of the actual packed JS for one own WASM and no other app's dormant payload. |
 | `test-runtime` | Actual Wasmi ABI/history checks, 2,000 floating-point patterns, 250 view fixtures, eight app boundaries and all 32 packaged isolation negative controls. |
-| `test-scripts` | 115 unchanged source rigs in isolated Chrome workers, with 88,338 original checks, explicit assertion/byte capabilities, real timezone matrices and independent driver failure controls. |
-| `test-source-files` | Twenty complete original source-file rigs, 833 original checks, bounded actual Git-visible input snapshots, per-module file URLs and authenticated read evidence. |
+| `test-scripts` | 115 unchanged default source rigs with 88,338 original checks, plus three explicit original CI convergence variants with 46,452 checks and authenticated complete seed/step/actor evidence. Real timezone matrices and independent failure controls remain available. |
+| `test-source-files` | Forty-five complete original rigs, 2,296 checks, bounded actual file/directory snapshots, original per-module URLs/filenames, an explicitly admitted root CWD and authenticated read/context evidence. |
 | `ci-catalog [--check]` | Native parsing of the historical workflows, matrices, composite actions, providers and tier registrations. Registration is recorded separately from execution. |
 | `affected-plan` | Native Git snapshots, dependency graph, tier/budget selection and conservative Rust/deleted-import/CI-context edges. Planning executes no listed commands. |
 | `native-check` / `native-sweep` | Exact admitted commands in a sealed local clone, native providers, OS job leases per run, bounded process trees/logs and source/artifact/tool evidence. Unsupported steps remain visible and blocked; partial passes cannot certify a full sweep or release. |
 | `schema [--check]` | The authoritative schema function runs through native esbuild and Chrome. Published version snapshots retain their exact bytes. |
-| `site-assets --shell PATH --out DIRECTORY` | Native assembly of the landing page, embedded fonts/posters, download size and static root assets. Gallery/publication remain separate migration work. |
+| `site-assets --shell PATH --out DIRECTORY` | Native assembly of the landing page, embedded fonts/posters, download size and static root assets. Gallery templates use `deck-assets-build`; publication remains separate migration work. |
 | `site-host --tree DIRECTORY` | Local staging of the four original host routing/configuration files, with exact valid-output parity and guarded paths. Does not publish. |
 | `id-pages --facts FILE --out DIRECTORY` / `--preview DIRECTORY` | Native privacy/deletion text-page assembly, escaped supplied facts, original text/planned-label rules and placeholder refusal. Preview cannot write inside a `site` tree. |
 | `qr-page [--out PATH] [--check]` | Native compression, original pinned QR SVG sources and CSP/page assembly. `--check` exercises the actual projector before replacing output. Defaults to the ignored local cache. |
@@ -124,7 +124,7 @@ it does not replace the full historical regression collection with eight
 startup checks.
 
 Unported Node regression rigs, complete affected-check/sweep execution, the legacy CI job,
-release/site/gallery orchestration, and host/server development tooling are
+release/site publication orchestration, and host/server development tooling are
 remaining migration work, not accepted final dependencies. They remain intact
 until equivalent native coverage and release gates are implemented. They are
 not copied into the static deployment. The
