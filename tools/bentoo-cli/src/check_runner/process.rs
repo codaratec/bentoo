@@ -1,0 +1,365 @@
+// SPDX-License-Identifier: MIT
+//! Bounded native child supervision. Only the current CLI is admitted by the
+//! public runner; the internal engine is also exercised with Rust test children.
+use super::*;
+use std::{
+    io::Read,
+    process::{Child, Command, Stdio},
+};
+const LOG_LIMIT: usize = 16 * 1024 * 1024;
+pub(super) struct Outcome {
+    pub status: Status,
+    pub code: Option<i32>,
+    pub ms: u64,
+    pub note: String,
+}
+struct Capture {
+    bytes: Vec<u8>,
+    overflow: bool,
+    error: Option<String>,
+}
+fn capture(mut stream: impl Read + Send + 'static) -> thread::JoinHandle<Capture> {
+    thread::spawn(move || {
+        let mut bytes = vec![];
+        let mut buffer = [0u8; 8192];
+        let mut overflow = false;
+        loop {
+            match stream.read(&mut buffer) {
+                Ok(0) => break,
+                Ok(n) => {
+                    let room = LOG_LIMIT.saturating_sub(bytes.len());
+                    bytes.extend_from_slice(&buffer[..n.min(room)]);
+                    overflow |= n > room;
+                }
+                Err(e) => {
+                    return Capture {
+                        bytes,
+                        overflow,
+                        error: Some(e.to_string()),
+                    }
+                }
+            }
+        }
+        Capture {
+            bytes,
+            overflow,
+            error: None,
+        }
+    })
+}
+pub(super) fn execute(
+    program: &Path,
+    args: &[String],
+    cwd: &Path,
+    env: &BTreeMap<String, String>,
+    log: &Path,
+    timeout_ms: u64,
+    cancel: &AtomicBool,
+) -> io::Result<Outcome> {
+    let started = Instant::now();
+    if cancel.load(Ordering::Acquire) {
+        fs::write(log, b"native step cancelled before spawn\n")?;
+        return Ok(Outcome {
+            status: Status::Cancelled,
+            code: None,
+            ms: 0,
+            note: "cancelled before spawn".into(),
+        });
+    }
+    let mut command = Command::new(program);
+    command
+        .args(args)
+        .current_dir(cwd)
+        .envs(env)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    for key in [
+        "BENTO_MUTANT_ANCHORS",
+        "BENTO_JOB_SLOTS",
+        "BENTO_JOB_SLOTS_N",
+        "BENTO_JOB_MEMORY",
+        "BENTO_JOB_MEMORY_MB",
+        "BENTO_JOB_RUN_MB",
+        "BENTO_JOB_RUNS_FILE",
+        "BENTO_MUTANT_CACHE",
+        "BENTO_MUTANT_SINCE",
+        "BENTO_MUTANT_SINCE_LABEL",
+        "BENTO_MUTANT_JOBS",
+    ] {
+        command.env_remove(key);
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        command.process_group(0);
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(0x0800_0000);
+    }
+    let mut child = match command.spawn() {
+        Ok(child) => child,
+        Err(e) => {
+            fs::write(log, format!("native process could not start: {e}\n"))?;
+            return Ok(Outcome {
+                status: Status::Failed,
+                code: None,
+                ms: started.elapsed().as_millis() as u64,
+                note: format!("native process spawn failed: {e}"),
+            });
+        }
+    };
+    let mut group = match Group::new(&child) {
+        Ok(group) => group,
+        Err(e) => {
+            let _ = child.kill();
+            let _ = child.wait();
+            fs::write(log, format!("native process isolation failed: {e}\n"))?;
+            return Err(e);
+        }
+    };
+    let stdout = capture(
+        child
+            .stdout
+            .take()
+            .ok_or_else(|| invalid("native child stdout missing"))?,
+    );
+    let stderr = capture(
+        child
+            .stderr
+            .take()
+            .ok_or_else(|| invalid("native child stderr missing"))?,
+    );
+    let mut stopped = None;
+    let exit = loop {
+        if let Some(status) = child.try_wait()? {
+            break status;
+        }
+        if cancel.load(Ordering::Acquire) {
+            stopped = Some(Status::Cancelled);
+            group.stop(&mut child)?;
+            break child.wait()?;
+        }
+        if started.elapsed().as_millis() >= timeout_ms as u128 {
+            stopped = Some(Status::TimedOut);
+            group.stop(&mut child)?;
+            break child.wait()?;
+        }
+        thread::sleep(Duration::from_millis(10));
+    };
+    // Closing a successful parent's own group also terminates descendants it
+    // left running, so their inherited output pipes cannot stall the runner.
+    group.stop(&mut child)?;
+    let out = stdout
+        .join()
+        .map_err(|_| invalid("native stdout capture panicked"))?;
+    let err = stderr
+        .join()
+        .map_err(|_| invalid("native stderr capture panicked"))?;
+    let mut output = out.bytes;
+    output.extend_from_slice(b"\n[native stderr]\n");
+    output.extend_from_slice(&err.bytes);
+    let overflow = out.overflow || err.overflow || output.len() > LOG_LIMIT;
+    output.truncate(LOG_LIMIT);
+    let mut status = stopped.unwrap_or_else(|| {
+        if exit.success() {
+            Status::Passed
+        } else {
+            Status::Failed
+        }
+    });
+    let mut note = String::new();
+    if overflow || out.error.is_some() || err.error.is_some() {
+        status = Status::Failed;
+        note = format!(
+            "native output evidence incomplete: budget={overflow}, stdout={:?}, stderr={:?}",
+            out.error, err.error
+        );
+    } else if status == Status::Passed && has_skip(&String::from_utf8_lossy(&output)) {
+        status = Status::Skipped;
+        note = "native command reported an unexecuted/skip result".into();
+    }
+    if status == Status::TimedOut {
+        note = format!(
+            "native command timed out after {timeout_ms} ms; only its process group was stopped"
+        );
+    }
+    if status == Status::Cancelled {
+        note = "native command cancelled; only its process group was stopped".into();
+    }
+    if !note.is_empty() {
+        output.extend_from_slice(format!("\n[native runner] {note}\n").as_bytes());
+    }
+    fs::write(log, &output)?;
+    Ok(Outcome {
+        status,
+        code: exit.code(),
+        ms: started.elapsed().as_millis() as u64,
+        note,
+    })
+}
+fn has_skip(text: &str) -> bool {
+    let ansi = regex::Regex::new(r"\x1b\[[0-9;]*m").unwrap();
+    let pass = regex::Regex::new(r"^(ok|✓|PASS|FAIL|===)(\s|$)").unwrap();
+    let skip=regex::Regex::new(r"(?-u:\bSKIP(?:PED)?\b)|(?i:^(?:skip|skipped)\b|^(?:--|\.\.)\s+skipped\b|—\s*skipped\b|\(skipped\))").unwrap();
+    text.lines().any(|line| {
+        let line = ansi.replace_all(line, "");
+        let line = line.trim();
+        !pass.is_match(line) && skip.is_match(line)
+    })
+}
+#[cfg(unix)]
+struct Group {
+    pid: i32,
+    stopped: bool,
+}
+#[cfg(unix)]
+impl Group {
+    fn new(child: &Child) -> io::Result<Self> {
+        Ok(Self {
+            pid: child.id().try_into().map_err(invalid)?,
+            stopped: false,
+        })
+    }
+    fn stop(&mut self, child: &mut Child) -> io::Result<()> {
+        if self.stopped {
+            return Ok(());
+        }
+        self.stopped = true;
+        unsafe extern "C" {
+            fn kill(pid: i32, signal: i32) -> i32;
+        }
+        // This child was spawned with process_group(0), and cannot target an
+        // unrelated group. SIGKILL is bounded and also closes descendant pipes.
+        let result = unsafe { kill(-self.pid, 9) };
+        if result != 0 {
+            let e = io::Error::last_os_error();
+            if e.raw_os_error() != Some(3) {
+                let _ = child.kill();
+                return Err(e);
+            }
+        }
+        Ok(())
+    }
+}
+#[cfg(unix)]
+impl Drop for Group {
+    fn drop(&mut self) {
+        if !self.stopped {
+            unsafe extern "C" {
+                fn kill(pid: i32, signal: i32) -> i32;
+            }
+            unsafe {
+                kill(-self.pid, 9);
+            }
+        }
+    }
+}
+#[cfg(windows)]
+struct Group {
+    handle: *mut std::ffi::c_void,
+    stopped: bool,
+}
+#[cfg(windows)]
+#[repr(C)]
+struct BasicLimit {
+    per_process: i64,
+    per_job: i64,
+    flags: u32,
+    min_working: usize,
+    max_working: usize,
+    active: u32,
+    affinity: usize,
+    priority: u32,
+    scheduling: u32,
+}
+#[cfg(windows)]
+#[repr(C)]
+struct IoCounters {
+    read_operations: u64,
+    write_operations: u64,
+    other_operations: u64,
+    read_bytes: u64,
+    write_bytes: u64,
+    other_bytes: u64,
+}
+#[cfg(windows)]
+#[repr(C)]
+struct ExtendedLimit {
+    basic: BasicLimit,
+    io: IoCounters,
+    process_memory: usize,
+    job_memory: usize,
+    peak_process_memory: usize,
+    peak_job_memory: usize,
+}
+#[cfg(windows)]
+#[link(name = "kernel32")]
+unsafe extern "system" {
+    fn CreateJobObjectW(
+        attributes: *const std::ffi::c_void,
+        name: *const u16,
+    ) -> *mut std::ffi::c_void;
+    fn SetInformationJobObject(
+        handle: *mut std::ffi::c_void,
+        class: i32,
+        information: *const std::ffi::c_void,
+        length: u32,
+    ) -> i32;
+    fn AssignProcessToJobObject(job: *mut std::ffi::c_void, process: *mut std::ffi::c_void) -> i32;
+    fn TerminateJobObject(job: *mut std::ffi::c_void, code: u32) -> i32;
+    fn CloseHandle(handle: *mut std::ffi::c_void) -> i32;
+}
+#[cfg(windows)]
+impl Group {
+    fn new(child: &Child) -> io::Result<Self> {
+        use std::os::windows::io::AsRawHandle;
+        let handle = unsafe { CreateJobObjectW(std::ptr::null(), std::ptr::null()) };
+        if handle.is_null() {
+            return Err(io::Error::last_os_error());
+        }
+        let group = Self {
+            handle,
+            stopped: false,
+        };
+        let mut info: ExtendedLimit = unsafe { std::mem::zeroed() };
+        info.basic.flags = 0x2000;
+        if unsafe {
+            SetInformationJobObject(
+                handle,
+                9,
+                &info as *const _ as *const _,
+                std::mem::size_of::<ExtendedLimit>() as u32,
+            )
+        } == 0
+            || unsafe { AssignProcessToJobObject(handle, child.as_raw_handle()) } == 0
+        {
+            let error = io::Error::last_os_error();
+            drop(group);
+            return Err(error);
+        }
+        Ok(group)
+    }
+    fn stop(&mut self, _child: &mut Child) -> io::Result<()> {
+        if self.stopped {
+            return Ok(());
+        }
+        self.stopped = true;
+        if unsafe { TerminateJobObject(self.handle, 137) } == 0 {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(())
+    }
+}
+#[cfg(windows)]
+impl Drop for Group {
+    fn drop(&mut self) {
+        unsafe {
+            CloseHandle(self.handle);
+        }
+    }
+}
+#[cfg(not(any(windows, unix)))]
+compile_error!("native check process isolation requires Windows jobs or Unix process groups");
