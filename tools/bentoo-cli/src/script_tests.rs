@@ -393,6 +393,20 @@ fn validate_result(result: &Value, minimum: usize, events: &[Value]) -> io::Resu
             "original assertions failed or completion was vacuous: {r}"
         )));
     }
+    let logs = r["logs"]
+        .as_array()
+        .ok_or_else(|| invalid("missing original regression log evidence"))?;
+    let captured = logs
+        .iter()
+        .map(Value::as_str)
+        .collect::<Option<Vec<_>>>()
+        .ok_or_else(|| invalid("invalid original regression log evidence"))?
+        .join("\n");
+    if crate::check_runner::reports_skipped_checks(&captured) {
+        return Err(invalid(
+            "original regression reported an unexecuted/skip result",
+        ));
+    }
     if events.iter().any(|e| {
         e["method"] == "Runtime.exceptionThrown"
             || e["method"] == "Page.javascriptDialogOpening"
@@ -412,7 +426,8 @@ mod tests {
     use super::*;
     #[test]
     fn source_rigs_require_nonvacuous_single_success() {
-        let good = json!({"errors":[],"results":[{"kind":"result","checks":90,"failures":0}]});
+        let good =
+            json!({"errors":[],"results":[{"kind":"result","checks":90,"failures":0,"logs":[]}]});
         assert!(validate_result(&good, 90, &[]).is_ok());
         for bad in [
             json!({"errors":[],"results":[]}),
@@ -427,6 +442,42 @@ mod tests {
             validate_result(&good, 90, &[json!({"method":"Runtime.exceptionThrown"})]).is_err()
         );
         assert!(validate_result(&good,90,&[json!({"method":"Network.requestWillBeSent","params":{"request":{"url":"https://example.org/"}}})]).is_err());
+    }
+    #[test]
+    fn captured_logs_cannot_hide_skips_or_missing_evidence() {
+        let good =
+            json!({"errors":[],"results":[{"kind":"result","checks":1,"failures":0,"logs":[]}]});
+        for logs in [
+            json!(["SKIP missing fixture"]),
+            json!(["\u{1b}[33m skipped: missing fixture\u{1b}[0m"]),
+            json!(["-- skipped optional fixture"]),
+            json!([".. skipped optional fixture"]),
+            json!(["suite — skipped unavailable browser"]),
+            json!(["1/1 checks passed (skipped)"]),
+            json!(["ordinary line\nSKIPPED another check"]),
+            json!(null),
+            json!("ordinary line"),
+            json!([1]),
+        ] {
+            let mut result = good.clone();
+            result["results"][0]["logs"] = logs;
+            assert!(validate_result(&result, 1, &[]).is_err(), "{result}");
+        }
+        let mut missing = good.clone();
+        missing["results"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove("logs");
+        assert!(validate_result(&missing, 1, &[]).is_err());
+        let mut subjects = good;
+        subjects["results"][0]["logs"] = json!([
+            "ok a lapsed folder is skipped",
+            "✓ a skipped item remains excluded",
+            "PASS SKIP is part of the assertion subject",
+            "FAIL skipped appears in the assertion subject",
+            "\n=== a SKIPPED level numbers with a zero ==="
+        ]);
+        assert!(validate_result(&subjects, 1, &[]).is_ok());
     }
     #[test]
     fn no_external_import_or_export_can_escape_bundle() {
@@ -469,6 +520,9 @@ mod tests {
         let browser = Browser::launch().unwrap();
         let cases = [
             ("__bentooDone({checks:1,failures:0})",true),
+            ("console.log('SKIP missing fixture');__bentooDone({checks:1,failures:0})",false),
+            ("console.warn('\\u001b[33m skipped: missing fixture\\u001b[0m');__bentooDone({checks:1,failures:0})",false),
+            ("console.log('ok a lapsed folder is skipped');console.log('\\n=== a SKIPPED level ===');__bentooDone({checks:1,failures:0})",true),
             ("__bentooDone({checks:0,failures:0})",false),
             ("let checks=0,failures=0;function ok(c){checks++;if(!c)failures++}ok(false);if(failures)process.exit(1);__bentooDone({checks,failures})",false),
             ("throw new Error('intentional regression')",false),
@@ -481,6 +535,20 @@ mod tests {
         for (code, expected) in cases {
             let (result, verdict) = execute_worker(&browser, &stage.path, code, 1, false).unwrap();
             assert_eq!(verdict.is_ok(), expected, "{code}: {result}");
+        }
+        for code in [
+            "for(let i=0;i<3;i++){try{console.log('x'.repeat(1024*1024+1))}catch{}};__bentooDone({checks:1,failures:0})",
+            "for(let i=0;i<10003;i++){try{console.log('x')}catch{}};__bentooDone({checks:1,failures:0})",
+        ] {
+            let (result, verdict) = execute_worker(&browser, &stage.path, code, 1, false).unwrap();
+            assert!(verdict.is_err(), "caught log overflow became a pass");
+            let results = result["results"].as_array().unwrap();
+            assert_eq!(results.len(), 2, "overflow must emit one sticky failure");
+            assert_eq!(results[0]["kind"], "failure");
+            assert_eq!(results[0]["error"], "test log budget exceeded");
+            let logs = results[1]["logs"].as_array().unwrap();
+            assert!(logs.len() <= 10000);
+            assert!(logs.iter().map(|line| line.as_str().unwrap().len()).sum::<usize>() <= 1024 * 1024);
         }
     }
     fn assertion_control_bundle(esbuild: &Path, stage: &Path, body: &str) -> String {

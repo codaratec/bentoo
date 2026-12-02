@@ -33,6 +33,11 @@ use std::{
 pub(super) fn invalid(message: impl std::fmt::Display) -> io::Error {
     io::Error::other(message.to_string())
 }
+// Worker rigs capture console output instead of forwarding it to this process.
+// Apply the same skip-report policy to that evidence before accepting a pass.
+pub(crate) fn reports_skipped_checks(text: &str) -> bool {
+    process::has_skip(text)
+}
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Mode {
