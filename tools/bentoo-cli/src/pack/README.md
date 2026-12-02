@@ -19,11 +19,16 @@ embedded RFC 1951 browser decoder is copied from `scripts/lib/inflate-raw.js`.
 These source-owned assets are compiled into the native executable with
 `include_str!`, rather than read from JavaScript build tools during a build.
 
-`gate_html` checks newly built native b86 shells: frozen document extraction and
-splice, escaped JSON, duplicate ids, payload decoding, transient marking, no
-plaintext copy of compressed content, and encrypted-preview refusal. Other
-historical codecs receive an explicit unsupported-codec error here; their full
-legacy release gate and saved files' browser decoders remain unchanged.
+`gate_html` checks all three permanent carriers (`deflate-b64`, `deflate-b86`,
+`lzma-b91`). Inspection is limited to 64 MiB HTML and 32 MiB per decoded payload;
+LZMA's declared length, dictionary and output writer are bounded before decoding.
+It verifies frozen document extraction/splicing, escaped JSON, duplicate ids,
+transient marking, no plaintext runtime copy, encrypted-preview refusal and no
+sealed-test key handoff. Escaped/unsafe language packs and first-page previews
+are independent positive/negative controls inside the gate. The separate public
+`check_source_contract(root)` verifies both save escaping paths and every preview
+veto/remover source assertion. `runtime_javascript` and `runtime_stylesheet`
+fully gate a shell before returning its exact decompressed bytes.
 
 ```sh
 cargo test --manifest-path tools/bentoo-cli/Cargo.toml --test pack

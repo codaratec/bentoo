@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The bentoo authors
-//! Native development shell packing. The carrier is an existing frozen format;
-//! historical release/signing tooling is deliberately not replaced here.
+//! Native shell packing and conformance for all three permanent carriers.
+#[path = "pack/carriers.rs"]
+mod carriers;
+#[path = "pack/conformance.rs"]
+mod conformance;
 use std::{
     collections::{BTreeMap, BTreeSet},
     num::NonZeroU64,
@@ -232,20 +235,25 @@ fn packed(text: &str) -> Result<String, String> {
     Ok(encode86(&bytes))
 }
 
-/// Gate newly built native deflate-b86 shells. Historical b64/LZMA release
-/// gates remain in the maintainer's existing release workflow.
+/// Inspect both fresh and historical shells without executing their runtime.
 pub fn runtime_javascript(html: &str) -> Result<String, String> {
+    runtime_payload(html, "bento-rt")
+}
+
+/// Inspect the exact decompressed stylesheet bytes used by the loader.
+pub fn runtime_stylesheet(html: &str) -> Result<String, String> {
+    runtime_payload(html, "bento-rt-css")
+}
+
+fn runtime_payload(html: &str, id: &str) -> Result<String, String> {
     gate_html(html)?;
     let parsed = scan(html)?;
     let script = parsed
         .elements
         .iter()
-        .find(|e| e.attr("id") == "bento-rt")
+        .find(|e| e.attr("id") == id)
         .ok_or_else(|| error("missing runtime block"))?;
-    let bytes = decode86(script.body(html).trim())?;
-    let value = miniz_oxide::inflate::decompress_to_vec_with_limit(&bytes, MAX_PAYLOAD)
-        .map_err(|e| format!("runtime does not inflate: {e:?}"))?;
-    String::from_utf8(value).map_err(|_| error("runtime is not UTF-8"))
+    carriers::unpack(script.attr("type"), script.body(html))
 }
 
 pub fn gate_html(html: &str) -> Result<(), String> {
@@ -279,8 +287,8 @@ pub fn gate_html(html: &str) -> Result<(), String> {
         .iter()
         .filter(|e| e.name == "script" && e.attr("type").starts_with("bento/"))
     {
-        if script.attr("type") != TYPE {
-            return Err(error("native gate supports fresh deflate-b86 shells only; use the historical release gate for other codecs"));
+        if !carriers::TYPES.contains(&script.attr("type")) {
+            return Err(error("unknown runtime carrier type"));
         }
         if !matches!(script.attr("id"), "bento-rt" | "bento-rt-css") {
             return Err(error("unexpected runtime payload id"));
@@ -294,10 +302,7 @@ pub fn gate_html(html: &str) -> Result<(), String> {
         {
             return Err(error("runtime carrier length does not match metadata"));
         }
-        let bytes = decode86(text)?;
-        let value = miniz_oxide::inflate::decompress_to_vec_with_limit(&bytes, MAX_PAYLOAD)
-            .map_err(|e| format!("runtime does not inflate: {e:?}"))?;
-        let value = String::from_utf8(value).map_err(|_| error("runtime is not UTF-8"))?;
+        let value = carriers::unpack(script.attr("type"), text)?;
         if value.trim().is_empty() {
             return Err(error("empty runtime payload"));
         }
@@ -328,8 +333,9 @@ pub fn gate_html(html: &str) -> Result<(), String> {
         .find(|e| e.name == "script" && e.attr("type").is_empty())
         .ok_or_else(|| error("boot loader missing"))?
         .body(html);
-    if !loader.contains("setAttribute('data-bento-transient'")
-        && !loader.contains("setAttribute(\"data-bento-transient\"")
+    if !regex::Regex::new(r#"setAttribute\(\s*['\"]data-bento-transient['\"]"#)
+        .unwrap()
+        .is_match(loader)
     {
         return Err(error("loader does not mark injected runtime as transient"));
     }
@@ -345,6 +351,7 @@ pub fn gate_html(html: &str) -> Result<(), String> {
         &html[doc.end..]
     );
     check_data(&spliced, &scan(&spliced)?)?;
+    conformance::check(html, &payloads)?;
     Ok(())
 }
 
@@ -387,21 +394,52 @@ fn check_data(html: &str, parsed: &Html) -> Result<(), String> {
     Ok(())
 }
 
-fn check_source_contract(root: &Path) -> Result<(), String> {
+pub fn check_source_contract(root: &Path) -> Result<(), String> {
     let path = root.join("kernel/src/save.ts");
     if !path.is_file() {
         return Ok(());
     }
     let source = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
-    if source.matches(r"replace(/</g, '\\u003c')").count() < 2 {
+    if regex::Regex::new(r"replace\(/</g, *'\\\\u003c'\)")
+        .unwrap()
+        .find_iter(&source)
+        .count()
+        < 2
+    {
         return Err(error(
             "save source no longer escapes both plaintext data write paths",
         ));
     }
-    if !source.contains("previewIsSafe") || !source.contains("bento/enc") {
-        return Err(error(
-            "save source no longer contains preview safety/encryption guards",
-        ));
+    for (pattern, message) in [
+        (
+            r"previewAllowed\s*\(\s*body\s*\)",
+            "save source no longer gates previews on previewAllowed(body)",
+        ),
+        (
+            r"parseEnvelope\(body\) === null",
+            "save source no longer checks the encrypted envelope",
+        ),
+        (
+            r"!encrypted",
+            "save source no longer checks the password flag",
+        ),
+        (
+            r"previewIsSafe\(host\.innerHTML\)",
+            "save source no longer refuses unsafe preview markup",
+        ),
+        (
+            r"PREVIEW_REMOVER",
+            "save source no longer emits a preview remover",
+        ),
+        (r"removeChild", "save source no longer removes the preview"),
+        (
+            r"insertBefore\(remover, host\.nextSibling\)",
+            "save source no longer places the preview remover immediately after the preview",
+        ),
+    ] {
+        if !regex::Regex::new(pattern).unwrap().is_match(&source) {
+            return Err(error(message));
+        }
     }
     Ok(())
 }
