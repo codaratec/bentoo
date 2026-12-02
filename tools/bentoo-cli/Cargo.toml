@@ -16,6 +16,8 @@ regex = "=1.12.3"
 ryu-js = "=1.0.4"
 reqwest = { version = "=0.12.28", default-features = false, features = ["blocking", "rustls-tls"] }
 serde_json = { version = "=1.0.154", features = ["preserve_order", "float_roundtrip"] }
+serde = { version = "=1.0.228", features = ["derive"] }
+serde_yaml_ng = "=0.10.0"
 sha2 = "=0.10.9"
 tar = "=0.4.46"
 tungstenite = "=0.28.0"

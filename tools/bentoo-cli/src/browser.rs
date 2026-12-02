@@ -111,6 +111,8 @@ impl Browser {
             file_chooser: None,
             http_requests: vec![],
             allowed_http_prefix: None,
+            events: EventQueue::default(),
+            auto_dismiss_dialogs: false,
         };
         page.command("Browser.setDownloadBehavior", json!({"behavior":"deny"}))?;
         page.command("Page.addScriptToEvaluateOnNewDocument",json!({"source":"window.__nativeBlockedWebSockets=[];window.WebSocket=new Proxy(WebSocket,{construct(_target,args){window.__nativeBlockedWebSockets.push(String(args[0]));throw new DOMException('WebSocket blocked by the offline native check','NetworkError')}});"}))?;
@@ -145,9 +147,78 @@ pub struct Page {
     file_chooser: Option<i64>,
     http_requests: Vec<String>,
     allowed_http_prefix: Option<String>,
+    events: EventQueue,
+    auto_dismiss_dialogs: bool,
+}
+#[derive(Default)]
+struct EventQueue {
+    values: Vec<Value>,
+    bytes: usize,
+    overflow: bool,
+}
+impl EventQueue {
+    fn push(&mut self, value: &Value, bytes: usize) -> io::Result<()> {
+        if !matches!(
+            value["method"].as_str(),
+            Some(
+                "Runtime.bindingCalled"
+                    | "Log.entryAdded"
+                    | "Runtime.exceptionThrown"
+                    | "Network.requestWillBeSent"
+                    | "Page.javascriptDialogOpening"
+            )
+        ) {
+            return Ok(());
+        }
+        if self.overflow
+            || self.values.len() >= 20_000
+            || self.bytes.saturating_add(bytes) > 8 * 1024 * 1024
+        {
+            self.overflow = true;
+            return Err(invalid("Chrome evidence queue exceeded its bounded budget"));
+        }
+        self.bytes += bytes;
+        self.values.push(value.clone());
+        Ok(())
+    }
+    fn take(&mut self) -> Vec<Value> {
+        self.bytes = 0;
+        std::mem::take(&mut self.values)
+    }
+}
+fn loopback_prefix(prefix: &str) -> io::Result<()> {
+    let url = reqwest::Url::parse(prefix).map_err(invalid)?;
+    if url.scheme() != "http"
+        || !matches!(url.host_str(), Some("127.0.0.1" | "[::1]"))
+        || url.port().is_none_or(|port| port == 0)
+        || !url.username().is_empty()
+        || url.password().is_some()
+        || url.path() != "/"
+        || url.query().is_some()
+        || url.fragment().is_some()
+        || url.as_str() != prefix
+    {
+        return Err(invalid("browser allowance must be a canonical literal loopback HTTP origin with an explicit port and trailing slash"));
+    }
+    Ok(())
 }
 impl Page {
+    pub fn set_auto_dismiss_dialogs(&mut self, enabled: bool) {
+        self.auto_dismiss_dialogs = enabled;
+    }
+    pub fn take_events(&mut self) -> Vec<Value> {
+        self.events.take()
+    }
+    pub fn allow_http_prefix(&mut self, prefix: &str) -> io::Result<()> {
+        loopback_prefix(prefix)?;
+        allow_server(self, prefix)
+    }
     pub fn command(&mut self, method: &str, params: Value) -> io::Result<Value> {
+        if self.events.overflow {
+            return Err(invalid(
+                "Chrome evidence queue overflowed; the proof is invalid",
+            ));
+        }
         self.next_id += 1;
         let id = self.next_id;
         self.socket
@@ -163,6 +234,11 @@ impl Page {
                 continue;
             };
             let value: Value = serde_json::from_str(&message).map_err(invalid)?;
+            self.events.push(&value, message.len())?;
+            if self.auto_dismiss_dialogs && value["method"] == "Page.javascriptDialogOpening" {
+                self.next_id += 1;
+                self.socket.send(Message::Text(json!({"id":self.next_id,"method":"Page.handleJavaScriptDialog","params":{"accept":false}}).to_string().into())).map_err(invalid)?;
+            }
             if value["method"] == "Fetch.requestPaused" {
                 let url = value["params"]["request"]["url"].as_str().unwrap_or("");
                 let allowed = self
@@ -472,4 +548,52 @@ fn chrome_path() -> io::Result<PathBuf> {
         .ok_or_else(|| {
             invalid("Chrome/Chromium not found; set CHROME_PATH to its native executable")
         })
+}
+
+#[cfg(test)]
+mod event_tests {
+    use super::*;
+    #[test]
+    fn browser_allowance_requires_exact_loopback_origin() {
+        for good in ["http://127.0.0.1:4174/", "http://[::1]:4174/"] {
+            assert!(loopback_prefix(good).is_ok(), "{good}");
+        }
+        for bad in [
+            "http://localhost:4174/",
+            "http://127.1:4174/",
+            "http://127.0.0.1:4174",
+            "http://127.0.0.1:4174/path",
+            "http://127.0.0.1:4174/?x",
+            "http://127.0.0.1:4174/#x",
+            "http://u@127.0.0.1:4174/",
+            "https://127.0.0.1:4174/",
+            "http://127.0.0.1/",
+            "http://127.0.0.1:0/",
+        ] {
+            assert!(loopback_prefix(bad).is_err(), "{bad}");
+        }
+    }
+    #[test]
+    fn event_evidence_has_bounded_count_and_bytes_and_sticky_failure() {
+        let mut queue = EventQueue::default();
+        let event = json!({"method":"Runtime.bindingCalled","params":{"payload":"x"}});
+        queue
+            .push(&json!({"id":42,"result":{}}), usize::MAX)
+            .unwrap();
+        assert!(queue.take().is_empty());
+        for _ in 0..20_000 {
+            queue.push(&event, 1).unwrap();
+        }
+        assert!(queue.push(&event, 1).is_err());
+        assert_eq!(queue.take().len(), 20_000);
+        assert!(queue.push(&event, 1).is_err());
+        let mut queue = EventQueue::default();
+        queue.push(&event, 8 * 1024 * 1024).unwrap();
+        assert!(queue.push(&event, 1).is_err());
+        let mut queue = EventQueue::default();
+        queue.push(&event, 1).unwrap();
+        assert_eq!(queue.take(), vec![event.clone()]);
+        assert_eq!(queue.bytes, 0);
+        queue.push(&event, 1).unwrap();
+    }
 }

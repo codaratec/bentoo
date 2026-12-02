@@ -18496,3 +18496,13 @@ Native artifact checks must bind actual staged source bytes and output hashes
 to the compiled builder recipe. Typechecking a changed source tree does not
 make an older packed HTML current. An outdated CLI executable must fail rather
 than attest newly edited builder sources.
+
+## 2026-12-02 — preserve original assertions during native test migration
+
+Run suitable existing pure TypeScript rigs in isolated Chrome module workers,
+with native esbuild and Rust CDP orchestration. Preserve their assertion bodies
+and fixtures. Only explicitly supported rigs and narrow browser capabilities
+are admitted; unsupported Node imports fail rather than disappear. Require
+nonzero assertion counts, the existing baseline count, zero failures and one
+completion; process exit and uncaught errors invalidate the run. Keep the full
+legacy collection while the remaining rigs and scheduling are migrated.

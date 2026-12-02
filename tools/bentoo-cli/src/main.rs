@@ -14,6 +14,7 @@ mod pack;
 mod release_artifacts;
 mod release_commands;
 mod runtime;
+mod script_tests;
 mod serve;
 
 use std::{env, io, path::PathBuf, process::ExitCode};
@@ -44,6 +45,7 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo tools\n",
             "bentoo node-audit [--strict] [--json]\n",
             "bentoo test-runtime [--all | --app NAME]\n",
+            "bentoo test-scripts [--all | --test NAME | --list]\n",
             "bentoo sign-payload/sign-release/sign-history/sign-packs [explicit file/key options]\n",
             "bentoo verify-signature/pack-list/pack-index-check/history-next/history-validate [file options]\n",
             "bentoo serve [--host IP] [--port PORT]\n\n",
@@ -59,6 +61,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if args[0] == "node-audit" {
         return node_audit::run(&args);
+    }
+    if args[0] == "test-scripts" {
+        return script_tests::run(&args);
     }
     if release_commands::handles(&args[0]) {
         return release_commands::run(&args);

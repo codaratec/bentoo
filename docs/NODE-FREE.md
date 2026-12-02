@@ -156,3 +156,13 @@ the expanded requirement excludes Node. The native CI changes have not been
 executed on GitHub's runners locally. The full collection of 614 registered
 historical rigs and release/site/host orchestration remain open migration work;
 the strict audit is expected to fail until those contracts are replaced.
+
+The next native testing increment adds `bentoo test-scripts --all`: the original
+spaces calculation, dash formula/filter/pivot and type math/layout/block/toc/
+citation rigs run unchanged under a Rust driver, native esbuild and isolated
+Chrome module workers. All nine passed their 777 assertions with Node commands
+shadowed by denial executables. A Chrome driver control verifies that a failed
+original assertion, process exit, thrown or asynchronous error, forbidden
+network attempt, repeated result and zero assertions cannot report success.
+These source rigs still use TypeScript as browser test code; no Node runtime is
+needed. Remaining rigs and affected-check/sweep scheduling remain open work.
