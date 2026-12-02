@@ -188,6 +188,7 @@ impl EventQueue {
                     | "Log.entryAdded"
                     | "Runtime.exceptionThrown"
                     | "Network.requestWillBeSent"
+                    | "Fetch.requestPaused"
                     | "Page.javascriptDialogOpening"
             )
         ) {
