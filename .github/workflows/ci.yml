@@ -115,6 +115,12 @@ jobs:
           cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml chrome_terminal_import_registration_controls -- --include-ignored
       - name: Native original source suites
         run: tools/bentoo-cli/target/release/bentoo test-scripts --all
+      - name: Native slides 300 seed convergence
+        run: tools/bentoo-cli/target/release/bentoo test-scripts --test sync --seeds 300
+      - name: Native spaces 250 seed convergence
+        run: tools/bentoo-cli/target/release/bentoo test-scripts --test sync-spaces --seeds 250 --steps 80 --actors 4
+      - name: Native type 250 seed convergence
+        run: tools/bentoo-cli/target/release/bentoo test-scripts --test sync-type --seeds 250 --steps 80 --actors 4
       - name: Native original source file suites
         run: tools/bentoo-cli/target/release/bentoo test-source-files --all
       - name: Native source file capability controls

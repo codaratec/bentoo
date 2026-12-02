@@ -22,6 +22,8 @@ pub mod sweep;
 mod tests;
 #[path = "check_runner/timezones.rs"]
 mod timezones;
+#[path = "check_runner/source_variants.rs"]
+mod source_variants;
 
 use crate::ci_catalog::{Catalog, Step};
 use serde::{Deserialize, Serialize};
@@ -560,6 +562,8 @@ fn translate(step: &Step, mode: Mode) -> (Option<Invocation>, Vec<String>) {
     }
     let invocation = if let Some(matrix) = timezones::translate(step) {
         Some(matrix)
+    } else if let Some(variant) = source_variants::translate(step) {
+        Some(variant)
     } else {
         let tokens = match words(&step.run) {
             Ok(tokens) => tokens,
