@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: MIT
 use super::*;
+#[path = "capability_tests.rs"]
+mod capability_tests;
 
 #[test]
 fn finite_cli_registry_never_admits_unknown_variants() {
-    assert_eq!(available_sources().len(), 20);
+    assert_eq!(RIGS.len(), 20);
+    assert_eq!(RIGS.iter().map(|rig| rig.minimum).sum::<usize>(), 833);
+    assert_eq!(available_sources().len(), 45);
     assert!(native_invocation(&["--all"]));
-    for rig in RIGS {
+    for rig in registry::all() {
         assert!(native_invocation(&["--test", rig.name]));
         assert!(rig.minimum > 1);
         assert_eq!(rig.pin.len(), 64);
@@ -42,7 +46,7 @@ fn complete_source_pins_are_fixed_and_line_ending_explicit() {
     assert!(approval(&format!("{source}// changed"), &pin).is_err());
     assert!(approval("let checks=999;let failures=0;", &pin).is_err());
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
-    for rig in RIGS {
+    for rig in registry::all() {
         approval(
             &fs::read_to_string(root.join(entry_path(rig))).unwrap(),
             rig.pin,
@@ -121,7 +125,7 @@ fn control_bundle(
         &mut allowed,
     )?;
     for (name, exports) in [
-        ("fs", "readFileSync, existsSync"),
+        ("fs", "readFileSync, existsSync, readdirSync"),
         ("path", "join, dirname"),
         ("url", "fileURLToPath"),
     ] {
@@ -270,6 +274,7 @@ ok(readFileSync({path_literal},'utf8').charCodeAt(0)===0xfeff);
             "try {readFileSync(P,{encoding:'utf8'})}catch{}",
             "try {fileURLToPath('file:///C:/a%2fb')}catch{}",
             "try {fileURLToPath('https://example.invalid/source')}catch{}",
+            "try {fileURLToPath('file:///C:/a',{windows:false})}catch{}",
             "try {join('a',null)}catch{}",
             "try {globalThis.__bentooSourceFileAudit('forged',{op:'read'})}catch{}",
             "__bentooDone({kind:'source-file-audit',seq:1,op:'read',path:'fixture'})",
@@ -287,7 +292,7 @@ ok(readFileSync({path_literal},'utf8').charCodeAt(0)===0xfeff);
         assert!(control_bundle(&tools.esbuild, &stage.path, &capability, windows, denied).is_err());
         for denied in [
             "import {statSync} from 'node:fs';statSync('/outside').isFile()",
-            "import {readdirSync} from 'node:fs';readdirSync('/outside',{withFileTypes:true})",
+            "import {openSync} from 'node:fs';openSync('/outside','r')",
             "import {spawn} from 'node:child_process';spawn('node',[])",
         ] {
             assert!(
@@ -359,9 +364,27 @@ fn every_transformed_module_keeps_its_original_url_and_literal_text() {
     let mut allowed = BTreeMap::new();
     let names = ["scripts/a.mjs", "slides/src/nested/b.mjs"];
     for name in names {
-        transform(&tools.esbuild,&stage.path,&snapshot,name,"export const url = import.meta.url; export const literal = 'import.meta.url'; // import.meta.url\n",&mut allowed).unwrap();
+        transform(&tools.esbuild,&stage.path,&snapshot,name,"export const url = import.meta.url;export const folder=import.meta.dirname,file=import.meta.filename;export const literal = 'import.meta.url import.meta.dirname import.meta.filename'; // import.meta.url\n",&mut allowed,false).unwrap();
     }
-    let body=format!("import {{url as a,literal}} from './a.mjs';import {{url as b}} from '../slides/src/nested/b.mjs';let checks=3,failures=0;if(a!=={}||b!=={}||a===b||literal!=='import.meta.url')failures++;",serde_json::to_string(&snapshot.file_url(names[0]).unwrap()).unwrap(),serde_json::to_string(&snapshot.file_url(names[1]).unwrap()).unwrap());
+    let files = names.map(|name| {
+        let text = host_path(&snapshot.root)
+            .join(name)
+            .to_string_lossy()
+            .into_owned();
+        if cfg!(windows) {
+            text.replace('/', "\\")
+        } else {
+            text
+        }
+    });
+    let folders = files.each_ref().map(|file| {
+        Path::new(file)
+            .parent()
+            .unwrap()
+            .to_string_lossy()
+            .into_owned()
+    });
+    let body=format!("import {{url as a,literal,folder as af,file as ax}} from './a.mjs';import {{url as b,folder as bf,file as bx}} from '../slides/src/nested/b.mjs';let checks=3,failures=0;if(a!=={}||b!=={}||a===b||af!=={}||bf!=={}||ax!=={}||bx!=={}||af===bf||ax===bx||literal!==['import.meta.','url import.meta.','dirname import.meta.','filename'].join(''))failures++;",serde_json::to_string(&snapshot.file_url(names[0]).unwrap()).unwrap(),serde_json::to_string(&snapshot.file_url(names[1]).unwrap()).unwrap(),serde_json::to_string(&folders[0]).unwrap(),serde_json::to_string(&folders[1]).unwrap(),serde_json::to_string(&files[0]).unwrap(),serde_json::to_string(&files[1]).unwrap());
     let entry = script_tests::source_entry(&body, true, None).unwrap();
     let entry = transform(
         &tools.esbuild,
@@ -370,6 +393,7 @@ fn every_transformed_module_keeps_its_original_url_and_literal_text() {
         "scripts/control.mjs",
         &entry,
         &mut allowed,
+        false,
     )
     .unwrap();
     let bundle = bundle(&tools.esbuild, &stage.path, &entry, &allowed).unwrap();
@@ -393,6 +417,26 @@ fn every_transformed_module_keeps_its_original_url_and_literal_text() {
         &browser,
         &stage.path,
         &wrong,
+        3,
+        false,
+        "UTC",
+        None
+    )
+    .unwrap()
+    .1
+    .is_err());
+    let wrong_folder = bundle.replace(
+        &serde_json::to_string(&folders[1]).unwrap(),
+        &serde_json::to_string(&folders[0]).unwrap(),
+    );
+    assert_ne!(
+        wrong_folder, bundle,
+        "folder negative control did not change the built module constants"
+    );
+    assert!(script_tests::execute_worker_with_terminal(
+        &browser,
+        &stage.path,
+        &wrong_folder,
         3,
         false,
         "UTC",

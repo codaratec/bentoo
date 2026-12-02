@@ -9,14 +9,89 @@ pub(super) struct Rig {
     pub reads: &'static [&'static str],
     pub modules: &'static [(&'static str, &'static str)],
 }
+#[path = "extra.rs"]
+mod extra;
+pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
+    RIGS.iter().chain(extra::EXTRA.iter())
+}
 pub(super) fn declared_missing(rig: &Rig) -> &'static [&'static str] {
     // The original rig explicitly tries this historical optional module and
     // catches ENOENT. No wildcard or unknown path can become a missing input.
-    if rig.name == "slides-reveal-ui" {
-        &["slides/src/print.ts"]
-    } else {
-        &[]
+    match rig.name {
+        "slides-reveal-ui" => &["slides/src/print.ts"],
+        "slides-aspect-lock" => &["slides/src/compact-assets.ts"],
+        _ => &[],
     }
+}
+pub(super) fn optional_reads(rig: &Rig) -> &'static [&'static str] {
+    match rig.name {
+        "relay-protocol" => &["slides/src/sync/online.ts"],
+        _ => &[],
+    }
+}
+pub(super) fn directory_rules(rig: &Rig) -> &'static [super::directories::Rule] {
+    use super::directories::Rule;
+    match rig.name {
+        "dash-stopsharing" | "dash-theme" => &[Rule {
+            path: "dash/src",
+            recursive: false,
+            extensions: &["css"],
+        }],
+        "slides-sync-notice" => &[Rule {
+            path: "slides/src/i18n",
+            recursive: false,
+            extensions: &["ts"],
+        }],
+        "slides-layers" => &[Rule {
+            path: "slides/src/editor/inspector",
+            recursive: false,
+            extensions: &["*"],
+        }],
+        "type-i18n" => &[Rule {
+            path: "type/src",
+            recursive: true,
+            extensions: &["ts"],
+        }],
+        "webext-i18n" => &[
+            Rule {
+                path: "home/webext/_locales",
+                recursive: true,
+                extensions: &["json"],
+            },
+            Rule {
+                path: "home/webext/src",
+                recursive: false,
+                extensions: &["js", "html"],
+            },
+        ],
+        "slides-compact" => &[Rule {
+            path: "scripts/fixtures/compact-decks",
+            recursive: false,
+            extensions: &["json"],
+        }],
+        "slides-agent-decks" => &[Rule {
+            path: "scripts/fixtures/agent-decks",
+            recursive: false,
+            extensions: &["json"],
+        }],
+        _ => &[],
+    }
+}
+pub(super) fn cwd_context(rig: &Rig) -> bool {
+    matches!(
+        rig.name,
+        "slides-crop"
+            | "slides-code-font"
+            | "slides-restore-gate"
+            | "spaces-history"
+            | "spaces-restore-gate"
+            | "spaces-restore"
+            | "slides-agent-decks"
+            | "slides-connectors"
+    )
+}
+pub(super) fn cwd_required(rig: &Rig) -> bool {
+    cwd_context(rig) && rig.name != "slides-connectors"
 }
 const CSS: &[&str] = &["slides/src/styles.css"];
 pub(super) const RIGS: &[Rig] = &[

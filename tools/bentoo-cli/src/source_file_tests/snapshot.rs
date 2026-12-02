@@ -3,9 +3,9 @@ use super::*;
 use serde::Serialize;
 use std::io::Read;
 
-const MAX_FILES: usize = 128;
+const MAX_FILES: usize = 1024;
 const MAX_FILE: u64 = 4 * 1024 * 1024;
-const MAX_TOTAL: usize = 16 * 1024 * 1024;
+const MAX_TOTAL: usize = 32 * 1024 * 1024;
 
 #[derive(Serialize)]
 pub(super) struct Input {
@@ -17,6 +17,7 @@ pub(super) struct Input {
 pub(super) struct Snapshot {
     pub root: PathBuf,
     pub files: BTreeMap<String, Input>,
+    pub directories: BTreeMap<String, directories::Directory>,
     names: BTreeSet<String>,
     missing: BTreeSet<String>,
 }
@@ -129,16 +130,26 @@ impl Snapshot {
     pub fn capture(root: &Path, paths: impl IntoIterator<Item = String>) -> io::Result<Self> {
         Self::capture_with_missing(root, paths, [])
     }
+    #[cfg(test)]
     pub fn capture_with_missing(
         root: &Path,
         paths: impl IntoIterator<Item = String>,
         missing: impl IntoIterator<Item = String>,
     ) -> io::Result<Self> {
+        Self::capture_with_rules(root, paths, missing, &[])
+    }
+    pub fn capture_with_rules(
+        root: &Path,
+        paths: impl IntoIterator<Item = String>,
+        missing: impl IntoIterator<Item = String>,
+        rules: &[directories::Rule],
+    ) -> io::Result<Self> {
         let root = root.canonicalize()?;
         let names = names(&root)?;
+        let (directories, dynamic) = directories::capture(&root, &names, rules)?;
         let mut files = BTreeMap::new();
         let mut total = 0;
-        for path in paths {
+        for path in paths.into_iter().chain(dynamic) {
             if files.contains_key(&path) {
                 continue;
             }
@@ -176,6 +187,7 @@ impl Snapshot {
         Ok(Self {
             root,
             files,
+            directories,
             names,
             missing,
         })
@@ -195,6 +207,13 @@ impl Snapshot {
         for path in &self.missing {
             absent(&self.root, path)?;
         }
+        for (path, expected) in &self.directories {
+            if directories::read(&self.root, path)? != *expected {
+                return Err(invalid(format!(
+                    "actual directory entries changed during source-file rig: {path}"
+                )));
+            }
+        }
         Ok(())
     }
     pub fn is_missing(&self, name: &str) -> bool {
@@ -212,7 +231,16 @@ impl Snapshot {
             .map(|url| url.to_string())
             .map_err(|_| invalid("original source file URL"))
     }
+    #[cfg(test)]
     pub fn table(&self, reads: &[&str], missing: &[&str]) -> io::Result<Value> {
+        self.table_with_directories(reads, missing, &[])
+    }
+    pub fn table_with_directories(
+        &self,
+        reads: &[&str],
+        missing: &[&str],
+        rules: &[directories::Rule],
+    ) -> io::Result<Value> {
         let mut entries = serde_json::Map::new();
         for name in reads {
             let input = self
@@ -235,6 +263,16 @@ impl Snapshot {
                 .to_string_lossy()
                 .into_owned();
             entries.insert(path, json!({"path":name,"missing":true}));
+        }
+        for (name, directory) in &self.directories {
+            if !directories::contains_dir(rules, name) {
+                continue;
+            }
+            let path = host_path(&self.root)
+                .join(name)
+                .to_string_lossy()
+                .into_owned();
+            entries.insert(path,json!({"path":name,"directory":true,"sha256":directory.sha256,"entries":directory.entries,"order_mode":directory.order_mode}));
         }
         Ok(Value::Object(entries))
     }
