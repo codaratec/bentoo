@@ -37,6 +37,10 @@ exceptions, unapproved process exit, empty/repeated completion, reported skips, 
 logs, log overflow and forbidden network capabilities fail the run. The narrow
 CSS import hook is resolved at bundle time; unsupported Node imports fail.
 Reports go to the ignored native cache.
+Direct calls reject inherited nondefault flags read by the selected original
+rigs, including STRICT, seed/step/actor overrides and trace branches. They
+cannot silently run the default variant under a caller's custom environment.
+The four timezone suites still use explicit --timezone and actual Chrome zones.
 Thirty-five reviewed terminal-exit rigs retain their complete original source and
 final success exit. Whole-source pins, a private registration capability and a
 separate unwind acknowledgement prevent early or caught exits from passing.
