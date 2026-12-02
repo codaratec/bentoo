@@ -18,6 +18,7 @@ const decodeNumber = (n: unknown): number => typeof n === 'number' ? n : n === '
 function encodeVal(v: Val): Record<string, unknown> {
   plain(v)
   if (!Object.hasOwn(v,'n') || ['u','date','clock'].some(k=>k in v&&!Object.hasOwn(v,k))) fail()
+  if (Reflect.ownKeys(v).some(k=>!Object.getOwnPropertyDescriptor(v,k)!.enumerable)) fail()
   if (typeof v.n !== 'number' || Reflect.ownKeys(v).some(k => !['n', 'u', 'date', 'clock'].includes(String(k)))) fail()
   const out: Record<string, unknown> = { n: encodeNumber(v.n) }
   if ('u' in v) { if (v.u !== undefined && (typeof v.u !== 'string' || v.u.length > 65536)) fail(); out.u = v.u ?? null }

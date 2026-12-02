@@ -77,6 +77,12 @@ try {
   eq(inheritedReads,1,'compatibility reads inherited context once')
 }finally{delete (Object.prototype as {above?:unknown}).above}
 eq(calc.evaluate('sum above',{above:Array(2)}),old.evaluate('sum above',{above:Array(2)}),'sparse figure runs retain original reduce semantics')
+for(const [key,value] of [['n',5],['u','kg'],['date',true],['clock',true]] as const){
+  const v:Val={n:5};Object.defineProperty(v,key,{value,enumerable:false})
+  const ctx={vars:new Map([['x',v]])}
+  for(const s of ['x','x+1','-x'])eq(calc.evaluate(s,ctx),old.evaluate(s,ctx),'nonenumerable values preserve original object spread')
+  eq(calc.format(v,'en-GB'),old.format(v,'en-GB'),'nonenumerable fields in direct formatting')
+}
 for(const val of [{n:-0,u:''},{n:2,u:undefined,date:false,clock:false},{n:5,u:'unknown'}])for(const s of ['x','x+0','x*2','x^2']){
   const ctx={vars:new Map([['x',val]])};eq(calc.evaluate(s,ctx),old.evaluate(s,ctx),'optional flags, empty units and signed zero')
 }
