@@ -290,6 +290,9 @@ pub struct QrReport {
     pub url: String,
     pub script_hash: String,
     pub document_json: String,
+    // Only the independent integration oracle needs the pre-branding document.
+    #[cfg(test)]
+    #[allow(dead_code)]
     #[serde(skip)]
     pub legacy_document_json: String,
     pub svg_sha256: String,
@@ -498,6 +501,7 @@ fn generate_mode(root: &Path, brand: bool) -> io::Result<(String, QrReport)> {
         url,
         script_hash,
         document_json: document,
+        #[cfg(test)]
         legacy_document_json: legacy_document,
         svg_sha256: digest(svg.as_bytes()),
         template_sha256: digest(template.as_bytes()),
