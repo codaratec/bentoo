@@ -10,6 +10,8 @@ use std::{collections::BTreeMap, fs, io, path::Path, process::Command};
 #[cfg(test)]
 #[path = "script_tests/buffer_tests.rs"]
 mod buffer_tests;
+#[path = "script_tests/environment.rs"]
+mod environment;
 #[path = "script_tests/fixtures.rs"]
 mod fixtures;
 #[cfg(test)]
@@ -521,6 +523,7 @@ pub fn run(args: &[String]) -> io::Result<()> {
             "unsupported source rig; use --list (unported rigs are never skipped or marked passed)",
         ));
     }
+    environment::check(tests.iter().map(|test| test.name))?;
     let root = crate::canonical_root(root)?;
     let tools = deps::prepare(&root)?;
     let stage = frontend::Stage::new()?;
