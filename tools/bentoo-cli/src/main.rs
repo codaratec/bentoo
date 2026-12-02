@@ -22,6 +22,8 @@ mod node_audit;
 mod pack;
 pub mod pins_browser;
 mod qr_page;
+#[path = "../recipe_hash.rs"]
+mod recipe_hash;
 mod release_artifacts;
 mod release_commands;
 pub mod release_pins;

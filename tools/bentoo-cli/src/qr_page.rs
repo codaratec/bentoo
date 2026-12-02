@@ -2,11 +2,9 @@
 // Copyright (c) 2026 The bentoo authors
 //! Native QR-page builder. QR encoding is the original pinned browser library,
 //! used only while building; the shipped projector template remains unchanged.
-#[path = "../recipe_hash.rs"]
-mod recipe_hash;
 use crate::{
     browser::{Browser, Page},
-    deps, frontend,
+    deps, frontend, recipe_hash,
 };
 use base64::{
     engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD},
