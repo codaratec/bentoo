@@ -100,121 +100,240 @@ pub fn source_hash(root: &Path, app: &str) -> io::Result<String> {
     Ok(format!("{:x}", hash.finalize()))
 }
 
-/// Instantiate the actual module with no imports, exercise its owned-buffer
-/// ABI, and check app-specific capabilities. Fuel and memory bounds also make
-/// verification terminate for damaged or hostile generated artifacts.
-pub fn capabilities(binary: &[u8], app: &str) -> io::Result<Value> {
-    apps(Some(app))?;
+/// A bounded, persistent owned-buffer ABI host. A successful error reply is
+/// ordinary protocol data and leaves the same instance/history available. A
+/// WASM trap poisons the host: executing a half-unwound Rust instance again
+/// would falsely claim that its internal borrows/state had been restored.
+pub struct RuntimeHost {
+    store: Store<StoreLimits>,
+    memory: wasmi::Memory,
+    alloc_fn: wasmi::TypedFunc<i32, i32>,
+    dispatch_fn: wasmi::TypedFunc<(i32, i32), i32>,
+    len_fn: wasmi::TypedFunc<(), i32>,
+    free_fn: wasmi::TypedFunc<(i32, i32), ()>,
+    per_call: u64,
+    remaining: u64,
+    trapped: bool,
+}
+impl RuntimeHost {
+    pub fn new(binary: &[u8]) -> io::Result<Self> {
+        Self::with_fuel(binary, 100_000_000, 25_000_000_000)
+    }
+    pub fn with_fuel(binary: &[u8], per_call: u64, total: u64) -> io::Result<Self> {
+        if per_call == 0 || total == 0 {
+            return Err(error("runtime fuel budget must be positive"));
+        }
+        let mut config = Config::default();
+        config.consume_fuel(true);
+        let engine = Engine::new(&config);
+        let module = validated_module(&engine, binary)?;
+        let limits = StoreLimitsBuilder::new()
+            .memory_size(64 * 1024 * 1024)
+            .instances(1)
+            .memories(1)
+            .tables(2)
+            .build();
+        let mut store = Store::new(&engine, limits);
+        store.limiter(|limits: &mut StoreLimits| limits);
+        let initial = per_call.min(total);
+        store.set_fuel(initial).map_err(|e| error(e.to_string()))?;
+        let instance = Linker::new(&engine)
+            .instantiate(&mut store, &module)
+            .and_then(|i| i.start(&mut store))
+            .map_err(|e| error(format!("runtime instantiation failed: {e}")))?;
+        let left = store.get_fuel().map_err(|e| error(e.to_string()))?;
+        Ok(Self {
+            memory: instance
+                .get_memory(&store, "memory")
+                .ok_or_else(|| error("runtime has no exported memory"))?,
+            alloc_fn: instance
+                .get_typed_func::<i32, i32>(&store, "bentoo_alloc")
+                .map_err(|e| error(e.to_string()))?,
+            dispatch_fn: instance
+                .get_typed_func::<(i32, i32), i32>(&store, "bentoo_dispatch")
+                .map_err(|e| error(e.to_string()))?,
+            len_fn: instance
+                .get_typed_func::<(), i32>(&store, "bentoo_result_len")
+                .map_err(|e| error(e.to_string()))?,
+            free_fn: instance
+                .get_typed_func::<(i32, i32), ()>(&store, "bentoo_free")
+                .map_err(|e| error(e.to_string()))?,
+            store,
+            per_call,
+            remaining: total - (initial - left),
+            trapped: false,
+        })
+    }
+    fn metered<T>(&mut self, body: impl FnOnce(&mut Self) -> io::Result<T>) -> io::Result<T> {
+        if self.trapped {
+            return Err(error("runtime instance previously trapped"));
+        }
+        let allowance = self.per_call.min(self.remaining);
+        if allowance == 0 {
+            return Err(error("runtime cumulative fuel budget exceeded"));
+        }
+        self.store
+            .set_fuel(allowance)
+            .map_err(|e| error(e.to_string()))?;
+        let result = body(self);
+        let left = self.store.get_fuel().map_err(|e| error(e.to_string()))?;
+        self.remaining = self
+            .remaining
+            .saturating_sub(allowance.saturating_sub(left));
+        result
+    }
+    fn trap(&mut self, e: wasmi::Error) -> io::Error {
+        self.trapped = true;
+        error(format!("runtime ABI trapped: {e}"))
+    }
+    fn allocate(&mut self, len: u32) -> io::Result<u32> {
+        match self.alloc_fn.call(&mut self.store, len as i32) {
+            Ok(p) => Ok(p as u32),
+            Err(e) => Err(self.trap(e)),
+        }
+    }
+    fn release(&mut self, ptr: u32, len: u32) -> io::Result<()> {
+        match self.free_fn.call(&mut self.store, (ptr as i32, len as i32)) {
+            Ok(()) => Ok(()),
+            Err(e) => Err(self.trap(e)),
+        }
+    }
+    fn reply(&mut self, ptr: u32, input: Option<(u32, u32)>) -> io::Result<Value> {
+        let out = match self.dispatch_fn.call(
+            &mut self.store,
+            (ptr as i32, input.map_or(0, |(_, n)| n) as i32),
+        ) {
+            Ok(p) => p as u32,
+            Err(e) => return Err(self.trap(e)),
+        };
+        let length = match self.len_fn.call(&mut self.store, ()) {
+            Ok(n) => n as u32,
+            Err(e) => return Err(self.trap(e)),
+        };
+        let response = (|| {
+            if out == 0 || length == 0 || length as usize > MAX_REPLY {
+                return Err(error("missing or oversized runtime reply"));
+            }
+            if let Some((p, n)) = input {
+                let input_start = u64::from(p);
+                let reply_start = u64::from(out);
+                if reply_start < input_start + u64::from(n)
+                    && input_start < reply_start + u64::from(length)
+                {
+                    return Err(error(
+                        "runtime reply overlaps the caller-owned input buffer",
+                    ));
+                }
+            }
+            let data = self.read(out, length)?;
+            serde_json::from_slice(&data)
+                .map_err(|e| error(format!("runtime reply is not UTF-8 JSON: {e}")))
+        })();
+        if out != 0 && length != 0 {
+            let released = self.release(out, length);
+            if response.is_ok() {
+                released?
+            }
+        }
+        response
+    }
+    pub fn send(&mut self, request: &Value) -> io::Result<Value> {
+        self.send_bytes(&serde_json::to_vec(request)?)
+    }
+    pub fn send_bytes(&mut self, input: &[u8]) -> io::Result<Value> {
+        if input.is_empty() || input.len() > 16 * 1024 * 1024 {
+            return Err(error("runtime request exceeds host input budget"));
+        }
+        self.metered(|host| {
+            let ptr = host.allocate(input.len() as u32)?;
+            if ptr == 0 {
+                return Err(error("runtime allocation returned null"));
+            }
+            let response = (|| {
+                host.write(ptr, input)?;
+                let result = host.reply(ptr, Some((ptr, input.len() as u32)))?;
+                if host.read(ptr, input.len() as u32)? != input {
+                    return Err(error("dispatch changed caller-owned input"));
+                }
+                Ok(result)
+            })();
+            if host.trapped {
+                return response;
+            }
+            let released = host.release(ptr, input.len() as u32);
+            let result = response?;
+            released?;
+            Ok(result)
+        })
+    }
+    pub fn alloc(&mut self, len: u32) -> io::Result<u32> {
+        self.metered(|host| host.allocate(len))
+    }
+    pub fn free(&mut self, ptr: u32, len: u32) -> io::Result<()> {
+        self.metered(|host| host.release(ptr, len))
+    }
+    pub fn dispatch_buffer(&mut self, ptr: u32, len: u32) -> io::Result<Value> {
+        self.metered(|host| host.reply(ptr, Some((ptr, len))))
+    }
+    pub fn write(&mut self, ptr: u32, data: &[u8]) -> io::Result<()> {
+        self.memory
+            .write(&mut self.store, ptr as usize, data)
+            .map_err(|e| error(e.to_string()))
+    }
+    pub fn read(&self, ptr: u32, len: u32) -> io::Result<Vec<u8>> {
+        if len as usize > 16 * 1024 * 1024 {
+            return Err(error("runtime memory read exceeds host budget"));
+        }
+        let mut bytes = vec![0; len as usize];
+        self.memory
+            .read(&self.store, ptr as usize, &mut bytes)
+            .map_err(|e| error(e.to_string()))?;
+        Ok(bytes)
+    }
+    pub fn remaining_fuel(&self) -> u64 {
+        self.remaining
+    }
+}
+fn validated_module(engine: &Engine, binary: &[u8]) -> io::Result<Module> {
     if binary.is_empty() || binary.len() > MAX_WASM {
         return Err(error("embedded WASM exceeds the verification budget"));
     }
     if !binary.starts_with(b"\0asm\x01\0\0\0") {
         return Err(error("runtime must be a version-1 WASM binary"));
     }
-    let mut config = Config::default();
-    config.consume_fuel(true);
-    let engine = Engine::new(&config);
     let module =
-        Module::new(&engine, binary).map_err(|e| error(format!("invalid runtime WASM: {e}")))?;
+        Module::new(engine, binary).map_err(|e| error(format!("invalid runtime WASM: {e}")))?;
     if module.imports().next().is_some() {
         return Err(error(
             "embedded runtime must be self-contained with no imports",
         ));
     }
-    let limits = StoreLimitsBuilder::new()
-        .memory_size(64 * 1024 * 1024)
-        .instances(1)
-        .memories(1)
-        .tables(2)
-        .build();
-    let mut store = Store::new(&engine, limits);
-    store.limiter(|limits: &mut StoreLimits| limits);
-    store
-        .set_fuel(50_000_000)
-        .map_err(|e| error(e.to_string()))?;
-    let instance = Linker::new(&engine)
-        .instantiate(&mut store, &module)
-        .and_then(|instance| instance.start(&mut store))
-        .map_err(|e| error(format!("runtime instantiation failed: {e}")))?;
-    let memory = instance
-        .get_memory(&store, "memory")
-        .ok_or_else(|| error("runtime has no exported memory"))?;
-    let alloc = instance
-        .get_typed_func::<i32, i32>(&store, "bentoo_alloc")
-        .map_err(|e| error(e.to_string()))?;
-    let dispatch = instance
-        .get_typed_func::<(i32, i32), i32>(&store, "bentoo_dispatch")
-        .map_err(|e| error(e.to_string()))?;
-    let result_len = instance
-        .get_typed_func::<(), i32>(&store, "bentoo_result_len")
-        .map_err(|e| error(e.to_string()))?;
-    let free = instance
-        .get_typed_func::<(i32, i32), ()>(&store, "bentoo_free")
-        .map_err(|e| error(e.to_string()))?;
-    let input = br#"{"op":"capabilities"}"#;
-    let ptr = alloc
-        .call(&mut store, input.len() as i32)
-        .map_err(|e| error(format!("runtime allocation failed: {e}")))?;
-    if ptr == 0 {
-        return Err(error("runtime allocation returned null"));
+    Ok(module)
+}
+/// Check capabilities using the same real, bounded persistent ABI host as the
+/// native runtime regression runner. Existing validator limits remain intact.
+pub fn capabilities(binary: &[u8], app: &str) -> io::Result<Value> {
+    apps(Some(app))?;
+    let mut host = RuntimeHost::with_fuel(binary, 50_000_000, 50_000_000)?;
+    let reply = host.send(&serde_json::json!({"op":"capabilities"}))?;
+    if reply["ok"] != true
+        || reply["protocol"] != 1
+        || reply["app"] != app
+        || reply["name"] != format!("bentoo/{app}/runtime")
+        || !reply["features"]
+            .as_array()
+            .is_some_and(|f| f.iter().all(Value::is_string))
+    {
+        return Err(error(format!(
+            "wrong app or incompatible capabilities in bentoo/{app} runtime"
+        )));
     }
-    let mut reply_ptr = 0;
-    let mut reply_len = 0;
-    let response = (|| {
-        memory
-            .write(&mut store, ptr as u32 as usize, input)
-            .map_err(|e| error(e.to_string()))?;
-        reply_ptr = dispatch
-            .call(&mut store, (ptr, input.len() as i32))
-            .map_err(|e| error(format!("runtime dispatch failed: {e}")))?;
-        reply_len = result_len
-            .call(&mut store, ())
-            .map_err(|e| error(e.to_string()))?;
-        let len = reply_len as u32 as usize;
-        if reply_ptr == 0 || len == 0 || len > MAX_REPLY {
-            return Err(error("missing or oversized runtime capabilities"));
-        }
-        let input_start = ptr as u32 as usize;
-        let reply_start = reply_ptr as u32 as usize;
-        if reply_start < input_start + input.len() && input_start < reply_start.saturating_add(len)
-        {
-            return Err(error(
-                "runtime reply overlaps the caller-owned input buffer",
-            ));
-        }
-        let mut bytes = vec![0; len];
-        memory
-            .read(&store, reply_ptr as u32 as usize, &mut bytes)
-            .map_err(|e| error(e.to_string()))?;
-        let reply: Value = serde_json::from_slice(&bytes)
-            .map_err(|e| error(format!("runtime capabilities are not UTF-8 JSON: {e}")))?;
-        if reply["ok"] != true
-            || reply["protocol"] != 1
-            || reply["app"] != app
-            || reply["name"] != format!("bentoo/{app}/runtime")
-            || !reply["features"]
-                .as_array()
-                .is_some_and(|features| features.iter().all(Value::is_string))
-        {
-            return Err(error(format!(
-                "wrong app or incompatible capabilities in bentoo/{app} runtime"
-            )));
-        }
-        Ok(reply)
-    })();
-    let input_freed = free.call(&mut store, (ptr, input.len() as i32));
-    let reply_freed = if reply_ptr != 0 && reply_len != 0 {
-        free.call(&mut store, (reply_ptr, reply_len))
-    } else {
-        Ok(())
-    };
-    let reply = response?;
-    input_freed.map_err(|e| error(format!("runtime input free failed: {e}")))?;
-    reply_freed.map_err(|e| error(format!("runtime reply free failed: {e}")))?;
     Ok(reply)
 }
+#[path = "runtime_tests.rs"]
+pub mod tests_runner;
 
-fn constant<'a>(source: &'a str, name: &str) -> io::Result<&'a str> {
+pub fn constant<'a>(source: &'a str, name: &str) -> io::Result<&'a str> {
     let prefix = format!("export const {name} = '");
     let mut pieces = source.match_indices(&prefix);
     let (at, _) = pieces
@@ -544,5 +663,40 @@ mod tests {
             .unwrap_err()
             .to_string()
             .contains("fuel"));
+    }
+
+    #[test]
+    fn fuel_is_per_operation_and_cumulative_traps_are_not_reused() {
+        let reply=br#"{"ok":true,"protocol":1,"app":"slides","name":"bentoo/slides/runtime","features":[]}"#;
+        let mut host =
+            RuntimeHost::with_fuel(&fixture(reply, false, false, false), 100, 30).unwrap();
+        let start = host.remaining_fuel();
+        let mut calls = 0;
+        loop {
+            match host.alloc(0) {
+                Ok(_) => calls += 1,
+                Err(e) => {
+                    assert!(e.to_string().contains("fuel"));
+                    break;
+                }
+            }
+            if calls > 100 {
+                panic!("cumulative fuel was silently replenished")
+            }
+        }
+        assert!(calls > 1);
+        assert!(host.remaining_fuel() < start);
+        let mut infinite =
+            RuntimeHost::with_fuel(&fixture(reply, true, false, false), 1000, 10000).unwrap();
+        assert!(infinite
+            .send(&serde_json::json!({"op":"capabilities"}))
+            .unwrap_err()
+            .to_string()
+            .contains("fuel"));
+        assert!(infinite
+            .alloc(1)
+            .unwrap_err()
+            .to_string()
+            .contains("previously trapped"));
     }
 }
