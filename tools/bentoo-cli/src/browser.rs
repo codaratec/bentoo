@@ -12,8 +12,11 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 use tungstenite::{stream::MaybeTlsStream, Message, WebSocket};
+#[path = "browser/converter.rs"]
 mod converter;
+#[path = "browser/office.rs"]
 mod office;
+#[path = "browser/slides.rs"]
 mod slides;
 
 fn invalid(message: impl std::fmt::Display) -> io::Error {
