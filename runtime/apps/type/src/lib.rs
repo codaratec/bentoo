@@ -5,6 +5,7 @@
 
 use bentoo_runtime_core::{AppConfig, Runtime};
 mod layout;
+mod math;
 mod move_units;
 mod pagination;
 
@@ -12,6 +13,7 @@ fn dispatch(request: &serde_json::Value) -> Option<serde_json::Value> {
     move_units::dispatch(request)
         .or_else(|| layout::dispatch(request))
         .or_else(|| pagination::dispatch(request))
+        .or_else(|| math::dispatch(request))
 }
 
 pub fn runtime() -> Runtime {
@@ -27,6 +29,8 @@ pub fn runtime() -> Runtime {
             "paragraph-layout",
             "pagination",
             "footnote-pagination",
+            "math-parser",
+            "math-layout",
         ],
         dispatch: Some(dispatch),
     })
