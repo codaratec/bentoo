@@ -6,10 +6,12 @@
 use bentoo_runtime_core::{AppConfig, Runtime};
 mod filter;
 mod formula;
+mod pivot;
 mod summary;
 fn dispatch(request: &serde_json::Value) -> Option<serde_json::Value> {
     filter::dispatch(request)
         .or_else(|| formula::dispatch(request))
+        .or_else(|| pivot::dispatch(request))
         .or_else(|| summary::dispatch(request))
 }
 
@@ -23,6 +25,7 @@ pub fn runtime() -> Runtime {
             "visible-cell-summary",
             "formula-engine",
             "filter-engine",
+            "pivot-engine",
         ],
         dispatch: Some(dispatch),
     })
