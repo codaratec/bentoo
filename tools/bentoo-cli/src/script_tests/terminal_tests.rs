@@ -8,10 +8,11 @@ fn terminal_approvals_bind_every_original_byte_and_exact_final_exit() {
         .iter()
         .filter(|rig| rig.terminal.is_some())
         .collect::<Vec<_>>();
-    assert_eq!(approved.len(), 14);
+    assert_eq!(approved.len(), 35);
+    let seal = TESTS.iter().find(|rig| rig.name == "form-seal").unwrap();
     assert!(
-        TESTS.iter().all(|rig| rig.name != "form-seal"),
-        "base64url Buffer semantics are not an admitted capability"
+        seal.buffer && seal.terminal.is_some(),
+        "form-seal requires both reviewed capabilities"
     );
     for rig in approved {
         assert!(
