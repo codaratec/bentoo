@@ -850,3 +850,13 @@ runs:
     - name: dash packaged Rust filter and view history
       shell: bento-step {0}
       run: node scripts/test-dash-rust-filter-browser.mjs
+
+    - name: dash Rust pivot differential fixtures
+      # Full result/plane/aggregation parity and whole-operation recovery.
+      shell: bento-step {0}
+      run: node scripts/test-dash-rust-pivot.ts
+
+    - name: dash packaged Rust pivot editing and drill-down
+      # Keep the open pivot while editing fields, including scoped undo/redo.
+      shell: bento-step {0}
+      run: node scripts/test-dash-rust-pivot-browser.mjs

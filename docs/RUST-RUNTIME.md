@@ -38,7 +38,7 @@ in [FEATURES.md](FEATURES.md).
 | --- | --- | --- |
 | slides | Full-document snapshot history, undo/redo, view reconciliation and slide navigation. | Editing commands and controls, rich text/IME, render/animation/presentation, validation, persistence and collaboration. |
 | spaces | Page/block indexes, backlinks, parent resolution and descendants; query normalization/metadata, all field predicates, open/is/where view filtering, all/any composition and relative date-window decisions; notes arithmetic/units/percent/clock/date grammar, definitions, reading-order context and answer-format decisions. Browser Maps retain original page/block objects. | String/Number/Unicode/Intl/local-calendar primitives, view sorting, link lexing, scoped history and typing runs, block editor, Markdown, rendering, persistence and collaboration. |
-| dash | Formula lexer/parser, function aliases, scalar/vector evaluation, all 123 existing function names, range shapes/hidden masks, dependency analysis and dataset column recalculation; canonical date arithmetic, visible-cell summaries, filter predicates, survivor-based rank, distinct menu decisions and multi-key order vectors. | Input/import inference and Intl/Unicode/local-clock primitives, exact accessor/display callback scheduling, cell/structured-reference binding and spill placement, pivots, SQL, grid, patch history, import/export and collaboration. |
+| dash | Formula lexer/parser, function aliases, scalar/vector evaluation, all 123 existing function names, range shapes/hidden masks, dependency analysis and dataset column recalculation; canonical date arithmetic, visible-cell summaries, filter predicates, survivor-based rank, distinct menu decisions and multi-key order vectors; pivot grouping/planes, all seven aggregates, subtotals/grand totals, header structure, defaults and source-row drill-down. | Input/import inference and Intl/Unicode/local-clock primitives, exact accessor/display callback scheduling, cell/structured-reference binding and spill placement, pivot DOM/labels, SQL, grid, patch history, import/export and collaboration. |
 | type | Structural units and block movement/drop planning; page/paragraph geometry and properties, line atomization, page-break selection and complete footnote pagination fixpoint. Plans map back to original blocks and exact measured lines. | DOM Range/font/image/note measurement, text input, tracked changes/comments, citations/math, scoped history, persistence and collaboration. |
 | draw | Stateful uniform-grid spatial index; both format-frozen connector routing rules, anchors, rotation, elbows/curves, obstacle search, route bounds, label position and route-distance hit geometry. | Kind registry/hull projection, SVG/DOM editing, patch history, formats, persistence and password UI. |
 | form | Conditional display/visible pages and questions, answer cleaning, quiz scoring, validation and builder lint. | Exact ECMAScript lexical normalization, browser URL validation, results/export UI, encryption, collector and Store history. |
@@ -69,12 +69,26 @@ calculator API read the changed context immediately.
 
 Projection is limited to 4,096 context entries, 512 page lines, 64 Ki UTF-16
 units of cumulative page/context text and 1,024 primitive steps. The original
-200-unit expression limit remains. Differential verification covers 6,281 exact
+200-unit expression limit remains. Differential verification covers 6,286 exact
 assertions, including signed zero, optional fields, prototype labels, units,
 timezones, formats and legacy exceptions. The ordinary corpus completes 6,011
 Rust operations without compatibility. Packaged browser checks cover 68 assertions
 over trusted edits, Tab confirmation, reading mode, undo/redo, response loss,
 offline save/reopen and unavailable-WASM recovery.
+
+The pivot engine uses `dash.pivot.*` in dash's own module. Rust owns grouping
+planes, the seven aggregate functions, hierarchical totals, headers, defaults
+and drill-down selection. The host retains original value-spec objects and
+source plane closures, translations and DOM controls. Normal raw/dictionary/
+computed primitive vectors use Rust; accessors, sparse/custom objects and
+oversized inputs recover one complete frozen operation. Limits are 20,000 source
+rows, 40,000 projected cells, 16 group levels, 32 measures, one million native
+work units and 100,000 accumulator/output cells, with separate text limits.
+The exact corpus passes 4,814 checks; four lost-response stages pass 4,845.
+The packaged editor completes creation, field/aggregate changes, scoped history,
+eight-row source drill-down and save/reopen with 14 Rust calls and no compatibility.
+An existing grid reconciliation bug that closed a pivot after a field edit is
+fixed; actual tab changes and removals still close it.
 
 Existing `bento/*` formats, plaintext `#bento-doc`, MIME identifiers, `docId`,
 signed shell grammar and self-save splice contract remain unchanged.
@@ -178,10 +192,14 @@ node scripts/test-form-rust-runtime.ts
 node scripts/test-spaces-rust-runtime.ts
 node scripts/test-spaces-rust-query.ts
 node scripts/test-spaces-rust-query-browser.mjs
+node scripts/test-spaces-rust-calc.ts
+node scripts/test-spaces-rust-calc-browser.mjs
 node scripts/test-dash-rust-formula.ts
 node scripts/test-dash-rust-formula-browser.mjs
 node scripts/test-dash-rust-filter.ts
 node scripts/test-dash-rust-filter-browser.mjs
+node scripts/test-dash-rust-pivot.ts
+node scripts/test-dash-rust-pivot-browser.mjs
 node scripts/test-type-rust-pagination.ts
 node scripts/test-type-rust-pagination-browser.mjs
 node scripts/test-draw-rust-routing.ts

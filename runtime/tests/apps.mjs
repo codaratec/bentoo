@@ -44,6 +44,7 @@ for (const app of apps) {
   const engines = [
     { owner: 'dash', features: ['formula-engine'], request: { op: 'dash.formula.functions' } },
     { owner: 'dash', features: ['filter-engine'], request: { op: 'dash.filter.scalar', kind: 'blank', a: null } },
+    { owner: 'dash', features: ['pivot-engine'], request: { op: 'dash.pivot.default', n: 0, columns: [], id: 'source' } },
     { owner: 'spaces', features: ['spaces-query', 'spaces-filter'], request: { op: 'spaces.query.meta', filter: {} } },
     { owner: 'spaces', features: ['notes-calculator'], request: { op: 'spaces.calc', mode: 'evaluate', source: '2+2' } },
     { owner: 'mail', features: ['mail-search'], request: { op: 'mail.search.parse', source: 'from:ana', host: [] } },
