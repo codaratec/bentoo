@@ -436,17 +436,13 @@ pub(crate) fn native_invocation(args: &[&str]) -> bool {
     if args == ["test-scripts", "--all"] {
         return true;
     }
-    if args.len() < 3
-        || args[..2] != ["test-scripts", "--test"]
-        || !TESTS.iter().any(|rig| rig.name == args[2])
-    {
+    if args.len() < 3 || args[..2] != ["test-scripts", "--test"] {
         return false;
     }
-    let mut seen = std::collections::BTreeSet::new();
-    let mut rest = args[3..].chunks_exact(2);
-    let valid = rest
-        .all(|pair| pair[0] == "--timezone" && supported_timezone(pair[1]) && seen.insert(pair[1]));
-    valid && rest.remainder().is_empty()
+    environment::Arguments::parse(&args.iter().map(|arg| arg.to_string()).collect::<Vec<_>>())
+        .is_ok_and(|parsed| {
+            !parsed.list && !parsed.all && parsed.root.is_none() && parsed.selected.is_some()
+        })
 }
 pub fn available_sources() -> Vec<String> {
     TESTS
@@ -459,52 +455,16 @@ fn invalid(message: impl std::fmt::Display) -> io::Error {
 }
 
 pub fn run(args: &[String]) -> io::Result<()> {
-    let mut root = crate::default_root()?;
-    let mut selected = None;
-    let mut all = false;
-    let mut list = false;
-    let mut timezones = vec![];
-    let mut at = 1;
-    while at < args.len() {
-        match args[at].as_str() {
-            "--root" | "--test" | "--timezone" => {
-                let value = args
-                    .get(at + 1)
-                    .filter(|s| !s.starts_with("--"))
-                    .ok_or_else(|| invalid("option needs a value"))?;
-                if args[at] == "--root" {
-                    root = value.into();
-                } else if args[at] == "--timezone" {
-                    if !supported_timezone(value) || timezones.contains(value) {
-                        return Err(invalid(format!(
-                            "unsupported or repeated timezone {value}; supported: {}",
-                            TIMEZONES.join(", ")
-                        )));
-                    }
-                    timezones.push(value.clone());
-                } else if selected.replace(value.clone()).is_some() {
-                    return Err(invalid("choose one --test or --all"));
-                }
-                at += 2;
-            }
-            "--all" => {
-                all = true;
-                at += 1;
-            }
-            "--list" => {
-                list = true;
-                at += 1;
-            }
-            flag => return Err(invalid(format!("unknown test-scripts option {flag}"))),
-        }
-    }
-    if all && selected.is_some() {
-        return Err(invalid("choose --test or --all"));
-    }
+    let environment::Arguments {
+        root,
+        selected,
+        list,
+        timezones,
+        variant,
+        ..
+    } = environment::Arguments::parse(args)?;
+    let root = root.unwrap_or(crate::default_root()?);
     if list {
-        if all || selected.is_some() || !timezones.is_empty() {
-            return Err(invalid("--list cannot execute tests"));
-        }
         for test in TESTS {
             println!("{}", test.name);
         }
@@ -515,9 +475,6 @@ pub fn run(args: &[String]) -> io::Result<()> {
         .copied()
         .filter(|test| selected.as_deref().is_none_or(|id| id == test.name))
         .collect();
-    if timezones.is_empty() {
-        timezones.push("UTC".into());
-    }
     if tests.is_empty() {
         return Err(invalid(
             "unsupported source rig; use --list (unported rigs are never skipped or marked passed)",
@@ -592,11 +549,20 @@ pub fn run(args: &[String]) -> io::Result<()> {
         let registration_token = terminal
             .map(|_| terminal_registration_token())
             .transpose()?;
+        let variant_runtime = variant.map(environment::Variant::runtime).transpose()?;
+        let instrumented = variant_runtime
+            .as_ref()
+            .map(|runtime| runtime.source(&source))
+            .transpose()?;
         copied.insert(source_path, source_hash.clone());
         let entry = stage.path.join(format!("scripts/test-{name}.ts"));
         fs::write(
             &entry,
-            source_entry(&source, failure_counter, registration_token.as_deref())?,
+            source_entry(
+                instrumented.as_deref().unwrap_or(&source),
+                failure_counter,
+                registration_token.as_deref(),
+            )?,
         )?;
         allowed.insert(
             entry.canonicalize()?,
@@ -652,15 +618,36 @@ pub fn run(args: &[String]) -> io::Result<()> {
         validate_inputs(&metadata, &stage.path, &allowed)?;
         let bundle = fs::read_to_string(output)?;
         for timezone in &timezones {
-            let (result, mut verdict) = execute_worker_with_terminal(
-                &browser,
-                &stage.path,
-                &bundle,
-                minimum,
-                buffer,
-                timezone,
-                registration_token.as_deref(),
-            )?;
+            let minimum = variant.map_or(minimum, |variant| variant.minimum);
+            let (result, mut verdict) = if variant_runtime.is_some() {
+                execute_worker_configured(
+                    &browser,
+                    &stage.path,
+                    &bundle,
+                    minimum,
+                    buffer,
+                    timezone,
+                    WorkerAudit {
+                        terminal_token: registration_token.as_deref(),
+                        trusted_bootstrap: "",
+                        audit_token: None,
+                    },
+                    variant_runtime.as_ref(),
+                )?
+            } else {
+                execute_worker_with_terminal(
+                    &browser,
+                    &stage.path,
+                    &bundle,
+                    minimum,
+                    buffer,
+                    timezone,
+                    registration_token.as_deref(),
+                )?
+            };
+            if let Some(runtime) = &variant_runtime {
+                verdict = verdict.and_then(|_| runtime.validate(&result));
+            }
             if verdict.is_ok()
                 && assertions.is_some()
                 && result["results"][0]["nodeAssertions"]
@@ -679,7 +666,7 @@ pub fn run(args: &[String]) -> io::Result<()> {
                 eprintln!("{name}: {error}\n{}", result["results"][0]["logs"]);
                 failed = true;
             }
-            report.push(json!({"test":name,"timezone":timezone,"source":format!("scripts/test-{name}.ts"),"sha256":source_hash,"normalized_sha256":normalized_sha256,"fixtures":fixtures::evidence(name),"facade":fixtures::facade_evidence(name),"capabilities":{"assertion_mode":assertions,"utf8_buffer":buffer,"manual_failure_counter":failure_counter,"terminal_success_exit":terminal.is_some()},"checks":checks,"result":result,"error":error}));
+            report.push(json!({"test":name,"timezone":timezone,"source":format!("scripts/test-{name}.ts"),"sha256":source_hash,"normalized_sha256":normalized_sha256,"minimum":minimum,"variant":variant_runtime.as_ref().map(environment::Runtime::evidence),"fixtures":fixtures::evidence(name),"facade":fixtures::facade_evidence(name),"capabilities":{"assertion_mode":assertions,"utf8_buffer":buffer,"manual_failure_counter":failure_counter,"terminal_success_exit":terminal.is_some()},"checks":checks,"result":result,"error":error}));
         }
     }
     // Tests execute the copied bytes; a different final source tree invalidates the evidence.
@@ -799,6 +786,28 @@ pub(crate) fn execute_worker_with_terminal_audit(
     timezone: &str,
     audit: WorkerAudit<'_>,
 ) -> io::Result<(Value, io::Result<()>)> {
+    execute_worker_configured(
+        browser,
+        stage,
+        bundle,
+        minimum,
+        utf8_buffer,
+        timezone,
+        audit,
+        None,
+    )
+}
+
+fn execute_worker_configured(
+    browser: &Browser,
+    stage: &Path,
+    bundle: &str,
+    minimum: usize,
+    utf8_buffer: bool,
+    timezone: &str,
+    audit: WorkerAudit<'_>,
+    variant: Option<&environment::Runtime>,
+) -> io::Result<(Value, io::Result<()>)> {
     let WorkerAudit {
         terminal_token,
         trusted_bootstrap,
@@ -808,6 +817,11 @@ pub(crate) fn execute_worker_with_terminal_audit(
         return Err(invalid("trusted source-file bootstrap exceeds 64 KiB"));
     }
     let audit_enabled = !trusted_bootstrap.is_empty();
+    if audit_enabled && variant.is_some() {
+        return Err(invalid(
+            "source-file and seed variant capabilities cannot be combined",
+        ));
+    }
     if audit_enabled != audit_token.is_some()
         || audit_token.is_some_and(|token| {
             token.len() != 64
@@ -835,11 +849,23 @@ pub(crate) fn execute_worker_with_terminal_audit(
     }
     let terminal_success_exit = terminal_token.is_some();
     let registration = serde_json::to_string(&terminal_token).map_err(invalid)?;
+    let variant_enabled = variant.is_some();
+    let variant_environment =
+        serde_json::to_string(&variant.map_or_else(|| json!({}), environment::Runtime::values))
+            .map_err(invalid)?;
+    let variant_registration = variant
+        .map(environment::Runtime::registration)
+        .transpose()?
+        .unwrap_or_else(|| "null".into());
+    let variant_bootstrap = variant
+        .map(environment::Runtime::bootstrap)
+        .transpose()?
+        .unwrap_or_default();
     // The original module cannot name the bootstrap's private token/state or
     // invoke its unwind handler. Only the three read-only entry APIs cross it.
     let bundle_literal = serde_json::to_string(bundle).map_err(invalid)?;
     let worker = format!(
-        "const __bentooTimezone={zone};const __bentooTerminalEnabled={terminal_success_exit};const __bentooEntryRegistrationToken={registration};\n{}\n{}\n{trusted_bootstrap}\nconst __bentooBundleURL=URL.createObjectURL(new Blob([{bundle_literal}],{{type:'text/javascript'}}));try {{ await import(__bentooBundleURL); }} catch(error) {{ if(!__bentooTerminalProtocol.unwind(error)) __bentooEmit({{kind:'failure', error:String(error?.stack || error),logs:__bentooLogs}}); }} finally {{ URL.revokeObjectURL(__bentooBundleURL); }}",
+        "const __bentooTimezone={zone};const __bentooSourceEnvironment={variant_environment};const __bentooTerminalEnabled={terminal_success_exit};const __bentooEntryRegistrationToken={registration};\n{}\n{}\n{trusted_bootstrap}\n{variant_bootstrap}\nconst __bentooBundleURL=URL.createObjectURL(new Blob([{bundle_literal}],{{type:'text/javascript'}}));try {{ await import(__bentooBundleURL); }} catch(error) {{ if(!__bentooTerminalProtocol.unwind(error)) __bentooEmit({{kind:'failure', error:String(error?.stack || error),logs:__bentooLogs}}); }} finally {{ URL.revokeObjectURL(__bentooBundleURL); }}",
         include_str!("script_tests/worker.js"),
         if utf8_buffer {
             include_str!("script_tests/buffer.js")
@@ -864,10 +890,29 @@ pub(crate) fn execute_worker_with_terminal_audit(
         json!({"timezoneId":timezone}),
     )?;
     let js = serde_json::to_string(&worker).map_err(invalid)?;
-    page.evaluate(&format!("window.__rigResults=[];window.__rigErrors=[];window.__rigTerminalExits=[];window.__rigFileAudits=[];window.__rigAuditBytes=0;window.__rigAuditOverflow=false;window.__rigAuditAuthFailure=false;window.__rigWorker=new Worker(URL.createObjectURL(new Blob([{js}],{{type:'text/javascript'}})),{{type:'module'}});__rigWorker.onmessage=e=>{{if(e.data?.kind==='terminal-exit-observed')__rigTerminalExits.push(e.data);else if({audit_enabled}&&e.data?.kind==='source-file-audit'){{if(typeof e.data.capability!=='string'||e.data.capability!=={audit_registration}){{if(!__rigAuditAuthFailure)__rigErrors.push('source-file audit authentication failed');__rigAuditAuthFailure=true;return}}const frame={{...e.data}};delete frame.capability;__rigAuditBytes+=JSON.stringify(frame).length;if(__rigFileAudits.length>=10000||__rigAuditBytes>1024*1024){{if(!__rigAuditOverflow)__rigErrors.push('source-file audit budget exceeded');__rigAuditOverflow=true}}else __rigFileAudits.push(frame)}}else __rigResults.push(e.data)}};__rigWorker.onerror=e=>__rigErrors.push(String(e.message));true"))?;
-    let waited = page.wait("__rigResults.length>0 || __rigErrors.length>0");
+    page.evaluate(&format!("window.__rigResults=[];window.__rigErrors=[];window.__rigTerminalExits=[];window.__rigFileAudits=[];window.__rigAuditBytes=0;window.__rigAuditOverflow=false;window.__rigAuditAuthFailure=false;window.__rigSeedAudits=[];window.__rigSeedAuditFailure=false;window.__rigWorker=new Worker(URL.createObjectURL(new Blob([{js}],{{type:'text/javascript'}})),{{type:'module'}});__rigWorker.onmessage=e=>{{if(e.data?.kind==='terminal-exit-observed')__rigTerminalExits.push(e.data);else if({variant_enabled}&&e.data?.kind==='source-seed-audit'){{if(typeof e.data.capability!=='string'||e.data.capability!=={variant_registration}||__rigSeedAudits.length>=1000){{if(!__rigSeedAuditFailure)__rigErrors.push('source seed audit authentication or budget failed');__rigSeedAuditFailure=true;return}}const frame={{...e.data}};delete frame.capability;__rigSeedAudits.push(frame)}}else if({audit_enabled}&&e.data?.kind==='source-file-audit'){{if(typeof e.data.capability!=='string'||e.data.capability!=={audit_registration}){{if(!__rigAuditAuthFailure)__rigErrors.push('source-file audit authentication failed');__rigAuditAuthFailure=true;return}}const frame={{...e.data}};delete frame.capability;__rigAuditBytes+=JSON.stringify(frame).length;if(__rigFileAudits.length>=10000||__rigAuditBytes>1024*1024){{if(!__rigAuditOverflow)__rigErrors.push('source-file audit budget exceeded');__rigAuditOverflow=true}}else __rigFileAudits.push(frame)}}else __rigResults.push(e.data)}};__rigWorker.onerror=e=>__rigErrors.push(String(e.message));true"))?;
+    let condition = "__rigResults.length>0 || __rigErrors.length>0";
+    let waited = if variant_enabled {
+        let until = std::time::Instant::now() + std::time::Duration::from_secs(120);
+        loop {
+            match page.evaluate(condition) {
+                Ok(value) if value == true => break Ok(()),
+                Err(error) => break Err(error),
+                _ if std::time::Instant::now() >= until => {
+                    break Err(invalid(
+                        "reviewed source variant exceeded its 120-second worker deadline",
+                    ))
+                }
+                _ => std::thread::sleep(std::time::Duration::from_millis(50)),
+            }
+        }
+    } else {
+        page.wait(condition)
+    };
     page.evaluate("new Promise(resolve=>setTimeout(()=>resolve(true),100))")?;
-    let result = page.evaluate(if audit_enabled {
+    let result = page.evaluate(if variant_enabled {
+        "({results:__rigResults, errors:__rigErrors, terminalExits:__rigTerminalExits,seedAudits:__rigSeedAudits})"
+    } else if audit_enabled {
         "({results:__rigResults, errors:__rigErrors, terminalExits:__rigTerminalExits,fileAudits:__rigFileAudits})"
     } else {
         "({results:__rigResults, errors:__rigErrors, terminalExits:__rigTerminalExits})"
