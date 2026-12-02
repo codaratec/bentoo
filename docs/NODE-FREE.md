@@ -420,3 +420,71 @@ The strict migration audit remains intentionally red: 82 available equivalents,
 unreviewed actions. Remaining historical tests, nested mutants, complete
 CI/sweep/release orchestration, gallery/guestbook and host development flows
 still require migration. Selected native passes do not certify that full scope.
+
+## 2026-12-02 — original source files, full sync defaults and guestbook minting
+
+The pure driver now runs 115 unchanged source suites and 88,338 original checks.
+Thirty-seven additional suites cover slide editing/layout/paint/vector/math,
+shape/parent/text collaboration, drawing, themes and validation; dash sync alone
+runs 23,107 checks and the original shared sync rig runs 45,370. The form seal
+rig runs its complete 132 checks, including the frozen v1 envelope and the
+independent frame constructor, using the bounded read-only base64url capability.
+All prior 78 source registrations and measured baselines remain unchanged.
+
+The two original sync entry modules export their shape binding for reuse.
+Source-pinned import-only facades retain those exports and all original code
+while preserving the final bundle's no-export guard. Three original mutation
+generators are copied verbatim with fixed complete-source pins. Both spaces
+and type ran the complete default 120 seeds × 60 steps × 3 actors; the original
+OPEN diagnostics remain visible (43/120 and 9/120 respectively). These are
+default-mode passes, not strict-mode certification. The audience projection
+rig still requires an unreviewed argv capability and remains unregistered.
+
+The new separate source-file driver runs twenty complete original rigs and
+833 checks. Rust snapshots only declared actual Git-visible inputs, including
+mutable source/CSS data; runtime imports and complete rig bodies have reviewed
+fixed pins. Each module receives its own original file URL through native
+esbuild AST transformation. The shared counter/exit protocol receives a second
+authenticated, ordered read-evidence channel. Unknown paths, binary reads,
+directory APIs, writes and subprocesses are not approximated. A single declared
+missing print source retains the original ENOENT fallback; before/after absence,
+parent traversal, dangling links and unexpected appearances are checked.
+Real raw BOM/invalid UTF-8/NUL/emoji bytes pass through Snapshot→alias→Chrome,
+with an independently failing BOM-stripping control and Windows/UNC cases.
+
+Direct source CLI calls now reject supplied nondefault environment keys read
+by the selected original rigs. An independent contract scans every registered
+entry and mutation fixture; actual CLI probes cover empty/custom STRICT,
+seed/step/actor/trace overrides and prove early refusal without logging values.
+TZ remains the explicit six-zone Chrome matrix. This closes the risk that a
+caller requested strict/custom checks but unknowingly received a default pass.
+
+The entire local guestbook builder is now native Rust: P256/PKCS8/P1363,
+read-key/room generation, all nine slides/fonts, plaintext splicing, immutable
+epochs and exact prior-public archives. The report never contains credentials.
+Only owned private cache workspaces are writable; old owner files and real
+release keys are not inputs. Public/owner browser startup, signature
+positives/negatives, WS interception and failed-transaction/link controls all
+pass. The unchanged original builder/definition run in Chrome as a whole-output
+oracle. Additional native hardening includes safe host/output selection,
+literal dollar replacement and an atomic current pointer. Actual CLI mint and
+roll produced two distinct document identities and byte-identical archival
+copies, using an unreachable loopback host without opening a real room.
+
+Final Windows evidence at fdb22d3e: 336 ordinary test executions passed before
+the final default-variant guard; its two additional contract and two real CLI
+tests passed, followed by strict all-target Clippy and the optimized build.
+Twenty-one shared-driver controls, eight source-file controls and all nine
+guestbook integration tests passed. The tool rebuilt eight apps and the
+converter; every app passed semantic/splice/independent-WASM checks. All eight
+HTML payloads remained byte-identical to their earlier browser-verified builds.
+Sealed execution passed 17 providers and 12 commands with equal actual/staged
+source hashes, no diagnostics and 12 clean memory measurements. Its 135 default
+suites plus 18 timezone cases passed 91,026 original checks. Node/npm/npx denial
+logs stayed absent, and the read-only native preview returned HTTP200.
+
+The strict audit still reports incomplete scope: 139 available equivalents,
+614 historical registered rigs, 833 legacy command lines and 111 JavaScript or
+unreviewed actions. The remaining collection, strict/environment variants,
+nested mutants, legacy CI/full release/sweep, gallery/publication and host or
+daemon development still need migration. Original gates remain in place.
