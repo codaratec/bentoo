@@ -9,6 +9,15 @@ pub(super) struct Rig {
     pub reads: &'static [&'static str],
     pub modules: &'static [(&'static str, &'static str)],
 }
+pub(super) fn declared_missing(rig: &Rig) -> &'static [&'static str] {
+    // The original rig explicitly tries this historical optional module and
+    // catches ENOENT. No wildcard or unknown path can become a missing input.
+    if rig.name == "slides-reveal-ui" {
+        &["slides/src/print.ts"]
+    } else {
+        &[]
+    }
+}
 const CSS: &[&str] = &["slides/src/styles.css"];
 pub(super) const RIGS: &[Rig] = &[
     Rig {
@@ -177,6 +186,201 @@ pub(super) const RIGS: &[Rig] = &[
             (
                 "scripts/lib/app-artifacts.mjs",
                 "6fcd0c9eb53fff562317ade7bc070b3c299b8b95c7f98bcec2bd871ea136e578",
+            ),
+        ],
+    },
+    Rig {
+        name: "slides-bullets",
+        extension: "ts",
+        pin: "5f7a2adff9cc86b5bcd3baedccfade0e1adad9fd9ec2a7ffc2d51e46cded49ec",
+        terminal: true,
+        minimum: 29,
+        reads: &["slides/src/editor/canvas.ts", "slides/src/editor/paste.ts"],
+        modules: &[(
+            "slides/src/editor/bullets.ts",
+            "473d85b2ffe7471196d08904b87ec951bea580a12b05b2830d75be6741d3c2f0",
+        )],
+    },
+    Rig {
+        name: "slides-assets",
+        extension: "ts",
+        pin: "b66b2026b7603a3ceee1c46e6c977fe50c764a54fbf95ad18c3e01a81520bca1",
+        terminal: false,
+        minimum: 31,
+        reads: &["slides/src/save.ts"],
+        modules: &[(
+            "slides/src/assets.ts",
+            "aaa0a9dc106249778bbb8461a349d2261a189484e178664000354ea6514a5e77",
+        )],
+    },
+    Rig {
+        name: "slides-pagination",
+        extension: "ts",
+        pin: "e46d47848750762d2d80b6d052a31f46a617d98c5bb54d2eb035fd9b384acc7b",
+        terminal: true,
+        minimum: 21,
+        reads: &[
+            "slides/src/render.ts",
+            "slides/src/present.ts",
+            "slides/src/editor/editor.ts",
+            "slides/src/editor/inspector/animate.ts",
+            "slides/src/untrusted.ts",
+            "slides/src/modelkeys.generated.ts",
+        ],
+        modules: &[(
+            "slides/src/model.ts",
+            "00986ecabeb3e6b7b4308e5dc60518a4ff615125df16ee07e046a65a384588a9",
+        )],
+    },
+    Rig {
+        name: "slides-reveal-ui",
+        extension: "ts",
+        pin: "880cf23484679b22b9d6712355134cd2d2829bc43b8ee8f90a8cdc54ea03d354",
+        terminal: true,
+        minimum: 33,
+        reads: &[
+            "slides/src/render.ts",
+            "slides/src/present.ts",
+            "slides/src/preview.ts",
+            "slides/src/editor/canvas.ts",
+            "slides/src/editor/stepbadges.ts",
+            "slides/src/editor/editor.ts",
+            "slides/src/editor/panels.ts",
+            "slides/src/editor/inspector/animate.ts",
+        ],
+        modules: &[
+            (
+                "slides/src/editor/reveal.ts",
+                "730cbc752a381e0471796e4610e8c5f421e5b3d85083713a052be776e49d1a7e",
+            ),
+            (
+                "slides/src/steps.ts",
+                "66672d673df54d64b78669aed625e09c3f76767ed08c8393ade12a6dd9d5d50b",
+            ),
+        ],
+    },
+    Rig {
+        name: "slides-shrink",
+        extension: "ts",
+        pin: "23db9b8d3970097cb8cee6c587ef818dfdda3520f34c48743c27efb35bf2f492",
+        terminal: true,
+        minimum: 34,
+        reads: &[
+            "slides/src/editor/editor.ts",
+            "slides/src/editor/inspector/media.ts",
+            "slides/src/editor/shrink.ts",
+            "slides/src/model.ts",
+        ],
+        modules: &[
+            (
+                "slides/src/editor/shrink.ts",
+                "f85a6b3fb9b5ae3b08715073cf256cd47bea27511a278bd51587605bc3dca2ce",
+            ),
+            (
+                "kernel/src/storage.ts",
+                "a9032f01240ee24ca2ba968d8373def1dfe30978cd76e5f57c1f0f7de50a0a77",
+            ),
+        ],
+    },
+    Rig {
+        name: "slides-steps",
+        extension: "ts",
+        pin: "99ef189ec780a201ec248e768a6821d7bbab75edc2312f45bfac9c842169d317",
+        terminal: true,
+        minimum: 30,
+        reads: &[
+            "slides/src/present.ts",
+            "slides/src/styles.css",
+            "slides/src/untrusted.ts",
+        ],
+        modules: &[(
+            "slides/src/steps.ts",
+            "66672d673df54d64b78669aed625e09c3f76767ed08c8393ade12a6dd9d5d50b",
+        )],
+    },
+    Rig {
+        name: "slides-compress-deck",
+        extension: "ts",
+        pin: "b3df04e500587ce5387597ac96c9835db1598e2a474ee47248eb66ab7877684c",
+        terminal: true,
+        minimum: 21,
+        reads: &[
+            "slides/src/editor/editor.ts",
+            "slides/src/editor/compressdeck.ts",
+            "slides/src/editor/shrink.ts",
+        ],
+        modules: &[
+            (
+                "slides/src/editor/compressdeck.ts",
+                "caaddd3aa9a65a3c347a623003171a33b4e5ea9c6bc26f407049701a9bf32d4e",
+            ),
+            (
+                "slides/src/editor/shrink.ts",
+                "f85a6b3fb9b5ae3b08715073cf256cd47bea27511a278bd51587605bc3dca2ce",
+            ),
+            (
+                "kernel/src/storage.ts",
+                "a9032f01240ee24ca2ba968d8373def1dfe30978cd76e5f57c1f0f7de50a0a77",
+            ),
+            (
+                "kernel/src/sync/blobs.ts",
+                "814f041dda20ac386f3f8b5973c8502dd835f2ec4c5e5535c7744317a8b7a41b",
+            ),
+            (
+                "kernel/src/net.ts",
+                "7bd2d3121623730f4d2d2284757f365db637219df1d61a41b8fb53e09bb0b22a",
+            ),
+        ],
+    },
+    Rig {
+        name: "dash-select",
+        extension: "ts",
+        pin: "fd5c55c9428b0567a5bc02e10a825c9b1837319d0a08b89a1111c113082d84dc",
+        terminal: false,
+        minimum: 220,
+        reads: &[
+            "dash/src/help.ts",
+            "dash/src/grid.ts",
+            "dash/src/styles.css",
+        ],
+        modules: &[(
+            "dash/src/select.ts",
+            "2e59293628317a97c1ed13619f1d5ba92699485a87753de803b6f45e4248056d",
+        )],
+    },
+    Rig {
+        name: "type-inline",
+        extension: "ts",
+        pin: "7247a703a2e7a83dbb4d6c4a72e7e52b6a0f81ee6f623f14edc84d6b5e60c919",
+        terminal: false,
+        minimum: 52,
+        reads: &["type/src/inline.ts"],
+        modules: &[(
+            "type/src/inline.ts",
+            "ddf86ebbee34b430304af4ad2e2335d713f56749e8f5ef42d156f6433d8652e6",
+        )],
+    },
+    Rig {
+        name: "ui-panel",
+        extension: "ts",
+        pin: "2a1564417f61163c54a2e7b22569e2aba0d6e883fa8c3c7882e5f9e5e65ac477",
+        terminal: true,
+        minimum: 86,
+        reads: &[
+            "kernel/src/ui/panel.css",
+            "slides/src/styles.css",
+            "spaces/src/styles.css",
+            "dash/src/styles.css",
+            "type/src/styles.css",
+        ],
+        modules: &[
+            (
+                "scripts/lib/ui-theme-guard.ts",
+                "cd44ff7eaf3e6ded6a84e940323905695b876c453d641985b2c6621d4ec2f5ca",
+            ),
+            (
+                "kernel/src/ui/panel.ts",
+                "f671926233f5cccc58b48bb81e3357b8cbe47b5278038b386f95db1b3b8a3ec5",
             ),
         ],
     },

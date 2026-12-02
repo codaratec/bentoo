@@ -18,6 +18,7 @@ pub(super) struct Snapshot {
     pub root: PathBuf,
     pub files: BTreeMap<String, Input>,
     names: BTreeSet<String>,
+    missing: BTreeSet<String>,
 }
 fn names(root: &Path) -> io::Result<BTreeSet<String>> {
     let program = std::env::var_os("BENTOO_GIT").unwrap_or_else(|| "git".into());
@@ -102,8 +103,37 @@ fn read(root: &Path, name: &str) -> io::Result<Vec<u8>> {
     }
     Ok(bytes)
 }
+fn absent(root: &Path, name: &str) -> io::Result<()> {
+    match safe_path(root, name) {
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            // safe_path has checked every existing ancestor for links/reparse
+            // points. Require the direct parent to exist too: absence is an
+            // explicit leaf state, never a wildcard for an absent subtree.
+            let path = root.join(name);
+            let parent = fs::symlink_metadata(
+                path.parent()
+                    .ok_or_else(|| invalid("missing source parent"))?,
+            )?;
+            if !parent.is_dir() || parent.file_type().is_symlink() {
+                return Err(invalid("declared missing source has an invalid parent"));
+            }
+            Ok(())
+        }
+        _ => Err(invalid(format!(
+            "reviewed missing source-file must remain absent and nonlinked: {name}"
+        ))),
+    }
+}
 impl Snapshot {
+    #[cfg(test)]
     pub fn capture(root: &Path, paths: impl IntoIterator<Item = String>) -> io::Result<Self> {
+        Self::capture_with_missing(root, paths, [])
+    }
+    pub fn capture_with_missing(
+        root: &Path,
+        paths: impl IntoIterator<Item = String>,
+        missing: impl IntoIterator<Item = String>,
+    ) -> io::Result<Self> {
         let root = root.canonicalize()?;
         let names = names(&root)?;
         let mut files = BTreeMap::new();
@@ -131,7 +161,24 @@ impl Snapshot {
                 },
             );
         }
-        Ok(Self { root, files, names })
+        let missing = missing.into_iter().collect::<BTreeSet<_>>();
+        if files.len() + missing.len() > MAX_FILES {
+            return Err(invalid("source-file snapshot count budget"));
+        }
+        for path in &missing {
+            if files.contains_key(path) {
+                return Err(invalid(
+                    "source-file cannot be both present and declared missing",
+                ));
+            }
+            absent(&root, path)?;
+        }
+        Ok(Self {
+            root,
+            files,
+            names,
+            missing,
+        })
     }
     pub fn verify(&self) -> io::Result<()> {
         let current = names(&self.root)?;
@@ -145,7 +192,13 @@ impl Snapshot {
                 )));
             }
         }
+        for path in &self.missing {
+            absent(&self.root, path)?;
+        }
         Ok(())
+    }
+    pub fn is_missing(&self, name: &str) -> bool {
+        self.missing.contains(name)
     }
     pub fn text(&self, name: &str) -> io::Result<&str> {
         let input = self
@@ -159,7 +212,7 @@ impl Snapshot {
             .map(|url| url.to_string())
             .map_err(|_| invalid("original source file URL"))
     }
-    pub fn table(&self, reads: &[&str]) -> io::Result<Value> {
+    pub fn table(&self, reads: &[&str], missing: &[&str]) -> io::Result<Value> {
         let mut entries = serde_json::Map::new();
         for name in reads {
             let input = self
@@ -172,6 +225,16 @@ impl Snapshot {
                 .into_owned();
             // Rust's lossy UTF-8 decoding preserves U+FEFF (unlike TextDecoder's default BOM stripping).
             entries.insert(path,json!({"path":name,"text":String::from_utf8_lossy(&input.content),"sha256":input.sha256,"bytes":input.bytes}));
+        }
+        for name in missing {
+            if !self.missing.contains(*name) {
+                return Err(invalid("missing path was not captured as absent"));
+            }
+            let path = host_path(&self.root)
+                .join(name)
+                .to_string_lossy()
+                .into_owned();
+            entries.insert(path, json!({"path":name,"missing":true}));
         }
         Ok(Value::Object(entries))
     }

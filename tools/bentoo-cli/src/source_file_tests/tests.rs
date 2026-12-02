@@ -3,7 +3,7 @@ use super::*;
 
 #[test]
 fn finite_cli_registry_never_admits_unknown_variants() {
-    assert_eq!(available_sources().len(), 10);
+    assert_eq!(available_sources().len(), 20);
     assert!(native_invocation(&["--all"]));
     for rig in RIGS {
         assert!(native_invocation(&["--test", rig.name]));
@@ -80,7 +80,7 @@ fn audit_verifier_binds_order_input_hash_size_and_read_set() {
     let event =
         json!({"op":"read","path":name,"seq":1,"sha256":source.sha256,"bytes":source.bytes});
     let good = json!({"fileAudits":[event.clone()]});
-    validate_audits(&good, &snapshot, &[name]).unwrap();
+    validate_audits(&good, &snapshot, &[name], &[]).unwrap();
     for (field, value) in [
         ("seq", json!(2)),
         ("path", json!("unknown")),
@@ -92,15 +92,16 @@ fn audit_verifier_binds_order_input_hash_size_and_read_set() {
         let mut changed = event.clone();
         changed[field] = value;
         assert!(
-            validate_audits(&json!({"fileAudits":[changed]}), &snapshot, &[name]).is_err(),
+            validate_audits(&json!({"fileAudits":[changed]}), &snapshot, &[name], &[]).is_err(),
             "{field}"
         );
     }
-    assert!(validate_audits(&json!({"fileAudits":[]}), &snapshot, &[name]).is_err());
+    assert!(validate_audits(&json!({"fileAudits":[]}), &snapshot, &[name], &[]).is_err());
     assert!(validate_audits(
         &json!({"fileAudits":[event.clone(),event]}),
         &snapshot,
-        &[name]
+        &[name],
+        &[]
     )
     .is_err());
 }
@@ -170,6 +171,32 @@ fn source_file_capabilities_use_real_chrome_and_independent_utf8_path_expectatio
     ];
     let expected = "\u{feff}A\0\n😀���";
     assert_eq!(String::from_utf8_lossy(&raw), expected);
+    let input_stage = frontend::Stage::new().unwrap();
+    let git = std::env::var_os("BENTOO_GIT").unwrap_or_else(|| "git".into());
+    assert!(Command::new(git)
+        .arg("-C")
+        .arg(&input_stage.path)
+        .args(["init", "--quiet"])
+        .status()
+        .unwrap()
+        .success());
+    fs::write(input_stage.path.join("fixture.txt"), raw).unwrap();
+    let actual = Snapshot::capture_with_missing(
+        &input_stage.path,
+        ["fixture.txt".into()],
+        ["missing.txt".into()],
+    )
+    .unwrap();
+    let actual_table = actual.table(&["fixture.txt"], &["missing.txt"]).unwrap();
+    let mut actual_text = actual_table
+        .as_object()
+        .unwrap()
+        .values()
+        .find(|row| row["path"] == "fixture.txt")
+        .unwrap()
+        .clone();
+    actual_text["path"] = json!("fixture");
+    assert_eq!(actual_text["text"], expected);
     for windows in [false, true] {
         let stage = frontend::Stage::new().unwrap();
         let path = if windows {
@@ -182,7 +209,7 @@ fn source_file_capabilities_use_real_chrome_and_independent_utf8_path_expectatio
         } else {
             "/source fixtures/missing.txt"
         };
-        let table = json!({path:{"path":"fixture","text":expected,"sha256":hash(raw),"bytes":raw.len()},missing:{"path":"declared-missing","missing":true}});
+        let table = json!({path:actual_text,missing:{"path":"declared-missing","missing":true}});
         let capability = Capability::new(table).unwrap();
         let path_literal = serde_json::to_string(path).unwrap();
         let expected_literal = serde_json::to_string(expected).unwrap();
@@ -198,15 +225,22 @@ fn source_file_capabilities_use_real_chrome_and_independent_utf8_path_expectatio
             "/source fixtures"
         };
         let parent_literal = serde_json::to_string(parent).unwrap();
+        let path_controls = if windows {
+            r#"ok(fileURLToPath('file://server/share/a%20b')==='\\\\server\\share\\a b');ok(dirname('\\\\server\\share\\a b')==='\\\\server\\share\\');ok(join('\\\\server\\share\\dir','..','a b')==='\\\\server\\share\\a b');ok(join('a','b/')==='a\\b\\');ok(dirname('a\\\\b')==='a\\');"#
+        } else {
+            r#"ok(dirname('/a')==='/');ok(join('/a','..','b')==='/b');ok(fileURLToPath('file:///a%5Cb')==='/a\\b');ok(join('a','b/')==='a/b/');ok(dirname('a//b')==='a/');"#
+        };
         let body = format!(
             r#"import {{readFileSync,existsSync}} from 'node:fs';import {{join,dirname}} from 'node:path';import {{fileURLToPath}} from 'node:url';
 let checks=0,failures=0;function ok(c){{checks++;if(!c)failures++;}}
 ok(readFileSync(new URL({url:?}),'utf8')==={expected_literal});
 ok(existsSync({path_literal}));ok(!existsSync({missing_literal}));
+try {{readFileSync({missing_literal},'utf8');ok(false)}} catch(error) {{ok(error.code==='ENOENT')}}
 ok(fileURLToPath({url:?})==={path_literal});ok(dirname({path_literal})==={parent_literal});
 ok(join({parent_literal},'nested','..','a #é.txt')==={path_literal});
 ok(!readFileSync.toString().includes({key:?})&&!existsSync.toString().includes({key:?})&&!__bentooSourceFileAudit.toString().includes({key:?}));
 ok(readFileSync({path_literal},'utf8').charCodeAt(0)===0xfeff);
+{path_controls}
 "#,
             key = capability.key
         );
@@ -214,13 +248,21 @@ ok(readFileSync({path_literal},'utf8').charCodeAt(0)===0xfeff);
             control_bundle(&tools.esbuild, &stage.path, &capability, windows, &body).unwrap();
         let (result, verdict) = worker(&browser, &stage.path, &bundle, &capability);
         verdict.unwrap();
-        assert_eq!(result["results"][0]["checks"], 8);
-        assert_eq!(result["fileAudits"].as_array().unwrap().len(), 4);
+        assert_eq!(result["results"][0]["checks"], 14);
+        assert_eq!(result["fileAudits"].as_array().unwrap().len(), 5);
         assert!(result["fileAudits"]
             .as_array()
             .unwrap()
             .iter()
             .all(|e| e.get("capability").is_none()));
+        let mut broken_table = capability.table.clone();
+        broken_table[path]["text"] = json!(expected.trim_start_matches('\u{feff}'));
+        let broken = Capability::new(broken_table).unwrap();
+        let bundle = control_bundle(&tools.esbuild, &stage.path, &broken, windows, &body).unwrap();
+        assert!(
+            worker(&browser, &stage.path, &bundle, &broken).1.is_err(),
+            "BOM-stripping decode mutant passed"
+        );
         for attack in [
             "try {readFileSync('/unknown','utf8')}catch{}",
             "try {existsSync('/unknown')}catch{}",
@@ -256,7 +298,7 @@ ok(readFileSync({path_literal},'utf8').charCodeAt(0)===0xfeff);
 }
 
 #[test]
-#[ignore = "requires native Chrome/esbuild; explicitly run all ten unchanged original source-file rigs"]
+#[ignore = "requires native Chrome/esbuild; explicitly run all reviewed unchanged original source-file rigs"]
 fn unchanged_original_source_file_rigs_all_execute() {
     run(
         &["test-source-files".into(), "--all".into()],
@@ -283,6 +325,22 @@ fn source_snapshot_uses_git_visibility_and_detects_drift() {
     snapshot.verify().unwrap();
     assert!(Snapshot::capture(&stage.path, vec!["ignored.txt".into()]).is_err());
     assert!(Snapshot::capture(&stage.path, vec!["missing.txt".into()]).is_err());
+    let missing = Snapshot::capture_with_missing(&stage.path, [], ["missing.txt".into()]).unwrap();
+    missing.verify().unwrap();
+    let audit = json!({"fileAudits":[{"seq":1,"op":"read-missing","path":"missing.txt","missing":true,"bytes":0,"sha256":null}]});
+    validate_audits(&audit, &missing, &[], &["missing.txt"]).unwrap();
+    assert!(validate_audits(&audit, &missing, &[], &[]).is_err());
+    fs::write(stage.path.join("missing.txt"), "appeared").unwrap();
+    assert!(missing.verify().is_err());
+    assert!(Snapshot::capture_with_missing(&stage.path, [], ["missing.txt".into()]).is_err());
+    assert!(
+        Snapshot::capture_with_missing(&stage.path, [], ["unknown/subtree.txt".into()]).is_err()
+    );
+    #[cfg(windows)]
+    std::os::windows::fs::symlink_file("absent-target", stage.path.join("dangling.txt")).unwrap();
+    #[cfg(unix)]
+    std::os::unix::fs::symlink("absent-target", stage.path.join("dangling.txt")).unwrap();
+    assert!(Snapshot::capture_with_missing(&stage.path, [], ["dangling.txt".into()]).is_err());
     fs::write(stage.path.join("visible.txt"), "changed").unwrap();
     assert!(snapshot.verify().is_err());
     let oversized = fs::File::create(stage.path.join("oversized.txt")).unwrap();

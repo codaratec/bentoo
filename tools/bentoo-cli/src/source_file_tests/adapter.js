@@ -31,8 +31,10 @@ function normalized(path) {
       else if (!prefix) parts.push('..');
     } else parts.push(part);
   }
-  const result = prefix + parts.join(sep);
-  return result || '.';
+  let result = prefix + parts.join(sep);
+  result ||= '.';
+  if (path.endsWith(sep) && !result.endsWith(sep)) result += sep;
+  return result;
 }
 export function join(...parts) {
   if (!parts.length) return '.';
@@ -42,15 +44,16 @@ export function join(...parts) {
 export function dirname(path) {
   path = string(path);
   const separator = windows ? /[\\/]/ : /\//;
-  const root = windows && /^[A-Za-z]:[\\/]/.test(path) ? 3
-    : windows && /^[\\/]{2}[^\\/]+[\\/][^\\/]+/.test(path)
-      ? /^[\\/]{2}[^\\/]+[\\/][^\\/]+/.exec(path)[0].length
+  const unc = windows ? /^[\\/]{2}[^\\/]+[\\/][^\\/]+/.exec(path) : null;
+  const root = windows && /^[A-Za-z]:/.test(path) ? (/^[A-Za-z]:[\\/]/.test(path) ? 3 : 2)
+    : unc ? unc[0].length + (path.length > unc[0].length ? 1 : 0)
       : separator.test(path[0] || '') ? 1 : 0;
   let end = path.length;
   while (end > root && separator.test(path[end - 1])) end--;
-  while (end > root && !separator.test(path[end - 1])) end--;
-  while (end > root && separator.test(path[end - 1])) end--;
-  return end ? path.slice(0, end) : '.';
+  for (let at = end - 1; at >= root; at--) {
+    if (separator.test(path[at])) return !windows && root === 1 && at === 1 ? '//' : path.slice(0, at);
+  }
+  return root ? path.slice(0, root) : '.';
 }
 export function fileURLToPath(value) {
   let url;
@@ -77,7 +80,10 @@ function entry(path) {
 export function readFileSync(path, encoding) {
   if (arguments.length !== 2 || encoding !== 'utf8') return deny();
   const value = entry(path);
-  if (value.missing) return deny();
+  if (value.missing) {
+    auditSink(auditKey, {op:'read-missing', path:value.path, missing:true, sha256:null, bytes:0});
+    throw Object.assign(new Error('ENOENT: reviewed missing source-file'), {code:'ENOENT'});
+  }
   auditSink(auditKey, {op:'read', path:value.path, sha256:value.sha256, bytes:value.bytes});
   return value.text;
 }
