@@ -80,6 +80,7 @@ fn plan(items: Vec<Item>, mode: Mode) -> ExecutionPlan {
         items,
         omitted: vec![],
         diagnostics: vec![],
+        contract_proofs: BTreeMap::new(),
         planned_source: evidence::Snapshot {
             commit: "a".repeat(40),
             sha256: "b".repeat(64),

@@ -327,19 +327,14 @@ fn native_command(run: &str) -> Option<&'static str> {
         .or_else(|| run.strip_prefix("tools/bentoo-cli/target/release/bentoo.exe "))?;
     if !run.contains([
         '\n', '\r', ';', '&', '|', '>', '<', '$', '`', '\\', '\'', '"',
-    ]) && crate::script_tests::native_invocation(
-        &run.split([' ', '\t'])
-            .filter(|s| !s.is_empty())
-            .collect::<Vec<_>>(),
-    ) {
-        return Some("test-scripts");
+    ]) {
+        return crate::check_runner::native_regression_command(
+            &run.split([' ', '\t'])
+                .filter(|s| !s.is_empty())
+                .collect::<Vec<_>>(),
+        );
     }
-    match run {
-        "test-runtime --all" => Some("test-runtime"),
-        "ci-catalog --check" => Some("ci-catalog"),
-        "schema --check" => Some("schema"),
-        _ => None,
-    }
+    None
 }
 fn append_native(catalog: &Catalog, graph: &graph::Graph, rigs: &mut Vec<PlannedStep>) {
     for original in &catalog.steps {
@@ -351,7 +346,7 @@ fn append_native(catalog: &Catalog, graph: &graph::Graph, rigs: &mut Vec<Planned
         };
         let mut step = original.clone();
         let reads: ReadMap = graph.files.iter().map(|file| (file.clone(), 1)).collect();
-        let builds = if matches!(command, "test-scripts" | "test-runtime") {
+        let builds = if matches!(command, "test-scripts" | "test-runtime" | "shell-gate") {
             APPS.iter().map(|a| a.to_string()).collect::<Vec<_>>()
         } else {
             vec![]

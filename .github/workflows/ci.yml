@@ -113,6 +113,18 @@ jobs:
           cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml chrome_worker_timezone_and_dst_controls -- --include-ignored
       - name: Native original source suites
         run: tools/bentoo-cli/target/release/bentoo test-scripts --all
+      - name: Native strict generated-input build
+        run: tools/bentoo-cli/target/release/bentoo build-checked --all
+      - name: Native app semantic typechecks
+        run: tools/bentoo-cli/target/release/bentoo typecheck --all
+      - name: Native shared kernel semantic typecheck
+        run: tools/bentoo-cli/target/release/bentoo typecheck --project kernel
+      - name: Native converter semantic typecheck
+        run: tools/bentoo-cli/target/release/bentoo typecheck --project convert
+      - name: Native core catalog checks
+        run: tools/bentoo-cli/target/release/bentoo i18n --all --check
+      - name: Native complete legacy shell gates
+        run: tools/bentoo-cli/target/release/bentoo shell-gate --all
       - name: Native journal timezones
         run: tools/bentoo-cli/target/release/bentoo test-scripts --test spaces-journal --timezone UTC --timezone Europe/Berlin --timezone America/Los_Angeles --timezone Pacific/Kiritimati --timezone Australia/Lord_Howe
       - name: Native gantt timezones
@@ -127,6 +139,8 @@ jobs:
         run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml codegen -- --include-ignored
       - name: Native site host packaging and original routing parity
         run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --test native_site_host -- --include-ignored
+      - name: Native legacy shell conformance and original gate parity
+        run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --test native_legacy_shell_gate -- --include-ignored
       - name: Native affected planner parity and execution guards
         run: |
           cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml affected_plan -- --include-ignored

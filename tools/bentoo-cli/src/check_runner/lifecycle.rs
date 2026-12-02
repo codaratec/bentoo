@@ -151,6 +151,7 @@ const PINS: &[(&str, &str)] = &[
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Operation {
+    Install(String),
     Typecheck(String),
     I18nCheck(String),
     BuildChecked(String),
@@ -166,6 +167,31 @@ pub struct Proof {
     pub inputs: BTreeMap<String, String>,
     pub source_sha256: Option<String>,
     pub semantics: String,
+}
+pub fn native_operations(args: &[String]) -> Option<Vec<Operation>> {
+    let words = args.iter().map(String::as_str).collect::<Vec<_>>();
+    let (kind, projects): (&str, Vec<&str>) = match words.as_slice() {
+        ["typecheck", "--all"] => ("typecheck", APPS.to_vec()),
+        ["typecheck", "--app", app] if APPS.contains(app) => ("typecheck", vec![*app]),
+        ["typecheck", "--project", project] if matches!(*project, "kernel" | "convert") => {
+            ("typecheck", vec![*project])
+        }
+        ["i18n", "--all", "--check"] => ("i18n", APPS.to_vec()),
+        ["i18n", "--app", app, "--check"] if APPS.contains(app) => ("i18n", vec![*app]),
+        ["build-checked", "--all"] => ("build", APPS.to_vec()),
+        ["build-checked", "--app", app] if APPS.contains(app) => ("build", vec![*app]),
+        _ => return None,
+    };
+    Some(
+        projects
+            .into_iter()
+            .map(|project| match kind {
+                "typecheck" => Operation::Typecheck(project.into()),
+                "i18n" => Operation::I18nCheck(project.into()),
+                _ => Operation::BuildChecked(project.into()),
+            })
+            .collect(),
+    )
 }
 pub fn candidate(step: &Step, tokens: &[String]) -> Option<Candidate> {
     let words = tokens.iter().map(String::as_str).collect::<Vec<_>>();
@@ -221,7 +247,7 @@ impl Contracts {
             .map(|(p, _)| p.to_string())
             .collect::<BTreeSet<_>>();
         for app in APPS {
-            for name in ["package.json", "tsconfig.json", ".npmrc"] {
+            for name in ["package.json", "tsconfig.json", ".npmrc", "binding.gyp"] {
                 names.insert(format!("{app}/{name}"));
             }
         }
@@ -314,19 +340,26 @@ impl Contracts {
     /// None means this module has no contract for that provider; the caller's
     /// ordinary provider allowlist must still reject unsupported names.
     pub fn provider(&self, name: &str) -> Result<Option<Proof>, Vec<String>> {
+        if let Some(app) = name.strip_prefix("install:") {
+            return self.operation(&Operation::Install(app.into())).map(Some);
+        }
         let Some(app) = name.strip_prefix("build:") else {
             return Ok(None);
         };
         self.operation(&Operation::BuildChecked(app.into()))
             .map(Some)
     }
-    fn operation(&self, operation: &Operation) -> Result<Proof, Vec<String>> {
+    pub fn operation(&self, operation: &Operation) -> Result<Proof, Vec<String>> {
         let mut check = Check {
             contracts: self,
             inputs: BTreeMap::new(),
             failures: vec![],
         };
         let (label, semantics) = match operation {
+            Operation::Install(app) if APPS.contains(&app.as_str()) => {
+                check.install(app);
+                (format!("install:{app}"), "locked native source/tool dependency preparation; unsupported npm install lifecycles and dependency drift are refused without executing scripts")
+            }
             Operation::Typecheck(project)
                 if APPS.contains(&project.as_str())
                     || matches!(project.as_str(), "kernel" | "convert") =>
@@ -340,6 +373,7 @@ impl Contracts {
                 (format!("i18n-check:{app}"),"audited static generator replacement; catalogs and packed output are checked against actual source; no arbitrary Node evaluation")
             }
             Operation::BuildChecked(app) if APPS.contains(&app.as_str()) => {
+                check.install(app);
                 check.typecheck(app);
                 check.package(app, true);
                 check.pin(generator(app));
@@ -441,6 +475,7 @@ mod tests {
     fn all_fourteen_current_exact_commands_and_eight_strict_builds_are_supported() {
         let c = Contracts::standalone(&root()).unwrap();
         for app in APPS {
+            assert!(c.provider(&format!("install:{app}")).unwrap().is_some());
             let recognized = parse(app, "node_modules/.bin/tsc -b").unwrap();
             let proof = c.admit(&recognized).unwrap();
             assert!(proof.semantics.contains("TypeScript7"));
@@ -460,6 +495,65 @@ mod tests {
         }
         assert!(c.provider("jsdom").unwrap().is_none());
         assert!(c.provider("build:unknown").is_err());
+    }
+    #[test]
+    fn native_routes_and_install_lifecycles_cannot_bypass_source_contracts() {
+        let args = ["typecheck", "--all"].map(String::from);
+        assert_eq!(native_operations(&args).unwrap().len(), 8);
+        let mut config = Contracts::standalone(&root()).unwrap();
+        change(&mut config, "form/tsconfig.json", |s| {
+            s.replace("\"strict\": true", "\"strict\": false")
+        });
+        assert!(native_operations(&args)
+            .unwrap()
+            .iter()
+            .any(|op| config.operation(op).is_err()));
+        let mut generator = Contracts::standalone(&root()).unwrap();
+        change(&mut generator, "scripts/build-mail-i18n.mjs", |s| {
+            s + "\nthrow Error('unported');\n"
+        });
+        let args = ["i18n", "--app", "mail", "--check"].map(String::from);
+        assert!(native_operations(&args)
+            .unwrap()
+            .iter()
+            .all(|op| generator.operation(op).is_err()));
+        for hook in [
+            "preinstall",
+            "install",
+            "postinstall",
+            "prepublish",
+            "preprepare",
+            "prepare",
+            "postprepare",
+            "dependencies",
+        ] {
+            let mut c = Contracts::standalone(&root()).unwrap();
+            change(&mut c, "slides/package.json", |s| {
+                let mut p: Value = serde_json::from_str(&s).unwrap();
+                p["scripts"][hook] = json!("unported hook");
+                p.to_string()
+            });
+            assert!(c.provider("install:slides").is_err(), "{hook}");
+            assert!(c.provider("build:slides").is_err(), "{hook}");
+        }
+        let mut c = Contracts::standalone(&root()).unwrap();
+        change(&mut c, "slides/package.json", |s| {
+            let mut p: Value = serde_json::from_str(&s).unwrap();
+            p["dependencies"]["unlocked"] = json!("1.0.0");
+            p.to_string()
+        });
+        assert!(c.provider("install:slides").is_err());
+        for name in ["slides/binding.gyp", "slides/.npmrc"] {
+            let mut c = Contracts::standalone(&root()).unwrap();
+            c.inputs.insert(
+                name.into(),
+                Input {
+                    text: "unported input".into(),
+                    sha256: "a".repeat(64),
+                },
+            );
+            assert!(c.provider("install:slides").is_err());
+        }
     }
     #[test]
     fn variants_additional_arguments_dynamic_shell_and_wrong_cwd_are_not_candidates() {
@@ -670,6 +764,64 @@ struct CompilerOptions {
     no_fallthrough_cases_in_switch: bool,
 }
 impl Check<'_> {
+    fn install(&mut self, app: &str) {
+        self.package(app, false);
+        self.pin("tools/bentoo-cli/native-tools.lock.json");
+        if let Some(package) = self.json(&format!("{app}/package.json")) {
+            // npm ci lifecycle order plus the dependencies hook. Never silently
+            // drop work that an original installation would execute.
+            for hook in [
+                "preinstall",
+                "install",
+                "postinstall",
+                "prepublish",
+                "preprepare",
+                "prepare",
+                "postprepare",
+                "dependencies",
+            ] {
+                if package["scripts"].get(hook).is_some() {
+                    self.failures.push(format!(
+                        "unsupported npm installation lifecycle hook: {app} {hook}"
+                    ));
+                }
+            }
+            for key in ["workspaces", "overrides", "devEngines"] {
+                if package.get(key).is_some() {
+                    self.failures.push(format!(
+                        "unsupported npm installation metadata: {app} {key}"
+                    ));
+                }
+            }
+            if let Some(lock) = self.json(&format!("{app}/package-lock.json")) {
+                for key in [
+                    "dependencies",
+                    "devDependencies",
+                    "optionalDependencies",
+                    "peerDependencies",
+                ] {
+                    let empty = json!({});
+                    let declared = package.get(key).unwrap_or(&empty);
+                    let locked = lock["packages"][""].get(key).unwrap_or(&empty);
+                    if !declared.is_object() || declared != locked {
+                        self.failures.push(format!(
+                            "package and locked root dependency declarations differ: {app} {key}"
+                        ));
+                    }
+                }
+            }
+        }
+        for name in [
+            ".npmrc".to_string(),
+            format!("{app}/.npmrc"),
+            format!("{app}/binding.gyp"),
+        ] {
+            if self.contracts.inputs.contains_key(&name) {
+                self.failures
+                    .push(format!("unsupported npm installation input: {name}"));
+            }
+        }
+    }
     fn input(&mut self, name: &str) -> Option<String> {
         match self.contracts.inputs.get(name) {
             Some(input) => {

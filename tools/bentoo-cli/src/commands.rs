@@ -10,6 +10,7 @@ pub fn handles(command: &str) -> bool {
     matches!(
         command,
         "build"
+            | "build-checked"
             | "runtime"
             | "i18n"
             | "typecheck"
@@ -32,6 +33,7 @@ struct Options {
     warn: bool,
     base: Option<String>,
     artifacts: Option<PathBuf>,
+    project: Option<String>,
 }
 fn parse(args: &[String]) -> io::Result<Options> {
     let mut root = crate::default_root()?;
@@ -44,6 +46,7 @@ fn parse(args: &[String]) -> io::Result<Options> {
     let mut base = None;
     let mut at = 1;
     let mut artifacts = None;
+    let mut project = None;
     while at < args.len() {
         match args[at].as_str() {
             "--artifacts" if args[0] == "test-runtime" => {
@@ -84,7 +87,7 @@ fn parse(args: &[String]) -> io::Result<Options> {
                 warn = true;
                 at += 1;
             }
-            "--root" | "--app" => {
+            "--root" | "--app" | "--project" => {
                 let value = args
                     .get(at + 1)
                     .filter(|s| !s.starts_with("--"))
@@ -93,6 +96,17 @@ fn parse(args: &[String]) -> io::Result<Options> {
                     })?;
                 if args[at] == "--root" {
                     root = PathBuf::from(value);
+                } else if args[at] == "--project" {
+                    if args[0] != "typecheck"
+                        || project.is_some()
+                        || !["kernel", "convert"].contains(&value.as_str())
+                    {
+                        return Err(io::Error::new(
+                            io::ErrorKind::InvalidInput,
+                            "--project supports exactly kernel or convert for typecheck",
+                        ));
+                    }
+                    project = Some(value.clone());
                 } else {
                     if app.is_some() || !runtime::APPS.contains(&value.as_str()) {
                         return Err(io::Error::new(
@@ -108,7 +122,7 @@ fn parse(args: &[String]) -> io::Result<Options> {
                 all = true;
                 at += 1;
             }
-            "--single" if args[0] == "build" => {
+            "--single" if matches!(args[0].as_str(), "build" | "build-checked") => {
                 at += 1;
             }
             "--check" if matches!(args[0].as_str(), "runtime" | "i18n") => {
@@ -133,6 +147,12 @@ fn parse(args: &[String]) -> io::Result<Options> {
             "choose --all or --app",
         ));
     }
+    if project.is_some() && (all || app.is_some()) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "choose --project, --all or --app",
+        ));
+    }
     Ok(Options {
         root: crate::canonical_root(root)?,
         app,
@@ -142,16 +162,35 @@ fn parse(args: &[String]) -> io::Result<Options> {
         warn,
         base,
         artifacts,
+        project,
     })
 }
 pub fn run(args: Vec<String>) -> io::Result<()> {
     let options = parse(&args)?;
     let root = &options.root;
     let app = options.app.as_deref();
-    let apps: Vec<String> = app.map_or_else(
+    let apps: Vec<String> = options.project.as_deref().or(app).map_or_else(
         || runtime::APPS.iter().map(|s| s.to_string()).collect(),
         |s| vec![s.into()],
     );
+    if matches!(
+        args[0].as_str(),
+        "typecheck" | "i18n" | "build" | "build-checked"
+    ) {
+        let contracts = crate::check_runner::lifecycle::Contracts::standalone(root)?;
+        for project in &apps {
+            let operation = match args[0].as_str() {
+                "typecheck" => {
+                    crate::check_runner::lifecycle::Operation::Typecheck(project.clone())
+                }
+                "i18n" => crate::check_runner::lifecycle::Operation::I18nCheck(project.clone()),
+                _ => crate::check_runner::lifecycle::Operation::BuildChecked(project.clone()),
+            };
+            contracts
+                .operation(&operation)
+                .map_err(|notes| io::Error::other(notes.join("; ")))?;
+        }
+    }
     match args[0].as_str() {
         "test-runtime" => {
             let report = if let Some(artifacts) = options.artifacts {
@@ -207,10 +246,19 @@ pub fn run(args: Vec<String>) -> io::Result<()> {
                 crate::typecheck(root, &app, &tools)?;
             }
         }
-        "build" => {
+        "build" | "build-checked" => {
+            let checked = args[0] == "build-checked";
+            if checked {
+                // Validate every selected input before creating any app output.
+                // The strict CI path must never repair a stale generated file.
+                print_runtimes(runtime::check(root, app)?);
+                print_locales(i18n::generate(root, app, true)?);
+            }
             let tools = deps::prepare(root)?;
-            print_runtimes(runtime::build(root, app)?);
-            print_locales(i18n::generate(root, app, false)?);
+            if !checked {
+                print_runtimes(runtime::build(root, app)?);
+                print_locales(i18n::generate(root, app, false)?);
+            }
             for app in apps {
                 crate::typecheck(root, &app, &tools)?;
                 let before = build_receipt::snapshot(root, &app)?;
@@ -328,6 +376,11 @@ mod tests {
             vec!["tools", "--browser"],
             vec!["check", "--check"],
             vec!["runtime", "--app", "dash", "--app", "mail"],
+            vec!["typecheck", "--project", "../kernel"],
+            vec!["typecheck", "--project", "slides"],
+            vec!["typecheck", "--project", "kernel", "--app", "form"],
+            vec!["typecheck", "--project", "kernel", "--all"],
+            vec!["build-checked", "--project", "kernel"],
         ] {
             assert!(parse(&args.into_iter().map(str::to_string).collect::<Vec<_>>()).is_err());
         }
@@ -339,5 +392,7 @@ mod tests {
         ])
         .unwrap();
         assert_eq!(valid.app.as_deref(), Some("type"));
+        let project = parse(&["typecheck".into(), "--project".into(), "convert".into()]).unwrap();
+        assert_eq!(project.project.as_deref(), Some("convert"));
     }
 }

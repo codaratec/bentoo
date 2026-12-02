@@ -18562,3 +18562,31 @@ Port local site-host staging while retaining exact valid routing/MIME/template
 bytes and original rule limits. Native path/link/prototype refusals are explicit
 hardening, separate from the original-function parity corpus. Staging local
 files does not authorize publication or replace the complete legacy routing rig.
+
+## 2026-12-02 — strict native lifecycle and complete legacy shell gate
+
+Bind historical compiler/catalog replacements and dependency/build providers to
+the actual planned source bytes. Review generator/build algorithms with fixed
+hashes; recompiling the CLI must not silently approve changed JavaScript. Keep
+known strict tsconfig shapes, package/lock consistency and npm lifecycle hooks
+in the contract. Native direct commands use the same guards. Installation
+hooks, workspaces, overrides, node-gyp inputs and unreviewed npm configuration
+stay blocked; they are never executed or silently ignored. The lifecycle scope
+follows the [npm lifecycle documentation](https://docs.npmjs.com/cli/v11/using-npm/scripts/).
+
+Use `build-checked` for CI providers. Check current WASM/catalog inputs before
+any output and never regenerate them in this mode. Ordinary native builds keep
+their explicit generation behavior. TypeScript7 and native deflate packing are
+documented toolchain replacements, not byte/diagnostic identity with the old
+compiler and Vite/LZMA. Keep every original provider/platform/condition/env guard.
+Deduplicate source-contract proofs in the plan and bind their digests into the
+execution definition and individual invocations.
+
+Port the complete original shell gate independently of the stricter native
+product packer. Retain its uncompressed inputs, three permanent carriers, raw
+script scanner, syntax-only JSON acceptance, source guards and adversarial
+controls. Preserve original CLI usage/conformance exit statuses and target CWD
+semantics. Fixed original authority hashes prevent unnoticed algorithm drift;
+resource/file budgets remain explicit native hardening. A whole-body original
+Chrome oracle proves parity. This gate does not replace full release/sweep
+orchestration or authorize publication.
