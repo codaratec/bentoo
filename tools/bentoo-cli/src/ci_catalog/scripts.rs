@@ -28,10 +28,13 @@ pub(super) fn rx(s: &str) -> Regex {
     r
 }
 fn stable_push(out: &mut Vec<ScriptReference>, wd: &str, path: &str, kind: &str) -> io::Result<()> {
-    if path.contains("node_modules") || path.contains("RUNNER_TEMP") {
+    if path.contains("RUNNER_TEMP") {
         return Ok(());
     }
     let path = normalize(wd, path)?;
+    if path.split('/').any(|part| part == "node_modules") {
+        return Ok(());
+    }
     if !out.iter().any(|r| r.path == path && r.kind == kind) {
         out.push(ScriptReference {
             path,
@@ -257,6 +260,15 @@ impl Imports {
                     ) else {
                         continue;
                     };
+                    // The legacy planner resolves against git's non-ignored
+                    // file inventory. Installed dependency trees are not that
+                    // inventory and may legitimately be junctions. Exclude
+                    // them before even probing the filesystem; keep ordinary
+                    // source/script/action links subject to read_bounded's
+                    // strict ancestor checks.
+                    if p.split('/').any(|part| part == "node_modules") {
+                        continue;
+                    }
                     let mut candidates = vec![p.clone()];
                     for suffix in [
                         ".ts",
