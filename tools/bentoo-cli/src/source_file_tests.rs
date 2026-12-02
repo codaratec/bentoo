@@ -215,7 +215,12 @@ fn validate_inputs(
     }
     Ok(())
 }
-fn validate_audits(result: &Value, snapshot: &Snapshot, reads: &[&str]) -> io::Result<()> {
+fn validate_audits(
+    result: &Value,
+    snapshot: &Snapshot,
+    reads: &[&str],
+    missing: &[&str],
+) -> io::Result<()> {
     let events = result["fileAudits"]
         .as_array()
         .filter(|v| !v.is_empty())
@@ -225,6 +230,20 @@ fn validate_audits(result: &Value, snapshot: &Snapshot, reads: &[&str]) -> io::R
         let path = event["path"]
             .as_str()
             .ok_or_else(|| invalid("source-file operation denied or invalid audit path"))?;
+        if missing.contains(&path) {
+            if !snapshot.is_missing(path)
+                || event["seq"].as_u64() != Some(at as u64 + 1)
+                || event["missing"] != true
+                || event["sha256"] != Value::Null
+                || event["bytes"] != 0
+                || !matches!(event["op"].as_str(), Some("read-missing" | "exists"))
+                || event.get("capability").is_some()
+            {
+                return Err(invalid("invalid declared-missing source-file evidence"));
+            }
+            seen.insert(path);
+            continue;
+        }
         let source = snapshot
             .files
             .get(path)
@@ -241,7 +260,11 @@ fn validate_audits(result: &Value, snapshot: &Snapshot, reads: &[&str]) -> io::R
         }
         seen.insert(path);
     }
-    if reads.iter().any(|path| !seen.contains(path)) {
+    if reads
+        .iter()
+        .chain(missing.iter())
+        .any(|path| !seen.contains(path))
+    {
         return Err(invalid(
             "original source-file rig did not exercise every reviewed input",
         ));
@@ -265,7 +288,8 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
     {
         return Err(invalid("approved final source-file exit shape changed"));
     }
-    let capability = Capability::new(snapshot.table(rig.reads)?)?;
+    let missing = registry::declared_missing(rig);
+    let capability = Capability::new(snapshot.table(rig.reads, missing)?)?;
     let mut allowed = BTreeMap::new();
     write(
         &stage.path,
@@ -314,12 +338,12 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         },
     )?;
     let error = verdict
-        .and_then(|_| validate_audits(&result, snapshot, rig.reads))
+        .and_then(|_| validate_audits(&result, snapshot, rig.reads, missing))
         .err()
         .map(|e| e.to_string());
     let canonical_stage = stage.path.canonicalize()?;
     Ok(
-        json!({"test":rig.name,"source":source_name,"source_sha256":snapshot.files[&source_name].sha256,"normalized_approval_sha256":rig.pin,"original_assertions":result["results"][0]["checks"],"timezone":"UTC","terminal_success_exit":rig.terminal,"inputs":snapshot.files,"transformed_inputs":allowed.iter().map(|(p,h)|(p.strip_prefix(&canonical_stage).unwrap_or(p).to_string_lossy().into_owned(),h)).collect::<BTreeMap<_,_>>(),"result":result,"error":error}),
+        json!({"test":rig.name,"source":source_name,"source_sha256":snapshot.files[&source_name].sha256,"normalized_approval_sha256":rig.pin,"original_assertions":result["results"][0]["checks"],"timezone":"UTC","terminal_success_exit":rig.terminal,"inputs":snapshot.files,"declared_missing_inputs":missing,"transformed_inputs":allowed.iter().map(|(p,h)|(p.strip_prefix(&canonical_stage).unwrap_or(p).to_string_lossy().into_owned(),h)).collect::<BTreeMap<_,_>>(),"result":result,"error":error}),
     )
 }
 pub fn run(args: &[String], default_root: &Path) -> io::Result<()> {
@@ -379,7 +403,15 @@ pub fn run(args: &[String], default_root: &Path) -> io::Result<()> {
         ));
     }
     let root = crate::canonical_root(root)?;
-    let snapshot = Snapshot::capture(&root, selected.iter().flat_map(|rig| manifest(rig)))?;
+    let snapshot = Snapshot::capture_with_missing(
+        &root,
+        selected.iter().flat_map(|rig| manifest(rig)),
+        selected.iter().flat_map(|rig| {
+            registry::declared_missing(rig)
+                .iter()
+                .map(|path| path.to_string())
+        }),
+    )?;
     for rig in &selected {
         approval(snapshot.text(&entry_path(rig))?, rig.pin)?;
         for (name, pin) in rig.modules {
