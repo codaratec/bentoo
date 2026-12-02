@@ -18674,3 +18674,50 @@ current pointer. Reusing a workspace creates a new document/room exactly as an
 epoch reset; it does not change any existing epoch's docId. Never discover or
 read production owner/signing keys. Browser verification must block actual
 room traffic. Local construction does not publish or roll a production room.
+
+## 2026-12-03 — explicit original CI convergence variants
+
+Admit only the three reviewed original CI dimensions: slides sync with 300
+seeds and its original 140-step/three-actor defaults, and spaces/type with 250
+seeds, 80 steps and four actors. Explicit CLI arguments populate the private
+frozen worker environment; ambient overrides remain rejected even when the
+explicit tuple is otherwise admitted. STRICT, REQUIRE_LIVE, traces and other
+counts stay blocked until separately implemented. The original OPEN format
+diagnostics are retained and these passes do not certify strict convergence.
+
+Pin the complete original entries and fixtures. Observe the actual original
+seed loop with a fresh private capability, require every seed in order and
+verify the lexical step/actor values independently of log text. Missing seeds,
+wrong dimensions, replayed/forged frames and static-import forgeries must fail
+independently. A fixed longer deadline is allowed only for these complete
+reviewed workloads; no sampling or step reduction substitutes for the original.
+Translate only the three complete original shell statements, preserving all
+platform, condition, environment and provider guards. Keep native CI execution
+separate from a claim that the full historical collection has migrated.
+
+## 2026-12-03 — local gallery and document templates
+
+Build the four original gallery documents, two-page 404 and eight-page
+announcement locally. Rust owns actual input snapshots, embedded media/font
+bytes, source/recipe guards, literal splicing and private immutable cache
+output. The pinned original design construction executes in a restricted
+Chrome build worker; no Node environment or package script is introduced.
+Preserve the original template flag and absence of document/room identities,
+so independent opens mint fresh identities and a saved document keeps its own.
+Review only the four explicit product-brand text changes; existing domains,
+formats, extensions and links stay compatible.
+
+Compare the actual complete output HTML against the complete original builder,
+reversing only those reviewed text changes in place. Reconstructing a shell
+from an extracted document would miss altered bytes outside the document block.
+Verify source/media hashes again after construction and prove original media
+bytes survive save/reopen. Built-in font deduplication is permitted only when
+the saved runtime retains the same embedded bytes and the reopened font faces
+resolve to those bytes. Exercise the official Offline mode without suppressing
+evidence of optional default update checks.
+
+Own pending directories through held OS identity and independent nonce checks
+before both cleanup and publication. Publishing requires an atomic no-replace
+operation; a preflight existence check followed by ordinary POSIX rename could
+replace an empty directory created in between. Unknown platforms fail closed.
+Local cache generation never authorizes site publication or release.

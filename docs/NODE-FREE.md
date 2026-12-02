@@ -64,6 +64,7 @@ tools/bentoo-cli/target/release/bentoo convert --out local-converter
 | `id-pages --facts FILE --out DIRECTORY` / `--preview DIRECTORY` | Native privacy/deletion text-page assembly, escaped supplied facts, original text/planned-label rules and placeholder refusal. Preview cannot write inside a `site` tree. |
 | `qr-page [--out PATH] [--check]` | Native compression, original pinned QR SVG sources and CSP/page assembly. `--check` exercises the actual projector before replacing output. Defaults to the ignored local cache. |
 | `guestbook-build [--workspace NAME]` | Native P256/PKCS8/P1363 credentials, the full nine-slide document, public/owner separation, immutable epochs and exact previous-public archives in an owned private cache workspace. |
+| `deck-assets-build [--workspace NAME] [--kind all\|gallery\|404\|announcement]` | Local four-gallery, 404 and announcement templates with their original embedded media/fonts, complete source/input hashes and a fresh private cache workspace. Does not publish. |
 | `build-checked` | Source-contract-guarded CI build; validates existing generated inputs before output and never repairs them. |
 | `shell-gate` | Full original conformance gate, including uncompressed shells, three carriers, hostile pack/preview controls and mutable save-source guards. |
 | `node-audit [--strict] [--json]` | Static CI inventory and explicit unfinished work. Not a proof of transitive execution or full historical coverage. |

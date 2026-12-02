@@ -157,6 +157,8 @@ jobs:
         run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --test native_qr_page qr_ -- --include-ignored
       - name: Native guestbook epoch builder and complete original output parity
         run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --test native_guestbook guestbook_ -- --include-ignored --test-threads=1
+      - name: Native gallery and document template output parity
+        run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --test native_deck_assets decks_ -- --include-ignored --test-threads=1
       - name: Native legacy shell conformance and original gate parity
         run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --test native_legacy_shell_gate -- --include-ignored
       - name: Native affected planner parity and execution guards

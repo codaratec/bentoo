@@ -15,6 +15,8 @@ pub mod memory;
 mod process;
 #[path = "check_runner/slots.rs"]
 pub mod slots;
+#[path = "check_runner/source_variants.rs"]
+mod source_variants;
 #[path = "check_runner/sweep.rs"]
 pub mod sweep;
 #[cfg(test)]
@@ -22,8 +24,6 @@ pub mod sweep;
 mod tests;
 #[path = "check_runner/timezones.rs"]
 mod timezones;
-#[path = "check_runner/source_variants.rs"]
-mod source_variants;
 
 use crate::ci_catalog::{Catalog, Step};
 use serde::{Deserialize, Serialize};

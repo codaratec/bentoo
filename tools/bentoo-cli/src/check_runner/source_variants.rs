@@ -57,7 +57,11 @@ mod tests {
                 continue;
             };
             assert!(crate::script_tests::native_invocation(
-                &invocation.args.iter().map(String::as_str).collect::<Vec<_>>()
+                &invocation
+                    .args
+                    .iter()
+                    .map(String::as_str)
+                    .collect::<Vec<_>>()
             ));
             assert!(guarded(&step(run), Mode::Full).1.is_empty());
             found.push(run);
@@ -70,7 +74,17 @@ mod tests {
         for (command, name) in COMMANDS[1..].iter().zip(["sync-spaces", "sync-type"]) {
             assert_eq!(
                 translate(&step(command)).unwrap().args,
-                ["test-scripts", "--test", name, "--seeds", "250", "--steps", "80", "--actors", "4"]
+                [
+                    "test-scripts",
+                    "--test",
+                    name,
+                    "--seeds",
+                    "250",
+                    "--steps",
+                    "80",
+                    "--actors",
+                    "4"
+                ]
             );
         }
     }
@@ -92,7 +106,10 @@ mod tests {
                 format!("{command}\r"),
             ] {
                 assert!(translate(&step(&invalid)).is_none(), "{invalid}");
-                assert!(!guarded(&step(&invalid), Mode::Full).1.is_empty(), "{invalid}");
+                assert!(
+                    !guarded(&step(&invalid), Mode::Full).1.is_empty(),
+                    "{invalid}"
+                );
             }
         }
         for invalid in [
