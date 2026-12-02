@@ -29,6 +29,9 @@ zip = { version = "=8.6.0", default-features = false, features = ["deflate"] }
 [build-dependencies]
 sha2 = "=0.10.9"
 
+[dev-dependencies]
+quircs = "=0.10.3"
+
 [[bin]]
 name = "bentoo"
 path = "src/main.rs"
