@@ -14,3 +14,6 @@ kernel/fixtures/** -text
 home/webext/src/id/vendor/noble-hashes/LICENSE text eol=lf
 # These generated tables are compared with deterministic generator output.
 **/src/i18n/packed.ts text eol=lf
+# The unchanged compact-layout rig source-asserts adjacent calls with a literal
+# newline. Keep its actual input portable instead of rewriting snapshot reads.
+slides/src/compactload.ts text eol=lf
