@@ -83,6 +83,16 @@ for(const [key,value] of [['n',5],['u','kg'],['date',true],['clock',true]] as co
   for(const s of ['x','x+1','-x'])eq(calc.evaluate(s,ctx),old.evaluate(s,ctx),'nonenumerable values preserve original object spread')
   eq(calc.format(v,'en-GB'),old.format(v,'en-GB'),'nonenumerable fields in direct formatting')
 }
+for(const s of ['x','2+2']){
+  const capture=(f:()=>unknown)=>{try{return{value:f()}}catch(e){return{error:(e as Error).name}}}
+  eq(capture(()=>calc.evaluate(s,null as never)),capture(()=>old.evaluate(s,null as never)),'explicit null context keeps old default-parameter semantics')
+  eq(capture(()=>calc.definition('a='+s,null as never)),capture(()=>old.definition('a='+s,null as never)),'null definition context')
+  eq(capture(()=>calc.answer(s+' =',null as never)),capture(()=>old.answer(s+' =',null as never)),'null answer context')
+}
+assert.throws(()=>calc.evaluate(undefined as never),TypeError);assert.throws(()=>old.evaluate(undefined as never),TypeError);checks++
+assert.throws(()=>calc.feed(calc.freshContext(),undefined as never),TypeError);assert.throws(()=>old.feed(old.freshContext(),undefined as never),TypeError);checks++
+eq(calc.asksForAnswer(undefined as never),old.asksForAnswer(undefined as never),'missing opt-in string keeps original coercion')
+eq(calc.definition(undefined as never),old.definition(undefined as never),'missing definition keeps original coercion')
 for(const val of [{n:-0,u:''},{n:2,u:undefined,date:false,clock:false},{n:5,u:'unknown'}])for(const s of ['x','x+0','x*2','x^2']){
   const ctx={vars:new Map([['x',val]])};eq(calc.evaluate(s,ctx),old.evaluate(s,ctx),'optional flags, empty units and signed zero')
 }

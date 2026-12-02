@@ -67,7 +67,8 @@ function primitive(q: Record<string, unknown>, locale?: string): unknown {
 /** Request-local journal. Retry never repeats a browser primitive. */
 export function calcRequest(mode: string, args: { source?: string; ctx?: CalcCtx; val?: Val; lines?: Array<{ id: string; text: string }>; upTo?: string; locale?: string }, invoke: CalcInvoke = invokeRuntime): unknown | typeof CALC_UNAVAILABLE {
   try {
-    const request: Request = { op: 'spaces.calc', mode, ctx: context(args.ctx ?? {}), host: [] }
+    const request: Request = { op: 'spaces.calc', mode, ctx: context(args.ctx === undefined ? {} : args.ctx), host: [] }
+    if (['asks','evaluate','definition','feed','answer'].includes(mode) && typeof args.source !== 'string') fail()
     if (args.source !== undefined) { if (typeof args.source !== 'string' || args.source.length > 65536) fail(); request.source = args.source }
     if (args.val !== undefined) request.val = encodeVal(args.val)
     if (args.lines !== undefined) {
