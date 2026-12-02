@@ -860,3 +860,8 @@ runs:
       # Keep the open pivot while editing fields, including scoped undo/redo.
       shell: bento-step {0}
       run: node scripts/test-dash-rust-pivot-browser.mjs
+
+    - name: dash Rust pivot executed-response loss recovery
+      # Refuse each reply after real execution and retain the original operation.
+      shell: bento-step {0}
+      run: node scripts/test-dash-rust-pivot.ts --lost-reply
