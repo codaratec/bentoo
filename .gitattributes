@@ -17,3 +17,10 @@ home/webext/src/id/vendor/noble-hashes/LICENSE text eol=lf
 # The unchanged compact-layout rig source-asserts adjacent calls with a literal
 # newline. Keep its actual input portable instead of rewriting snapshot reads.
 slides/src/compactload.ts text eol=lf
+# The full connectors rig also reads these actual source/prose bytes with
+# newline-sensitive checks; preserve the original assertions on Windows.
+slides/src/model.ts text eol=lf
+kernel/src/tips.ts text eol=lf
+CHANGELOG.md text eol=lf
+slides/src/connectors.ts text eol=lf
+slides/src/editor/canvas.ts text eol=lf
