@@ -1,0 +1,89 @@
+// SPDX-License-Identifier: MIT
+// Finite reviewed read-only capabilities; this is not a general Node filesystem.
+const windows = __WINDOWS__;
+let auditKey = JSON.parse(__KEY_JSON__);
+let table = new Map(Object.entries(__TABLE__).map(([path, value]) => [key(path), Object.freeze(value)]));
+const auditSink = globalThis.__bentooSourceFileAudit;
+if (typeof auditSink !== 'function') throw new Error('missing authenticated source-file audit sink');
+const deny = () => {
+  auditSink(auditKey, { op: 'denied' });
+  throw new Error('unapproved read-only source-file capability');
+};
+function string(value) { if (typeof value !== 'string' || value.includes('\0')) return deny(); return value; }
+function key(path) { path = string(path); return windows ? path.replaceAll('/', '\\').toLowerCase() : path; }
+function normalized(path) {
+  path = string(path);
+  const sep = windows ? '\\' : '/';
+  if (windows) path = path.replaceAll('/', '\\');
+  let prefix = '', rest = path;
+  if (windows && /^[A-Za-z]:\\/.test(rest)) { prefix = rest.slice(0, 3); rest = rest.slice(3); }
+  else if (windows && rest.startsWith('\\\\')) {
+    const match = /^\\\\([^\\]+)\\([^\\]+)(?:\\|$)/.exec(rest);
+    if (!match) return deny();
+    prefix = '\\\\' + match[1] + '\\' + match[2] + '\\'; rest = rest.slice(match[0].length);
+  } else if (rest.startsWith(sep)) { prefix = sep; rest = rest.slice(1); }
+  else if (windows && /^[A-Za-z]:/.test(rest)) return deny(); // drive-relative C:foo is not admitted.
+  const parts = [];
+  for (const part of rest.split(sep)) {
+    if (!part || part === '.') continue;
+    if (part === '..') {
+      if (parts.length && parts.at(-1) !== '..') parts.pop();
+      else if (!prefix) parts.push('..');
+    } else parts.push(part);
+  }
+  const result = prefix + parts.join(sep);
+  return result || '.';
+}
+export function join(...parts) {
+  if (!parts.length) return '.';
+  for (const part of parts) string(part);
+  return normalized(parts.filter(Boolean).join(windows ? '\\' : '/'));
+}
+export function dirname(path) {
+  path = string(path);
+  const separator = windows ? /[\\/]/ : /\//;
+  const root = windows && /^[A-Za-z]:[\\/]/.test(path) ? 3
+    : windows && /^[\\/]{2}[^\\/]+[\\/][^\\/]+/.test(path)
+      ? /^[\\/]{2}[^\\/]+[\\/][^\\/]+/.exec(path)[0].length
+      : separator.test(path[0] || '') ? 1 : 0;
+  let end = path.length;
+  while (end > root && separator.test(path[end - 1])) end--;
+  while (end > root && !separator.test(path[end - 1])) end--;
+  while (end > root && separator.test(path[end - 1])) end--;
+  return end ? path.slice(0, end) : '.';
+}
+export function fileURLToPath(value) {
+  let url;
+  try { url = value instanceof URL ? value : new URL(string(value)); } catch { return deny(); }
+  if (url.protocol !== 'file:' || /%2f/i.test(url.pathname) || (windows && /%5c/i.test(url.pathname))) return deny();
+  let path;
+  try { path = decodeURIComponent(url.pathname); } catch { return deny(); }
+  if (windows) {
+    path = path.replaceAll('/', '\\');
+    if (url.hostname) return '\\\\' + url.hostname + path;
+    if (!/^\\[A-Za-z]:\\/.test(path)) return deny();
+    return path.slice(1);
+  }
+  if (url.hostname) return deny();
+  return path;
+}
+function entry(path) {
+  if (path instanceof URL) path = fileURLToPath(path);
+  path = string(path);
+  const value = table.get(key(path));
+  if (!value) return deny();
+  return value;
+}
+export function readFileSync(path, encoding) {
+  if (arguments.length !== 2 || encoding !== 'utf8') return deny();
+  const value = entry(path);
+  if (value.missing) return deny();
+  auditSink(auditKey, {op:'read', path:value.path, sha256:value.sha256, bytes:value.bytes});
+  return value.text;
+}
+export function existsSync(path) {
+  if (arguments.length !== 1) return deny();
+  const value = entry(path);
+  auditSink(auditKey, {op:'exists', path:value.path, missing:!!value.missing, sha256:value.sha256 ?? null, bytes:value.bytes ?? 0});
+  return !value.missing;
+}
