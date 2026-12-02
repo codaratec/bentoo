@@ -26,6 +26,12 @@ fn json_file(path: &Path) -> io::Result<Value> {
 }
 
 pub fn prepare(root: &Path) -> io::Result<NativeDeps> {
+    prepare_with_sources(root, &[])
+}
+
+/// Additional browser sources use the same pinned lock resolution, archive
+/// verification and install-script veto as the editor dependencies.
+pub fn prepare_with_sources(root: &Path, extra: &[&str]) -> io::Result<NativeDeps> {
     let root = root.canonicalize()?;
     let lock = json_file(&root.join("slides/package-lock.json"))?;
     let packages = lock["packages"]
@@ -34,7 +40,10 @@ pub fn prepare(root: &Path) -> io::Result<NativeDeps> {
     let cache = ensure_dirs(&root, Path::new("tools/bentoo-cli/.cache"))?;
     let mut closure = BTreeSet::new();
     let mut pending = Vec::new();
-    for name in ["moveable", "reveal.js", "selecto", "@types/reveal.js"] {
+    for name in ["moveable", "reveal.js", "selecto", "@types/reveal.js"]
+        .into_iter()
+        .chain(extra.iter().copied())
+    {
         pending.push(resolve_package(packages, "", name)?);
     }
     while let Some(key) = pending.pop() {
