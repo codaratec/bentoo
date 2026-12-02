@@ -175,7 +175,7 @@ pub fn run(args: Vec<String>) -> io::Result<()> {
     );
     if matches!(
         args[0].as_str(),
-        "typecheck" | "i18n" | "build" | "build-checked"
+        "typecheck" | "i18n" | "build" | "build-checked" | "check"
     ) {
         let contracts = crate::check_runner::lifecycle::Contracts::standalone(root)?;
         for project in &apps {
