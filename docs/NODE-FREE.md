@@ -53,6 +53,12 @@ tools/bentoo-cli/target/release/bentoo convert --out local-converter
 | `build` | Fresh isolated sources, native esbuild 0.28.1, audited Reveal/Moveable transforms, inline assets, Rust Zopfli packing and shell/splice checks. Both branded and historical filenames are written. |
 | `check` | Current runtimes/catalogs, semantic typechecks, native shell/splice checks and inspection of the actual packed JS for one own WASM and no other app's dormant payload. |
 | `test-runtime` | Actual Wasmi ABI/history checks, 2,000 floating-point patterns, 250 view fixtures, eight app boundaries and all 32 packaged isolation negative controls. |
+| `test-scripts` | Twenty-four unchanged source rigs in isolated Chrome workers, with 13,574 original checks, explicit assertion/byte capabilities and independent driver failure controls. |
+| `ci-catalog [--check]` | Native parsing of the historical workflows, matrices, composite actions, providers and tier registrations. Registration is recorded separately from execution. |
+| `affected-plan` | Native Git snapshots, dependency graph, tier/budget selection and conservative Rust/deleted-import/CI-context edges. Planning executes no listed commands. |
+| `native-check` / `native-sweep` | Exact admitted commands in a sealed local clone, native providers, bounded process trees/logs and source/artifact/tool evidence. Unsupported steps remain visible and blocked; partial passes cannot certify a full sweep or release. |
+| `schema [--check]` | The authoritative schema function runs through native esbuild and Chrome. Published version snapshots retain their exact bytes. |
+| `site-assets --shell PATH --out DIRECTORY` | Native assembly of the landing page, embedded fonts/posters, download size and static root assets. Gallery/QR/guestbook/publication remain separate migration work. |
 | `node-audit [--strict] [--json]` | Static CI inventory and explicit unfinished work. Not a proof of transitive execution or full historical coverage. |
 | `browser-check` / `check --browser` | Native WebSocket CDP driver and Chrome/Chromium. Offline startup, English default, one own module, no remote WASM, screenshots, synchronous loader conformance and key DOCX/XLSX editor workflows. |
 | `serve` | Read-only loopback HTTP server with fixed routes, GET/HEAD, bounded workers/headers and traversal/symlink rejection. |
@@ -209,3 +215,33 @@ retention/export, passed. Node/npm/npx denial fixtures recorded no invocation.
 The full Node-removal goal remains incomplete: the strict audit still reports
 the retained legacy execution paths. No historical rig was removed or weakened,
 no real signing key was accessed, and no release or remote publication occurred.
+
+The next increment implements native affected planning and isolated execution.
+The original graph, annotations and selection helpers serve only as Chrome
+differential oracles: 10,594 assertions passed with no difference. Additional
+Rust edges include independent app crates, shared runtime/build recipes,
+deleted dependencies and changed CI conditions, shells and step order.
+
+`native-check --full --only 'Native original source suites' --jobs 1 --memory
+2048 --out report.json` passed on the actual Windows matrix entry in an isolated
+local clone. Its 17 native providers built all eight apps before running the
+17 original suites and 12,898 checks. The report remains explicitly partial,
+with `complete: false` and `release_eligible: false`. An unported Windows step
+was blocked without execution, and a sweep dry run issued no success or release
+certificate. Linux entries remain visible as unavailable on this machine.
+
+Schema generation/checking and landing asset assembly now have native commands.
+The current schema check passed; Chrome controls verified immutable published
+schema bytes, guarded output paths and exact embedded landing assets. The
+generated landing page was rendered and visually inspected. Gallery, QR,
+guestbook and complete site/release/host orchestration remain open work.
+
+Seven further unchanged suites cover the type document model, styles,
+cross-references and signed redline operations, the drawing model, and talk
+messages/Markdown. They add 676 original assertions, bringing the native source
+driver to 24 suites and 13,574 checks. Each suite has a pinned nonvacuous
+assertion baseline. Captured Worker logs now use the original skip-report
+policy before a pass is accepted, and missing/malformed logs fail closed.
+Caught log-budget errors leave an independent sticky failure. Fourteen actual
+Chrome Worker controls include skips, benign assertion subjects and caught
+byte/line budget overflows.

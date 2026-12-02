@@ -29,13 +29,14 @@ ports three foundational rigs; the historical full collection remains separate.
 `node-audit --json` lists that remaining migration work; `--strict` fails while
 full regression/release orchestration remains unfinished.
 
-`test-scripts --all` runs seventeen original TypeScript regression rigs (12,898
+`test-scripts --all` runs twenty-four original TypeScript regression rigs (13,574
 checks) in isolated Chrome module workers, bundled by native esbuild and
 driven by Rust CDP. `--list` names the supported rigs; `--test type-math` selects
 one. Assertions and fixtures come from the existing scripts unchanged. Worker
-exceptions, process exit, empty/repeated completion and forbidden network
-capabilities fail the run. The narrow CSS import hook is resolved at bundle
-time; unsupported Node imports fail. Reports go to the ignored native cache.
+exceptions, process exit, empty/repeated completion, reported skips, missing
+logs, log overflow and forbidden network capabilities fail the run. The narrow
+CSS import hook is resolved at bundle time; unsupported Node imports fail.
+Reports go to the ignored native cache.
 The preview rig retains its encryption veto, hostile markup and historical
 PBKDF2 envelope assertions. This covers selected original rigs, not the complete
 historical collection.
@@ -45,6 +46,11 @@ layout, the original form Rust differential rig and XLSX metadata. Assertion
 imports and UTF-8 byte helpers have an explicit capability subset. Unsupported
 operations fail independently even when the original test catches exceptions;
 these helpers do not provide a general Node runtime.
+
+The source suites also exercise the type document model, styles, captions and
+cross-references, signed redline operations, the drawing model, and talk message
+and Markdown behavior. Their original scripts and assertions are unchanged;
+each admitted suite retains its own nonvacuous assertion baseline.
 
 Native offline artifact commands are `sign-payload`, `sign-release`,
 `sign-history`, `sign-packs`, `verify-signature`, `pack-list`, `pack-index-check`,
@@ -62,7 +68,7 @@ and workers. Pins are written only after success. `--historic` retains the
 old-release backfill allowances; new releases use the strict default.
 `pins-check --file saved.html --pins pins.json` checks every block with the full
 native gate1 scanner. These are local proof/artifact tools; publication and
-affected-check/sweep orchestration remain migration work.
+complete historical affected-check/sweep coverage remain migration work.
 
 `affected-plan --base HEAD^ --out plan.json` reads native Git snapshots and the
 historical dependency graph, providers, tiers and budget rules. Rust source
