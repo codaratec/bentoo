@@ -117,6 +117,7 @@ import { readCell } from './store.ts'
 import { hiddenSet } from './rowcol.ts'
 import { FUNCTIONS, dependencies, recalc, formulaSyntax, formulaRuntimeStats, type FormulaSyntaxProblem } from './formula.ts'
 import { filterRuntimeStats } from './filter.ts'
+import { pivotRuntimeStats } from './pivot-runtime.ts'
 import { functionPicker } from './fnpicker.ts'
 import { buildScene, defaultViz3d, mountViz3d, VIZ_TITLE, VIZ_KIND_LABEL, type Viz3dBinding, type Viz3dKind } from './viz3d.ts'
 
@@ -1403,6 +1404,17 @@ function boot(doc: DashDoc, repaired: number, frozen?: 'policy' | 'version', sav
   // boot — the same class of landmine `esc()` carries a paragraph about at the
   // foot of this file.
   const chartAfterSheetChange = grid.onSheetChange
+  // setSheet invalidates the background grid as a whole. Its reconciliation
+  // calls onSheetChange even when the user's edit belongs to the open pivot.
+  // Keep that view for exactly this patch (including its undo/redo); an actual
+  // tab switch, whole-document load or removal still closes it normally.
+  let editedPivot: PivotSheet | null = null
+  store.beforePatch((patches) => {
+    const patch = patches.length === 1 ? patches[0] : null
+    editedPivot = patch?.op === 'setSheet' && patch.id === pivotShown && isPivotSheet(patch.sheet)
+      ? patch.sheet : null
+  })
+  store.afterPatch(() => { editedPivot = null })
   // ALL THREE PANELS, not just the 2D chart. Each early-returns unless it is
   // the one on screen, and each has something to correct on a switch: the chart
   // says whose sheet it is about, the 3D title now does too, and the pivot picks
@@ -1412,7 +1424,7 @@ function boot(doc: DashDoc, repaired: number, frozen?: 'policy' | 'version', sav
   grid.onSheetChange = (id) => {
     chartAfterSheetChange?.(id)
     // The grid moved to a sheet, so the grid is what is on screen now.
-    closePivot()
+    if (!editedPivot || pivotSheet() !== editedPivot) closePivot()
     drawChart(); draw3d()
     gateActions()
   }
@@ -2548,6 +2560,7 @@ function boot(doc: DashDoc, repaired: number, frozen?: 'policy' | 'version', sav
     stats: () => ({ rows: rowCount(store.doc), bytes: docBytes(store.doc), budget: docBudget(canWriteInPlace()) }),
     formulaRuntime: () => formulaRuntimeStats(),
     filterRuntime: () => filterRuntimeStats(),
+    pivotRuntime: () => pivotRuntimeStats(),
   }
 }
 
