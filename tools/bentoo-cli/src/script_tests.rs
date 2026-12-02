@@ -7,22 +7,61 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::{collections::BTreeMap, fs, io, path::Path, process::Command};
 
-const TESTS: &[(&str, usize)] = &[
-    ("spaces-calc", 90),
-    ("dash-formula", 55),
-    ("dash-filter", 110),
-    ("dash-pivot", 107),
-    ("type-math", 97),
-    ("type-layout", 88),
-    ("type-blocks", 38),
-    ("type-toc", 49),
-    ("type-cite", 143),
-    ("preview", 28),
+#[derive(Clone, Copy)]
+struct SourceRig {
+    name: &'static str,
+    minimum: usize,
+    assertions: Option<&'static str>,
+    failure_counter: bool,
+    buffer: bool,
+}
+const fn rig(name: &'static str, minimum: usize) -> SourceRig {
+    SourceRig {
+        name,
+        minimum,
+        assertions: None,
+        failure_counter: true,
+        buffer: false,
+    }
+}
+const fn asserting(
+    name: &'static str,
+    minimum: usize,
+    mode: &'static str,
+    failure_counter: bool,
+    buffer: bool,
+) -> SourceRig {
+    SourceRig {
+        name,
+        minimum,
+        assertions: Some(mode),
+        failure_counter,
+        buffer,
+    }
+}
+const TESTS: &[SourceRig] = &[
+    rig("spaces-calc", 90),
+    rig("dash-formula", 55),
+    rig("dash-filter", 110),
+    rig("dash-pivot", 107),
+    rig("type-math", 97),
+    rig("type-layout", 88),
+    rig("type-blocks", 38),
+    rig("type-toc", 49),
+    rig("type-cite", 143),
+    rig("preview", 28),
+    asserting("mail-mime", 225, "legacy", true, false),
+    asserting("mail-ical", 221, "legacy", true, true),
+    asserting("mail-model", 173, "strict", true, false),
+    asserting("mail-thread", 93, "legacy", true, false),
+    asserting("mail-callayout", 140, "legacy", true, false),
+    asserting("form-rust-runtime", 11172, "strict", false, false),
+    asserting("dash-xlsx-metadata", 69, "strict", false, true),
 ];
 pub fn available_sources() -> Vec<String> {
     TESTS
         .iter()
-        .map(|(name, _)| format!("scripts/test-{name}.ts"))
+        .map(|test| format!("scripts/test-{}.ts", test.name))
         .collect()
 }
 fn invalid(message: impl std::fmt::Display) -> io::Error {
@@ -67,15 +106,15 @@ pub fn run(args: &[String]) -> io::Result<()> {
         if all || selected.is_some() {
             return Err(invalid("--list cannot execute tests"));
         }
-        for (name, _) in TESTS {
-            println!("{name}");
+        for test in TESTS {
+            println!("{}", test.name);
         }
         return Ok(());
     }
     let tests: Vec<_> = TESTS
         .iter()
         .copied()
-        .filter(|(name, _)| selected.as_deref().is_none_or(|id| id == *name))
+        .filter(|test| selected.as_deref().is_none_or(|id| id == test.name))
         .collect();
     if tests.is_empty() {
         return Err(invalid(
@@ -86,7 +125,7 @@ pub fn run(args: &[String]) -> io::Result<()> {
     let tools = deps::prepare(&root)?;
     let stage = frontend::Stage::new()?;
     let mut copied = BTreeMap::new();
-    for app in ["spaces", "dash", "type", "kernel"] {
+    for app in ["spaces", "dash", "type", "kernel", "mail", "form"] {
         frontend::copy_tree(
             &root.join(app).join("src"),
             &stage.path.join(app).join("src"),
@@ -96,6 +135,13 @@ pub fn run(args: &[String]) -> io::Result<()> {
     fs::create_dir(stage.path.join("scripts"))?;
     let module = stage.path.join("module.ts");
     fs::write(&module, include_str!("script_tests/module.ts"))?;
+    let assertion = stage.path.join("assert.ts");
+    let strict_assertion = stage.path.join("assert-strict.ts");
+    fs::write(&assertion, include_str!("script_tests/assert.ts"))?;
+    fs::write(
+        &strict_assertion,
+        include_str!("script_tests/assert-strict.ts"),
+    )?;
     let mut allowed = BTreeMap::new();
     for (source, hash) in &copied {
         allowed.insert(
@@ -113,10 +159,23 @@ pub fn run(args: &[String]) -> io::Result<()> {
             Sha256::digest(include_bytes!("script_tests/module.ts"))
         ),
     );
+    for file in [&assertion, &strict_assertion] {
+        allowed.insert(
+            file.canonicalize()?,
+            format!("{:x}", Sha256::digest(fs::read(file)?)),
+        );
+    }
     let browser = Browser::launch()?;
     let mut report = vec![];
     let mut failed = false;
-    for (name, minimum) in tests {
+    for test in tests {
+        let SourceRig {
+            name,
+            minimum,
+            assertions,
+            failure_counter,
+            buffer,
+        } = test;
         let source_path = root.join(format!("scripts/test-{name}.ts"));
         let source = fs::read_to_string(&source_path)?;
         let source_hash = format!("{:x}", Sha256::digest(source.as_bytes()));
@@ -128,7 +187,10 @@ pub fn run(args: &[String]) -> io::Result<()> {
         let entry = stage.path.join(format!("scripts/test-{name}.ts"));
         fs::write(
             &entry,
-            format!("{source}\n;__bentooDone({{checks, failures}});\n"),
+            format!(
+                "{source}\n;__bentooDone({{checks, failures:{}}});\n",
+                if failure_counter { "failures" } else { "0" }
+            ),
         )?;
         allowed.insert(
             entry.canonicalize()?,
@@ -136,7 +198,8 @@ pub fn run(args: &[String]) -> io::Result<()> {
         );
         let output = stage.path.join("bundle.js");
         let meta = stage.path.join("meta.json");
-        let result = Command::new(&tools.esbuild)
+        let mut bundler = Command::new(&tools.esbuild);
+        bundler
             .current_dir(&stage.path)
             .arg(&entry)
             .args([
@@ -151,8 +214,25 @@ pub fn run(args: &[String]) -> io::Result<()> {
             .arg(format!("--outfile={}", output.display()))
             .arg(format!("--metafile={}", meta.display()))
             .env_remove("NODE_OPTIONS")
-            .env_remove("NODE_PATH")
-            .output()?;
+            .env_remove("NODE_PATH");
+        match assertions {
+            Some("legacy") => {
+                bundler.arg(format!("--alias:node:assert={}", assertion.display()));
+            }
+            Some("strict") => {
+                bundler.arg(format!(
+                    "--alias:node:assert/strict={}",
+                    strict_assertion.display()
+                ));
+            }
+            None => {}
+            _ => {
+                return Err(invalid(
+                    "unknown assertion capability in native source registry",
+                ))
+            }
+        }
+        let result = bundler.output()?;
         if !result.status.success() {
             return Err(invalid(format!(
                 "native bundling of {name}: {}",
@@ -163,7 +243,16 @@ pub fn run(args: &[String]) -> io::Result<()> {
         validate_metadata(&metadata)?;
         validate_inputs(&metadata, &stage.path, &allowed)?;
         let bundle = fs::read_to_string(output)?;
-        let (result, verdict) = execute_worker(&browser, &stage.path, &bundle, minimum)?;
+        let (result, mut verdict) =
+            execute_worker(&browser, &stage.path, &bundle, minimum, buffer)?;
+        if verdict.is_ok()
+            && assertions.is_some()
+            && result["results"][0]["nodeAssertions"]
+                .as_u64()
+                .is_none_or(|n| n == 0)
+        {
+            verdict = Err(invalid("admitted assertion bridge was never exercised"));
+        }
         let error = verdict.as_ref().err().map(ToString::to_string);
         let checks = result["results"][0]["checks"].as_u64().unwrap_or(0);
         println!(
@@ -174,7 +263,7 @@ pub fn run(args: &[String]) -> io::Result<()> {
             eprintln!("{name}: {error}\n{}", result["results"][0]["logs"]);
             failed = true;
         }
-        report.push(json!({"test":name,"source":format!("scripts/test-{name}.ts"),"sha256":source_hash,"checks":checks,"result":result,"error":error}));
+        report.push(json!({"test":name,"source":format!("scripts/test-{name}.ts"),"sha256":source_hash,"capabilities":{"assertion_mode":assertions,"utf8_buffer":buffer,"manual_failure_counter":failure_counter},"checks":checks,"result":result,"error":error}));
     }
     // Tests execute the copied bytes; a different final source tree invalidates the evidence.
     for (path, hash) in &copied {
@@ -236,8 +325,9 @@ fn execute_worker(
     stage: &Path,
     bundle: &str,
     minimum: usize,
+    utf8_buffer: bool,
 ) -> io::Result<(Value, io::Result<()>)> {
-    let worker = format!("{}\ntry {{\n{bundle}\n}} catch(error) {{ __bentooEmit({{kind:'failure', error:String(error?.stack || error),logs:__bentooLogs}}); }}", include_str!("script_tests/worker.js"));
+    let worker = format!("{}\n{}\ntry {{\n{bundle}\n}} catch(error) {{ __bentooEmit({{kind:'failure', error:String(error?.stack || error),logs:__bentooLogs}}); }}", include_str!("script_tests/worker.js"), if utf8_buffer { include_str!("script_tests/buffer.js") } else {""});
     let mut page = browser.page()?;
     page.command("Runtime.enable", json!({}))?;
     page.command("Network.enable", json!({}))?;
@@ -389,8 +479,157 @@ mod tests {
             ("__bentooDone({checks:1,failures:0});__bentooDone({checks:1,failures:0})",false),
         ];
         for (code, expected) in cases {
-            let (result, verdict) = execute_worker(&browser, &stage.path, code, 1).unwrap();
+            let (result, verdict) = execute_worker(&browser, &stage.path, code, 1, false).unwrap();
             assert_eq!(verdict.is_ok(), expected, "{code}: {result}");
         }
+    }
+    fn assertion_control_bundle(esbuild: &Path, stage: &Path, body: &str) -> String {
+        let files = [
+            ("assert.ts", include_str!("script_tests/assert.ts")),
+            (
+                "assert-strict.ts",
+                include_str!("script_tests/assert-strict.ts"),
+            ),
+        ];
+        let mut allowed = BTreeMap::new();
+        for (name, source) in files {
+            let file = stage.join(name);
+            fs::write(&file, source).unwrap();
+            allowed.insert(
+                file.canonicalize().unwrap(),
+                format!("{:x}", Sha256::digest(source.as_bytes())),
+            );
+        }
+        let entry = stage.join("control.ts");
+        fs::write(&entry,format!("import assert from 'node:assert';import strict from 'node:assert/strict';import {{deepStrictEqual as namedDeep,strictEqual as namedStrict}} from 'node:assert/strict';\n{body}\n;__bentooDone({{checks:1,failures:0}})")).unwrap();
+        allowed.insert(
+            entry.canonicalize().unwrap(),
+            format!("{:x}", Sha256::digest(fs::read(&entry).unwrap())),
+        );
+        let output = stage.join("control.js");
+        let metadata = stage.join("control-meta.json");
+        let result = Command::new(esbuild)
+            .current_dir(stage)
+            .arg(entry)
+            .args([
+                "--bundle",
+                "--format=esm",
+                "--platform=browser",
+                "--target=chrome120",
+                "--log-level=warning",
+            ])
+            .arg(format!(
+                "--alias:node:assert={}",
+                stage.join("assert.ts").display()
+            ))
+            .arg(format!(
+                "--alias:node:assert/strict={}",
+                stage.join("assert-strict.ts").display()
+            ))
+            .arg(format!("--outfile={}", output.display()))
+            .arg(format!("--metafile={}", metadata.display()))
+            .env_remove("NODE_OPTIONS")
+            .env_remove("NODE_PATH")
+            .output()
+            .unwrap();
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        let meta: Value = serde_json::from_slice(&fs::read(metadata).unwrap()).unwrap();
+        validate_metadata(&meta).unwrap();
+        validate_inputs(&meta, stage, &allowed).unwrap();
+        fs::read_to_string(output).unwrap()
+    }
+    #[test]
+    #[ignore = "requires native Chrome and native esbuild; explicitly run assertion capability controls"]
+    fn chrome_assertion_bridge_controls() {
+        let root = crate::default_root().unwrap();
+        let tools = deps::prepare(&root).unwrap();
+        let stage = frontend::Stage::new().unwrap();
+        let browser = Browser::launch().unwrap();
+        let positive = r#"
+const throwsAssertion=fn=>{let found=false;try{fn()}catch(e){if(e.code!=='ERR_ASSERTION')throw e;found=true}strict.ok(found)};
+strict.ok(true);assert(true);namedStrict(NaN,NaN);strict.notStrictEqual(-0,0);
+throwsAssertion(()=>strict.equal(1,'1'));assert.equal(1,'1');assert.equal(NaN,NaN);throwsAssertion(()=>assert.notEqual(NaN,NaN));
+strict.deepEqual({a:[1,NaN,-0]}, {a:[1,NaN,-0]});namedDeep([undefined],[undefined]);
+throwsAssertion(()=>strict.deepEqual({a:undefined},{}));throwsAssertion(()=>strict.deepEqual([,],[undefined]));
+throwsAssertion(()=>strict.deepEqual([1,,3],[1,undefined,3]));throwsAssertion(()=>strict.deepEqual([-0],[0]));
+throwsAssertion(()=>strict.deepEqual(Object.assign(Object.create(null),{a:1}),{a:1}));
+const symbol=Symbol('same');strict.deepEqual({[symbol]:3},{[symbol]:3});throwsAssertion(()=>strict.deepEqual({[symbol]:3},{[Symbol('same')]:3}));
+strict.deepEqual({b:2,a:1},{a:1,b:2});strict.deepEqual([1,,3],[1,,3]);
+const shared={a:1};strict.deepEqual({a:shared,b:shared},{a:{a:1},b:{a:1}});
+const bytes=new Uint8Array([9,1,2,8]);strict.deepEqual(bytes.subarray(1,3),new Uint8Array([1,2]));
+throwsAssertion(()=>strict.deepEqual(new Uint8Array([1,2]),new Uint8Array([1,3])));
+throwsAssertion(()=>strict.deepEqual(new Int8Array([1]),new Uint8Array([1])));
+strict.deepEqual(new DataView(bytes.buffer,1,2),new DataView(new Uint8Array([1,2]).buffer));
+strict.deepEqual(new Uint8Array([1,2]).buffer,new Uint8Array([1,2]).buffer);
+const nanA=new Uint32Array([1,0x7ff80000]),nanB=new Uint32Array([2,0x7ff80000]);
+throwsAssertion(()=>strict.deepEqual(new Float64Array(nanA.buffer),new Float64Array(nanB.buffer)));
+strict.deepEqual(new Date(100),new Date(100));throwsAssertion(()=>strict.deepEqual(new Date(NaN),new Date(NaN)));
+const re1=/a/gi,re2=/a/gi;re1.lastIndex=2;re2.lastIndex=2;strict.deepEqual(re1,re2);re2.lastIndex=3;throwsAssertion(()=>strict.deepEqual(re1,re2));
+strict.deepEqual(new Set([{x:1},2,NaN]),new Set([NaN,2,{x:1}]));
+throwsAssertion(()=>strict.deepEqual(new Set([{x:1},{x:1}]),new Set([{x:1},{x:2}])));
+strict.deepEqual(new Map([[{x:1},{a:2}],['b',3]]),new Map([['b',3],[{x:1},{a:2}]]));
+throwsAssertion(()=>strict.deepEqual(new Map([[{x:1},1]]),new Map([[{x:1},2]])));
+const ma=new Map(),mb=new Map();ma.custom=1;mb.custom=2;throwsAssertion(()=>strict.deepEqual(ma,mb));
+strict.notDeepStrictEqual(new WeakMap(),new WeakMap());strict.notDeepStrictEqual(new WeakSet(),new WeakSet());
+const cycle={};cycle.self=cycle;strict.deepEqual(cycle,cycle);
+const error=new Error('identity');let caught;try{strict.ok(false,error)}catch(e){caught=e}strict.equal(caught,error);
+let info;try{namedDeep(1,2,'diagnostic')}catch(e){info=e}strict.equal(info.name,'AssertionError');strict.equal(info.code,'ERR_ASSERTION');strict.equal(info.message,'diagnostic');strict.equal(info.actual,1);strict.equal(info.expected,2);strict.equal(info.operator,'deepStrictEqual');
+"#;
+        let bundled = assertion_control_bundle(&tools.esbuild, &stage.path, positive);
+        let (result, verdict) = execute_worker(&browser, &stage.path, &bundled, 1, false).unwrap();
+        assert!(verdict.is_ok(), "{result}");
+        assert!(result["results"][0]["nodeAssertions"].as_u64().unwrap() > 50);
+        let unsupported=[
+            "try{assert.deepEqual({a:1},{a:'1'})}catch{}",
+            "try{strict.rejects(async()=>{})}catch{}",
+            "try{strict.deepEqual(new Number(1),new Number(1))}catch{}",
+            "class X{constructor(){this.x=1}};try{strict.deepEqual(new X(),new X())}catch{}",
+            "const a={},b={};a.self=a;b.self=b;try{strict.deepEqual(a,b)}catch{}",
+            "let reads=0;const a={get x(){reads++;return 1}};try{strict.deepEqual(a,{x:1})}catch{};strict.equal(reads,0)",
+            "const a=[1],b=[2];Object.defineProperty(a,'0',{enumerable:false});Object.defineProperty(b,'0',{enumerable:false});try{strict.deepEqual(a,b)}catch{}",
+            "const a={},b={};Object.defineProperty(a,'constructor',{value:1});Object.defineProperty(b,'constructor',{value:2});try{strict.deepEqual(a,b)}catch{}",
+            "try{strict.deepEqual(Promise.resolve(1),Promise.resolve(1))}catch{}",
+            "try{strict.deepEqual({[Symbol.toStringTag]:'Odd'},{[Symbol.toStringTag]:'Odd'})}catch{}",
+            "const a=new Proxy({},{getPrototypeOf(){throw Error('unsupported trap')}});try{strict.deepEqual(a,{})}catch{}",
+            "const a=new Uint8Array([1]),b=new Uint8Array([1]);Object.defineProperty(a,'buffer',{value:new ArrayBuffer(0)});try{strict.deepEqual(a,b)}catch{}",
+            "let a={},b={},x=a,y=b;for(let i=0;i<270;i++){x.next={};y.next={};x=x.next;y=y.next}try{strict.deepEqual(a,b)}catch{}",
+            "try{Buffer.from('test','base64')}catch{}",
+            "try{Buffer.alloc(10)}catch{}",
+            "try{Buffer.from('x').slice(0)}catch{}",
+            "try{strict.deepEqual(Buffer.from('x'),Buffer.from('x'))}catch{}",
+        ];
+        for body in unsupported {
+            let bundled = assertion_control_bundle(&tools.esbuild, &stage.path, body);
+            let (result, verdict) =
+                execute_worker(&browser, &stage.path, &bundled, 1, true).unwrap();
+            assert!(
+                verdict.is_err(),
+                "caught unsupported comparison/API must remain failed: {body}: {result}"
+            );
+            assert!(
+                result["results"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|v| v["error"]
+                        .as_str()
+                        .is_some_and(|e| e.starts_with("unsupported assertion capability:"))),
+                "{body}: {result}"
+            );
+        }
+        let buffer = r#"
+strict.equal(Buffer.byteLength('Aé😀\ud800','utf8'),10);strict.equal(Buffer.byteLength('\ufeff','UTF-8'),3);
+strict.equal(Buffer.from('\ufeffhé😀','utf8').toString('utf8'),'\ufeffhé😀');
+strict.equal(Buffer.from(new Uint8Array([0xff])).toString('utf8'),'�');
+const source=new Uint8Array([1,2]);const copy=Buffer.from(source);source[0]=9;strict.ok(copy.equals(Buffer.from(new Uint8Array([1,2]))));
+strict.ok(!copy.equals(new Uint8Array([9,2])));
+"#;
+        let bundled = assertion_control_bundle(&tools.esbuild, &stage.path, buffer);
+        let (result, verdict) = execute_worker(&browser, &stage.path, &bundled, 1, true).unwrap();
+        assert!(verdict.is_ok(), "{result}");
     }
 }
