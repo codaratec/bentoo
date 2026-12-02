@@ -245,3 +245,20 @@ policy before a pass is accepted, and missing/malformed logs fail closed.
 Caught log-budget errors leave an independent sticky failure. Fourteen actual
 Chrome Worker controls include skips, benign assertion subjects and caught
 byte/line budget overflows.
+
+Latest verification on Windows, 2026-12-02: 193 ordinary CLI tests, explicit
+Chrome Worker/assertion-bridge controls, fmt and strict Clippy passed. The
+optimized native CLI rebuilt and checked all eight apps and the converter;
+semantic typechecks, shell/splice checks and per-app WASM isolation passed.
+All eight application HTML payloads remained byte-identical to the builds that
+passed the offline and HTTP browser flows, including DOCX import and XLSX/XLSM
+export. The real Wasmi suite passed 9,727 assertions. The refreshed loopback
+preview is served by the Rust executable without Node.
+
+The optimized CLI's isolated execution at `f5c2b057` passed all 24 source suites
+and 17 providers; actual staged source SHA-256 matched the selected working
+source SHA-256. There were no runner diagnostics. The report remains partial,
+incomplete and ineligible for release. Node/npm/npx denial fixtures recorded no
+invocation throughout this validation. The strict audit still fails as expected:
+28 native equivalents are available, while the retained historical execution
+paths and complete release/site/host workflows still require migration.
