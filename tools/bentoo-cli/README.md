@@ -29,7 +29,7 @@ ports three foundational rigs; the historical full collection remains separate.
 `node-audit --json` lists that remaining migration work; `--strict` fails while
 full regression/release orchestration remains unfinished.
 
-`test-scripts --all` runs seventy-eight original TypeScript regression rigs (18,205
+`test-scripts --all` runs 115 original TypeScript regression rigs (88,338
 checks) in isolated Chrome module workers, bundled by native esbuild and
 driven by Rust CDP. `--list` names the supported rigs; `--test type-math` selects
 one. Assertions and fixtures come from the existing scripts unchanged. Worker
@@ -37,11 +37,21 @@ exceptions, unapproved process exit, empty/repeated completion, reported skips, 
 logs, log overflow and forbidden network capabilities fail the run. The narrow
 CSS import hook is resolved at bundle time; unsupported Node imports fail.
 Reports go to the ignored native cache.
-Fourteen reviewed terminal-exit rigs retain their complete original source and
+Thirty-five reviewed terminal-exit rigs retain their complete original source and
 final success exit. Whole-source pins, a private registration capability and a
 separate unwind acknowledgement prevent early or caught exits from passing.
-The form seal rig still requires unsupported base64url byte operations and is
-not registered as migrated.
+The form seal rig now runs all 132 original checks, including its fixed v1
+envelope, frame construction and malformed/canonical encoding controls.
+Its read-only byte capability admits UTF-8 and ASCII base64url, bounded to
+8 MiB; byteLength remains UTF-8 only. Mutation, reflection, other encodings
+and unreviewed byte APIs fail independently even if the script catches them.
+
+`test-source-files --all` runs twenty unchanged source-file rigs (833 checks).
+Rust snapshots only reviewed Git-visible files; native esbuild supplies each
+module's original file URL before bundling. The worker exposes finite UTF-8
+reads and declared missing paths, with separately authenticated read/hash/order
+evidence. Unknown reads, directory APIs, writes and subprocesses stay blocked.
+Neither assertions nor source-file contents are rewritten to make tests pass.
 The preview rig retains its encryption veto, hostile markup and historical
 PBKDF2 envelope assertions. This covers selected original rigs, not the complete
 historical collection.
@@ -125,7 +135,7 @@ and Chrome. `schema` writes the current schema and protects differing published
 version snapshots. Working-tree CRLF is accepted when checking the current
 schema; pinned files retain their exact bytes. `site-assets --shell PATH --out
 DIRECTORY` assembles the landing page, embedded fonts/posters and static root
-assets without Node. Gallery, guestbook and publication remain separate.
+assets without Node. Gallery and publication remain separate.
 
 `qr-page --check [--out PATH] [--json]` builds and checks the QR projector page.
 Rust compresses the document, verifies original locked QR sources and assembles
@@ -147,6 +157,18 @@ process-group/output cleanup finishes. Capacity belongs to that run's `--jobs`;
 independent invocations retain separate pools, matching the original workflow.
 Crash/cancellation/deadline/owner-loss controls use real child processes.
 Nested mutants do not receive a context and remain unported and blocked.
+
+`guestbook-build [--workspace NAME] [--host URL] [--json]` mints an entirely
+local guestbook epoch, using Rust P256 keys, PKCS8 private keys and P1363
+invitation signatures. All nine slides, font embedding and plaintext document
+splicing are checked against the complete original builder in Chrome. The
+default creates a fresh private `tools/bentoo-cli/.cache/guestbooks/NAME`;
+reusing a valid owned NAME rolls to a new immutable epoch and archives the old
+public file byte for byte. An atomic current pointer commits the epoch.
+Public and owner documents are distinct, and the output report contains paths
+and hashes rather than credentials. Unix permissions/Windows ACLs protect the
+owner files. Existing production guestbooks and release signing keys are not
+inputs. This builds locally; publication and daemon orchestration remain work.
 
 `site-host --tree DIRECTORY [--json]` stages `_headers`, `_redirects`,
 `wrangler.toml` and `.assetsignore` from the original authored host templates.

@@ -109,9 +109,10 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
         "scripts/test-runtime-isolation.mjs".to_string(),
     ];
     native.extend(crate::script_tests::available_sources());
+    native.extend(crate::source_file_tests::available_sources());
     native.push("scripts/test-ci-registered.ts".into());
     Ok(
-        json!({"format":1,"goal":"no Node in build, test, CI or release workflows","complete":false,"ci_scan_clear":remaining==0&&actions.is_empty(),"scope":"static CI inventory, not a transitive execution proof; full historical runner and release orchestration are still pending","workflow_files":paths.len(),"legacy_command_lines":remaining,"javascript_or_unreviewed_actions":actions.len(),"registered_legacy_test_rigs":rigs.len(),"native_equivalents_available":native,"native_tooling":["affected-plan","native-check","native-sweep","schema","site-assets","site-host","id-pages","qr-page","build-checked","shell-gate"],"commands":commands,"actions":actions,"legacy_test_rigs":rigs,"remaining_areas":["unported historical regression steps, nested-mutant lease propagation and complete sweep/release orchestration","gallery/guestbook and site publication orchestration","host/server development workflows"]}),
+        json!({"format":1,"goal":"no Node in build, test, CI or release workflows","complete":false,"ci_scan_clear":remaining==0&&actions.is_empty(),"scope":"static CI inventory, not a transitive execution proof; full historical runner and release orchestration are still pending","workflow_files":paths.len(),"legacy_command_lines":remaining,"javascript_or_unreviewed_actions":actions.len(),"registered_legacy_test_rigs":rigs.len(),"native_equivalents_available":native,"native_tooling":["affected-plan","native-check","native-sweep","schema","site-assets","site-host","id-pages","qr-page","guestbook-build","test-source-files","build-checked","shell-gate"],"commands":commands,"actions":actions,"legacy_test_rigs":rigs,"remaining_areas":["unported historical regression steps and strict/environment variants, nested-mutant lease propagation and complete sweep/release orchestration","gallery and site publication orchestration","host/server development and guestbook daemon workflows"]}),
     )
 }
 pub fn run(args: &[String]) -> io::Result<()> {

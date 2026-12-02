@@ -735,18 +735,32 @@ pub fn handles(command: &str) -> bool {
     command == "guestbook-build"
 }
 pub fn run(args: &[String], root: &Path) -> io::Result<()> {
+    if args.first().is_none_or(|s| !handles(s)) {
+        return Err(invalid("expected guestbook-build command"));
+    }
+    if args.len() == 2 && matches!(args[1].as_str(), "--help" | "-h") {
+        println!("bentoo guestbook-build [--workspace NAME] [--host URL] [--shell PATH] [--json] [--root PATH]\nCreates fresh credentials and an immutable epoch in an owned local cache workspace.");
+        return Ok(());
+    }
+    let mut root = root.to_path_buf();
     let mut options = Options::default();
     let mut json_output = false;
-    let mut i = 0;
+    let mut seen = std::collections::BTreeSet::new();
+    let mut i = 1;
     while i < args.len() {
+        if !seen.insert(args[i].as_str()) {
+            return Err(invalid(format!("duplicate {}", args[i])));
+        }
         match args[i].as_str(){
         "--json"=>json_output=true,
-        "--workspace"|"--host"|"--shell"=>{let flag=&args[i];i+=1;let value=args.get(i).filter(|v|!v.starts_with("--")).ok_or_else(||invalid(format!("{flag} needs a value")))?;match flag.as_str(){"--workspace"=>options.workspace=Some(value.clone()),"--host"=>options.host=value.clone(),_=>options.shell=Some(if Path::new(value).is_absolute(){PathBuf::from(value)}else{root.join(value)})}},
+        "--workspace"|"--host"|"--shell"|"--root"=>{let flag=&args[i];i+=1;let value=args.get(i).filter(|v|!v.is_empty()&&!v.starts_with('-')).ok_or_else(||invalid(format!("{flag} needs a value")))?;match flag.as_str(){"--workspace"=>options.workspace=Some(value.clone()),"--host"=>options.host=value.clone(),"--root"=>root=PathBuf::from(value),_=>options.shell=Some(PathBuf::from(value))}},
         other=>return Err(invalid(format!("unknown guestbook-build argument: {other}; use --workspace NAME, --host URL, --shell PATH, --json"))),
     }
         i += 1;
     }
-    let result = build(root, &options)?;
+    let root = root.canonicalize()?;
+    options.shell = options.shell.map(|path| root.join(path));
+    let result = build(&root, &options)?;
     if json_output {
         println!("{}", serde_json::to_string(&result).map_err(invalid)?);
     } else {
@@ -763,6 +777,28 @@ pub fn run(args: &[String], root: &Path) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cli_requires_one_canonical_operation_without_ambiguous_flags() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        for args in [
+            vec![],
+            vec!["other"],
+            vec!["guestbook-build", "--workspace"],
+            vec!["guestbook-build", "--root", ""],
+            vec!["guestbook-build", "--json", "--json"],
+            vec!["guestbook-build", "--workspace", "x", "--workspace", "y"],
+            vec!["guestbook-build", "--root", "x", "--root", "y"],
+            vec!["guestbook-build", "--out", "working/guestbook-live"],
+        ] {
+            assert!(run(
+                &args.into_iter().map(str::to_owned).collect::<Vec<_>>(),
+                &root
+            )
+            .is_err());
+        }
+        assert!(run(&["guestbook-build".into(), "--help".into()], &root).is_ok());
+    }
     use p256::{
         ecdsa::{signature::Verifier, VerifyingKey},
         pkcs8::DecodePrivateKey,

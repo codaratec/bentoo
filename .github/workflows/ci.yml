@@ -115,6 +115,10 @@ jobs:
           cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml chrome_terminal_import_registration_controls -- --include-ignored
       - name: Native original source suites
         run: tools/bentoo-cli/target/release/bentoo test-scripts --all
+      - name: Native original source file suites
+        run: tools/bentoo-cli/target/release/bentoo test-source-files --all
+      - name: Native source file capability controls
+        run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo source_file_tests -- --include-ignored
       - name: Native strict generated-input build
         run: tools/bentoo-cli/target/release/bentoo build-checked --all
       - name: Native app semantic typechecks
@@ -145,6 +149,8 @@ jobs:
         run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml id_pages -- --include-ignored
       - name: Native QR builder and independent browser decode controls
         run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --test native_qr_page qr_ -- --include-ignored
+      - name: Native guestbook epoch builder and complete original output parity
+        run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --test native_guestbook guestbook_ -- --include-ignored --test-threads=1
       - name: Native legacy shell conformance and original gate parity
         run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --test native_legacy_shell_gate -- --include-ignored
       - name: Native affected planner parity and execution guards

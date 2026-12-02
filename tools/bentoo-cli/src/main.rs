@@ -14,6 +14,7 @@ mod convert;
 mod deploy;
 mod deps;
 mod frontend;
+mod guestbook;
 mod history;
 mod i18n;
 mod id_pages;
@@ -32,6 +33,7 @@ mod script_tests;
 mod serve;
 mod shell_gate;
 mod site_host;
+mod source_file_tests;
 mod workflow_commands;
 
 use std::{env, io, path::PathBuf, process::ExitCode};
@@ -107,6 +109,7 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo node-audit [--strict] [--json]\n",
             "bentoo test-runtime [--all | --app NAME]\n",
             "bentoo test-scripts [--all | --test NAME | --list] [--timezone ZONE ...]\n",
+            "bentoo test-source-files [--all | --test NAME | --list]\n",
             "bentoo ci-catalog [--check] [--json] [--out PATH]\n",
             "bentoo affected-plan [--base REF] [--mode affected|full|release] [--out PATH]\n",
             "bentoo native-check/native-sweep [--affected BASE | --full | --release APP] [--only TERMS] [--dry-run]\n",
@@ -115,6 +118,7 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo site-host --tree DIRECTORY [--json]\n",
             "bentoo id-pages --facts FILE --out DIRECTORY | --preview DIRECTORY\n",
             "bentoo qr-page [--out PATH] [--check] [--json]\n",
+            "bentoo guestbook-build [--workspace NAME] [--host URL] [--json]\n",
             "bentoo derive-pins --shell PATH [--out PATH] [--historic]\n",
             "bentoo pins-check --file PATH --pins PATH\n",
             "bentoo sign-payload/sign-release/sign-history/sign-packs [explicit file/key options]\n",
@@ -136,6 +140,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
     if args[0] == "test-scripts" {
         return script_tests::run(&args);
     }
+    if args[0] == "test-source-files" {
+        return source_file_tests::run(&args, &default_root()?);
+    }
     if args[0] == "affected-plan" {
         return affected_plan::run(&args);
     }
@@ -153,6 +160,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if qr_page::handles(&args[0]) {
         return qr_page::run(&args, &default_root()?);
+    }
+    if guestbook::handles(&args[0]) {
+        return guestbook::run(&args, &default_root()?);
     }
     if workflow_commands::handles(&args[0]) {
         return workflow_commands::run(&args);

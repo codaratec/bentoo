@@ -358,12 +358,17 @@ pub fn plan(root: &Path, catalog: &Catalog, options: &Options) -> io::Result<Exe
         };
         if invocation.as_ref().is_some_and(|i| {
             i.kind == "original-source-rig"
+                || i.kind == "original-source-file-rig"
                 || i.kind == "native-lifecycle-replacement"
                 || i.kind == "native-regression-command"
                     && i.args.first().is_some_and(|s| {
                         matches!(
                             s.as_str(),
-                            "test-scripts" | "schema" | "typecheck" | "build-checked"
+                            "test-scripts"
+                                | "test-source-files"
+                                | "schema"
+                                | "typecheck"
+                                | "build-checked"
                         )
                     })
         }) && !needs.iter().any(|n| n == "native-tools")
@@ -574,6 +579,11 @@ pub(crate) fn native_regression_command(args: &[&str]) -> Option<&'static str> {
     if crate::script_tests::native_invocation(args) {
         return Some("test-scripts");
     }
+    if args.first() == Some(&"test-source-files")
+        && crate::source_file_tests::native_invocation(&args[1..])
+    {
+        return Some("test-source-files");
+    }
     match args {
         ["test-runtime", "--all"] => Some("test-runtime"),
         ["ci-catalog", "--check"] => Some("ci-catalog"),
@@ -650,6 +660,14 @@ fn translate_tokens(step: &Step, tokens: &[String]) -> Option<Invocation> {
             args: vec!["test-scripts".into(), "--test".into(), name.into()],
             kind: "original-source-rig".into(),
             proof: format!("original assertion body: {path}"),
+        });
+    }
+    if crate::source_file_tests::available_sources().contains(&path) {
+        let (name, _) = path.strip_prefix("scripts/test-")?.rsplit_once('.')?;
+        return Some(Invocation {
+            args: vec!["test-source-files".into(), "--test".into(), name.into()],
+            kind: "original-source-file-rig".into(),
+            proof: format!("fixed complete original source, module-specific URLs and authenticated actual read set: {path}"),
         });
     }
     let args = match path.as_str() {
