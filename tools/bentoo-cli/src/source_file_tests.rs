@@ -2,13 +2,16 @@
 // Copyright (c) 2026 The bentoo authors
 //! Original source-file rigs over a bounded, authenticated read-only snapshot.
 //! No Node, filesystem writes from scripts, or rewritten original assertions.
+mod directories;
 mod registry;
 mod snapshot;
 #[cfg(test)]
 mod tests;
 
 use crate::{browser::Browser, deps, frontend, script_tests};
-use registry::{Rig, RIGS};
+use registry::Rig;
+#[cfg(test)]
+use registry::RIGS;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use snapshot::{host_path, Snapshot};
@@ -26,13 +29,13 @@ fn hash(bytes: impl AsRef<[u8]>) -> String {
     format!("{:x}", Sha256::digest(bytes.as_ref()))
 }
 pub fn available_sources() -> Vec<String> {
-    RIGS.iter()
+    registry::all()
         .map(|rig| format!("scripts/test-{}.{}", rig.name, rig.extension))
         .collect()
 }
 pub fn native_invocation(args: &[&str]) -> bool {
     matches!(args, ["--all"])
-        || matches!(args,["--test",name] if RIGS.iter().any(|rig|rig.name==*name))
+        || matches!(args,["--test",name] if registry::all().any(|rig|rig.name==*name))
 }
 fn approval(source: &str, pin: &str) -> io::Result<()> {
     if hash(source.replace("\r\n", "\n")) != pin {
@@ -46,6 +49,7 @@ fn entry_path(rig: &Rig) -> String {
 fn manifest(rig: &Rig) -> Vec<String> {
     std::iter::once(entry_path(rig))
         .chain(rig.reads.iter().map(|p| p.to_string()))
+        .chain(registry::optional_reads(rig).iter().map(|p| p.to_string()))
         .chain(rig.modules.iter().map(|(p, _)| p.to_string()))
         .collect()
 }
@@ -53,6 +57,7 @@ struct Capability {
     key: String,
     bootstrap: String,
     table: Value,
+    context: Option<Value>,
 }
 impl Capability {
     fn new(table: Value) -> io::Result<Self> {
@@ -63,19 +68,45 @@ impl Capability {
             key,
             bootstrap,
             table,
+            context: None,
         })
     }
     fn adapter(&self, windows: bool) -> io::Result<String> {
         let encoded_key =
             serde_json::to_string(&serde_json::to_string(&self.key).map_err(invalid)?)
                 .map_err(invalid)?;
-        Ok(include_str!("source_file_tests/adapter.js")
-            .replace("__WINDOWS__", if windows { "true" } else { "false" })
-            .replace("__KEY_JSON__", &encoded_key)
-            .replace(
-                "__TABLE__",
-                &serde_json::to_string(&self.table).map_err(invalid)?,
-            ))
+        let table = serde_json::to_string(&self.table).map_err(invalid)?;
+        let context = serde_json::to_string(&self.context).map_err(invalid)?;
+        // One pass over the authored template. Inserted source bytes and root
+        // names may themselves contain marker text and must never be rescanned.
+        let markers =
+            regex::Regex::new("__WINDOWS__|__KEY_JSON__|__TABLE__|__CWD__").map_err(invalid)?;
+        Ok(markers
+            .replace_all(
+                include_str!("source_file_tests/adapter.js"),
+                |capture: &regex::Captures<'_>| match &capture[0] {
+                    "__WINDOWS__" => {
+                        if windows {
+                            "true".into()
+                        } else {
+                            "false".into()
+                        }
+                    }
+                    "__KEY_JSON__" => encoded_key.clone(),
+                    "__TABLE__" => table.clone(),
+                    "__CWD__" => context.clone(),
+                    _ => unreachable!(),
+                },
+            )
+            .into_owned())
+    }
+    fn with_cwd(mut self, root: &Path) -> io::Result<Self> {
+        let text = host_path(root)
+            .to_str()
+            .ok_or_else(|| invalid("non-UTF8 source CWD"))?
+            .to_string();
+        self.context = Some(json!({"root":text,"sha256":hash(text.as_bytes()),"bytes":text.len()}));
+        Ok(self)
     }
 }
 fn write(
@@ -113,6 +144,7 @@ fn transform(
     name: &str,
     source: &str,
     allowed: &mut BTreeMap<PathBuf, String>,
+    cwd: bool,
 ) -> io::Result<PathBuf> {
     let input = stage.join(if name.ends_with(".ts") {
         "transform-input.ts"
@@ -130,6 +162,20 @@ fn transform(
         "--define:import.meta.url={}",
         serde_json::to_string(&snapshot.file_url(name)?).map_err(invalid)?
     );
+    let filename = host_path(&snapshot.root).join(name);
+    let dirname = filename
+        .parent()
+        .ok_or_else(|| invalid("original module parent"))?;
+    let filename = filename
+        .to_str()
+        .ok_or_else(|| invalid("non-UTF8 original module filename"))?
+        .to_string();
+    let dirname = dirname
+        .to_str()
+        .ok_or_else(|| invalid("non-UTF8 original module dirname"))?
+        .to_string();
+    #[cfg(windows)]
+    let (filename, dirname) = (filename.replace('/', "\\"), dirname.replace('/', "\\"));
     // A single nonbundled input keeps no compiler-discovered source reads.
     // The original URL is an AST definition; comments/strings are untouched.
     let mut command = Command::new(esbuild);
@@ -138,7 +184,23 @@ fn transform(
         .arg(input)
         .args(["--format=esm", "--target=chrome120", "--log-level=warning"])
         .arg(definition)
+        .arg(format!(
+            "--define:import.meta.filename={}",
+            serde_json::to_string(&filename).map_err(invalid)?
+        ))
+        .arg(format!(
+            "--define:import.meta.dirname={}",
+            serde_json::to_string(&dirname).map_err(invalid)?
+        ))
         .arg(format!("--outfile={}", output.display()));
+    if cwd {
+        command
+            .arg("--define:process.cwd=__bentooOriginalCwd")
+            .arg(format!(
+                "--inject:{}",
+                stage.join("capabilities/cwd-inject.mjs").display()
+            ));
+    }
     native_output(&mut command, "native per-module source transform")?;
     allowed.insert(output.canonicalize()?, hash(fs::read(&output)?));
     Ok(output)
@@ -170,6 +232,10 @@ fn bundle(
             stage.join(format!("capabilities/{alias}.mjs")).display()
         ));
     }
+    command.arg(format!(
+        "--alias:__bentoo_source_cwd_core={}",
+        stage.join("capabilities/core.mjs").display()
+    ));
     native_output(
         &mut command,
         "native source-file rig bundle (unknown imports are blocked)",
@@ -215,21 +281,93 @@ fn validate_inputs(
     }
     Ok(())
 }
+#[cfg(test)]
 fn validate_audits(
     result: &Value,
     snapshot: &Snapshot,
     reads: &[&str],
     missing: &[&str],
 ) -> io::Result<()> {
+    validate_audits_for(
+        result,
+        snapshot,
+        &ReadContract {
+            required: reads,
+            allowed: reads,
+            missing,
+            rules: &[],
+            context: None,
+            context_required: false,
+        },
+    )
+}
+struct ReadContract<'a> {
+    required: &'a [&'a str],
+    allowed: &'a [&'a str],
+    missing: &'a [&'a str],
+    rules: &'a [directories::Rule],
+    context: Option<&'a Value>,
+    context_required: bool,
+}
+fn validate_audits_for(
+    result: &Value,
+    snapshot: &Snapshot,
+    contract: &ReadContract<'_>,
+) -> io::Result<()> {
+    let ReadContract {
+        required,
+        allowed,
+        missing,
+        rules,
+        context,
+        context_required,
+    } = contract;
     let events = result["fileAudits"]
         .as_array()
         .filter(|v| !v.is_empty())
         .ok_or_else(|| invalid("missing authenticated source-file read evidence"))?;
     let mut seen = BTreeSet::new();
+    let mut seen_directories = BTreeSet::new();
+    let mut saw_cwd = false;
     for (at, event) in events.iter().enumerate() {
         let path = event["path"]
             .as_str()
             .ok_or_else(|| invalid("source-file operation denied or invalid audit path"))?;
+        if event["op"] == "cwd" {
+            let expected = context.ok_or_else(|| invalid("unapproved source CWD capability"))?;
+            if event["seq"].as_u64() != Some(at as u64 + 1)
+                || path != "."
+                || event["sha256"] != expected["sha256"]
+                || event["bytes"] != expected["bytes"]
+                || event.get("capability").is_some()
+            {
+                return Err(invalid(
+                    "source CWD context evidence differs from actual canonical root",
+                ));
+            }
+            saw_cwd = true;
+            continue;
+        }
+        if matches!(event["op"].as_str(), Some("readdir" | "exists-directory")) {
+            let directory = snapshot
+                .directories
+                .get(path)
+                .filter(|_| directories::contains_dir(rules, path))
+                .ok_or_else(|| invalid("unapproved actual directory audit"))?;
+            if event["seq"].as_u64() != Some(at as u64 + 1)
+                || event["sha256"] != directory.sha256
+                || event["count"].as_u64() != Some(directory.entries.len() as u64)
+                || event["order_mode"] != directory.order_mode
+                || (event["op"] == "readdir" && !event["with_file_types"].is_boolean())
+                || event.get("capability").is_some()
+            {
+                return Err(invalid("invalid directory marker/order/type evidence"));
+            }
+            if event["op"] == "readdir" {
+                seen_directories.insert(path);
+            }
+            continue;
+        }
         if missing.contains(&path) {
             if !snapshot.is_missing(path)
                 || event["seq"].as_u64() != Some(at as u64 + 1)
@@ -247,7 +385,7 @@ fn validate_audits(
         let source = snapshot
             .files
             .get(path)
-            .filter(|_| reads.contains(&path))
+            .filter(|_| allowed.contains(&path))
             .ok_or_else(|| invalid("unapproved source-file read evidence"))?;
         if event["seq"].as_u64() != Some(at as u64 + 1)
             || event["sha256"] != source.sha256
@@ -260,13 +398,26 @@ fn validate_audits(
         }
         seen.insert(path);
     }
-    if reads
+    if required
         .iter()
         .chain(missing.iter())
         .any(|path| !seen.contains(path))
     {
         return Err(invalid(
             "original source-file rig did not exercise every reviewed input",
+        ));
+    }
+    if rules
+        .iter()
+        .any(|rule| !seen_directories.contains(rule.path))
+    {
+        return Err(invalid(
+            "original rig did not exercise each reviewed directory scope",
+        ));
+    }
+    if *context_required && !saw_cwd {
+        return Err(invalid(
+            "original rig did not exercise its reviewed CWD context",
         ));
     }
     Ok(())
@@ -289,7 +440,23 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         return Err(invalid("approved final source-file exit shape changed"));
     }
     let missing = registry::declared_missing(rig);
-    let capability = Capability::new(snapshot.table(rig.reads, missing)?)?;
+    let rules = registry::directory_rules(rig);
+    let allowed_reads = snapshot
+        .files
+        .keys()
+        .filter(|path| {
+            rig.reads.contains(&path.as_str())
+                || registry::optional_reads(rig).contains(&path.as_str())
+                || directories::allows(rules, path)
+        })
+        .map(String::as_str)
+        .collect::<Vec<_>>();
+    let cwd = registry::cwd_context(rig);
+    let mut capability =
+        Capability::new(snapshot.table_with_directories(&allowed_reads, missing, rules)?)?;
+    if cwd {
+        capability = capability.with_cwd(&snapshot.root)?;
+    }
     let mut allowed = BTreeMap::new();
     write(
         &stage.path,
@@ -297,8 +464,16 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         &capability.adapter(cfg!(windows))?,
         &mut allowed,
     )?;
+    if cwd {
+        write(
+            &stage.path,
+            "capabilities/cwd-inject.mjs",
+            "export { originalCwd as __bentooOriginalCwd } from '__bentoo_source_cwd_core';",
+            &mut allowed,
+        )?;
+    }
     for (name, exports) in [
-        ("fs", "readFileSync, existsSync"),
+        ("fs", "readFileSync, existsSync, readdirSync"),
         ("path", "join, dirname"),
         ("url", "fileURLToPath"),
     ] {
@@ -312,7 +487,15 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
     for (name, pin) in rig.modules {
         let content = snapshot.text(name)?;
         approval(content, pin)?;
-        transform(esbuild, &stage.path, snapshot, name, content, &mut allowed)?;
+        transform(
+            esbuild,
+            &stage.path,
+            snapshot,
+            name,
+            content,
+            &mut allowed,
+            cwd,
+        )?;
     }
     let entry_source = script_tests::source_entry(source, true, token.as_deref())?;
     let entry = transform(
@@ -322,6 +505,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         &source_name,
         &entry_source,
         &mut allowed,
+        cwd,
     )?;
     let bundled = bundle(esbuild, &stage.path, &entry, &allowed)?;
     let (result, verdict) = script_tests::execute_worker_with_terminal_audit(
@@ -338,12 +522,25 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         },
     )?;
     let error = verdict
-        .and_then(|_| validate_audits(&result, snapshot, rig.reads, missing))
+        .and_then(|_| {
+            validate_audits_for(
+                &result,
+                snapshot,
+                &ReadContract {
+                    required: rig.reads,
+                    allowed: &allowed_reads,
+                    missing,
+                    rules,
+                    context: capability.context.as_ref(),
+                    context_required: registry::cwd_required(rig),
+                },
+            )
+        })
         .err()
         .map(|e| e.to_string());
     let canonical_stage = stage.path.canonicalize()?;
     Ok(
-        json!({"test":rig.name,"source":source_name,"source_sha256":snapshot.files[&source_name].sha256,"normalized_approval_sha256":rig.pin,"original_assertions":result["results"][0]["checks"],"timezone":"UTC","terminal_success_exit":rig.terminal,"inputs":snapshot.files,"declared_missing_inputs":missing,"transformed_inputs":allowed.iter().map(|(p,h)|(p.strip_prefix(&canonical_stage).unwrap_or(p).to_string_lossy().into_owned(),h)).collect::<BTreeMap<_,_>>(),"result":result,"error":error}),
+        json!({"test":rig.name,"source":source_name,"source_sha256":snapshot.files[&source_name].sha256,"normalized_approval_sha256":rig.pin,"original_assertions":result["results"][0]["checks"],"timezone":"UTC","terminal_success_exit":rig.terminal,"inputs":snapshot.files,"directory_inputs":snapshot.directories,"declared_missing_inputs":missing,"transformed_inputs":allowed.iter().map(|(p,h)|(p.strip_prefix(&canonical_stage).unwrap_or(p).to_string_lossy().into_owned(),h)).collect::<BTreeMap<_,_>>(),"result":result,"error":error}),
     )
 }
 pub fn run(args: &[String], default_root: &Path) -> io::Result<()> {
@@ -386,15 +583,14 @@ pub fn run(args: &[String], default_root: &Path) -> io::Result<()> {
         }
     }
     if choice.as_deref() == Some("--list") {
-        for rig in RIGS {
+        for rig in registry::all() {
             println!("{}", rig.name);
         }
         return Ok(());
     }
     let choice =
         choice.ok_or_else(|| invalid("test-source-files requires --all or --test NAME"))?;
-    let selected = RIGS
-        .iter()
+    let selected = registry::all()
         .filter(|rig| choice == "--all" || choice == rig.name)
         .collect::<Vec<_>>();
     if selected.is_empty() {
@@ -403,7 +599,11 @@ pub fn run(args: &[String], default_root: &Path) -> io::Result<()> {
         ));
     }
     let root = crate::canonical_root(root)?;
-    let snapshot = Snapshot::capture_with_missing(
+    let rules = selected
+        .iter()
+        .flat_map(|rig| registry::directory_rules(rig).iter().copied())
+        .collect::<Vec<_>>();
+    let snapshot = Snapshot::capture_with_rules(
         &root,
         selected.iter().flat_map(|rig| manifest(rig)),
         selected.iter().flat_map(|rig| {
@@ -411,6 +611,7 @@ pub fn run(args: &[String], default_root: &Path) -> io::Result<()> {
                 .iter()
                 .map(|path| path.to_string())
         }),
+        &rules,
     )?;
     for rig in &selected {
         approval(snapshot.text(&entry_path(rig))?, rig.pin)?;
@@ -447,7 +648,7 @@ pub fn run(args: &[String], default_root: &Path) -> io::Result<()> {
     }
     snapshot.verify()?;
     let path = root.join("tools/bentoo-cli/.cache/source-file-test-report.json");
-    fs::write(&path,serde_json::to_vec_pretty(&json!({"driver":"rust-bounded-source-files-chrome-worker","passed":errors.is_empty(),"source_inputs":snapshot.files,"tests":results,"errors":errors})).map_err(invalid)?)?;
+    fs::write(&path,serde_json::to_vec_pretty(&json!({"driver":"rust-bounded-source-files-chrome-worker","passed":errors.is_empty(),"source_inputs":snapshot.files,"directory_inputs":snapshot.directories,"tests":results,"errors":errors})).map_err(invalid)?)?;
     if !errors.is_empty() {
         return Err(invalid(format!(
             "original source-file rig failed; evidence {}",

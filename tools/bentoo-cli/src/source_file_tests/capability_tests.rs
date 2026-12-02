@@ -1,0 +1,360 @@
+// SPDX-License-Identifier: MIT
+use super::*;
+const RULES: &[directories::Rule] = &[directories::Rule {
+    path: "data",
+    recursive: false,
+    extensions: &["ts"],
+}];
+fn fixture() -> frontend::Stage {
+    let stage = frontend::Stage::new().unwrap();
+    let git = std::env::var_os("BENTOO_GIT").unwrap_or_else(|| "git".into());
+    assert!(Command::new(git)
+        .arg("-C")
+        .arg(&stage.path)
+        .args(["init", "--quiet"])
+        .status()
+        .unwrap()
+        .success());
+    fs::create_dir(stage.path.join("data")).unwrap();
+    fs::create_dir(stage.path.join("data/folder")).unwrap();
+    fs::write(stage.path.join(".gitignore"), "*.tmp\nignored.ts\n").unwrap();
+    for name in [
+        "z.ts",
+        "a.ts",
+        "B.ts",
+        "\u{e000}.ts",
+        "😀.ts",
+        ".visible.tmp",
+    ] {
+        fs::write(stage.path.join("data").join(name), name).unwrap();
+    }
+    stage
+}
+#[test]
+fn actual_directory_snapshot_retains_entries_order_and_refuses_hidden_content_or_links() {
+    let stage = fixture();
+    let snapshot = Snapshot::capture_with_rules(&stage.path, [], [], RULES).unwrap();
+    let directory = &snapshot.directories["data"];
+    let actual = directory
+        .entries
+        .iter()
+        .map(|entry| entry.name.clone())
+        .collect::<Vec<_>>();
+    #[cfg(windows)]
+    let expected = fs::read_dir(stage.path.join("data"))
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect::<Vec<_>>();
+    #[cfg(target_os = "linux")]
+    let expected = [
+        ".visible.tmp",
+        "B.ts",
+        "a.ts",
+        "folder",
+        "z.ts",
+        "\u{e000}.ts",
+        "😀.ts",
+    ]
+    .map(String::from)
+    .to_vec();
+    assert_eq!(actual, expected);
+    assert!(
+        actual.contains(&".visible.tmp".into()),
+        "ignored names must never disappear from the directory view"
+    );
+    assert!(!snapshot.files.contains_key("data/.visible.tmp"));
+    snapshot.verify().unwrap();
+    fs::write(stage.path.join("data/ignored.ts"), "must not be hidden").unwrap();
+    assert!(snapshot.verify().is_err());
+    assert!(
+        Snapshot::capture_with_rules(&stage.path, [], [], RULES).is_err(),
+        "ignored matching content must fail closed, never filter"
+    );
+    fs::remove_file(stage.path.join("data/ignored.ts")).unwrap();
+    #[cfg(windows)]
+    std::os::windows::fs::symlink_file("missing-target", stage.path.join("data/dangling.tmp"))
+        .unwrap();
+    #[cfg(unix)]
+    std::os::unix::fs::symlink("missing-target", stage.path.join("data/dangling.tmp")).unwrap();
+    assert!(Snapshot::capture_with_rules(&stage.path, [], [], RULES).is_err());
+}
+fn table(snapshot: &Snapshot) -> Value {
+    snapshot
+        .table_with_directories(
+            &snapshot
+                .files
+                .keys()
+                .map(String::as_str)
+                .collect::<Vec<_>>(),
+            &[],
+            RULES,
+        )
+        .unwrap()
+}
+#[test]
+fn directory_and_cwd_marker_evidence_cannot_be_forged_or_omitted() {
+    let stage = fixture();
+    let snapshot = Snapshot::capture_with_rules(&stage.path, [], [], RULES).unwrap();
+    let capability = Capability::new(table(&snapshot))
+        .unwrap()
+        .with_cwd(&snapshot.root)
+        .unwrap();
+    let ctx = capability.context.as_ref().unwrap();
+    let dir = &snapshot.directories["data"];
+    let good = json!({"fileAudits":[{"op":"cwd","path":".","seq":1,"sha256":ctx["sha256"],"bytes":ctx["bytes"]},{"op":"readdir","path":"data","seq":2,"sha256":dir.sha256,"count":dir.entries.len(),"order_mode":dir.order_mode,"with_file_types":true}]});
+    let contract = ReadContract {
+        required: &[],
+        allowed: &[],
+        missing: &[],
+        rules: RULES,
+        context: Some(ctx),
+        context_required: true,
+    };
+    validate_audits_for(&good, &snapshot, &contract).unwrap();
+    for (row, field, value) in [
+        (0, "sha256", json!("wrong")),
+        (0, "bytes", json!(0)),
+        (1, "count", json!(0)),
+        (1, "order_mode", json!("sorted-by-javascript")),
+        (1, "with_file_types", json!("true")),
+        (1, "path", json!("unknown")),
+    ] {
+        let mut bad = good.clone();
+        bad["fileAudits"][row][field] = value;
+        assert!(validate_audits_for(&bad, &snapshot, &contract).is_err());
+    }
+    assert!(validate_audits_for(
+        &json!({"fileAudits":[good["fileAudits"][0].clone()]}),
+        &snapshot,
+        &contract
+    )
+    .is_err());
+}
+fn ast_bundle(
+    esbuild: &Path,
+    stage: &Path,
+    snapshot: &Snapshot,
+    capability: &Capability,
+    body: &str,
+) -> String {
+    let mut allowed = BTreeMap::new();
+    write(
+        stage,
+        "capabilities/core.mjs",
+        &capability.adapter(cfg!(windows)).unwrap(),
+        &mut allowed,
+    )
+    .unwrap();
+    write(
+        stage,
+        "capabilities/cwd-inject.mjs",
+        "export { originalCwd as __bentooOriginalCwd } from '__bentoo_source_cwd_core';",
+        &mut allowed,
+    )
+    .unwrap();
+    write(
+        stage,
+        "capabilities/fs.mjs",
+        "export { readFileSync,existsSync,readdirSync } from './core.mjs';",
+        &mut allowed,
+    )
+    .unwrap();
+    let source = script_tests::source_entry(body, true, None).unwrap();
+    let entry = transform(
+        esbuild,
+        stage,
+        snapshot,
+        "scripts/context.mjs",
+        &source,
+        &mut allowed,
+        true,
+    )
+    .unwrap();
+    bundle(esbuild, stage, &entry, &allowed).unwrap()
+}
+#[test]
+#[ignore = "requires native Chrome/esbuild; validate finite directory/CWD/metadata capabilities and Unicode/collision negative controls"]
+fn chrome_directory_context_and_collision_controls() {
+    let root = crate::default_root().unwrap();
+    let tools = deps::prepare(&root).unwrap();
+    let browser = Browser::launch().unwrap();
+    let inputs = fixture();
+    let snapshot = Snapshot::capture_with_rules(&inputs.path, [], [], RULES).unwrap();
+    let capability = Capability::new(table(&snapshot))
+        .unwrap()
+        .with_cwd(&snapshot.root)
+        .unwrap();
+    let native_data = host_path(&snapshot.root)
+        .join("data")
+        .to_string_lossy()
+        .into_owned();
+    let names = snapshot.directories["data"]
+        .entries
+        .iter()
+        .map(|entry| entry.name.clone())
+        .collect::<Vec<_>>();
+    let expected = serde_json::to_string(&names).unwrap();
+    let cwd = serde_json::to_string(&capability.context.as_ref().unwrap()["root"]).unwrap();
+    let file = host_path(&snapshot.root)
+        .join("scripts/context.mjs")
+        .to_string_lossy()
+        .into_owned();
+    #[cfg(windows)]
+    let file = file.replace('/', "\\");
+    let parent = Path::new(&file)
+        .parent()
+        .unwrap()
+        .to_string_lossy()
+        .into_owned();
+    let body = format!(
+        r#"import {{readdirSync,existsSync}} from 'node:fs';let checks=0,failures=0;const ok=c=>{{checks++;if(!c)failures++}};const P={path:?};ok(JSON.stringify(readdirSync(P))===JSON.stringify({expected}));const entries=readdirSync(P,{{withFileTypes:true}});ok(entries.every(e=>typeof e.isFile==='function'&&typeof e.isDirectory==='function'&&typeof e.isSymbolicLink==='function'));ok(entries.find(e=>e.name==='folder').isDirectory());ok(entries.find(e=>e.name==='a.ts').isFile());ok(entries.every(e=>!e.isSymbolicLink()));ok(existsSync(P));ok(process.cwd()==={cwd});ok(import.meta.filename==={file:?}&&import.meta.dirname==={parent:?});ok('process.cwd() import.meta.dirname'==='process.cwd() import.meta.dirname');"#,
+        path = native_data
+    );
+    let stage = frontend::Stage::new().unwrap();
+    let bundle = ast_bundle(&tools.esbuild, &stage.path, &snapshot, &capability, &body);
+    let (result, verdict) = worker(&browser, &stage.path, &bundle, &capability);
+    verdict.unwrap();
+    assert_eq!(result["results"][0]["checks"], 9);
+    validate_audits_for(
+        &result,
+        &snapshot,
+        &ReadContract {
+            required: &[],
+            allowed: &[],
+            missing: &[],
+            rules: RULES,
+            context: capability.context.as_ref(),
+            context_required: true,
+        },
+    )
+    .unwrap();
+    for attack in [
+        "try{readdirSync(P,{recursive:true})}catch{}",
+        "try{readdirSync(P,'buffer')}catch{}",
+        "try{readdirSync(P,undefined)}catch{}",
+        "try{readdirSync('/unknown')}catch{}",
+        "try{readdirSync(P,{withFileTypes:true})[0].isSocket()}catch{}",
+        "try{readdirSync(P,{withFileTypes:true})[0].name='forged'}catch{}",
+        "try{process.cwd('outside')}catch{}",
+    ] {
+        let code = format!("{body}\n{attack}");
+        let bundle = ast_bundle(&tools.esbuild, &stage.path, &snapshot, &capability, &code);
+        assert!(
+            worker(&browser, &stage.path, &bundle, &capability)
+                .1
+                .is_err(),
+            "{attack}"
+        );
+    }
+    let mut reversed = table(&snapshot);
+    reversed[&native_data]["entries"]
+        .as_array_mut()
+        .unwrap()
+        .reverse();
+    let wrong = Capability::new(reversed)
+        .unwrap()
+        .with_cwd(&snapshot.root)
+        .unwrap();
+    let bundle = ast_bundle(&tools.esbuild, &stage.path, &snapshot, &wrong, &body);
+    assert!(
+        worker(&browser, &stage.path, &bundle, &wrong).1.is_err(),
+        "directory-order mutant passed"
+    );
+    for second in [
+        json!({"path":"a","text":"bad","sha256":"b","bytes":3}),
+        json!({"path":"a","directory":true,"entries":[],"sha256":"b","order_mode":"node-libuv-native-windows"}),
+    ] {
+        let collision=Capability::new(json!({"C:\\case\\A.css":{"path":"A","text":"good","sha256":"a","bytes":4},"C:\\case\\a.css":second})).unwrap();
+        let bundle = control_bundle(
+        &tools.esbuild,
+        &stage.path,
+        &collision,
+        true,
+        r#"import {readFileSync} from 'node:fs';let checks=1,failures=0;readFileSync('C:\\case\\A.css','utf8');"#,
+    )
+    .unwrap();
+        assert!(
+            worker(&browser, &stage.path, &bundle, &collision)
+                .1
+                .is_err(),
+            "Windows path-key collision silently hid an input"
+        );
+    }
+    let marker_cap=Capability::new(json!({"C:\\__CWD__\\a":{"path":"marker","text":"__WINDOWS__ __KEY_JSON__ __TABLE__ __CWD__","sha256":"marker","bytes":48}})).unwrap().with_cwd(Path::new("C:/__TABLE__")).unwrap();
+    let marker_body = r#"import {readFileSync} from 'node:fs';import {originalCwd} from './capabilities/core.mjs';let checks=2,failures=0;if(readFileSync('C:\\__CWD__\\a','utf8')!=='__WINDOWS__ __KEY_JSON__ __TABLE__ __CWD__'||originalCwd()!=='C:/__TABLE__')failures++;"#;
+    let bundle =
+        control_bundle(&tools.esbuild, &stage.path, &marker_cap, true, marker_body).unwrap();
+    worker(&browser, &stage.path, &bundle, &marker_cap)
+        .1
+        .unwrap();
+}
+
+#[test]
+#[ignore = "requires native esbuild; independently audit executable process reads in every pinned entry/runtime module"]
+fn pinned_process_contract_is_ast_checked_not_string_grep() {
+    let root = crate::default_root().unwrap();
+    let tools = deps::prepare(&root).unwrap();
+    let mut paths = BTreeSet::new();
+    let mut entries = BTreeMap::new();
+    for rig in registry::all() {
+        let path = entry_path(rig);
+        entries.insert(path.clone(), registry::cwd_context(rig));
+        paths.insert(path);
+        paths.extend(rig.modules.iter().map(|(path, _)| path.to_string()));
+    }
+    let snapshot = Snapshot::capture(&root, paths.iter().cloned()).unwrap();
+    let stage = frontend::Stage::new().unwrap();
+    let marker = format!(
+        "__bentoo_process_audit_{}",
+        script_tests::terminal_registration_token().unwrap()
+    );
+    for (at, path) in paths.iter().enumerate() {
+        assert!(!snapshot.text(path).unwrap().contains(&marker));
+        let output = stage.path.join(format!("{at}.js"));
+        let mut command = Command::new(&tools.esbuild);
+        command
+            .arg(root.join(path))
+            .args([
+                "--format=esm",
+                "--platform=neutral",
+                "--tree-shaking=false",
+                "--legal-comments=none",
+                "--log-level=warning",
+            ])
+            .arg(format!("--outfile={}", output.display()));
+        for global in [
+            "process",
+            "globalThis.process",
+            "global.process",
+            "self.process",
+            "window.process",
+        ] {
+            command.arg(format!("--define:{global}={marker}"));
+        }
+        native_output(
+            &mut command,
+            "independent executable process capability audit",
+        )
+        .unwrap();
+        let code = fs::read_to_string(output).unwrap();
+        let mut saw_exit = false;
+        let mut saw_cwd = false;
+        for (at, _) in code.match_indices(&marker) {
+            let tail = &code[at + marker.len()..];
+            saw_exit |= tail.starts_with(".exit(");
+            saw_cwd |= tail.starts_with(".cwd(");
+            let allowed = entries.get(path).is_some_and(|cwd| {
+                tail.starts_with(".exit(") || (*cwd && tail.starts_with(".cwd("))
+            });
+            assert!(
+                allowed,
+                "unreviewed executable process read in {path}: {tail}"
+            );
+        }
+        if let Some(cwd) = entries.get(path) {
+            assert!(saw_exit, "entry process audit was vacuous: {path}");
+            assert_eq!(saw_cwd, *cwd, "entry CWD contract drift: {path}");
+        }
+    }
+    snapshot.verify().unwrap();
+}

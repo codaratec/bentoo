@@ -2,13 +2,19 @@
 // Finite reviewed read-only capabilities; this is not a general Node filesystem.
 const windows = __WINDOWS__;
 let auditKey = JSON.parse(__KEY_JSON__);
-let table = new Map(Object.entries(__TABLE__).map(([path, value]) => [key(path), Object.freeze(value)]));
+let sourceCwd = __CWD__;
+let table = new Map();
 const auditSink = globalThis.__bentooSourceFileAudit;
 if (typeof auditSink !== 'function') throw new Error('missing authenticated source-file audit sink');
 const deny = () => {
   auditSink(auditKey, { op: 'denied' });
   throw new Error('unapproved read-only source-file capability');
 };
+for(const [path,value] of Object.entries(__TABLE__)) {
+  const normalizedKey=key(path);
+  if(table.has(normalizedKey)) deny();
+  table.set(normalizedKey,Object.freeze(value));
+}
 function string(value) { if (typeof value !== 'string' || value.includes('\0')) return deny(); return value; }
 function key(path) { path = string(path); return windows ? path.replaceAll('/', '\\').toLowerCase() : path; }
 function normalized(path) {
@@ -56,6 +62,7 @@ export function dirname(path) {
   return root ? path.slice(0, root) : '.';
 }
 export function fileURLToPath(value) {
+  if (arguments.length !== 1) return deny();
   let url;
   try { url = value instanceof URL ? value : new URL(string(value)); } catch { return deny(); }
   if (url.protocol !== 'file:' || /%2f/i.test(url.pathname) || (windows && /%5c/i.test(url.pathname))) return deny();
@@ -71,7 +78,7 @@ export function fileURLToPath(value) {
   return path;
 }
 function entry(path) {
-  if (path instanceof URL) path = fileURLToPath(path);
+  try { if (path instanceof URL) path = fileURLToPath(path); } catch { return deny(); }
   path = string(path);
   const value = table.get(key(path));
   if (!value) return deny();
@@ -80,6 +87,7 @@ function entry(path) {
 export function readFileSync(path, encoding) {
   if (arguments.length !== 2 || encoding !== 'utf8') return deny();
   const value = entry(path);
+  if (value.directory) return deny();
   if (value.missing) {
     auditSink(auditKey, {op:'read-missing', path:value.path, missing:true, sha256:null, bytes:0});
     throw Object.assign(new Error('ENOENT: reviewed missing source-file'), {code:'ENOENT'});
@@ -90,6 +98,42 @@ export function readFileSync(path, encoding) {
 export function existsSync(path) {
   if (arguments.length !== 1) return deny();
   const value = entry(path);
+  if (value.directory) {
+    auditSink(auditKey, {op:'exists-directory', path:value.path, sha256:value.sha256, count:value.entries.length, order_mode:value.order_mode});
+    return true;
+  }
   auditSink(auditKey, {op:'exists', path:value.path, missing:!!value.missing, sha256:value.sha256 ?? null, bytes:value.bytes ?? 0});
   return !value.missing;
+}
+function dirent(item) {
+  const target = Object.freeze({name:item.name,
+    isFile(...args) {if(args.length) return deny();return item.kind==='file'},
+    isDirectory(...args) {if(args.length) return deny();return item.kind==='directory'},
+    isSymbolicLink(...args) {if(args.length) return deny();return false},
+  });
+  return new Proxy(target, {
+    get(object,property) {if(!Object.hasOwn(object,property)) return deny();return object[property]},
+    set:deny, defineProperty:deny, deleteProperty:deny, setPrototypeOf:deny,
+  });
+}
+export function readdirSync(path, options) {
+  if(arguments.length<1 || arguments.length>2) return deny();
+  let withTypes=false;
+  if(arguments.length===2) {
+    try {
+    if(!options || typeof options!=='object' || ![Object.prototype,null].includes(Object.getPrototypeOf(options))) return deny();
+    const descriptors=Object.getOwnPropertyDescriptors(options);
+    if(Reflect.ownKeys(descriptors).length!==1 || !Object.hasOwn(descriptors,'withFileTypes') || !Object.hasOwn(descriptors.withFileTypes,'value') || descriptors.withFileTypes.value!==true) return deny();
+    withTypes=true;
+    } catch {return deny()}
+  }
+  const value=entry(path);
+  if(!value.directory) return deny();
+  auditSink(auditKey, {op:'readdir', path:value.path, sha256:value.sha256, count:value.entries.length, order_mode:value.order_mode, with_file_types:withTypes});
+  return withTypes ? value.entries.map(dirent) : value.entries.map(item=>item.name);
+}
+export function originalCwd() {
+  if(arguments.length!==0 || !sourceCwd) return deny();
+  auditSink(auditKey,{op:'cwd',path:'.',sha256:sourceCwd.sha256,bytes:sourceCwd.bytes});
+  return sourceCwd.root;
 }
