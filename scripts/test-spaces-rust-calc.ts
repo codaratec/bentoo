@@ -3,6 +3,8 @@
 // Actual independent WASM against the unmodified notes calculator.
 import assert from 'node:assert/strict'
 import { register } from 'node:module'
+import { spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 register('./lib/ts-resolve-hooks.mjs', import.meta.url)
 const old = await import('../spaces/src/calc-compat.ts')
 const calc = await import('../spaces/src/calc.ts')
@@ -76,3 +78,7 @@ for(const s of ['3% in m','x in m','x+y']){
 const saved={docId:'notes-identity',title:'safe',pages:[]};const doc=new DocumentRuntime(saved)
 const edited=doc.replace({...saved,title:'edited'});eq(doc.undo(edited),saved,'refused calculations cannot poison history');eq(doc.redo(saved),edited,'redo on same native instance');doc.dispose()
 console.log(`spaces notes calculator: ${checks} exact differential assertions; ${normal.rust-before.rust} Rust operations, 0 compatibility (TZ=${process.env.TZ??Intl.DateTimeFormat().resolvedOptions().timeZone})`)
+if (!process.env.BENTOO_CALC_TZ_CHILD) for (const zone of ['UTC','America/Los_Angeles','Pacific/Apia','Europe/Berlin','Asia/Kathmandu']) {
+  const child=spawnSync(process.execPath,[fileURLToPath(import.meta.url)],{stdio:'inherit',env:{...process.env,TZ:zone,BENTOO_CALC_TZ_CHILD:'1'}})
+  assert.equal(child.status,0,`exact local-calendar calculator parity in ${zone}`)
+}
