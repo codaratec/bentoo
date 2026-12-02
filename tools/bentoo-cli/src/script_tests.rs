@@ -6,6 +6,9 @@ use crate::{browser::Browser, deps, frontend};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::{collections::BTreeMap, fs, io, path::Path, process::Command};
+#[cfg(test)]
+#[path = "script_tests/terminal_tests.rs"]
+mod terminal_tests;
 
 #[derive(Clone, Copy)]
 struct SourceRig {
@@ -14,6 +17,12 @@ struct SourceRig {
     assertions: Option<&'static str>,
     failure_counter: bool,
     buffer: bool,
+    terminal: Option<TerminalApproval>,
+}
+#[derive(Clone, Copy)]
+struct TerminalApproval {
+    normalized_sha256: &'static str,
+    statement: &'static str,
 }
 const fn rig(name: &'static str, minimum: usize) -> SourceRig {
     SourceRig {
@@ -22,6 +31,7 @@ const fn rig(name: &'static str, minimum: usize) -> SourceRig {
         assertions: None,
         failure_counter: true,
         buffer: false,
+        terminal: None,
     }
 }
 const fn asserting(
@@ -37,6 +47,60 @@ const fn asserting(
         assertions: Some(mode),
         failure_counter,
         buffer,
+        terminal: None,
+    }
+}
+const fn terminal(
+    name: &'static str,
+    minimum: usize,
+    normalized_sha256: &'static str,
+    semicolon: bool,
+) -> SourceRig {
+    // Full original bodies reviewed at 188815a5. These fixed pins are never
+    // generated from current source by the build or test-discovery tooling.
+    SourceRig {
+        terminal: Some(TerminalApproval {
+            normalized_sha256,
+            statement: if semicolon {
+                "process.exit(failures ? 1 : 0);"
+            } else {
+                "process.exit(failures ? 1 : 0)"
+            },
+        }),
+        ..rig(name, minimum)
+    }
+}
+fn validate_terminal_source(source: &str, approval: TerminalApproval) -> io::Result<String> {
+    let normalized = source.replace("\r\n", "\n");
+    let hash = format!("{:x}", Sha256::digest(normalized.as_bytes()));
+    if hash != approval.normalized_sha256 {
+        return Err(invalid("approved terminal rig source changed; review its complete original body before updating the pin"));
+    }
+    if normalized
+        .trim_end_matches([' ', '\t', '\n'])
+        .rsplit('\n')
+        .next()
+        != Some(approval.statement)
+        || normalized.matches("process.exit(").count() != 1
+    {
+        return Err(invalid(
+            "approved terminal rig must have exactly its reviewed final success/failure exit",
+        ));
+    }
+    Ok(hash)
+}
+fn source_entry(source: &str, failure_counter: bool, terminal: bool) -> String {
+    let source = source
+        .strip_prefix("#!")
+        .and_then(|_| source.split_once('\n').map(|(_, rest)| rest))
+        .unwrap_or(source);
+    if terminal {
+        format!("__bentooSetTerminalCapture(() => ({{checks, failures}}));\n{source}\n;__bentooTerminalFallthrough();\n")
+    } else {
+        format!(
+            "{source}\n;__bentooDone({{checks, failures:{}}});\n",
+            if failure_counter { "failures" } else { "0" }
+        )
     }
 }
 const TESTS: &[SourceRig] = &[
@@ -104,6 +168,90 @@ const TESTS: &[SourceRig] = &[
     rig("dash-viz3d", 143),
     rig("spaces-caret", 45),
     rig("talk-sync", 60),
+    terminal(
+        "form-logic",
+        206,
+        "2f1d7daa07177f059120226cd8a14833c7513edbc1e2c0cdc86272ebd9c8a6f5",
+        false,
+    ),
+    terminal(
+        "form-model",
+        194,
+        "9e81f7ddcc5345a54a223c48d9ac854da3f9ab019ad2847e45bac7e5a8ecbb14",
+        false,
+    ),
+    terminal(
+        "form-results",
+        65,
+        "447b2c0e4c4fa92c086f5fa07aa3dd423643085de6aa7973000ef854e9581251",
+        false,
+    ),
+    terminal(
+        "form-dashdoc",
+        75,
+        "f12ac4415228af401bcc829f77314c763113a09e53bba1e2661a3e3fd27d4725",
+        false,
+    ),
+    terminal(
+        "draw-spatial",
+        30,
+        "babeddba6a47adf142e5068a7dd5212911fac500718fa7d90eb96120216bc765",
+        true,
+    ),
+    terminal(
+        "dash-csv-export",
+        17,
+        "dcb8336c7efd6349c7051b2d61d2a01c18b4d4554590f4aaa50847cfc15512e0",
+        false,
+    ),
+    terminal(
+        "dash-fill",
+        26,
+        "b9187bf0fa89addb0746b449aa8c408591675006309a6bb3e6a21fd612e01570",
+        false,
+    ),
+    terminal(
+        "dash-placement",
+        33,
+        "12293f4b6d69d7cf745d3f7752f211099833cf54b44b1aae983d642e6fc99db5",
+        false,
+    ),
+    terminal(
+        "dash-placed-refs",
+        19,
+        "0b81de9f4684581c3fceb207365e99394abac91556334960199c26b15bb70878",
+        false,
+    ),
+    terminal(
+        "dash-attrs",
+        134,
+        "379c47cbcf88ef267d3fe5d44426105e5ac6484dbf04834f97ec5bd62f972ef0",
+        false,
+    ),
+    terminal(
+        "spaces-roundtrip",
+        34,
+        "dc00b8e80bb6aa8d55127987721ae317e0275c34c4ea2deffdf99ad809e76143",
+        false,
+    ),
+    terminal(
+        "restore",
+        54,
+        "a8b4908f8a963abedd3ee8cbb737a1d7e6cd2e3cfe2576b607be370a78abcfed",
+        false,
+    ),
+    terminal(
+        "field-class",
+        73,
+        "10e8d5fbcfbf559489faf0e98fa6f7ab996472a5435a71c8656e2d57f9fdf345",
+        false,
+    ),
+    terminal(
+        "zip-bomb",
+        7,
+        "11d669bd8dd81d9dae264f685643e0217926b0ddbc826c180f912c1af5b498f1",
+        false,
+    ),
 ];
 const TIMEZONES: &[&str] = &[
     "UTC",
@@ -263,22 +411,19 @@ pub fn run(args: &[String]) -> io::Result<()> {
             assertions,
             failure_counter,
             buffer,
+            terminal,
         } = test;
         let source_path = root.join(format!("scripts/test-{name}.ts"));
         let source = fs::read_to_string(&source_path)?;
         let source_hash = format!("{:x}", Sha256::digest(source.as_bytes()));
+        let normalized_sha256 = terminal
+            .map(|approval| validate_terminal_source(&source, approval))
+            .transpose()?;
         copied.insert(source_path, source_hash.clone());
-        let source = source
-            .strip_prefix("#!")
-            .and_then(|_| source.split_once('\n').map(|(_, rest)| rest))
-            .unwrap_or(&source);
         let entry = stage.path.join(format!("scripts/test-{name}.ts"));
         fs::write(
             &entry,
-            format!(
-                "{source}\n;__bentooDone({{checks, failures:{}}});\n",
-                if failure_counter { "failures" } else { "0" }
-            ),
+            source_entry(&source, failure_counter, terminal.is_some()),
         )?;
         allowed.insert(
             entry.canonicalize()?,
@@ -332,13 +477,14 @@ pub fn run(args: &[String]) -> io::Result<()> {
         validate_inputs(&metadata, &stage.path, &allowed)?;
         let bundle = fs::read_to_string(output)?;
         for timezone in &timezones {
-            let (result, mut verdict) = execute_worker_in_timezone(
+            let (result, mut verdict) = execute_worker_with_terminal(
                 &browser,
                 &stage.path,
                 &bundle,
                 minimum,
                 buffer,
                 timezone,
+                terminal.is_some(),
             )?;
             if verdict.is_ok()
                 && assertions.is_some()
@@ -358,7 +504,7 @@ pub fn run(args: &[String]) -> io::Result<()> {
                 eprintln!("{name}: {error}\n{}", result["results"][0]["logs"]);
                 failed = true;
             }
-            report.push(json!({"test":name,"timezone":timezone,"source":format!("scripts/test-{name}.ts"),"sha256":source_hash,"capabilities":{"assertion_mode":assertions,"utf8_buffer":buffer,"manual_failure_counter":failure_counter},"checks":checks,"result":result,"error":error}));
+            report.push(json!({"test":name,"timezone":timezone,"source":format!("scripts/test-{name}.ts"),"sha256":source_hash,"normalized_sha256":normalized_sha256,"capabilities":{"assertion_mode":assertions,"utf8_buffer":buffer,"manual_failure_counter":failure_counter,"terminal_success_exit":terminal.is_some()},"checks":checks,"result":result,"error":error}));
         }
     }
     // Tests execute the copied bytes; a different final source tree invalidates the evidence.
@@ -426,6 +572,7 @@ fn execute_worker(
 ) -> io::Result<(Value, io::Result<()>)> {
     execute_worker_in_timezone(browser, stage, bundle, minimum, utf8_buffer, "UTC")
 }
+#[cfg(test)]
 fn execute_worker_in_timezone(
     browser: &Browser,
     stage: &Path,
@@ -434,11 +581,33 @@ fn execute_worker_in_timezone(
     utf8_buffer: bool,
     timezone: &str,
 ) -> io::Result<(Value, io::Result<()>)> {
+    execute_worker_with_terminal(
+        browser,
+        stage,
+        bundle,
+        minimum,
+        utf8_buffer,
+        timezone,
+        false,
+    )
+}
+fn execute_worker_with_terminal(
+    browser: &Browser,
+    stage: &Path,
+    bundle: &str,
+    minimum: usize,
+    utf8_buffer: bool,
+    timezone: &str,
+    terminal_success_exit: bool,
+) -> io::Result<(Value, io::Result<()>)> {
     if !supported_timezone(timezone) {
         return Err(invalid("unsupported source-test timezone"));
     }
     let zone = serde_json::to_string(timezone).map_err(invalid)?;
-    let worker = format!("const __bentooTimezone={zone};\n{}\n{}\ntry {{\n{bundle}\n}} catch(error) {{ __bentooEmit({{kind:'failure', error:String(error?.stack || error),logs:__bentooLogs}}); }}", include_str!("script_tests/worker.js"), if utf8_buffer { include_str!("script_tests/buffer.js") } else {""});
+    // The original module cannot name the bootstrap's private token/state or
+    // invoke its unwind handler. Only the three read-only entry APIs cross it.
+    let bundle_literal = serde_json::to_string(bundle).map_err(invalid)?;
+    let worker = format!("const __bentooTimezone={zone};const __bentooTerminalEnabled={terminal_success_exit};\n{}\n{}\nconst __bentooBundleURL=URL.createObjectURL(new Blob([{bundle_literal}],{{type:'text/javascript'}}));try {{ await import(__bentooBundleURL); }} catch(error) {{ if(!__bentooTerminalProtocol.unwind(error)) __bentooEmit({{kind:'failure', error:String(error?.stack || error),logs:__bentooLogs}}); }} finally {{ URL.revokeObjectURL(__bentooBundleURL); }}", include_str!("script_tests/worker.js"), if utf8_buffer { include_str!("script_tests/buffer.js") } else {""});
     let mut page = browser.page()?;
     page.command("Runtime.enable", json!({}))?;
     page.command("Network.enable", json!({}))?;
@@ -453,13 +622,17 @@ fn execute_worker_in_timezone(
         json!({"timezoneId":timezone}),
     )?;
     let js = serde_json::to_string(&worker).map_err(invalid)?;
-    page.evaluate(&format!("window.__rigResults=[]; window.__rigErrors=[];window.__rigWorker=new Worker(URL.createObjectURL(new Blob([{js}],{{type:'text/javascript'}})),{{type:'module'}});__rigWorker.onmessage=e=>__rigResults.push(e.data);__rigWorker.onerror=e=>__rigErrors.push(String(e.message));true"))?;
+    page.evaluate(&format!("window.__rigResults=[]; window.__rigErrors=[];window.__rigTerminalExits=[];window.__rigWorker=new Worker(URL.createObjectURL(new Blob([{js}],{{type:'text/javascript'}})),{{type:'module'}});__rigWorker.onmessage=e=>{{if(e.data?.kind==='terminal-exit-observed')__rigTerminalExits.push(e.data);else __rigResults.push(e.data)}};__rigWorker.onerror=e=>__rigErrors.push(String(e.message));true"))?;
     let waited = page.wait("__rigResults.length>0 || __rigErrors.length>0");
     page.evaluate("new Promise(resolve=>setTimeout(()=>resolve(true),100))")?;
-    let result = page.evaluate("({results:__rigResults, errors:__rigErrors})")?;
+    let result = page.evaluate(
+        "({results:__rigResults, errors:__rigErrors, terminalExits:__rigTerminalExits})",
+    )?;
     page.evaluate("__rigWorker.terminate();true")?;
     let events = page.take_events();
-    let verdict = waited.and_then(|_| validate_result(&result, minimum, &events));
+    let verdict = waited.and_then(|_| {
+        validate_result_with_terminal(&result, minimum, &events, terminal_success_exit)
+    });
     page.command("Page.close", json!({}))?;
     Ok((result, verdict))
 }
@@ -488,7 +661,16 @@ fn validate_metadata(metadata: &Value) -> io::Result<()> {
     }
     Ok(())
 }
+#[cfg(test)]
 fn validate_result(result: &Value, minimum: usize, events: &[Value]) -> io::Result<()> {
+    validate_result_with_terminal(result, minimum, events, false)
+}
+fn validate_result_with_terminal(
+    result: &Value,
+    minimum: usize,
+    events: &[Value],
+    terminal: bool,
+) -> io::Result<()> {
     if result["errors"].as_array().is_none_or(|e| !e.is_empty())
         || result["results"].as_array().is_none_or(|r| r.len() != 1)
     {
@@ -497,6 +679,31 @@ fn validate_result(result: &Value, minimum: usize, events: &[Value]) -> io::Resu
         )));
     }
     let r = &result["results"][0];
+    if terminal {
+        let ack = result["terminalExits"]
+            .as_array()
+            .filter(|a| a.len() == 1)
+            .and_then(|a| a.first());
+        if r["terminalSuccessExit"] != true
+            || ack.is_none_or(|a| {
+                a["kind"] != "terminal-exit-observed"
+                    || a["code"] != 0
+                    || a["checks"] != r["checks"]
+            })
+        {
+            return Err(invalid(
+                "approved terminal completion did not unwind through its private termination token",
+            ));
+        }
+    } else if r["terminalSuccessExit"] == true
+        || result
+            .get("terminalExits")
+            .is_some_and(|a| a.as_array().is_none_or(|a| !a.is_empty()))
+    {
+        return Err(invalid(
+            "terminal completion was not approved for this source rig",
+        ));
+    }
     if r["kind"] != "result"
         || r["failures"] != 0
         || r["checks"]
