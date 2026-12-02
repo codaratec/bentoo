@@ -51,6 +51,7 @@ for (const app of apps) {
     { owner: 'mail', features: ['mime-engine'], request: { op: 'mail.mime.decodeWords', text: 'ASCII' } },
     { owner: 'talk', features: ['message-text', 'message-mentions', 'message-search'], request: { op: 'talk.text.safeHref', source: 'https://example.test' } },
     { owner: 'type', features: ['page-geometry', 'paragraph-layout', 'pagination', 'footnote-pagination'], request: { op: 'type.paginate.stats' } },
+    { owner: 'type', features: ['math-parser', 'math-layout'], request: { op: 'type.math.num', value: 2 } },
     { owner: 'draw', features: ['connector-routing-1', 'connector-routing-2'], request: { op: 'draw.routing.distance', flat: [{ x: 0, y: 0 }, { x: 1, y: 1 }], point: { x: 0, y: 0 } } },
   ]
   for (const engine of engines) {

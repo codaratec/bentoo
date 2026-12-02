@@ -304,3 +304,13 @@ runs:
     - name: Type packaged Rust pagination and font measurements
       shell: bento-step {0}
       run: node scripts/test-type-rust-pagination-browser.mjs
+
+    - name: Type Rust formula parser and typesetting differential fixtures
+      # Exact AST/errors/HTML/metrics plus UTF16, number spelling and budgets.
+      shell: bento-step {0}
+      run: node scripts/test-type-rust-math.ts
+
+    - name: Type packaged Rust formula editing, printing and save
+      # Actual inline/display controls, panel focus, print geometry and recovery.
+      shell: bento-step {0}
+      run: node scripts/test-type-rust-math-browser.mjs

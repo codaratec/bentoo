@@ -39,7 +39,7 @@ in [FEATURES.md](FEATURES.md).
 | slides | Full-document snapshot history, undo/redo, view reconciliation and slide navigation. | Editing commands and controls, rich text/IME, render/animation/presentation, validation, persistence and collaboration. |
 | spaces | Page/block indexes, backlinks, parent resolution and descendants; query normalization/metadata, all field predicates, open/is/where view filtering, all/any composition and relative date-window decisions; notes arithmetic/units/percent/clock/date grammar, definitions, reading-order context and answer-format decisions. Browser Maps retain original page/block objects. | String/Number/Unicode/Intl/local-calendar primitives, view sorting, link lexing, scoped history and typing runs, block editor, Markdown, rendering, persistence and collaboration. |
 | dash | Formula lexer/parser, function aliases, scalar/vector evaluation, all 123 existing function names, range shapes/hidden masks, dependency analysis and dataset column recalculation; canonical date arithmetic, visible-cell summaries, filter predicates, survivor-based rank, distinct menu decisions and multi-key order vectors; pivot grouping/planes, all seven aggregates, subtotals/grand totals, header structure, defaults and source-row drill-down. | Input/import inference and Intl/Unicode/local-clock primitives, exact accessor/display callback scheduling, cell/structured-reference binding and spill placement, pivot DOM/labels, SQL, grid, patch history, import/export and collaboration. |
-| type | Structural units and block movement/drop planning; page/paragraph geometry and properties, line atomization, page-break selection and complete footnote pagination fixpoint. Plans map back to original blocks and exact measured lines. | DOM Range/font/image/note measurement, text input, tracked changes/comments, citations/math, scoped history, persistence and collaboration. |
+| type | Structural units and block movement/drop planning; page/paragraph geometry and properties, line atomization, page-break selection and complete footnote pagination fixpoint; original TeX-subset lexer/parser/symbols, math geometry/HTML and exact CSS number spelling. Plans map back to original blocks and exact measured lines. | DOM Range/font/image/note measurement, math controls/fonts/print DOM, text input, tracked changes/comments, citations, scoped history, persistence and collaboration. |
 | draw | Stateful uniform-grid spatial index; both format-frozen connector routing rules, anchors, rotation, elbows/curves, obstacle search, route bounds, label position and route-distance hit geometry. | Kind registry/hull projection, SVG/DOM editing, patch history, formats, persistence and password UI. |
 | form | Conditional display/visible pages and questions, answer cleaning, quiz scoring, validation and builder lint. | Exact ECMAScript lexical normalization, browser URL validation, results/export UI, encryption, collector and Store history. |
 | mail | Reference-based conversation union/find and stable ordering; search grammar, term/scope decisions, grouped matching, body normalization and day-start correction; complete MIME headers/addresses/transfers/parts, RFC 2047/2231 decoding, summaries/snippets, RFC dates, mbox splitting and message construction. Browser maps plans to original message/folder/thread objects. | Charset/Unicode/ISO-date/UTC-clock/entropy primitives, lazy body lookup, ICS/calendar decisions, reader/composer controls, structural history and persistence. |
@@ -100,15 +100,36 @@ a reply is lost, so a whole-operation recovery cannot silently mint new IDs
 or boundaries. No native resources are retained between requests.
 
 MIME inputs are bounded to four million UTF-16 units with cumulative projection,
-continuation, work and output checks. Long multipart boundaries, overlapping
+continuation, work and output checks. At most 20,000 headers are retained
+cumulatively across the MIME tree, before constructing the output JSON. Long
+multipart boundaries, overlapping
 non-line-start delimiter hits and expanded writer output refuse explicitly;
 header folding uses a cursor rather than repeatedly copying the remaining text.
 The original depth-50/node-20,000 degradation is preserved. Frozen compatibility
 retains large/special input support and never returns a plausible partial MIME
-result. Verification passes 3,587 exact differential checks, 95 actual lost-reply
-checks and 3,569 unavailable-engine checks, plus the original 225 MIME checks.
+result. Verification passes 3,596 exact differential checks, 102 actual lost-reply
+checks and 3,576 unavailable-engine checks, plus the original 225 MIME checks.
 Packaged chooser/import/reader/attachment/source-export/composer/draft/history/
 save-reopen flows complete in one own WASM with no native refusal or network.
+
+Type routes formula parsing, symbol tables, layout, HTML escaping and CSS number
+spelling through stateless `type.math.*` operations. The existing TeX subset,
+AST/errors, geometry and rendered bytes are preserved, including explicit
+undefined fields and every UTF-16 code unit. Source truncation stays at 8,000
+units. Native command recursion is limited to 48; AST/layout depth to 96 and
+20,000 nodes; rendered HTML to one million units with 32 million cumulative
+append work. Direct-AST projection has its own limits and rejects accessors,
+custom arrays/prototypes and unsupported styles before evaluation.
+An iterative prime/subscript chain is depth-checked before nesting an old tree,
+preventing quadratic construction outside the parser's recursive path.
+Compatibility recovers the complete original operation, without native handles.
+
+The math corpus passes 11,141 exact checks over 734 formulas and 2,204 proven
+WASM calls. Packaged browser checks pass 116 assertions, including normal and
+unavailable-WASM editing, previews, undo/redo, read-only/selection/deletion guards,
+resource refusal, independent print geometry and save/reopen. The existing
+math-panel focus loss and missing display-formula print output/styles are fixed.
+Font measurement, DOM creation and print-window controls remain browser work.
 
 Existing `bento/*` formats, plaintext `#bento-doc`, MIME identifiers, `docId`,
 signed shell grammar and self-save splice contract remain unchanged.
@@ -222,6 +243,8 @@ node scripts/test-dash-rust-pivot.ts
 node scripts/test-dash-rust-pivot-browser.mjs
 node scripts/test-type-rust-pagination.ts
 node scripts/test-type-rust-pagination-browser.mjs
+node scripts/test-type-rust-math.ts
+node scripts/test-type-rust-math-browser.mjs
 node scripts/test-draw-rust-routing.ts
 node scripts/test-draw-rust-routing-browser.mjs
 node talk/tests/runtime-parity.mjs
@@ -259,15 +282,23 @@ Measured local build on 2026-12-02 (KiB rounded, excluding later user assets):
 | App | Own WASM | Single compressed HTML |
 | --- | ---: | ---: |
 | slides | 240 KiB | 799 KiB |
-| spaces | 352 KiB | 624 KiB |
-| dash | 734 KiB | 1016 KiB |
-| type | 351 KiB | 487 KiB |
+| spaces | 464 KiB | 699 KiB |
+| dash | 835 KiB | 1072 KiB |
+| type | 553 KiB | 592 KiB |
 | draw | 423 KiB | 371 KiB |
 | form | 299 KiB | 305 KiB |
 | talk | 398 KiB | 354 KiB |
-| mail | 333 KiB | 335 KiB |
+| mail | 480 KiB | 419 KiB |
 
-The integrated workspace passed 85 native Rust tests and strict clippy, all
+The four new engines were rechecked after integration and rebuilding all eight
+payloads. Their packaged browser workflows, all eight offline app loads and
+32 payload-isolation negative variants passed. CI registration passed 2,828
+checks. The static Nginx export was refreshed and the native HTTP/CDP runner
+verified the English hub, eight own-module apps, slides edits/presentation,
+Word chooser/import/history/save and Excel chooser/edit/full source-package
+retention including chart/image/comment/VML/table and opaque VBA bytes.
+
+The integrated workspace passed 106 native Rust tests and strict clippy, all
 eight app typechecks (TypeScript 5.8 and native 7), builds and shell gates,
 actual embedded ABI/host/differential fixtures, eight offline browser loads and
 packaged-payload isolation with 32 negative variants. The formula engine passed

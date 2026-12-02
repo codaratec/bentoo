@@ -71,6 +71,7 @@ name = "bentoo-type-runtime"
 version = "0.1.0"
 dependencies = [
  "bentoo-runtime-core",
+ "ryu-js",
  "serde_json",
 ]
 
