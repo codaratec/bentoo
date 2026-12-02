@@ -13,3 +13,4 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 bentoo-runtime-core = { path = "../../core" }
 serde_json.workspace = true
+ryu-js.workspace = true

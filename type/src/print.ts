@@ -32,6 +32,7 @@ import { docStyleCss } from './docstyles.ts';
 import { embedHtml } from './embed.ts';
 import { applyOptical, opticalOn } from './micro.ts';
 import { fieldContext, fillFieldsHtml, pagination } from './fields.ts';
+import { MATH_PRINT_CSS } from './math/print-css.ts';
 
 export interface PrintOptions {
   /** running head text; omitted = the document title */
@@ -127,6 +128,7 @@ sup.t-note { font: 600 9px/1 -apple-system, system-ui, sans-serif; color: #7a520
 .t-fn p { margin: 0 0 2px; text-align: left; text-indent: 0; padding-top: 0; }
 .t-fn b { font: 600 9px/1 -apple-system, system-ui, sans-serif; color: #7a5200;
           vertical-align: super; margin-right: 4px; }
+${MATH_PRINT_CSS}
 `;
 }
 
@@ -184,7 +186,7 @@ function bodyHtml(doc: TypeDoc, lang: string): string {
       // shows exactly what the screen does: a block's own align/sb/sa/lh/ind
       // beats its style, both beat the document's plain CSS defaults.
       const st = [docStyleCss(doc, b), blockStyle(b)].filter(Boolean).join(';');
-      out.push(`<${TAG[b.kind]} data-id="${esc(b.id)}"${st ? ` style="${esc(st)}"` : ''}>` +
+      out.push(`<${TAG[b.kind]} data-id="${esc(b.id)}"${b.kind === 'math' ? ' data-kind="math"' : ''}${st ? ` style="${esc(st)}"` : ''}>` +
                `${blockHtml(b)}</${TAG[b.kind]}>`);
     }
   }
