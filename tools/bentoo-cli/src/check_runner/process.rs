@@ -12,6 +12,7 @@ pub(super) struct Outcome {
     pub code: Option<i32>,
     pub ms: u64,
     pub note: String,
+    pub memory: memory::Usage,
 }
 struct Capture {
     bytes: Vec<u8>,
@@ -64,6 +65,7 @@ pub(super) fn execute(
             code: None,
             ms: 0,
             note: "cancelled before spawn".into(),
+            memory: memory::Usage::default(),
         });
     }
     let mut command = Command::new(program);
@@ -108,6 +110,7 @@ pub(super) fn execute(
                 code: None,
                 ms: started.elapsed().as_millis() as u64,
                 note: format!("native process spawn failed: {e}"),
+                memory: memory::Usage::default(),
             });
         }
     };
@@ -133,17 +136,27 @@ pub(super) fn execute(
             .ok_or_else(|| invalid("native child stderr missing"))?,
     );
     let mut stopped = None;
+    let mut sampler = memory::Sampler::new();
     let exit = loop {
+        if sampler.due(started.elapsed()) {
+            sampler.sample(started.elapsed(), group.memory());
+        }
         if let Some(status) = child.try_wait()? {
             break status;
         }
         if cancel.load(Ordering::Acquire) {
             stopped = Some(Status::Cancelled);
+            if started.elapsed() >= Duration::from_millis(200) {
+                sampler.sample(started.elapsed(), group.memory());
+            }
             group.stop(&mut child)?;
             break child.wait()?;
         }
         if started.elapsed().as_millis() >= timeout_ms as u128 {
             stopped = Some(Status::TimedOut);
+            if started.elapsed() >= Duration::from_millis(200) {
+                sampler.sample(started.elapsed(), group.memory());
+            }
             group.stop(&mut child)?;
             break child.wait()?;
         }
@@ -151,6 +164,9 @@ pub(super) fn execute(
     };
     // Closing a successful parent's own group also terminates descendants it
     // left running, so their inherited output pipes cannot stall the runner.
+    if stopped.is_none() && started.elapsed() >= Duration::from_millis(200) {
+        sampler.sample(started.elapsed(), group.memory());
+    }
     group.stop(&mut child)?;
     let out = stdout
         .join()
@@ -198,6 +214,7 @@ pub(super) fn execute(
         code: exit.code(),
         ms: started.elapsed().as_millis() as u64,
         note,
+        memory: sampler.finish(),
     })
 }
 pub(super) fn has_skip(text: &str) -> bool {
@@ -214,6 +231,8 @@ pub(super) fn has_skip(text: &str) -> bool {
 struct Group {
     pid: i32,
     stopped: bool,
+    #[cfg(target_os = "linux")]
+    memory: memory::linux::Tree,
 }
 #[cfg(unix)]
 impl Group {
@@ -221,7 +240,22 @@ impl Group {
         Ok(Self {
             pid: child.id().try_into().map_err(invalid)?,
             stopped: false,
+            #[cfg(target_os = "linux")]
+            memory: memory::linux::Tree::new(child.id()),
         })
+    }
+    fn memory(&mut self) -> io::Result<Option<u64>> {
+        #[cfg(target_os = "linux")]
+        {
+            self.memory.sample()
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                "native resident-memory sampling is available on Windows/Linux",
+            ))
+        }
     }
     fn stop(&mut self, child: &mut Child) -> io::Result<()> {
         if self.stopped {
@@ -341,6 +375,9 @@ impl Group {
             return Err(error);
         }
         Ok(group)
+    }
+    fn memory(&mut self) -> io::Result<Option<u64>> {
+        memory::windows::sample(self.handle)
     }
     fn stop(&mut self, _child: &mut Child) -> io::Result<()> {
         if self.stopped {
