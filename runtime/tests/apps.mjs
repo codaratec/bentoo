@@ -45,6 +45,7 @@ for (const app of apps) {
     { owner: 'dash', features: ['formula-engine'], request: { op: 'dash.formula.functions' } },
     { owner: 'dash', features: ['filter-engine'], request: { op: 'dash.filter.scalar', kind: 'blank', a: null } },
     { owner: 'spaces', features: ['spaces-query', 'spaces-filter'], request: { op: 'spaces.query.meta', filter: {} } },
+    { owner: 'spaces', features: ['notes-calculator'], request: { op: 'spaces.calc', mode: 'evaluate', source: '2+2' } },
     { owner: 'mail', features: ['mail-search'], request: { op: 'mail.search.parse', source: 'from:ana', host: [] } },
     { owner: 'talk', features: ['message-text', 'message-mentions', 'message-search'], request: { op: 'talk.text.safeHref', source: 'https://example.test' } },
     { owner: 'type', features: ['page-geometry', 'paragraph-layout', 'pagination', 'footnote-pagination'], request: { op: 'type.paginate.stats' } },

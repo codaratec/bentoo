@@ -355,6 +355,14 @@ runs:
       shell: bento-step {0}
       run: node scripts/test-spaces-rust-query.ts
 
+    - name: Spaces Rust notes calculator differential fixtures
+      shell: bento-step {0}
+      run: node scripts/test-spaces-rust-calc.ts
+
+    - name: Spaces packaged Rust calculator editing and save
+      shell: bento-step {0}
+      run: node scripts/test-spaces-rust-calc-browser.mjs
+
     - name: Spaces packaged Rust filter and local date windows
       shell: bento-step {0}
       run: node scripts/test-spaces-rust-query-browser.mjs

@@ -40,6 +40,8 @@ export const TIERS = ['fast', 'full', 'deep']
 
 /** @type {Entry[]} */
 export const ENTRIES = [
+  { rig: 'test-spaces-rust-calc.ts', tier: 'fast', why: 'actual independent spaces WASM versus original calculator over exact arithmetic, units, local-calendar primitives, formats and reading-order context with bounded recovery' },
+  { rig: 'test-spaces-rust-calc-browser.mjs', tier: 'full', why: 'trusted notes edits, live answers and Tab preview commit, scoped undo, offline save/reopen and lost native reply recovery in one own WASM' },
   { rig: 'test-dash-rust-filter.ts', tier: 'fast', why: 'actual dash WASM predicates, ranks, distinct continuation and proven multi-key ordering with exact callback schedules and lost-reply recovery' },
   { rig: 'test-dash-rust-filter-browser.mjs', tier: 'full', why: 'trusted checkbox/rank/multi-sort controls preserve unchanged document identity and the original view/data history behavior in one own WASM' },
   { rig: 'test-spaces-rust-query.ts', tier: 'fast', why: 'actual spaces WASM query metadata, all-any field predicates and local date windows with exact primitive tapes, resource limits and session recovery' },

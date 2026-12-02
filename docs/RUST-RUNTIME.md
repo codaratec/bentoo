@@ -37,7 +37,7 @@ in [FEATURES.md](FEATURES.md).
 | App | Executing in its own Rust module | Still in the existing TypeScript implementation |
 | --- | --- | --- |
 | slides | Full-document snapshot history, undo/redo, view reconciliation and slide navigation. | Editing commands and controls, rich text/IME, render/animation/presentation, validation, persistence and collaboration. |
-| spaces | Page/block indexes, backlinks, parent resolution and descendants; query normalization/metadata, all field predicates, open/is/where view filtering, all/any composition and relative date-window decisions. Browser Maps retain original page/block objects. | String/Number/Unicode/Intl/local-calendar primitives, view sorting, link lexing, scoped history and typing runs, block editor, Markdown, rendering, persistence and collaboration. |
+| spaces | Page/block indexes, backlinks, parent resolution and descendants; query normalization/metadata, all field predicates, open/is/where view filtering, all/any composition and relative date-window decisions; notes arithmetic/units/percent/clock/date grammar, definitions, reading-order context and answer-format decisions. Browser Maps retain original page/block objects. | String/Number/Unicode/Intl/local-calendar primitives, view sorting, link lexing, scoped history and typing runs, block editor, Markdown, rendering, persistence and collaboration. |
 | dash | Formula lexer/parser, function aliases, scalar/vector evaluation, all 123 existing function names, range shapes/hidden masks, dependency analysis and dataset column recalculation; canonical date arithmetic, visible-cell summaries, filter predicates, survivor-based rank, distinct menu decisions and multi-key order vectors. | Input/import inference and Intl/Unicode/local-clock primitives, exact accessor/display callback scheduling, cell/structured-reference binding and spill placement, pivots, SQL, grid, patch history, import/export and collaboration. |
 | type | Structural units and block movement/drop planning; page/paragraph geometry and properties, line atomization, page-break selection and complete footnote pagination fixpoint. Plans map back to original blocks and exact measured lines. | DOM Range/font/image/note measurement, text input, tracked changes/comments, citations/math, scoped history, persistence and collaboration. |
 | draw | Stateful uniform-grid spatial index; both format-frozen connector routing rules, anchors, rotation, elbows/curves, obstacle search, route bounds, label position and route-distance hit geometry. | Kind registry/hull projection, SVG/DOM editing, patch history, formats, persistence and password UI. |
@@ -52,6 +52,29 @@ snapshots would regress memory usage and undo semantics. No existing UI feature
 has been removed to simulate a complete migration.
 
 ## Compatibility and budgets
+
+The notes calculator now executes through `spaces.calc` in spaces' own module.
+Its frozen `calc-compat.ts` retains the original behavior for unavailable engines,
+oversized pages/contexts, unsafe accessors and the old evaluator's exceptional
+inputs. Rust owns tokenization, parsing, unit conversions, percentages, clock
+arithmetic, definitions, contiguous-figure runs, page context and format selection.
+Only Date calendar construction/UTC parts, ECMAScript exponentiation/number
+spelling and ICU number formatting are browser primitives. A request-local
+journal supplies each primitive once; retries retain no native handles. The
+document still stores expression text alone. Context Maps/figure arrays and
+the existing scoped edit history retain their identities and mutation rules.
+The original page-paint refresh policy also remains: entering reading view
+recomputes answers after a definition edit; the editor's ghost preview and public
+calculator API read the changed context immediately.
+
+Projection is limited to 4,096 context entries, 512 page lines, 64 Ki UTF-16
+units of cumulative page/context text and 1,024 primitive steps. The original
+200-unit expression limit remains. Differential verification covers 6,281 exact
+assertions, including signed zero, optional fields, prototype labels, units,
+timezones, formats and legacy exceptions. The ordinary corpus completes 6,011
+Rust operations without compatibility. Packaged browser checks cover 68 assertions
+over trusted edits, Tab confirmation, reading mode, undo/redo, response loss,
+offline save/reopen and unavailable-WASM recovery.
 
 Existing `bento/*` formats, plaintext `#bento-doc`, MIME identifiers, `docId`,
 signed shell grammar and self-save splice contract remain unchanged.
