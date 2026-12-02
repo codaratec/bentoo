@@ -1,0 +1,163 @@
+// SPDX-License-Identifier: MIT
+//! Read-only migration inventory. An available native smoke test is never a
+//! declaration that hundreds of historical regression rigs have been ported.
+use regex::Regex;
+use serde_json::{json, Value};
+use std::{
+    collections::BTreeSet,
+    fs, io,
+    path::{Path, PathBuf},
+};
+fn invalid(s: impl Into<String>) -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidData, s.into())
+}
+fn files(dir: &Path, out: &mut Vec<PathBuf>) -> io::Result<()> {
+    for e in fs::read_dir(dir)? {
+        let e = e?;
+        let kind = e.file_type()?;
+        if kind.is_symlink() {
+            return Err(invalid("workflow audit refuses links"));
+        }
+        if kind.is_dir() {
+            files(&e.path(), out)?;
+        } else if matches!(
+            e.path().extension().and_then(|s| s.to_str()),
+            Some("yml" | "yaml")
+        ) {
+            out.push(e.path());
+        }
+    }
+    Ok(())
+}
+fn inspect(
+    path: &str,
+    text: &str,
+    commands: &mut Vec<Value>,
+    actions: &mut Vec<Value>,
+    rigs: &mut BTreeSet<String>,
+) {
+    let node = Regex::new(r"(?:^|[\s;&|()])(?:node(?:js)?|npm|npx)(?:$|[\s;&|()])").unwrap();
+    let rig = Regex::new(r"scripts/test-[A-Za-z0-9_.-]+\.(?:mjs|ts|js)").unwrap();
+    let uses = Regex::new(r"^\s*(?:-\s*)?uses:\s*([^\s#]+)").unwrap();
+    let mut run_indent = None;
+    for (line_no, line) in text.lines().enumerate() {
+        let trim = line.trim();
+        if trim.starts_with('#') || trim.is_empty() {
+            continue;
+        }
+        let indent = line.len() - line.trim_start().len();
+        if let Some(c) = uses.captures(line) {
+            let action = c[1].trim_matches(['\'', '"']);
+            if !action.starts_with("./") && !action.starts_with("docker://") {
+                actions.push(json!({"path":path,"line":line_no+1,"action":action,"classification":if action.starts_with("actions/"){"runner-node-action"}else{"external-action-needs-runtime-review"}}));
+            }
+        }
+        if run_indent.is_some_and(|n| indent <= n) {
+            run_indent = None;
+        }
+        let body = if trim.starts_with("run:") || trim.starts_with("- run:") {
+            let value = trim.split_once("run:").unwrap().1.trim();
+            if matches!(value, "|" | ">" | "|-" | ">-" | "|+" | ">+") {
+                run_indent = Some(indent + usize::from(trim.starts_with("- ")) * 2);
+                ""
+            } else {
+                value
+            }
+        } else if run_indent.is_some() {
+            trim
+        } else {
+            continue;
+        };
+        for r in rig.find_iter(body) {
+            rigs.insert(r.as_str().to_owned());
+        }
+        if node.is_match(body) {
+            // The denial fixture intentionally calls a Rust executable named
+            // node. Keep it visible, but do not count it as a Node dependency.
+            let denial =
+                body.starts_with("if node --version; then") && body.contains("Node denial fixture");
+            commands.push(json!({"path":path,"line":line_no+1,"kind":if denial{"native-denial-probe"}else{"legacy-node-command"}}));
+        }
+    }
+}
+pub fn inventory(root: &Path) -> io::Result<Value> {
+    let mut paths = vec![];
+    files(&root.join(".github"), &mut paths)?;
+    paths.sort();
+    let (mut commands, mut actions, mut rigs) = (vec![], vec![], BTreeSet::new());
+    for path in &paths {
+        let relative = path
+            .strip_prefix(root)
+            .map_err(|_| invalid("workflow outside repository"))?
+            .to_string_lossy()
+            .replace('\\', "/");
+        inspect(
+            &relative,
+            &fs::read_to_string(path)?,
+            &mut commands,
+            &mut actions,
+            &mut rigs,
+        );
+    }
+    let remaining = commands
+        .iter()
+        .filter(|v| v["kind"] == "legacy-node-command")
+        .count();
+    Ok(
+        json!({"format":1,"goal":"no Node in build, test, CI or release workflows","complete":false,"ci_scan_clear":remaining==0&&actions.is_empty(),"scope":"static CI inventory, not a transitive execution proof; full historical runner and release orchestration are still pending","workflow_files":paths.len(),"legacy_command_lines":remaining,"javascript_or_unreviewed_actions":actions.len(),"registered_legacy_test_rigs":rigs.len(),"native_equivalents_available":["runtime/tests/abi.mjs","runtime/tests/apps.mjs","scripts/test-runtime-isolation.mjs"],"commands":commands,"actions":actions,"legacy_test_rigs":rigs,"remaining_areas":["historical regression collection and affected-check/sweep planner","release/site/gallery orchestration","host/server development workflows"]}),
+    )
+}
+pub fn run(args: &[String]) -> io::Result<()> {
+    let (mut root, mut strict, mut machine) = (crate::default_root()?, false, false);
+    let mut at = 1;
+    while at < args.len() {
+        match args[at].as_str() {
+            "--root" => {
+                at += 1;
+                root = PathBuf::from(args.get(at).ok_or_else(|| invalid("--root needs a path"))?);
+            }
+            "--strict" => strict = true,
+            "--json" => machine = true,
+            _ => {
+                return Err(invalid(
+                    "node-audit accepts --root PATH, --strict and --json",
+                ))
+            }
+        }
+        at += 1;
+    }
+    let value = inventory(&crate::canonical_root(root)?)?;
+    if machine {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&value).map_err(|e| invalid(e.to_string()))?
+        );
+    } else {
+        println!("Node migration: {} legacy command lines, {} JavaScript/unreviewed actions, {} historical test rigs",value["legacy_command_lines"],value["javascript_or_unreviewed_actions"],value["registered_legacy_test_rigs"]);
+        println!("Native runtime ABI, app boundary and payload isolation equivalents are available; the full historical regression collection remains required.");
+    }
+    if strict && value["complete"] != true {
+        return Err(invalid("Node-free migration is incomplete; inspect bentoo node-audit --json. Existing regression gates have not been removed."));
+    }
+    Ok(())
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn only_execution_fields_are_counted() {
+        let (mut c, mut a, mut r) = (vec![], vec![], BTreeSet::new());
+        inspect("ci.yml","# node unused.ts\nname: node examples\nsteps:\n  - run: node scripts/test-one.ts\n  - run: |\n      npm ci\n      node scripts/test-two.mjs\n    env:\n      NOTE: node ignored\n  - uses: actions/checkout@v4\n  - uses: ./local\n  - uses: docker://alpine:latest\n",&mut c,&mut a,&mut r);
+        assert_eq!(c.len(), 3);
+        assert_eq!(a.len(), 1);
+        assert_eq!(r.len(), 2);
+    }
+    #[test]
+    fn denial_probe_is_visible_and_cannot_hide_other_commands() {
+        let (mut c, mut a, mut r) = (vec![], vec![], BTreeSet::new());
+        inspect("ci.yml","run: |\n  if node --version; then echo \"the Node denial fixture did not take effect\"; exit 1; fi\n  node scripts/test-real.ts\n  echo a-node-label\n",&mut c,&mut a,&mut r);
+        assert_eq!(c.len(), 2);
+        assert_eq!(c[0]["kind"], "native-denial-probe");
+        assert_eq!(c[1]["kind"], "legacy-node-command");
+    }
+}

@@ -10,12 +10,30 @@ From the repository root:
 ```sh
 cargo run --release --locked --manifest-path tools/bentoo-cli/Cargo.toml -- build --all
 cargo run --release --locked --manifest-path tools/bentoo-cli/Cargo.toml -- check --all --browser
+cargo run --release --locked --manifest-path tools/bentoo-cli/Cargo.toml -- test-runtime --all
 cargo run --release --locked --manifest-path tools/bentoo-cli/Cargo.toml -- serve --port 4174
 ```
 
 Open `http://127.0.0.1:4174/` for the existing English-default launcher and its
 language picker. Each card opens its independently built office application.
 The server serves the current files; rebuilding an app takes effect on refresh.
+
+`check` requires the current version-2 native build receipt, including actual
+staged source/output hashes and the compiled builder recipe. Rebuild the CLI
+after changing its sources, then rebuild affected apps. An old HTML or an old
+executable cannot pass by typechecking a changed source tree.
+
+`test-runtime` runs 9,727 native Wasmi assertions over the actual eight modules
+and packed shells, including every payload-isolation negative control. This
+ports three foundational rigs; the historical full collection remains separate.
+`node-audit --json` lists that remaining migration work; `--strict` fails while
+full regression/release orchestration remains unfinished.
+
+Native offline artifact commands are `sign-payload`, `sign-release`,
+`sign-history`, `sign-packs`, `verify-signature`, `pack-list`, `pack-index-check`,
+`history-next` and `history-validate`. Use their `--help` for file options.
+Signing always requires an explicit key path; these commands never publish or
+perform the maintainer's complete release workflow.
 
 Build a standalone executable once, then run it without a Rust installation:
 

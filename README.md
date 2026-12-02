@@ -118,7 +118,9 @@ See [implemented features and known gaps](docs/FEATURES.md) and the
 ## Build from source
 
 Online hosting uses static HTML and each app's embedded WASM; no Node server
-runs in production. Node is permitted for building, testing and releasing.
+runs in production. The migration goal now also removes Node from build,
+testing, CI and release workflows; the historical runner/release chain still
+needs migration with its regression coverage preserved.
 See [static deployment](deploy/static/README.md).
 
 Use the native Rust CLI for the eight office applications. This build path
@@ -135,7 +137,8 @@ tools/bentoo-cli/target/release/bentoo serve --port 4174
 
 On Windows use `bentoo.exe`; the browser check needs Chrome/Chromium. See
 [native build instructions and remaining migration work](docs/NODE-FREE.md).
-Historical Node-based build, regression and release tools remain supported.
+Historical Node-based regression and release orchestration remains unfinished
+migration work. `bentoo node-audit --strict` reports that state explicitly.
 Releases are cut locally by the
 maintainer — see
 [docs/RELEASING.md](docs/RELEASING.md).

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The bentoo authors
 mod browser;
+mod build_receipt;
 mod commands;
 mod convert;
 mod deploy;
@@ -8,7 +9,10 @@ mod deps;
 mod frontend;
 mod history;
 mod i18n;
+mod node_audit;
 mod pack;
+mod release_artifacts;
+mod release_commands;
 mod runtime;
 mod serve;
 
@@ -38,6 +42,10 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo convert [--out DIRECTORY]\n",
             "bentoo release-history [--warn]\n",
             "bentoo tools\n",
+            "bentoo node-audit [--strict] [--json]\n",
+            "bentoo test-runtime [--all | --app NAME]\n",
+            "bentoo sign-payload/sign-release/sign-history/sign-packs [explicit file/key options]\n",
+            "bentoo verify-signature/pack-list/pack-index-check/history-next/history-validate [file options]\n",
             "bentoo serve [--host IP] [--port PORT]\n\n",
             "All commands accept --root PATH. Export defaults to deploy/static/public.\n",
             "Serve defaults to loopback 127.0.0.1:4174; port 0 chooses an available port.\n",
@@ -48,6 +56,12 @@ fn run(args: Vec<String>) -> io::Result<()> {
     if matches!(args[0].as_str(), "--version" | "-V") {
         println!("bentoo {}", env!("CARGO_PKG_VERSION"));
         return Ok(());
+    }
+    if args[0] == "node-audit" {
+        return node_audit::run(&args);
+    }
+    if release_commands::handles(&args[0]) {
+        return release_commands::run(&args);
     }
     if commands::handles(&args[0]) {
         return commands::run(args);

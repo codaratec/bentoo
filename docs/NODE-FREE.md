@@ -1,11 +1,16 @@
-# Node-free online runtime
+# Node-free toolchain migration
 
-The deployment requirement is **no Node.js process or installation at runtime**.
-Build, test and release tools may use Node. The eight editors run in the browser
+The requirement expanded on 2026-12-02: **build, test, CI and release workflows
+must also become independent of Node.js**. The historical affected-check/sweep
+collection and full release/site/host orchestration still need migration.
+Their coverage is retained until equivalent native checks are implemented.
+`bentoo node-audit --strict` reports this incomplete state explicitly.
+
+The online requirement is already met. The eight editors run in the browser
 as self-contained HTML plus one embedded Rust/WASM module per app. Static
 hosting needs no application server. See [static deployment](../deploy/static/README.md).
 
-## Optional native development workflow
+## Default native development workflow
 
 `tools/bentoo-cli` builds the eight office apps from their TypeScript/CSS and
 Rust sources, checks them and serves the local launcher. These commands do not
@@ -47,11 +52,15 @@ tools/bentoo-cli/target/release/bentoo convert --out local-converter
 | `typecheck` | Microsoft native TypeScript compiler, pinned to 7.0.2. Strict semantic checks remain enabled. Asset declarations describe the native bundler's imports. |
 | `build` | Fresh isolated sources, native esbuild 0.28.1, audited Reveal/Moveable transforms, inline assets, Rust Zopfli packing and shell/splice checks. Both branded and historical filenames are written. |
 | `check` | Current runtimes/catalogs, semantic typechecks, native shell/splice checks and inspection of the actual packed JS for one own WASM and no other app's dormant payload. |
+| `test-runtime` | Actual Wasmi ABI/history checks, 2,000 floating-point patterns, 250 view fixtures, eight app boundaries and all 32 packaged isolation negative controls. |
+| `node-audit [--strict] [--json]` | Static CI inventory and explicit unfinished work. Not a proof of transitive execution or full historical coverage. |
 | `browser-check` / `check --browser` | Native WebSocket CDP driver and Chrome/Chromium. Offline startup, English default, one own module, no remote WASM, screenshots, synchronous loader conformance and key DOCX/XLSX editor workflows. |
 | `serve` | Read-only loopback HTTP server with fixed routes, GET/HEAD, bounded workers/headers and traversal/symlink rejection. |
 | `export` | Byte-preserving deployment allowlist and SHA-256 manifest. No build SDK or application server is exported. |
 | `online-check --base-url URL` | Actual static launcher and eight browser editors over HTTP; external network and WebSockets remain blocked in the test profile. |
 | `release-history [--warn]` | Verify public P-256 signatures and the bundled iOS release-history floor. Does not sign, publish or deploy anything. |
+| `sign-payload`, `sign-release`, `sign-history`, `sign-packs` | Offline P-256/P1363 artifacts with explicit key paths, exact payload bytes, append-only history and complete pack indexes. No private-key discovery, network, release or publication. |
+| `verify-signature`, `pack-list`, `pack-index-check`, `history-next`, `history-validate` | Native artifact/schema/signature inspection and unsigned history planning. |
 
 Set `CHROME_PATH` if Chrome/Chromium is outside the detected locations.
 Screenshots and Office test outputs stay inside the CLI's ignored `.cache`.
@@ -70,8 +79,21 @@ Each generated document still contains only its own app WASM. Plaintext
 splicing remain compatible. Native development builds use the supported
 deflate-b86 carrier for every app. They differ in compression and identifier
 names from historical Vite/Terser/LZMA builds; they are not maintainer-signed
-releases. The native gate explicitly rejects historical codecs outside its
-implemented scope; the existing release gate remains available for those.
+releases. The native gate now reads all three permanent carriers, including
+historical LZMA-b91 and deflate-b64, with bounded expansion and corruption checks.
+Native builds continue to emit deflate-b86.
+
+`check` requires a version-2 build receipt: actual HTML/decoded JS/CSS hashes,
+source and native-cache contents, and the builder executable. A compile-time
+recipe hash prevents an old CLI from attesting changed builder code. The actual
+copied source bytes are bound before transforms, alongside workspace snapshots,
+so a temporary edit followed by undo cannot attest the wrong staged input.
+Legacy/missing receipts require `bentoo build`; typechecking alone cannot make
+old HTML current. Receipts are local build metadata, not release signatures.
+
+The native CI job uses Git checkout directly. JavaScript Actions can start the
+runner's bundled Node by absolute path despite project PATH denial. The legacy
+required `validate` job still needs migration with its existing coverage intact.
 
 ## Verification and migration boundary
 
@@ -88,11 +110,25 @@ it does not replace the full historical regression collection with eight
 startup checks.
 
 Existing Node regression rigs, the affected-check/sweep planner, legacy CI job,
-signed release/site/gallery generation, and host/server development tooling
-are allowed toolchain dependencies. They remain intact so coverage and release
-gates are preserved. They are not copied into the static deployment. The
+release/site/gallery orchestration, and host/server development tooling are
+remaining migration work, not accepted final dependencies. They remain intact
+until equivalent native coverage and release gates are implemented. They are
+not copied into the static deployment. The
 remaining TypeScript editor engines still need migration if the goal is a
 Rust-only editor; they run in the browser and introduce no Node requirement.
+
+```sh
+tools/bentoo-cli/target/release/bentoo test-runtime --all
+tools/bentoo-cli/target/release/bentoo node-audit --json
+# Nonzero while historical runner/release orchestration remains unfinished:
+tools/bentoo-cli/target/release/bentoo node-audit --strict
+```
+
+Artifact commands accept `--help`, `--root` and optional `--out`. Every signing
+command requires an explicit `--key PATH`. They generate local artifacts and
+do not perform the maintainer's full release. Temporary test JWKs and Chrome
+WebCrypto verify both signature directions and JSON number/property ordering;
+no real signing keys, release or remote deployment were used.
 
 Local verification on Windows, 2026-12-01: 74 CLI tests, strict Clippy and
 46 runtime tests passed. A checkout with no app dependencies or previous
@@ -104,3 +140,19 @@ Word/Excel/presentation flows passed the native browser driver. Docker was
 not installed locally, so the container image was not executed here; the
 Nginx configuration and server were tested directly. These are selected
 checks, not a claim that every historical release rig was run.
+
+On 2026-12-02, the enhanced path passed 113 ordinary native CLI tests, the
+explicit Chrome WebCrypto test and the serialized stale-source/stale-builder
+integration test (115 distinct tests). Strict Clippy passed. With Rust denial
+executables shadowing Node/npm/npx and Node absent from PATH, all eight source
+builds, the converter, typechecks, receipt/shell checks and real offline browser
+flows passed without an attempted Node invocation. The Wasmi suite passed
+9,727 assertions, 2,000 exact float patterns, 250 view cases and all 32 isolation
+negative controls. The native static export and real Nginx HTTP/CDP flows also
+passed with PATH restricted to the denial fixtures and System32.
+
+The old Node affected-check/sweep was not executed in this validation because
+the expanded requirement excludes Node. The native CI changes have not been
+executed on GitHub's runners locally. The full collection of 614 registered
+historical rigs and release/site/host orchestration remain open migration work;
+the strict audit is expected to fail until those contracts are replaced.

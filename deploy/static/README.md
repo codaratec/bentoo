@@ -3,19 +3,17 @@
 This image serves the launcher and eight self-contained HTML apps through
 Nginx. Each app executes its own embedded WASM in the browser. The online
 container has no Node.js/npm or application build SDK. Nginx serves the static
-files without an application backend. Node.js remains permitted for development,
-tests and releases.
+files without an application backend. Build, test and release tools are also
+being migrated; see [remaining work](../../docs/NODE-FREE.md).
 
-For production, use the existing optimized builds after installing the locked
-development dependencies. From the repository root (POSIX shell):
+Use native builds and verification from the repository root (POSIX shell):
 
 ```sh
-for app in slides spaces dash type draw form talk mail; do
-  npm --prefix "$app" run build:single
-  node scripts/shell-gate.mjs "$app/dist-single/bentoo_$app.bento.html"
-done
-node scripts/test-runtime-isolation.mjs
-cargo run --manifest-path tools/bentoo-cli/Cargo.toml -- export --out deploy/static/public
+cargo build --release --locked --manifest-path tools/bentoo-cli/Cargo.toml
+tools/bentoo-cli/target/release/bentoo build --all
+tools/bentoo-cli/target/release/bentoo check --all --browser
+tools/bentoo-cli/target/release/bentoo test-runtime --all
+tools/bentoo-cli/target/release/bentoo export --out deploy/static/public
 docker build -t bentoo-static deploy/static
 docker run --rm -p 8080:80 bentoo-static
 ```
@@ -24,10 +22,8 @@ Open `http://localhost:8080/`. These commands prepare a local image and start a
 local container; they do not publish a release or deploy to a remote service.
 Use `bentoo online-check --base-url http://localhost:8080/ --all` from a second
 terminal to exercise the launcher and actual editors through the static host.
-Alternatively, `cargo run --manifest-path tools/bentoo-cli/Cargo.toml -- build
---all` builds all apps with the native toolchain. Its deflate carrier can be
-larger than the optimized Node/Vite/Terser/LZMA output, particularly for slides.
-Either route supplies the branded files under each app's `dist-single/`
+The native deflate carrier can be larger than historical LZMA output,
+particularly for slides. Native builds supply the branded files under each app's `dist-single/`
 directory. The exporter accepts all three frozen runtime carrier formats,
 including LZMA used by existing slides builds. Build tools are not copied into
 the running container.

@@ -244,7 +244,7 @@ fn self_contained(html: &str, app: &str) -> io::Result<()> {
     if !body.trim().is_empty() {
         let doc: Value = serde_json::from_str(body).map_err(invalid)?;
         if doc["format"] != format!("bento/{app}")
-            || !doc["docId"].as_str().is_some_and(|s| !s.is_empty())
+            || doc["docId"].as_str().is_none_or(|s| s.is_empty())
         {
             return Err(invalid(format!(
                 "{app}: plaintext document format or identity is missing"
