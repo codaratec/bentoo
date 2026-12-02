@@ -107,12 +107,7 @@ jobs:
       - name: Native owned-buffer ABI and every packaged isolation negative control
         run: tools/bentoo-cli/target/release/bentoo test-runtime --all
       - name: Run original pure regression assertions without Node
-        run: |
-          cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml chrome_worker_failure_controls -- --include-ignored
-          cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml chrome_assertion_bridge_controls -- --include-ignored
-          cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml chrome_worker_timezone_and_dst_controls -- --include-ignored
-          cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml chrome_terminal_exit_controls -- --include-ignored
-          cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml chrome_terminal_import_registration_controls -- --include-ignored
+        run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo script_tests -- --include-ignored --test-threads=1
       - name: Native original source suites
         run: tools/bentoo-cli/target/release/bentoo test-scripts --all
       - name: Native slides 300 seed convergence
