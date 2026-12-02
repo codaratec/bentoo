@@ -627,6 +627,38 @@ pub struct Pins {
     pub script_src: Vec<String>,
 }
 impl Pins {
+    pub fn validate(&self) -> Result<(), String> {
+        let mut executable = vec![self.loader.as_str()];
+        if let Some(remover) = &self.remover {
+            executable.push(remover);
+        }
+        for hash in [self.rt.as_str(), self.rt_css.as_str()]
+            .into_iter()
+            .chain(executable.iter().copied())
+        {
+            if hash.len() != 64
+                || !hash
+                    .bytes()
+                    .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+            {
+                return Err("release-pins: block hashes must be lowercase SHA-256 hex".into());
+            }
+        }
+        if self.script_src.len() != executable.len() {
+            return Err(
+                "release-pins: CSP hashes must match the loader and optional remover".into(),
+            );
+        }
+        for (source, hash) in self.script_src.iter().zip(executable) {
+            let bytes = (0..32)
+                .map(|i| u8::from_str_radix(&hash[2 * i..2 * i + 2], 16).expect("validated hex"))
+                .collect::<Vec<_>>();
+            if *source != format!("sha256-{}", B64.encode(bytes)) {
+                return Err("release-pins: CSP hash differs from its executable block hash".into());
+            }
+        }
+        Ok(())
+    }
     pub fn to_json(&self) -> Value {
         // Preserve the original assignment order, including loader/remover
         // before the two code ids. JSON is later embedded in signed bytes.
@@ -653,7 +685,7 @@ impl Pins {
             Some(Value::String(s)) => Some(s.clone()),
             _ => return Err(fail()),
         };
-        Ok(Self {
+        let pins = Self {
             rt: b["bento-rt"].as_str().ok_or_else(fail)?.into(),
             rt_css: b["bento-rt-css"].as_str().ok_or_else(fail)?.into(),
             loader: b["loader"].as_str().ok_or_else(fail)?.into(),
@@ -664,7 +696,9 @@ impl Pins {
                 .iter()
                 .map(|s| s.as_str().map(str::to_owned).ok_or_else(fail))
                 .collect::<Result<_, _>>()?,
-        })
+        };
+        pins.validate()?;
+        Ok(pins)
     }
 }
 
@@ -792,8 +826,9 @@ pub fn derive_pins(shell_html: &str, saved_html: &str, historic: bool) -> Result
 }
 
 /// The served host's hash-pinned policy; JavaScript eval and workers stay shut.
-pub fn host_policy(pins: &Pins, frame_ancestors: &str) -> String {
-    [
+pub fn host_policy(pins: &Pins, frame_ancestors: &str) -> Result<String, String> {
+    pins.validate()?;
+    Ok([
         "default-src 'none'".to_owned(),
         format!(
             "script-src {} blob: 'wasm-unsafe-eval'",
@@ -815,5 +850,5 @@ pub fn host_policy(pins: &Pins, frame_ancestors: &str) -> String {
         "worker-src 'none'".into(),
         format!("frame-ancestors {frame_ancestors}"),
     ]
-    .join("; ")
+    .join("; "))
 }

@@ -2,6 +2,9 @@
 // Copyright (c) 2026 The bentoo authors
 mod browser;
 mod build_receipt;
+pub mod ci_catalog;
+#[cfg(test)]
+mod ci_tier_parity;
 mod commands;
 mod convert;
 mod deploy;
@@ -9,10 +12,13 @@ mod deps;
 mod frontend;
 mod history;
 mod i18n;
+mod native_gates;
 mod node_audit;
 mod pack;
+pub mod pins_browser;
 mod release_artifacts;
 mod release_commands;
+pub mod release_pins;
 mod runtime;
 mod script_tests;
 mod serve;
@@ -46,6 +52,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo node-audit [--strict] [--json]\n",
             "bentoo test-runtime [--all | --app NAME]\n",
             "bentoo test-scripts [--all | --test NAME | --list]\n",
+            "bentoo ci-catalog [--check] [--json] [--out PATH]\n",
+            "bentoo derive-pins --shell PATH [--out PATH] [--historic]\n",
+            "bentoo pins-check --file PATH --pins PATH\n",
             "bentoo sign-payload/sign-release/sign-history/sign-packs [explicit file/key options]\n",
             "bentoo verify-signature/pack-list/pack-index-check/history-next/history-validate [file options]\n",
             "bentoo serve [--host IP] [--port PORT]\n\n",
@@ -64,6 +73,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if args[0] == "test-scripts" {
         return script_tests::run(&args);
+    }
+    if native_gates::handles(&args[0]) {
+        return native_gates::run(&args);
     }
     if release_commands::handles(&args[0]) {
         return release_commands::run(&args);

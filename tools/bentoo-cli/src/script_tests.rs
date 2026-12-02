@@ -17,6 +17,7 @@ const TESTS: &[(&str, usize)] = &[
     ("type-blocks", 38),
     ("type-toc", 49),
     ("type-cite", 143),
+    ("preview", 28),
 ];
 pub fn available_sources() -> Vec<String> {
     TESTS
@@ -95,6 +96,23 @@ pub fn run(args: &[String]) -> io::Result<()> {
     fs::create_dir(stage.path.join("scripts"))?;
     let module = stage.path.join("module.ts");
     fs::write(&module, include_str!("script_tests/module.ts"))?;
+    let mut allowed = BTreeMap::new();
+    for (source, hash) in &copied {
+        allowed.insert(
+            stage
+                .path
+                .join(source.strip_prefix(&root).map_err(invalid)?)
+                .canonicalize()?,
+            hash.clone(),
+        );
+    }
+    allowed.insert(
+        module.canonicalize()?,
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!("script_tests/module.ts"))
+        ),
+    );
     let browser = Browser::launch()?;
     let mut report = vec![];
     let mut failed = false;
@@ -112,6 +130,10 @@ pub fn run(args: &[String]) -> io::Result<()> {
             &entry,
             format!("{source}\n;__bentooDone({{checks, failures}});\n"),
         )?;
+        allowed.insert(
+            entry.canonicalize()?,
+            format!("{:x}", Sha256::digest(fs::read(&entry)?)),
+        );
         let output = stage.path.join("bundle.js");
         let meta = stage.path.join("meta.json");
         let result = Command::new(&tools.esbuild)
@@ -139,6 +161,7 @@ pub fn run(args: &[String]) -> io::Result<()> {
         }
         let metadata: Value = serde_json::from_slice(&fs::read(&meta)?).map_err(invalid)?;
         validate_metadata(&metadata)?;
+        validate_inputs(&metadata, &stage.path, &allowed)?;
         let bundle = fs::read_to_string(output)?;
         let (result, verdict) = execute_worker(&browser, &stage.path, &bundle, minimum)?;
         let error = verdict.as_ref().err().map(ToString::to_string);
@@ -178,6 +201,36 @@ pub fn run(args: &[String]) -> io::Result<()> {
     }
     Ok(())
 }
+fn validate_inputs(
+    metadata: &Value,
+    stage: &Path,
+    allowed: &BTreeMap<std::path::PathBuf, String>,
+) -> io::Result<()> {
+    let inputs = metadata["inputs"]
+        .as_object()
+        .filter(|m| !m.is_empty())
+        .ok_or_else(|| invalid("missing source bundle inputs"))?;
+    let stage = stage.canonicalize()?;
+    for input in inputs.keys() {
+        let path = stage.join(input).canonicalize().map_err(invalid)?;
+        if !path.starts_with(&stage) {
+            return Err(invalid(format!(
+                "source test import escaped isolated inputs: {input}"
+            )));
+        }
+        let expected = allowed.get(&path).ok_or_else(|| {
+            invalid(format!(
+                "source test import was not copied or authored by the native driver: {input}"
+            ))
+        })?;
+        if format!("{:x}", Sha256::digest(fs::read(path)?)) != *expected {
+            return Err(invalid(format!(
+                "source test staged bytes changed: {input}"
+            )));
+        }
+    }
+    Ok(())
+}
 fn execute_worker(
     browser: &Browser,
     stage: &Path,
@@ -188,7 +241,7 @@ fn execute_worker(
     let mut page = browser.page()?;
     page.command("Runtime.enable", json!({}))?;
     page.command("Network.enable", json!({}))?;
-    // Workers inherit this restrictive CSP. Forbidden capabilities also emit a failure even if caught.
+    // Pure rigs cannot create timers or networking. This delay drains error events, not outstanding work.
     let html = stage.join("test.html");
     fs::write(&html, "<!doctype html><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; connect-src 'none'\"><title>bentoo native regression rig</title>")?;
     let url = reqwest::Url::from_file_path(&html).map_err(|_| invalid("test file URL"))?;
@@ -297,6 +350,29 @@ mod tests {
         );
     }
     #[test]
+    fn source_bundle_inputs_must_be_exact_owned_stage_bytes() {
+        let stage = frontend::Stage::new().unwrap();
+        let outer = frontend::Stage::new().unwrap();
+        let source = stage.path.join("owned.ts");
+        let outside = outer.path.join("outside.ts");
+        fs::write(&source, "good").unwrap();
+        fs::write(&outside, "external").unwrap();
+        let allowed = BTreeMap::from([(
+            source.canonicalize().unwrap(),
+            format!("{:x}", Sha256::digest(b"good")),
+        )]);
+        let good = json!({"inputs":{"owned.ts":{}}});
+        assert!(validate_inputs(&good, &stage.path, &allowed).is_ok());
+        let bad = json!({"inputs":{outside.to_str().unwrap():{}}});
+        assert!(validate_inputs(&bad, &stage.path, &allowed).is_err());
+        fs::write(stage.path.join("unowned.ts"), "unexpected").unwrap();
+        assert!(
+            validate_inputs(&json!({"inputs":{"unowned.ts":{}}}), &stage.path, &allowed).is_err()
+        );
+        fs::write(source, "changed").unwrap();
+        assert!(validate_inputs(&good, &stage.path, &allowed).is_err());
+    }
+    #[test]
     #[ignore = "requires native Chrome; explicitly run the worker failure controls"]
     fn chrome_worker_failure_controls() {
         let stage = frontend::Stage::new().unwrap();
@@ -308,6 +384,8 @@ mod tests {
             ("throw new Error('intentional regression')",false),
             ("try{fetch('https://example.org/')}catch{};__bentooDone({checks:1,failures:0})",false),
             ("Promise.reject(new Error('uncaught async regression'));__bentooDone({checks:1,failures:0})",false),
+            ("try{setTimeout(()=>{throw Error('late')},250)}catch{};__bentooDone({checks:1,failures:0})",false),
+            ("try{new EventSource('https://example.org/')}catch{};__bentooDone({checks:1,failures:0})",false),
             ("__bentooDone({checks:1,failures:0});__bentooDone({checks:1,failures:0})",false),
         ];
         for (code, expected) in cases {

@@ -16,7 +16,7 @@ Object.defineProperty(self, 'process', { value: Object.freeze({
   exit(code) { throw new Error('original regression rig called process.exit(' + code + ')'); }
 }) });
 // A pure regression rig must never reach a network or another worker.
-for (const name of ['fetch', 'WebSocket', 'XMLHttpRequest', 'Worker', 'importScripts']) {
+for (const name of ['fetch', 'WebSocket', 'XMLHttpRequest', 'EventSource', 'WebTransport', 'Worker', 'importScripts', 'BroadcastChannel', 'MessageChannel', 'setTimeout', 'setInterval', 'requestAnimationFrame', 'requestIdleCallback']) {
   Object.defineProperty(self, name, { value: function () {
     const error = 'network/worker capability forbidden in pure source rig: ' + name;
     __bentooEmit({kind:'failure', error});
@@ -24,3 +24,5 @@ for (const name of ['fetch', 'WebSocket', 'XMLHttpRequest', 'Worker', 'importScr
   } });
 }
 self.addEventListener('unhandledrejection', e => __bentooEmit({kind:'failure', error:String(e.reason)}));
+self.addEventListener('error', e => __bentooEmit({kind:'failure', error:String(e.error?.stack || e.message)}));
+self.addEventListener('securitypolicyviolation', e => __bentooEmit({kind:'failure', error:'CSP: ' + e.violatedDirective + ' ' + e.blockedURI}));

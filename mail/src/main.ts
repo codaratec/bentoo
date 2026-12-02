@@ -8,7 +8,8 @@ import { runtimeInfo } from './runtime.ts'
 
 import './styles.css';
 import { configureApp } from '../../kernel/src/app.ts';
-import { capturePristine, readEmbeddedDoc, saveFile } from '../../kernel/src/save.ts';
+import { capturePristine, readEmbeddedDoc, saveFile, registerPreview } from '../../kernel/src/save.ts';
+import { buildPreviewCard } from '../../kernel/src/preview-card.ts';
 import { startTheme } from '../../kernel/src/theme.ts';
 import { t, i18nApi, locale } from './i18n.ts';
 import { parseDoc, FORMAT, type MailDoc } from './model.ts';
@@ -31,6 +32,7 @@ configureApp({
 // The pristine capture must happen BEFORE any DOM mutation: saves re-serialize
 // the captured clone, so nothing the app injects afterwards reaches a file.
 capturePristine();
+registerPreview(doc => buildPreviewCard(doc, 'bentoo/mail'));
 
 // Theme after the capture, for exactly that reason: `data-theme` is a viewer
 // preference and must not travel in the document.

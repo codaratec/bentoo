@@ -5,7 +5,7 @@ use base64::{engine::general_purpose::STANDARD, Engine};
 use serde_json::{json, Value};
 use std::{
     fs, io,
-    net::TcpStream,
+    net::{SocketAddr, TcpStream},
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
     thread,
@@ -26,6 +26,17 @@ pub struct Browser {
 }
 impl Browser {
     pub fn launch() -> io::Result<Self> {
+        Self::launch_inner(None)
+    }
+    pub fn launch_with_proxy(proxy: &SocketAddr) -> io::Result<Self> {
+        if !proxy.ip().is_loopback() || proxy.port() == 0 {
+            return Err(invalid(
+                "browser proxy must be an explicit loopback socket with a nonzero port",
+            ));
+        }
+        Self::launch_inner(Some(proxy))
+    }
+    fn launch_inner(proxy: Option<&SocketAddr>) -> io::Result<Self> {
         let executable = chrome_path()?;
         let nonce = SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -36,15 +47,24 @@ impl Browser {
             std::process::id()
         ));
         fs::create_dir(&profile)?;
-        let process = Command::new(executable)
-            .args([
-                "--headless=new",
-                "--disable-gpu",
-                "--no-first-run",
-                "--no-default-browser-check",
-                "--remote-debugging-port=0",
-                "--allow-file-access-from-files",
-            ])
+        let mut command = Command::new(executable);
+        command.args([
+            "--headless=new",
+            "--disable-gpu",
+            "--no-first-run",
+            "--no-default-browser-check",
+            "--remote-debugging-port=0",
+            "--allow-file-access-from-files",
+        ]);
+        if let Some(proxy) = proxy {
+            command.arg(format!("--proxy-server=http://{proxy}")).args([
+                "--proxy-bypass-list=<-loopback>",
+                "--disable-quic",
+                "--disable-background-networking",
+                "--disable-component-update",
+            ]);
+        }
+        let process = command
             .arg(format!("--user-data-dir={}", profile.display()))
             .arg("about:blank")
             .stdin(Stdio::null())
@@ -555,6 +575,8 @@ mod event_tests {
     use super::*;
     #[test]
     fn browser_allowance_requires_exact_loopback_origin() {
+        assert!(Browser::launch_with_proxy(&"10.0.0.1:4174".parse().unwrap()).is_err());
+        assert!(Browser::launch_with_proxy(&"127.0.0.1:0".parse().unwrap()).is_err());
         for good in ["http://127.0.0.1:4174/", "http://[::1]:4174/"] {
             assert!(loopback_prefix(good).is_ok(), "{good}");
         }

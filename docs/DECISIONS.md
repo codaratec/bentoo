@@ -18506,3 +18506,18 @@ are admitted; unsupported Node imports fail rather than disappear. Require
 nonzero assertion counts, the existing baseline count, zero failures and one
 completion; process exit and uncaught errors invalidate the run. Keep the full
 legacy collection while the remaining rigs and scheduling are migrated.
+
+## 2026-12-02 — complete native release pins and missing preview adapters
+
+Port the complete gate1 scanner and preserve the conformance corpus, raw UTF-8
+hashes and JavaScript UTF-16 source coordinates. Derive code/CSP pins from a real
+Ctrl+S download, preserve identity on reopen, and exercise UI under hash-pinned
+CSP. Use fresh Chrome profiles and a nonforwarding loopback proxy to cover
+popup/worker requests as well as the main page. Failed current-release proofs
+must not write pins. Historical backfill allowances stay explicit.
+
+The form, talk and mail save paths lacked preview providers, which makes the
+strict current-release pins gate fail. Register bounded title-only cards using
+text nodes and fixed CSS. Leave the kernel's existing encryption veto, markup
+checks, stale-preview removal and parser-time remover in charge. Do not include
+form answers, conversation messages or email content in these cards.

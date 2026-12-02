@@ -22,10 +22,11 @@ import '../../kernel/src/ui/menu.css'
 import '../../kernel/src/ui/dialog.css'
 import { configureApp } from '../../kernel/src/app.ts'
 import {
-  capturePristine, readEmbeddedDoc, parseEnvelope, saveFile, serializeAuto, serializeFile,
+  capturePristine, readEmbeddedDoc, parseEnvelope, saveFile, serializeAuto, serializeFile, registerPreview,
   adoptFileHandle, readDiskVersion, reconnectHandle, openedFileName, suggestedFileName, pickerIdFor,
   FileChangedOnDiskError, writeUpdatedFileAs, hasFileHandle, isBodySealed, downloadFile, setEncryptionPassword,
 } from '../../kernel/src/save.ts'
+import { buildPreviewCard } from '../../kernel/src/preview-card.ts'
 import { SaveQueue } from '../../kernel/src/savequeue.ts'
 import { startTheme, setTheme, themeChoice, THEME_CHOICES, type ThemeChoice } from '../../kernel/src/theme.ts'
 import { putRecovery, getRecovery, clearRecovery, pruneOld } from '../../kernel/src/autosave.ts'
@@ -71,6 +72,7 @@ configureApp({
 // The pristine capture comes BEFORE any DOM change: saves re-serialise the
 // captured clone, so nothing the app draws afterwards reaches a saved file.
 capturePristine()
+registerPreview(doc => buildPreviewCard(doc, 'bentoo/form'))
 // The theme AFTER it, for exactly that reason: a reader's preference must not
 // travel inside a file they save.
 startTheme()

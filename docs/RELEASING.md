@@ -1,5 +1,13 @@
 # Releasing a bentoo app
 
+Native-tool migration: [NODE-FREE.md](NODE-FREE.md) describes the default Rust
+build/check path and local artifact tools. `bentoo derive-pins --shell PATH
+--out pins.json` performs real-save and pinned-CSP proofs without Node;
+`bentoo ci-catalog --check` verifies historical registration/tier contracts.
+The affected-check/sweep and final publication orchestration below still need
+migration with their complete coverage retained. Catalog verification does not
+execute those historical tests or authorize a release.
+
 Releases are cut **locally** — the signing key never leaves the maintainer's
 machine, and the signed bytes are exactly the served bytes (no CI rebuild can
 drift from the manifest hash). Shipped files check
