@@ -111,7 +111,12 @@ if(!lost&&!unavailable){
     if(key)Object.defineProperty((m as unknown as Record<string,object>)[container],key,{value:'hidden value',enumerable:false})
     else Object.defineProperty(m,part,{value:'hidden value',enumerable:false})
     eq(rust.buildMessage(m),reference.buildMessage(m),'nonenumerable outgoing fields are read by original writer')
-  }}finally{Object.defineProperty(crypto,'getRandomValues',{configurable:true,value:originalRandom})}
+  }
+    for(const patch of [{subject:{utf16:[65,66]}},{text:Uint8Array.of(65,66)},{from:{addr:5,name:true}},{calendar:{method:5,text:{utf16:[65]}}},{references:[5,null]},{attachments:[{filename:{utf16:[65]},type:5,bytes:Uint8Array.of(1)}]},{date:'2026-12-02T00:00:00Z'}]){
+      const m={...base,...patch} as unknown as Outgoing
+      eq(capture(()=>rust.buildMessage(m)),capture(()=>reference.buildMessage(m)),'only actual string fields may use text wire encoding')
+    }
+  }finally{Object.defineProperty(crypto,'getRandomValues',{configurable:true,value:originalRandom})}
 }
 if(!lost&&!unavailable){for(const mode of ['--lost-reply','--unavailable']){const child=spawnSync(process.execPath,[fileURLToPath(import.meta.url),mode],{stdio:'inherit'});assert.equal(child.status,0,mode)}}
 if(survivor){eq(survivor.undo({docId:'mime-preexisting',value:2}),{docId:'mime-preexisting',value:1},'pre-existing history survives all MIME calls and lost replies');eq(survivor.redo({docId:'mime-preexisting',value:1}),{docId:'mime-preexisting',value:2},'pre-existing redo survives all MIME calls and lost replies');survivor.dispose()}

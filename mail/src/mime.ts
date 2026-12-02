@@ -57,8 +57,14 @@ function dense(value: unknown): value is unknown[] {
 }
 function outgoingShape(message:Outgoing):void {
     if(!plain(message)||!Object.hasOwn(message,'from')||!plain(message.from))throw new Projection();
-    for(const key of ['to','cc','attachments'] as const){const list=message[key];if(list===null||list===undefined)continue;if(!dense(list)||!list.every(plain))throw new Projection();}
-    if(message.calendar!==null&&message.calendar!==undefined&&!plain(message.calendar))throw new Projection();
+    const strings=(value:object,keys:string[])=>{const record=value as Record<string,unknown>;for(const key of keys){if(key in record&&!Object.hasOwn(record,key))throw new Projection();const v=record[key];if(v!==null&&v!==undefined&&typeof v!=='string')throw new Projection();}};
+    if(['to','cc','attachments','calendar','references','date'].some(key=>key in message&&!Object.hasOwn(message,key)))throw new Projection();
+    strings(message,['subject','text','messageId','inReplyTo']);strings(message.from,['addr','name']);
+    if(message.date!==null&&message.date!==undefined&&typeof message.date!=='number')throw new Projection();
+    for(const key of ['to','cc'] as const){const list=message[key];if(list===null||list===undefined)continue;if(!dense(list)||!list.every(plain))throw new Projection();for(const address of list)strings(address,['addr','name']);}
+    if(message.references!==null&&message.references!==undefined&&(!dense(message.references)||message.references.some(v=>typeof v!=='string')))throw new Projection();
+    if(message.calendar!==null&&message.calendar!==undefined){if(!plain(message.calendar))throw new Projection();strings(message.calendar,['method','text']);}
+    if(message.attachments!==null&&message.attachments!==undefined){if(!dense(message.attachments)||!message.attachments.every(plain))throw new Projection();for(const a of message.attachments){strings(a,['filename','type']);if('bytes' in a&&!Object.hasOwn(a,'bytes')||a.bytes!==null&&a.bytes!==undefined&&!standardBytes(a.bytes))throw new Projection();}}
 }
 function project(value: unknown, depth = 0, budget = { units: 0, slots: 0 }): unknown {
     if (depth > 8)
