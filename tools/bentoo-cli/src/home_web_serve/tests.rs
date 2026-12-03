@@ -228,6 +228,42 @@ fn junction(link: &Path, target: &Path) {
     };
     assert_ne!(ok, 0, "{}", io::Error::last_os_error());
 }
+
+#[test]
+#[cfg(windows)]
+fn verbatim_raw_separators_do_not_hide_junctions_or_relative_components() {
+    let stage = frontend::Stage::new().unwrap();
+    let canonical = stage.path.canonicalize().unwrap();
+    fs::create_dir_all(canonical.join("real").join("child")).unwrap();
+    fs::create_dir_all(canonical.join("outside").join("anchor")).unwrap();
+    junction(
+        &canonical.join("link"),
+        &canonical.join("outside").join("anchor"),
+    );
+    // Construct from the raw string. Path::join/push on a verbatim prefix may
+    // normalize the very evidence this negative control must keep visible.
+    let raw = |tail: &str| PathBuf::from(format!("{}\\{tail}", canonical.display()));
+    files::deployment(&raw("real/child")).unwrap();
+    for tail in [
+        "link/../real",
+        "link/./",
+        "real/../real/child",
+        "real/./child",
+    ] {
+        let path = raw(tail);
+        assert!(
+            files::deployment(&path).is_err(),
+            "hidden verbatim component accepted: {}",
+            path.display()
+        );
+        assert!(
+            files::root(&path).is_err(),
+            "canonicalization erased a hidden component"
+        );
+    }
+    assert!(start(&root(), &Options::new(raw("link/../real"))).is_err());
+    fs::remove_dir(canonical.join("link")).unwrap();
+}
 #[test]
 fn actual_tcp_hot_files_headers_404_head_methods_and_generic_frame_paths() {
     let f = fixture();

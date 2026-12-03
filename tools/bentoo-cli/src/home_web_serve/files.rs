@@ -57,21 +57,44 @@ pub(super) fn deployment(path: &Path) -> io::Result<PathBuf> {
             }
             continue;
         }
+        // A verbatim Windows prefix keeps '/' inside Component::Normal.
+        // Win32 resolves that separator, so stat'ing the entire component
+        // could skip a junction or conceal link/../real before canonicalize.
+        #[cfg(windows)]
+        if let Component::Normal(name) = c {
+            let text = name
+                .to_str()
+                .ok_or_else(|| invalid("non-UTF8/WTF8 home/web directory component"))?;
+            for part in text.split(['/', '\\']) {
+                if part.is_empty() || matches!(part, "." | "..") || part.contains(':') {
+                    return Err(invalid(
+                        "hidden relative or non-normal home/web directory component",
+                    ));
+                }
+                current.push(part);
+                deployment_directory(&current)?;
+            }
+            continue;
+        }
         current.push(c);
         if matches!(c, Component::Prefix(_)) {
             continue;
         }
-        let m = match fs::symlink_metadata(&current) {
-            Ok(m) => m,
-            Err(e) if e.kind() == io::ErrorKind::NotFound => continue,
-            Err(e) => return Err(e),
-        };
-        no_link(&m)?;
-        if !m.is_dir() {
-            return Err(invalid("home/web root ancestor is not a directory"));
-        }
+        deployment_directory(&current)?;
     }
     Ok(current)
+}
+fn deployment_directory(path: &Path) -> io::Result<()> {
+    let m = match fs::symlink_metadata(path) {
+        Ok(m) => m,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(e),
+    };
+    no_link(&m)?;
+    if !m.is_dir() {
+        return Err(invalid("home/web root ancestor is not a directory"));
+    }
+    Ok(())
 }
 
 #[cfg(windows)]
