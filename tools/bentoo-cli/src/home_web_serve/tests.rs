@@ -8,7 +8,9 @@ use std::{
     thread,
     time::Instant,
 };
+#[path = "tests/browser.rs"]
 mod browser;
+#[path = "tests/oracle.rs"]
 mod oracle;
 
 fn root() -> PathBuf {
