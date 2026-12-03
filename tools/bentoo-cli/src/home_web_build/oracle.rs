@@ -69,7 +69,7 @@ pub fn compare(prepared: &mut Prepared, actual: &Rendered, args: &[String]) -> i
         .find(concat!("</sty", "le>"))
         .ok_or_else(|| invalid("oracle actual missing style close"))?
         + from;
-    add(lib[from..to].as_bytes());
+    add(&lib.as_bytes()[from..to]);
     add(actual.info["offline"]["precache"]
         .as_array()
         .unwrap()

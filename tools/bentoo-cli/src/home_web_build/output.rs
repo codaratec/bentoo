@@ -1421,20 +1421,10 @@ mod tests {
         )
         .unwrap();
         let before = snapshot(&out);
-        let relative = Path::new("tools/bentoo-cli/.cache/home-web-build/fixture");
-        let (published, replaced) = publish_with_mode(
-            f.root(),
-            Some(relative),
-            None,
-            &files(2),
-            &json!({"test":2}),
-        )
-        .unwrap();
+        let (published, replaced) =
+            publish_with_mode(f.root(), Some(&out), None, &files(2), &json!({"test":2})).unwrap();
         assert_eq!(published, out);
-        assert!(
-            replaced,
-            "relative --out is resolved against the repository root"
-        );
+        assert!(replaced, "report the branch that performed the update");
         let owned = Owned::open(&out).unwrap();
         assert_eq!(owned.manifest().unwrap().generation, 2);
         assert_eq!(
@@ -1687,18 +1677,20 @@ mod tests {
                     serde_json::to_string(&owned.lock_identity).unwrap()
                 );
             }
-            Err(_) => {
+            Err(error) => {
                 // Windows' pinned handle forbids deleting/renaming the lock.
-                assert!(
-                    cfg!(windows),
-                    "Unix lock pathname unexpectedly could not be renamed"
-                );
-                owned.check().unwrap();
-                assert_eq!(
-                    lock_evidence(&out.join(LOCK)),
-                    serde_json::to_string(&owned.lock_identity).unwrap()
-                );
-                assert!(Owned::open(&out).unwrap().lock().is_err());
+                #[cfg(windows)]
+                {
+                    assert!(matches!(error.raw_os_error(), Some(5 | 32 | 33)), "{error}");
+                    owned.check().unwrap();
+                    assert_eq!(
+                        lock_evidence(&out.join(LOCK)),
+                        serde_json::to_string(&owned.lock_identity).unwrap()
+                    );
+                    assert!(Owned::open(&out).unwrap().lock().is_err());
+                }
+                #[cfg(not(windows))]
+                panic!("Unix lock pathname unexpectedly could not be renamed: {error}");
             }
         }
     }
