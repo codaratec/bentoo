@@ -18836,3 +18836,38 @@ assertion. Capture native apply before subject imports and authenticate one
 consume and final count independently. The original failure counter, terminal
 unwind and all default source contracts remain in force; other helpers and
 capabilities require separate admission.
+
+### 2026-12-03 — Native author checks, sign-in development and hosting policy
+
+Continue migration in separate app WASM products; this tooling work does not
+combine runtimes or claim that the browser TypeScript editors are fully Rust.
+`deck-check` retains the original complete load/validate/rasterize probe. Rust
+owns source/configuration snapshots, finite relative import admission, native
+compilation, Chrome lifetime and retained PNG output. Document text is data:
+template examples must not be rescanned as generator syntax. Use identity/nonce
+owned staging, not prefix-based recursive cleanup, and preserve the original
+hidden/state-slide export policy. Compiler input metadata corroborates an
+independently admitted graph; it is not an arbitrary compiler IO sandbox.
+
+`signin-serve` is a loopback-only native development host. Capture actual worker
+data exports at startup, enforce the reviewed handler algorithm, and hot-read
+mapped public assets on each request. Reuse the bounded native HTTP parser and
+serializer. A changed worker algorithm needs review rather than silent fallback
+to Node, Wrangler or an unreviewed JavaScript interpreter.
+
+Port home and identity hosting rules as read-only native tools, with complete
+original policy/assertion oracles and explicit local observation seams. Preserve
+individual enforced CSP headers, routing aliases and DNS-zone checks. Windows
+live DNS uses reviewed negative-answer classification; refuse other platforms
+before network access until their classification is reviewed. Timeouts do not
+cancel OS DNS calls: the resolver thread keeps its bounded capacity lease until
+it actually returns. Diagnostic observation files never certify a live host.
+
+Admit CSS-only module hooks for the four complete, source-pinned dash rigs, with
+original CSS byte/graph evidence and authenticated registration. Do not provide
+a general Node loader or relax other source contracts. Keep original assertion
+bodies, freeze measured complete counts, and retain unsupported rigs/variants
+and full release/publication orchestration as explicit unfinished work.
+
+Coordination: Root owns integration, authoring checks and final proofs; separate
+agent worktrees own the sign-in host/snapshot, hosting policy, and source rigs.

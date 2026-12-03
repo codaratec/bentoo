@@ -6,7 +6,7 @@ use std::{
     sync::{atomic::AtomicBool, Arc, Mutex},
     thread::JoinHandle,
 };
-pub(super) struct Server {
+pub(crate) struct Server {
     pub addr: SocketAddr,
     pub origin: String,
     pub url: String,

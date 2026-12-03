@@ -13,12 +13,14 @@ mod codegen;
 mod commands;
 mod convert;
 mod deck_assets;
+mod deck_check;
 mod deploy;
 mod deps;
 mod frontend;
 mod guestbook;
 mod history;
 mod history_backfill;
+pub mod home_hosting;
 pub mod home_signing;
 mod home_web_build;
 pub mod home_web_serve;
@@ -39,6 +41,7 @@ mod runtime;
 mod script_tests;
 mod serve;
 mod shell_gate;
+mod signin_serve;
 pub mod signin_signing;
 mod site_host;
 pub mod site_inventory;
@@ -52,6 +55,27 @@ use std::{env, io, path::PathBuf, process::ExitCode};
 
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
+    if args.first().is_some_and(|arg| arg == "deck-check") {
+        return match default_root() {
+            Ok(root) => ExitCode::from(deck_check::run(&args, &root)),
+            Err(error) => {
+                eprintln!("bentoo: {error}");
+                ExitCode::from(2)
+            }
+        };
+    }
+    if args.first().is_some_and(|arg| home_hosting::handles(arg)) {
+        return match default_root()
+            .map_err(home_signing::ToolError::from)
+            .and_then(|root| home_hosting::run(&args, &root))
+        {
+            Ok(code) => ExitCode::from(code),
+            Err(error) => {
+                eprintln!("bentoo: {}", error.message);
+                ExitCode::from(error.exit_code)
+            }
+        };
+    }
     if args.first().is_some_and(|arg| signin_signing::handles(arg)) {
         return match default_root()
             .map_err(home_signing::ToolError::from)
@@ -161,6 +185,7 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo check [--all | --app NAME] [--browser]\n",
             "bentoo shell-gate <shell.html> [--json] | --all\n",
             "bentoo browser-check [--all | --app NAME]\n",
+            "bentoo deck-check <deck.html | doc.json> [--shell PATH] [--png DIRECTORY] [--json] [--fail-on error|warning]\n",
             "bentoo export [--out DIRECTORY]\n",
             "bentoo online-check --base-url URL [--all | --app NAME]\n",
             "bentoo convert [--out DIRECTORY]\n",
@@ -183,6 +208,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo webext-id [--check | --workspace NAME] [--json]\n",
             "bentoo home-web-build --frame-origin ORIGIN [--dev] [--history FILE ...] [--check]\n",
             "bentoo home-web-serve --dist DIRECTORY [--library PORT] [--frame PORT] [--release-port PORT] [--releases DIRECTORY]\n",
+            "bentoo signin-serve [PORT] [--dir DIRECTORY] [--json]\n",
+            "bentoo home-hosting-check DIRECTORY [--json]\n",
+            "bentoo id-hosting-check [--site DIRECTORY] [--zone FILE ...] [--live | --observations FILE] [--json]\n",
             "bentoo sign-home-status --key FILE [--first | --from FILE] [--served FILE] [--out FILE] [--json]\n",
             "bentoo sign-home-web-served --key FILE --build DIRECTORY --out FILE [--held FILE] [--dev] [--json]\n",
             "bentoo sign-signin-served --key FILE --out FILE [--held FILE | --first] [--dev] [--json]\n",
@@ -236,6 +264,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if args[0] == "home-web-serve" {
         return home_web_serve::run(&args, &default_root()?);
+    }
+    if signin_serve::handles(&args[0]) {
+        return signin_serve::run(&args, &default_root()?);
     }
     if args[0] == "id-pages" {
         return id_pages::run(&args, &default_root()?);

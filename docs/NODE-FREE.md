@@ -814,3 +814,50 @@ equivalents, 614 historical rigs, 833 legacy command lines and 111 JavaScript
 or unreviewed actions. These are separate inventories, not completion ratios.
 Only the selected checks passed; overall migration and release eligibility
 remain false.
+
+## Native authoring, sign-in development and hosting checks — 2026-12-03
+
+`deck-check` replaces the local authoring tool's Node orchestration. Its complete
+original probe still loads actual shells/JSON, waits for real fonts, expands
+compact input, measures validation findings and rasterizes shown slides through
+the existing image exporter. Rust owns bounded inputs, source/configuration and
+directory snapshots, SWC import admission, native compilation, Chrome and retained
+PNG output. Generated source uses one-pass data insertion; literal `${...}` in
+documents remains text. Private identity/nonce staging preserves replacement
+directories. Final compiler metadata corroborates the independently admitted
+graph rather than defining it. The rejecting loopback proxy covers child contexts;
+this is a functional authoring check, not hostile-shell authentication. The full
+old Node child-process supervisor is not claimed migrated.
+
+`signin-serve` runs the original local sign-in routes without Node or Wrangler.
+Rust/SWC captures actual data exports at startup and checks the frozen handler
+algorithm; public assets remain hot-read. The bounded native HTTP parser and
+serializer preserve route/status/header behavior, with direct-file checks and
+explicit loopback binding. The complete original worker and local adapter provide
+an independent browser oracle across actual mapped data and file variants.
+
+`home-hosting-check` checks built library HTML paths, directory/index aliases and
+individual CSP/COOP/framing policies. `id-hosting-check` adds repository, staged
+apex, JSON/BIND zone, diagnostic observation and Windows live HTTP/DNS modes.
+Original policy bodies/assertions remain unchanged in the independent oracles;
+captured authority bytes are compiled from owned staging and held snapshots are
+rechecked. The original identity rig retains 149 assertions, with separately
+authenticated native evaluations, gathering plans, scans and repository checks.
+Its two finite child seams do not claim migration of a general Node supervisor.
+The apex scan preserves the original 4 MiB content limit and binary/latin1 rules.
+Other platforms refuse live DNS before network access; explicit observations
+never count as live proof. Timed-out OS calls retain their three-slot capacity
+leases until the resolver threads finish. No command publishes or changes DNS.
+
+Four complete dash actions/type/format suites add 190 original assertions, with
+exact measured baselines 61/26/28/75. All 62 source-file suites now execute 3,412
+original assertions; the old 58/3,222 remain unchanged. Only these four pinned
+contracts admit the original CSS-only hook. Actual CSS bytes and module URLs,
+strict native-compiler hook spellings and authenticated registration are checked;
+unknown loaders, caught violations and other source contracts remain blocked.
+
+The inventory now exposes 181 available mapped equivalents and four more native
+commands. Old test variants and nested supervisors, full legacy CI/release/site
+publication, remaining host/worker/watch/daemon development, and browser editor
+TypeScript-to-Rust migration still require work. Eight separate app WASM products
+and all frozen document, storage, signing and origin identities remain intact.

@@ -369,14 +369,11 @@ pub fn cli_options(args: &[String], default_root: &Path) -> io::Result<(PathBuf,
         || at(&root, "server/signin"),
         |p| if p.is_absolute() { p } else { root.join(p) },
     );
-    Ok((
-        root,
-        Options {
-            dir,
-            port: port.unwrap_or(DEFAULT_PORT),
-        },
-        machine,
-    ))
+    let mut options = Options::new(dir);
+    if let Some(port) = port {
+        options.port = port;
+    }
+    Ok((root, options, machine))
 }
 fn parse_port(text: &str) -> io::Result<u16> {
     if text.is_empty() || !text.bytes().all(|b| b.is_ascii_digit()) {

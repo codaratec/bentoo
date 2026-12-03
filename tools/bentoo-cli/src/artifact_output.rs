@@ -136,7 +136,7 @@ fn create_directory(
     sync_directory(parent)?;
     Ok(directory)
 }
-fn ensure_directory(path: &Path) -> io::Result<HeldDirectory> {
+pub(crate) fn ensure_directory(path: &Path) -> io::Result<HeldDirectory> {
     // Find the closest existing direct ancestor, then create only one bounded
     // leaf at a time. A link or other error is never treated as absence.
     // Normalize the whole spelling before extracting absent components; a

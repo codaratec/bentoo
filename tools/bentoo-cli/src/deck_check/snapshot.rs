@@ -245,8 +245,8 @@ impl Snapshot {
         let current = members(&self.stage)?;
         if self.stage_entries.iter().any(|e| !current.contains(e))
             || current.iter().any(|e| {
-                !self.stage_entries.contains(e)
-                    && !(e.kind == Kind::File
+                !(self.stage_entries.contains(e)
+                    || (e.kind == Kind::File
                         && matches!(
                             e.name.as_str(),
                             "probe.js"
@@ -254,7 +254,7 @@ impl Snapshot {
                                 | "probe-meta.json"
                                 | "esbuild"
                                 | "esbuild.exe"
-                        ))
+                        )))
             })
         {
             return Err(invalid(

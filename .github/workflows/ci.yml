@@ -153,6 +153,12 @@ jobs:
           cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo site_verify::oracle:: -- --ignored --test-threads=1
       - name: Native home library three-origin server
         run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo home_web_serve -- --ignored --test-threads=1
+      - name: Native document authoring checks and actual slide image exports
+        run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo deck_check -- --ignored --test-threads=1
+      - name: Native sign-in worker host and complete original local adapter
+        run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo signin_serve -- --ignored --test-threads=1
+      - name: Native home and identity hosting complete source policy oracles
+        run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo home_hosting -- --ignored --test-threads=1
       - name: Native home library build policy and offline outputs
         # Ordinary journal/server/inventory controls already ran in cargo test;
         # this step adds every browser/tool-dependent test without repeating them.

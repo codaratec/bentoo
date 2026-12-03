@@ -50,7 +50,7 @@ Its read-only byte capability admits UTF-8 and ASCII base64url, bounded to
 8 MiB; byteLength remains UTF-8 only. Mutation, reflection, other encodings
 and unreviewed byte APIs fail independently even if the script catches them.
 
-`test-source-files --all` runs 58 unchanged source-file rigs (3,222 checks).
+`test-source-files --all` runs 62 unchanged source-file rigs (3,412 checks).
 Rust snapshots only reviewed Git-visible files; native esbuild supplies each
 module's original file URL before bundling. The worker exposes finite UTF-8
 reads and declared missing paths, with separately authenticated read/hash/order
@@ -71,6 +71,44 @@ The source suites also exercise the type document model, styles, captions and
 cross-references, signed redline operations, the drawing model, and talk message
 and Markdown behavior. Their original scripts and assertions are unchanged;
 each admitted suite retains its own nonvacuous assertion baseline.
+
+The four dash actions/type/format suites retain their complete original CSS-only
+loader declarations. Only these reviewed source contracts admit `node:module`:
+the native compiler captures the original CSS bytes and supplies empty modules,
+and the worker validates the actual declared hook against the complete staged
+graph. Other loaders and caught capability violations still fail independently.
+
+`deck-check deck.bento.html --json` checks an actual slides shell. A document JSON
+uses the current slides shell, or `--shell PATH`. `--png DIRECTORY` writes one PNG
+per shown slide and `contact.png` through the existing `rasterizeSlide` renderer;
+hidden/state slides follow its original export policy. The complete original
+probe retains compact expansion, dropped keys, layout measurements and overflow
+findings. Rust stages verified source/configuration snapshots, admits relative
+imports before native compilation, drives Chrome, and writes retained image
+outputs. Exit codes are 0 for acceptable findings, 1 at `--fail-on error|warning`,
+and 2 for input/build/boot errors. This is a functional authoring check, not an
+authentication of a hostile shell. Its original Node process supervisor remains
+separate migration work.
+
+`signin-serve [PORT] --json` serves the actual sign-in worker's mapped assets at
+`127.0.0.1` (default 8789; explicit 0 chooses a free port). Rust/SWC reads the
+reviewed data exports at startup, rejects handler algorithm drift, and hot-reads
+public assets for every request. Its bounded native HTTP implementation requires
+neither Node nor Wrangler. `--dir DIRECTORY` selects a reviewed local worker tree;
+this command does not publish or connect to a production directory service.
+
+`home-hosting-check DIRECTORY --json` checks every HTML route and alias in a
+local home build, preserving individual header/CSP/framing/COOP policies.
+`id-hosting-check --json` checks the repository's relying-party hosting rules;
+`--site DIRECTORY` adds a staged apex tree and repeatable `--zone FILE` adds
+provider JSON or BIND zone listings. `--observations FILE` evaluates explicit
+diagnostic observations and reports that no network was performed. `--live`
+performs bounded HTTP/DNS observations on Windows; other platforms explicitly
+refuse this mode before network access until their DNS error classification is
+reviewed. HTTP redirects are observed directly, credentials are refused, and
+timed-out OS resolver calls retain their capacity leases until they finish.
+These checks never deploy, change DNS, or certify an unobserved host. The apex
+content scan retains the original 4 MiB-per-file limit.
 
 Additional suites cover comments, links, search, images and print output;
 drawing history/preview/SVG; strict Markdown; mail invitations; and canvas cells,

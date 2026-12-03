@@ -256,10 +256,8 @@ pub fn zone_problems(records: &[Record], rp: &str, signin: &str) -> ZoneResult {
             continue;
         }
         if r.name == rp || r.name == signin {
-            if r.kind == "NS" {
-                if !delegated.contains(&r.name.as_str()) {
-                    delegated.push(r.name.as_str());
-                }
+            if r.kind == "NS" && !delegated.contains(&r.name.as_str()) {
+                delegated.push(r.name.as_str());
             }
             continue;
         }
