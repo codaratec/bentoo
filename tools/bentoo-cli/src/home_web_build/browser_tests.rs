@@ -36,12 +36,28 @@ fn frame_session(page: &mut crate::browser::Page, origin: &str) -> String {
         std::thread::sleep(std::time::Duration::from_millis(50));
     }
 }
-fn frame_eval(page: &mut crate::browser::Page, session: &str, expression: &str) -> Value {
-    page.command("Target.sendMessageToTarget",json!({"sessionId":session,"message":json!({"id":71,"method":"Runtime.evaluate","params":{"expression":expression,"returnByValue":true,"awaitPromise":true}}).to_string()})).unwrap();
+fn frame_eval(
+    page: &mut crate::browser::Page,
+    session: &str,
+    expression: &str,
+) -> Result<Value, String> {
+    page.command("Target.sendMessageToTarget",json!({"sessionId":session,"message":json!({"id":71,"method":"Runtime.evaluate","params":{"expression":expression,"returnByValue":true,"awaitPromise":true}}).to_string()})).map_err(|e|e.to_string())?;
     let until = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    let mut transport = Vec::new();
     loop {
         page.evaluate("true").unwrap();
         for event in page.take_events() {
+            if event["method"] == "Target.detachedFromTarget"
+                && event["params"]["sessionId"] == session
+            {
+                return Err("OOPIF document.open replaced its DevTools target".into());
+            }
+            if event["method"]
+                .as_str()
+                .is_some_and(|m| m.starts_with("Target."))
+            {
+                transport.push(event.clone());
+            }
             assert!(
                 event["method"] != "Fetch.requestPaused"
                     && event["method"] != "Runtime.exceptionThrown",
@@ -58,31 +74,41 @@ fn frame_eval(page: &mut crate::browser::Page, session: &str, expression: &str) 
                             && frame["result"].get("exceptionDetails").is_none(),
                         "actual iframe evaluation failed: {frame}"
                     );
-                    return frame["result"]["result"]["value"].clone();
+                    return Ok(frame["result"]["result"]["value"].clone());
                 }
             }
         }
         assert!(
             std::time::Instant::now() < until,
-            "actual iframe evaluation timed out"
+            "actual iframe evaluation timed out: {}; transport {:?}; UI {:?}",
+            expression.chars().take(120).collect::<String>(),
+            transport,
+            page.evaluate("document.body.innerText.slice(0,1000)")
         );
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
 }
-fn frame_ready(page: &mut crate::browser::Page, session: &str) -> Value {
+fn frame_ready(page: &mut crate::browser::Page, session: &mut String, origin: &str) -> Value {
     let until = std::time::Instant::now() + std::time::Duration::from_secs(20);
     loop {
-        if frame_eval(
+        let ready = match frame_eval(
             page,
             session,
             "!!(window.bento?.doc&&window.bento?.serialize&&window.bento?.loadDoc)",
-        ) == true
-        {
+        ) {
+            Ok(v) => v,
+            Err(_) => {
+                *session = frame_session(page, origin);
+                continue;
+            }
+        };
+        if ready == true {
             return frame_eval(
                 page,
                 session,
                 "({id:bento.doc.docId,title:bento.doc.title,origin:self.origin})",
-            );
+            )
+            .unwrap();
         }
         assert!(
             std::time::Instant::now() < until,
@@ -178,7 +204,7 @@ fn home_actual_library_frame_save_and_offline_browser() {
             }
         }
     }
-    for (path, bytes) in &output.files {
+    for (path, bytes) in &original_output.files {
         fs::write(deployment.join(path), bytes).unwrap();
     }
     built.recheck().unwrap();
@@ -217,7 +243,7 @@ fn home_actual_library_frame_save_and_offline_browser() {
  try{{localStorage.setItem('bento-offline','on')}}catch{{}}
  if(location.hostname==='127.0.0.1'){{
   window.__ownedHtml={};window.__ownedSaved=[];window.__homeProbes=[];window.__homeCsp=[];
-  addEventListener('securitypolicyviolation',e=>__homeCsp.push(e.violatedDirective));
+  addEventListener('securitypolicyviolation',e=>__homeCsp.push({{directive:e.violatedDirective,blocked:e.blockedURI,source:e.sourceFile,line:e.lineNumber}}));
   addEventListener('message',e=>{{if(e.data?.kind==='native-home-probe')__homeProbes.push(e.data)}});
   window.showOpenFilePicker=async()=>[{{kind:'file',name:'owned.bento.html',getFile:async()=>new File([__ownedHtml],'owned.bento.html',{{type:'text/html'}}),queryPermission:async()=>'granted',requestPermission:async()=>'granted',createWritable:async()=>{{let text='';return{{write:async b=>{{text+=typeof b==='string'?b:await b.text()}},close:async()=>{{__ownedSaved.push(text);__ownedHtml=text}}}}}}}}];
  }}
@@ -234,6 +260,30 @@ fn home_actual_library_frame_save_and_offline_browser() {
         json!({"url":format!("{}/",server.library)}),
     )
     .unwrap();
+    // Same origin, same unmodified HTML/CSP bytes proved by the complete
+    // original builder oracle. Chrome's PWA icon check is itself subject to
+    // the original data:-only image policy. Establish that exact baseline
+    // before deploying the branded native result; never excuse arbitrary CSP.
+    page.wait("document.documentElement?.getAttribute('data-bento-status')==='current'")
+        .unwrap();
+    page.command("Page.getAppManifest", json!({})).unwrap();
+    page.wait("__homeCsp.length>0").unwrap();
+    let baseline = page.evaluate("__homeCsp").unwrap();
+    let expected_icon = json!({"directive":"img-src","blocked":format!("{}/icon-192.png",server.library),"source":"","line":0});
+    assert!(!baseline.as_array().unwrap().is_empty());
+    assert!(
+        baseline
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|v| v == &expected_icon),
+        "original builder has an unexpected CSP diagnostic: {baseline}"
+    );
+    for (path, bytes) in &output.files {
+        fs::write(deployment.join(path), bytes).unwrap();
+    }
+    page.command("Page.reload", json!({})).unwrap();
+    page.wait(&format!("document.documentElement?.getAttribute('data-bento-build')==={}&&document.documentElement?.getAttribute('data-bento-status')==='current'",json!(output.info["offline"]["build"].as_str().unwrap()))).unwrap();
     page.wait("document.documentElement?.getAttribute('data-bento-status')==='current'")
         .unwrap();
     page.wait("document.documentElement?.getAttribute('data-bento-sw')==='registered'")
@@ -242,26 +292,50 @@ fn home_actual_library_frame_save_and_offline_browser() {
         .unwrap();
     page.evaluate("document.getElementById('file').click();true")
         .unwrap();
-    let session = frame_session(&mut page, &server.frame);
-    let first = frame_ready(&mut page, &session);
+    let mut session = frame_session(&mut page, &server.frame);
+    let first = frame_ready(&mut page, &mut session, &server.frame);
     assert_eq!(
         first["origin"], "null",
         "the actual document must stay sandboxed and opaque"
     );
     assert!(first["id"].as_str().is_some_and(|s| !s.is_empty()));
-    let saved_status=frame_eval(&mut page,&session,"(async()=>{const d=JSON.parse(JSON.stringify(bento.doc));d.title='owned native save';bento.loadDoc(JSON.stringify(d));const h=await showSaveFilePicker({id:'bento-doc',suggestedName:'owned.bento.html'});const w=await h.createWritable();await w.write(new Blob([bento.serialize()],{type:'text/html'}));await w.close();return true})()");
-    assert_eq!(saved_status, true);
+    assert_eq!(frame_eval(&mut page,&session,"(()=>{window.__nativeSave={phase:'edit'};void(async()=>{try{const d=JSON.parse(JSON.stringify(bento.doc));d.title='owned native save';bento.loadDoc(JSON.stringify(d));__nativeSave.phase='picker';const h=await showSaveFilePicker({id:'bento-doc',suggestedName:'owned.bento.html'});__nativeSave.phase='writer';const w=await h.createWritable();__nativeSave.phase='write';await w.write(new Blob([bento.serialize()],{type:'text/html'}));__nativeSave.phase='close';await w.close();__nativeSave.phase='done'}catch(e){__nativeSave.error=String(e)}})();return true})()").unwrap(),true);
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    loop {
+        let state = frame_eval(&mut page, &session, "__nativeSave").unwrap();
+        assert!(
+            state.get("error").is_none(),
+            "real frame save failed: {state}"
+        );
+        if state["phase"] == "done" {
+            break;
+        }
+        assert!(std::time::Instant::now()<until,"real frame save stalled at {state}; library {:?}",page.evaluate("({drops:document.documentElement.getAttribute('data-bento-save-drops'),text:document.body.innerText.slice(0,1000),writes:__ownedSaved.length})"));
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
     page.wait("__ownedSaved.length===1").unwrap();
     let saved = page.evaluate("__ownedSaved[0]").unwrap();
     let saved_doc = doc(saved.as_str().unwrap());
     assert_eq!(saved_doc["docId"], first["id"]);
     assert_eq!(saved_doc["title"], "owned native save");
     page.evaluate("document.getElementById('close').click();__homeProbes=[];document.getElementById('file').click();true").unwrap();
-    let reopened_session = frame_session(&mut page, &server.frame);
-    let reopened = frame_ready(&mut page, &reopened_session);
+    let mut reopened_session = frame_session(&mut page, &server.frame);
+    let reopened = frame_ready(&mut page, &mut reopened_session, &server.frame);
     assert_eq!(reopened["id"], first["id"]);
     assert_eq!(reopened["title"], "owned native save");
-    assert_eq!(page.evaluate("__homeCsp").unwrap(), json!([]));
+    let diagnostics = page.evaluate("__homeCsp").unwrap();
+    assert!(
+        !diagnostics.as_array().unwrap().is_empty(),
+        "the browser baseline image-policy diagnostic disappeared unexpectedly"
+    );
+    assert!(
+        diagnostics
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|v| baseline.as_array().unwrap().contains(v)),
+        "native output introduced an unknown CSP diagnostic: {diagnostics}"
+    );
     assert_eq!(
         page.evaluate("__nativeBlockedWebSockets").unwrap(),
         json!([])
@@ -270,6 +344,15 @@ fn home_actual_library_frame_save_and_offline_browser() {
         .unwrap();
     page.command("Page.reload", json!({})).unwrap();
     page.wait("!!navigator.serviceWorker.controller").unwrap();
+    page.evaluate(
+        "(async()=>{const r=await navigator.serviceWorker.ready;await r.update();return true})()",
+    )
+    .unwrap();
+    page.wait(&format!(
+        "(async()=>JSON.stringify(await caches.keys())===JSON.stringify([{}]))()",
+        json!(output.info["offline"]["cache"].as_str().unwrap())
+    ))
+    .unwrap();
     page.wait("document.documentElement?.getAttribute('data-bento-status')==='current'")
         .unwrap();
     let cache=page.evaluate("(async()=>({keys:await caches.keys(),paths:await Promise.all((await (await caches.open((await caches.keys())[0])).keys()).map(r=>new URL(r.url).pathname))}))()").unwrap();

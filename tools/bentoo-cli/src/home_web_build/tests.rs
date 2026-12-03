@@ -69,6 +69,35 @@ fn home_actual_ten_output_core() {
         ],
     )
     .unwrap();
+    for path in ["library/index.html", "library/sw.js"] {
+        let mut mutant = render::Rendered {
+            files: rendered.files.clone(),
+            info: rendered.info.clone(),
+            bundles: rendered.bundles.clone(),
+        };
+        mutant
+            .files
+            .get_mut(path)
+            .unwrap()
+            .extend_from_slice(if path.ends_with(".html") {
+                b"\n<!-- valid markup outside all document data -->\n"
+            } else {
+                b"\n// extra worker bytes\n"
+            });
+        assert!(
+            oracle::compare(
+                &mut prepared,
+                &mutant,
+                &[
+                    "--dev".into(),
+                    "--frame-origin".into(),
+                    "https://frame.example.org".into()
+                ]
+            )
+            .is_err(),
+            "whole-byte oracle accepted an outside-body artifact mutation at {path}"
+        );
+    }
     assert!(rendered.info["libraryPolicy"]
         .as_str()
         .unwrap()
@@ -86,6 +115,207 @@ fn home_actual_ten_output_core() {
         );
     }
     prepared.recheck().unwrap();
+}
+#[test]
+#[ignore = "requires native Chrome and verified native Go esbuild; full identity/live/savecap original output parity"]
+fn home_all_reviewed_development_modes_original_bytes() {
+    let root = root();
+    let stage =
+        crate::deck_assets::owned_stage(&std::env::temp_dir().canonicalize().unwrap()).unwrap();
+    let key = p256::ecdsa::SigningKey::random(&mut p256::elliptic_curve::rand_core::OsRng);
+    let point = key.verifying_key().to_encoded_point(false);
+    use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
+    let pins = json!({"native-test":URL_SAFE_NO_PAD.encode(point.as_bytes())});
+    let file = stage.path.join("directory-public.json");
+    fs::write(&file, pins.to_string()).unwrap();
+    let options = Options {
+        dev: true,
+        identity: true,
+        directory_keys: Some(file),
+        live: true,
+        sync_origin: Some("ws://127.0.0.1:9".into()),
+        save_cap: Some("0x1000".into()),
+        frame_origin: Some("https://frame.example.org".into()),
+        ..Options::default()
+    };
+    let mut prepared = build::Prepared::new(&root, &options, false).unwrap();
+    assert_eq!(prepared.model["identityPort"], true);
+    assert_eq!(prepared.model["saveCap"], 4096);
+    let rendered = prepared.render(false).unwrap();
+    oracle::compare(
+        &mut prepared,
+        &rendered,
+        &[
+            "--dev",
+            "--identity",
+            "--directory-keys",
+            "/inputs/directory",
+            "--live",
+            "--sync-origin",
+            "ws://127.0.0.1:9",
+            "--save-cap",
+            "0x1000",
+            "--frame-origin",
+            "https://frame.example.org",
+        ]
+        .map(String::from),
+    )
+    .unwrap();
+    assert!(rendered.info["libraryPolicy"]
+        .as_str()
+        .unwrap()
+        .contains("https://id.bento.page"));
+    assert!(!rendered.info["framePolicy"]
+        .as_str()
+        .unwrap()
+        .contains("id.bento.page"));
+    assert!(rendered.info["framePolicy"]
+        .as_str()
+        .unwrap()
+        .contains("ws://127.0.0.1:9 http://127.0.0.1:9"));
+    // The actual native Go compiler consumes this real generated public-data
+    // module; the full original pin helper then exercises production identity
+    // conditions, including origin and test/production collision refusals.
+    let entry = prepared
+        .compiler
+        .generated(
+            "native-public-directory.ts",
+            &format!("export const DIRECTORY_KEYS={pins};"),
+        )
+        .unwrap();
+    let module = prepared.compiler.bundle(&entry, &json!({}), true).unwrap();
+    let safe = policy::directory_data_module(&mut prepared.page, &module.javascript).unwrap();
+    let fixture = "home/fixtures/gate1/real/slides-1.2.10/history.json";
+    let mut data = policy::Data {
+        args: vec![
+            "--frame-origin".into(),
+            "https://frame.example.org".into(),
+            "--history".into(),
+            format!("/repo/{fixture}"),
+            "--identity".into(),
+        ],
+        files: BTreeMap::from([
+            (
+                format!("/repo/{fixture}"),
+                prepared.model["historyTexts"][0].as_str().unwrap().into(),
+            ),
+            (
+                "/repo/home/webext/src/release.js".into(),
+                prepared
+                    .snapshot
+                    .source("home/webext/src/release.js")
+                    .unwrap(),
+            ),
+        ]),
+        directory_present: true,
+    };
+    let prod = policy::evaluate(
+        &mut prepared.page,
+        &prepared.snapshot,
+        &data,
+        Some(&prepared.verifier),
+        Some(&safe),
+        policy::Phase::Complete,
+    )
+    .unwrap();
+    assert_eq!(prod["model"]["identityPort"], false);
+    assert_eq!(
+        prod["model"]["directoryKeySource"],
+        "kernel/src/directory-keys.ts"
+    );
+    build::directory_points(&prod["model"]["directoryKeys"]).unwrap();
+    data.args
+        .extend(["--library-origin".into(), "https://other.example".into()]);
+    assert!(policy::evaluate(
+        &mut prepared.page,
+        &prepared.snapshot,
+        &data,
+        Some(&prepared.verifier),
+        Some(&safe),
+        policy::Phase::IdentityOptions
+    )
+    .is_err());
+    data.args.truncate(5);
+    data.args.extend([
+        "--identity".into(),
+        "--dev".into(),
+        "--directory-keys".into(),
+        "/inputs/directory".into(),
+    ]);
+    data.files
+        .insert("/inputs/directory".into(), pins.to_string());
+    assert!(
+        policy::evaluate(
+            &mut prepared.page,
+            &prepared.snapshot,
+            &data,
+            Some(&prepared.verifier),
+            Some(&safe),
+            policy::Phase::Complete
+        )
+        .is_err(),
+        "production directory key was accepted by the identity port"
+    );
+    prepared.recheck().unwrap();
+}
+#[test]
+#[ignore = "requires native Chrome and verified native Go esbuild; real owned CLI build/rebuild/check"]
+fn home_public_owned_build_repeat_and_readonly_check() {
+    let root = root();
+    let name = format!(
+        "test-public-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    );
+    let mut options = Options {
+        workspace: Some(name),
+        dev: true,
+        frame_origin: Some("https://frame.example.org".into()),
+        check: true,
+        ..Options::default()
+    };
+    let check = super::build(&root, &options).unwrap();
+    let target = PathBuf::from(check.output.unwrap());
+    assert!(!target.exists());
+    assert!(check.files.is_empty());
+    options.check = false;
+    let fresh = super::build(&root, &options).unwrap();
+    assert_eq!(fresh.files.len(), 10);
+    assert_eq!(fresh.publication["mode"], "fresh-directory-no-replace");
+    let before = output::FILES
+        .iter()
+        .map(|p| {
+            (
+                p.to_string(),
+                inputs::hash(inputs::read(&target.join(p), 128 * 1024 * 1024).unwrap()),
+            )
+        })
+        .collect::<BTreeMap<_, _>>();
+    options.workspace = None;
+    options.out = Some(target.clone());
+    let repeated = super::build(&root, &options).unwrap();
+    assert_eq!(repeated.files.len(), 10);
+    assert_eq!(
+        repeated.publication["mode"],
+        if cfg!(windows) {
+            "windows-pinned-in-place/1"
+        } else {
+            "linux-retaining-exchange/1"
+        }
+    );
+    options.check = true;
+    let checked = super::build(&root, &options).unwrap();
+    assert!(checked.files.is_empty());
+    assert_eq!(checked.publication["mode"], "read-only-check");
+    for (p, want) in before {
+        assert_eq!(
+            inputs::hash(inputs::read(&target.join(p), 128 * 1024 * 1024).unwrap()),
+            want
+        )
+    }
 }
 #[test]
 fn home_source_graph_membership_controls() {
