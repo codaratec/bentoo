@@ -641,10 +641,17 @@ mod tests {
     fn graph_admission_has_real_imports_and_never_reads_outside_sources() {
         for source in [
             "import './slides/src/first';",
-            "import type {X} from 'unknown';import './slides/src/first.ts';",
+            "import {x} from './slides/src/first.ts';void x;",
             "export {x} from './slides/src/first.ts';",
         ] {
             let (_owned, root, output) = fixtures();
+            // The generated entry is JavaScript. Type-only syntax belongs in
+            // the actual TypeScript module whose import graph is inspected.
+            fs::write(
+                root.join("slides").join("src").join("first.ts"),
+                "import type {X} from 'unknown';export const x=1;",
+            )
+            .unwrap();
             let snapshot = Snapshot::capture(&root, &output).unwrap();
             let entry = make_entry(&output, source);
             snapshot
