@@ -98,10 +98,11 @@ fn execute(
     program: &str,
     kind: &str,
     unicode: &str,
-    fixture: &Value,
+    fixture: &str,
     ucd: &str,
 ) -> io::Result<Value> {
-    let input = json!({"program":program,"kind":kind,"unicode":unicode,"fixture":serde_json::to_string(fixture).unwrap(),"ucd":ucd});
+    let input =
+        json!({"program":program,"kind":kind,"unicode":unicode,"fixture":fixture,"ucd":ucd});
     crate::home_web_build::bounded_worker(
         page,
         &format!("const input={input};\n{}", include_str!("oracle_driver.js")),
@@ -120,7 +121,7 @@ fn display_table_complete_original_builders_and_actual_unicode17_match() {
     let mut input = crate::home_signing::InputSnapshot::new();
     let packed = input.read(&path(&root, DATA), 128 << 10).unwrap();
     let ucd = ucd::unpack(&packed).unwrap();
-    let fixture = input.json(&path(&root, FIXTURE), 16 << 20).unwrap();
+    let fixture = input.text(&path(&root, FIXTURE), 16 << 20).unwrap();
     let ranges = ucd::ranges(&ucd::parse(&ucd).unwrap());
     let mut programs = Vec::new();
     for kind in ["kernel", "desktop"] {
