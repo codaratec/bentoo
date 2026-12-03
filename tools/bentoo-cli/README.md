@@ -50,7 +50,7 @@ Its read-only byte capability admits UTF-8 and ASCII base64url, bounded to
 8 MiB; byteLength remains UTF-8 only. Mutation, reflection, other encodings
 and unreviewed byte APIs fail independently even if the script catches them.
 
-`test-source-files --all` runs 62 unchanged source-file rigs (3,412 checks).
+`test-source-files --all` runs 69 unchanged source-file rigs (3,797 checks).
 Rust snapshots only reviewed Git-visible files; native esbuild supplies each
 module's original file URL before bundling. The worker exposes finite UTF-8
 reads and declared missing paths, with separately authenticated read/hash/order
@@ -60,6 +60,30 @@ Neither assertions nor source-file contents are rewritten to make tests pass.
 The preview rig retains its encryption veto, hostile markup and historical
 PBKDF2 envelope assertions. This covers selected original rigs, not the complete
 historical collection.
+
+`model-keys --check` derives the slides format property sets directly from
+the TypeScript interfaces using Rust SWC. It checks the complete original
+generator's pinned recipe and preserves its exact output bytes. Both native
+build modes refuse a stale table. `model-keys --workspace NAME` writes a fresh
+review copy; `model-keys --out slides/src/modelkeys.generated.ts` updates the
+source table through the retained artifact writer. No JavaScript engine runs
+in this generator.
+
+`home-web-release-plan --site DIRECTORY --home-web --frame-origin URL --json`
+evaluates the original release helper's options, output containment, histories,
+public directory keys and held served-list gates. Optional keys must be supplied
+explicitly. It reports native checked-build/signer arguments with the captured
+root and outstanding key/output requirements. Legacy argv remains only for
+the original helper contract. Planning reports preparation actions without
+creating or deleting site/output directories, signing or publishing a release.
+
+`site-prepare --staged DIRECTORY --published DIRECTORY --json` creates an owned
+local candidate, predicted mirror and Git difference. It checks the original
+release marker, runtime fingerprints, signed pack index, all three release
+channels, deletion policy and host files. Optional `--gallery` uses the native
+gallery builder. Both supplied trees and their Git data stay read-only. The
+rsync replay preserves its default size/mtime quick check, including reporting
+different hashes hidden by that check; this command does not publish a site.
 
 The additional suites cover mail MIME, iCalendar, the mail model/thread/calendar
 layout, the original form Rust differential rig and XLSX metadata. Assertion

@@ -15,6 +15,7 @@ kernel/fixtures/** -text
 home/webext/src/id/vendor/noble-hashes/LICENSE text eol=lf
 # These generated tables are compared with deterministic generator output.
 **/src/i18n/packed.ts text eol=lf
+slides/src/modelkeys.generated.ts text eol=lf
 # The unchanged compact-layout rig source-asserts adjacent calls with a literal
 # newline. Keep its actual input portable instead of rewriting snapshot reads.
 slides/src/compactload.ts text eol=lf
@@ -25,6 +26,9 @@ kernel/src/tips.ts text eol=lf
 CHANGELOG.md text eol=lf
 slides/src/connectors.ts text eol=lf
 slides/src/editor/canvas.ts text eol=lf
+# The unchanged dash to-columns rig checks the return/commit boundary using
+# a literal newline; preserve its actual source input on Windows as well.
+dash/src/main.ts text eol=lf
 # Home/web embeds these style/script slots by literal newline and hashes their
 # rendered text for CSP. Keep the original builder's inputs browser-canonical.
 home/web/library.html text eol=lf

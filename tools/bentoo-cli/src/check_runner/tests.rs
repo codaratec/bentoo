@@ -205,6 +205,32 @@ fn native_ci_commands_are_explicit_and_keep_variant_guards() {
 }
 
 #[test]
+fn model_keys_mapping_keeps_the_complete_check_only_contract() {
+    let original = step("node scripts/build-modelkeys.mjs --check");
+    let (mapped, blocked) = translate(&original, Mode::Affected);
+    assert!(blocked.is_empty());
+    assert_eq!(mapped.unwrap().args, ["model-keys", "--check"]);
+    assert_eq!(
+        native_regression_command(&["model-keys", "--check"]),
+        Some("model-keys")
+    );
+    for command in [
+        "node scripts/build-modelkeys.mjs",
+        "node scripts/build-modelkeys.mjs --check --out other.ts",
+        "node scripts/build-modelkeys.mjs --check && node other.ts",
+    ] {
+        assert!(
+            translate(&step(command), Mode::Affected).0.is_none(),
+            "{command}"
+        );
+    }
+    let mut variant = original;
+    variant.env.insert("MODEL".into(), json!("other.ts"));
+    assert!(!translate(&variant, Mode::Affected).1.is_empty());
+    assert!(native_regression_command(&["model-keys", "--out", "file.ts"]).is_none());
+}
+
+#[test]
 fn source_file_commands_keep_original_path_providers_and_variant_guards() {
     for (run, wd, name) in [
         (
