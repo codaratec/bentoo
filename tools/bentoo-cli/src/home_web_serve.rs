@@ -13,6 +13,39 @@ mod http;
 mod tests;
 
 pub use headers::{headers_for, parse_headers, HeaderRule, Headers};
+
+/// The bounded local HTTP adapter shared by the native development hosts.
+/// This preserves the home server's existing request limits and drains (rather
+/// than exposes) request bodies. It does not perform host or route admission.
+#[derive(Clone, Debug, Serialize)]
+pub(crate) struct LocalRequest {
+    pub method: String,
+    pub target: String,
+    pub headers: Headers,
+    pub raw_headers: Vec<(String, String)>,
+}
+pub(crate) fn read_local_request(stream: &mut std::net::TcpStream) -> io::Result<LocalRequest> {
+    let (request, remaining, deadline) = http::request(stream, Site::Release)?;
+    http::drain_body(stream, remaining, deadline)?;
+    Ok(LocalRequest {
+        method: request.method,
+        target: request.target,
+        headers: request.headers,
+        raw_headers: request.raw_headers,
+    })
+}
+pub(crate) fn validate_local_headers(headers: &Headers) -> io::Result<()> {
+    headers::validate(headers)
+}
+pub(crate) fn respond_local(
+    stream: &mut std::net::TcpStream,
+    status: u16,
+    headers: &Headers,
+    body: &[u8],
+    head: bool,
+) -> io::Result<()> {
+    http::respond(stream, status, headers, body, head)
+}
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 use std::{
