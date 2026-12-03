@@ -17,8 +17,11 @@ mod deps;
 mod frontend;
 mod guestbook;
 mod history;
+mod home_web_build;
+pub mod home_web_serve;
 mod i18n;
 mod id_pages;
+pub mod native_file_ops;
 mod native_gates;
 mod node_audit;
 mod pack;
@@ -34,6 +37,7 @@ mod script_tests;
 mod serve;
 mod shell_gate;
 mod site_host;
+pub mod site_inventory;
 mod source_file_tests;
 mod workflow_commands;
 
@@ -118,6 +122,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo schema [--check] [--out DIRECTORY]\n",
             "bentoo site-assets --shell PATH --out DIRECTORY\n",
             "bentoo site-host --tree DIRECTORY [--json]\n",
+            "bentoo site-inventory --staged DIRECTORY --published DIRECTORY [--exclude PREFIX ...] [--json]\n",
+            "bentoo home-web-build --frame-origin ORIGIN [--dev] [--history FILE ...] [--check]\n",
+            "bentoo home-web-serve --dist DIRECTORY [--library PORT] [--frame PORT] [--release-port PORT] [--releases DIRECTORY]\n",
             "bentoo id-pages --facts FILE --out DIRECTORY | --preview DIRECTORY\n",
             "bentoo qr-page [--out PATH] [--check] [--json]\n",
             "bentoo guestbook-build [--workspace NAME] [--host URL] [--json]\n",
@@ -157,6 +164,15 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if site_host::handles(&args[0]) {
         return site_host::run(&args, &default_root()?);
+    }
+    if site_inventory::handles(&args[0]) {
+        return site_inventory::run(&args, &default_root()?);
+    }
+    if home_web_build::handles(&args[0]) {
+        return home_web_build::run(&args, &default_root()?);
+    }
+    if args[0] == "home-web-serve" {
+        return home_web_serve::run(&args, &default_root()?);
     }
     if args[0] == "id-pages" {
         return id_pages::run(&args, &default_root()?);

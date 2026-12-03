@@ -111,7 +111,6 @@ pub fn compile(root: &Path, options: &Options) -> io::Result<Artifacts> {
 /// Default output is a new workspace. Explicit --out is confined to this
 /// tool's owned cache and may rebuild the same tree through its guarded journal.
 pub fn build(root: &Path, options: &Options) -> io::Result<Report> {
-    let was_existing = options.out.as_ref().is_some_and(|p| p.exists());
     let mut artifacts = compile(root, options)?;
     if options.check {
         artifacts.report.output =
@@ -120,7 +119,7 @@ pub fn build(root: &Path, options: &Options) -> io::Result<Report> {
         artifacts.report.publication["mode"] = json!("read-only-check");
     } else {
         let receipts = serde_json::to_value(&artifacts.report).map_err(inputs::invalid)?;
-        let path = output::publish(
+        let (path, was_existing) = output::publish_with_mode(
             root,
             options.out.as_deref(),
             options.workspace.as_deref(),

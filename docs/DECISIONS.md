@@ -18744,3 +18744,31 @@ Keep original source assertions unchanged. Historical LF-sensitive compact and
 connector rigs exposed checkout portability failures on CRLF inputs, despite
 correct application calls. Pin those six actual input files to canonical LF
 through Git attributes; do not normalize their bytes inside the read adapter.
+
+## 2026-12-03 — native home tooling and read-only publisher inventory
+
+Move the home library/frame/offline builder and its three-origin development
+server behind explicit native CLI commands. Preserve the original signed public
+history verifier, CSP/origin rules, manifest/service-worker content and full
+output comparisons. Separate untrusted data-module evaluation from history
+verification; authenticate worker completion independently of imported modules.
+Bind the copied native compiler to its lock-verified archive bytes and use its
+native service protocol for large history definitions on Windows. Signed HTML
+fixtures are byte-exact Git inputs; never repair line endings while loading a
+signed user document.
+
+Keep generated output inside owned private cache workspaces. Rebuilds require
+pinned ownership, a checked journal and retained old/new evidence. Windows uses
+an explicitly non-atomic pinned in-place mode: ordinary writers and renames
+are excluded, but existing writable memory mappings and power-loss durability
+are outside its guarantee. Partial writes preserve all evidence and refuse
+automatic recovery when current bytes match neither recorded version. Linux
+retaining replacement uses separate reviewed primitives; unsupported systems
+refuse before mutation. Local output construction never publishes a site.
+
+Port publisher inventory/deletion planning independently from publishing. Read
+and recheck actual files, preserve original ordering/separators and pack-grouping
+behavior, and do not stage host files from the inventory command. The original
+publish-gate rig has a slash-sensitive Windows assertion: retain that failure
+and report parity separately rather than counting it as a migrated green rig.
+Complete publication, release orchestration and historical coverage remain work.

@@ -183,6 +183,28 @@ Nginx launcher's `.mjs` files. Links, unsafe routing paths and inherited MIME
 prototype names are refused before output writes. This command only stages local
 files; it does not publish a site.
 
+`site-inventory --staged DIRECTORY --published DIRECTORY [--json]` computes a
+read-only comparison of actual files and the original publisher's planned
+deletions. It preserves the original pack grouping, insertion order and platform
+path separators. It refuses links and nonregular inputs and rechecks the input
+snapshot. It does not run the publisher, stage host files or delete anything.
+
+`home-web-build --dev --library-origin http://127.0.0.1:5310 --frame-origin
+http://localhost:5311 --release-base http://127.0.0.1:5312/releases/` builds the local home library, frame and offline assets
+without Node. Run `bentoo tools` first to prepare the native compiler cache.
+The builder uses Chrome/Chromium for the original policy and signature checks.
+The output report names its owned cache directory. Add `--check` to verify
+the configuration and signed histories without publishing an output tree.
+Use `home-web-serve --dist DIRECTORY --releases FIXTURE_DIRECTORY` with the
+reported output directory containing both `library/` and `frame/` to serve
+the library at `http://127.0.0.1:5310/`, frame at
+`http://localhost:5311/frame.html` and release fixtures at
+`http://127.0.0.1:5312`. The distinct library/frame hostnames preserve the
+original cross-site security boundary. Ports can be selected explicitly.
+Release fixtures load once at startup from `<fixture-directory>/<app>/<file>`;
+without `--releases` release requests return 404. Library/frame files and their
+headers are read on each request.
+
 `build-checked --all` is the strict CI build path: it checks the reviewed build
 recipe and existing WASM/catalog bytes before preparing dependencies or writing
 outputs. It never regenerates authored generated inputs. Ordinary `build`

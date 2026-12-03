@@ -269,6 +269,55 @@ fn shell_gate_mapping_preserves_original_relative_target_and_refuses_other_outpu
         );
     }
 }
+
+#[test]
+fn home_checked_configuration_is_finite_and_retains_runner_guards() {
+    let command = "tools/bentoo-cli/target/release/bentoo home-web-build --dev --library-origin http://127.0.0.1:5310 --frame-origin http://localhost:5311 --check";
+    let (mapped, blocked) = translate(&step(command), Mode::Full);
+    assert!(blocked.is_empty(), "{blocked:?}");
+    assert_eq!(mapped.unwrap().kind, "native-regression-command");
+    let mut guarded = step(command);
+    guarded
+        .env
+        .insert("ESBUILD".into(), json!("another-compiler"));
+    assert!(!translate(&guarded, Mode::Full).1.is_empty());
+    guarded.env.clear();
+    guarded.condition = Some("success()".into());
+    assert!(!translate(&guarded, Mode::Full).1.is_empty());
+    guarded.condition = None;
+    guarded.wd = "home/web".into();
+    assert!(translate(&guarded, Mode::Full).0.is_none());
+    for changed in [
+        command.replace(" --check", ""),
+        command.replace("localhost:5311", "127.0.0.1:5311"),
+        format!("{command} --out another-tree"),
+        format!("{command} --history outside.json"),
+        format!("{command} --live"),
+        format!("{command}; true"),
+    ] {
+        assert!(
+            translate(&step(&changed), Mode::Full).0.is_none(),
+            "{changed}"
+        );
+    }
+    let root = repository();
+    let mut supplemental = step(command);
+    supplemental.legacy_catalog = false;
+    let planned = plan(
+        &root.path,
+        &catalog(vec![supplemental]),
+        &Options {
+            git: git_program(),
+            dry_run: true,
+            ..Options::default()
+        },
+    )
+    .unwrap();
+    assert!(planned.items[0]
+        .needs
+        .iter()
+        .any(|name| name == "native-tools"));
+}
 #[test]
 fn compiled_recipe_reader_uses_the_exact_builder_fingerprint() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");

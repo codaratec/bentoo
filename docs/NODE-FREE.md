@@ -61,6 +61,9 @@ tools/bentoo-cli/target/release/bentoo convert --out local-converter
 | `schema [--check]` | The authoritative schema function runs through native esbuild and Chrome. Published version snapshots retain their exact bytes. |
 | `site-assets --shell PATH --out DIRECTORY` | Native assembly of the landing page, embedded fonts/posters, download size and static root assets. Gallery templates use `deck-assets-build`; publication remains separate migration work. |
 | `site-host --tree DIRECTORY` | Local staging of the four original host routing/configuration files, with exact valid-output parity and guarded paths. Does not publish. |
+| `site-inventory --staged DIRECTORY --published DIRECTORY` | Read-only file hashes, superseded language packs and planned deletions using the original publisher's algorithms. Does not stage, delete, publish or approve a release. |
+| `home-web-build --frame-origin ORIGIN [--dev] [--check]` | Native home library/frame/offline build, public signed-history verification and original policy guards. Output stays in an owned local cache workspace; checked mode validates without publishing output. |
+| `home-web-serve --dist DIRECTORY` | Read-only loopback library, isolated frame and release-fixture origins, including original hot file reads and release CORS/cache rules. |
 | `id-pages --facts FILE --out DIRECTORY` / `--preview DIRECTORY` | Native privacy/deletion text-page assembly, escaped supplied facts, original text/planned-label rules and placeholder refusal. Preview cannot write inside a `site` tree. |
 | `qr-page [--out PATH] [--check]` | Native compression, original pinned QR SVG sources and CSP/page assembly. `--check` exercises the actual projector before replacing output. Defaults to the ignored local cache. |
 | `guestbook-build [--workspace NAME]` | Native P256/PKCS8/P1363 credentials, the full nine-slide document, public/owner separation, immutable epochs and exact previous-public archives in an owned private cache workspace. |
@@ -552,3 +555,46 @@ and release/site/host orchestration still need migration. The Windows
 directory/publication branches were exercised locally; Linux/macOS publication
 branches were not. Directory ordering outside Windows/Linux remains unadmitted.
 Browser TypeScript engine migration to Rust also remains incomplete.
+
+## Native home tooling and publisher inventory — 2026-12-03
+
+The home library, sandbox frame, build manifest and offline assets now have a
+native construction path. Rust owns input snapshots, public-key validation,
+native compiler execution, HTML/CSP assembly and local output. The complete
+original policy/history verifier runs in isolated Chrome workers; build workers
+cannot access the network. The native Go compiler service accepts large signed
+histories through stdin, avoiding Windows' command-line size limit. Its copied
+executable is bound to the SRI-verified source archive, and source-resolution
+directory membership is checked before and after construction.
+
+The builder requires Chrome/Chromium and an existing native tool cache prepared
+with `bentoo tools`. For example:
+
+```sh
+tools/bentoo-cli/target/release/bentoo home-web-build --dev --library-origin http://127.0.0.1:5310 --frame-origin http://localhost:5311 --release-base http://127.0.0.1:5312/releases/
+tools/bentoo-cli/target/release/bentoo home-web-serve --dist <reported-output-directory>
+```
+
+Output stays under `tools/bentoo-cli/.cache/home-web-build/`. A named
+`--workspace` must be fresh; reuse its reported directory through explicit
+`--out`. Rebuilds retain unrelated files and bounded prior generations, with
+pinned ownership/locks, checked journals and a final manifest commit. Windows
+updates individual pinned files non-atomically and keeps verified old/new bytes.
+Partial-write conflicts retain all evidence and refuse automatic recovery.
+This does not certify power-loss recovery or isolation from existing writable
+memory mappings. `--check` does not install tools, repair caches or publish an
+output tree. Unowned old output trees and arbitrary external destinations are
+not adopted. Local construction and serving never publish a release.
+
+`home-web-serve` reads library/frame files and headers on each request. Its
+release fixture map is empty by default; `--releases DIRECTORY` loads it once
+at startup. The frame URL is `http://localhost:5311/frame.html`. The library's
+numeric loopback hostname and frame's `localhost` retain separate sites.
+
+`site-inventory` reads actual staged/published trees and reports hashes, old
+pack versions and planned deletions without changing either tree. Complete
+original-module comparisons cover 711 vectors and actual filesystem walks.
+The original nineteen-assertion publish-gate rig still has one slash-sensitive
+failure on Windows; native comparison preserves and reports it. That parity
+is not counted as a migrated passing rig or a release gate. Full publication
+and remaining historical workflows still require migration.
