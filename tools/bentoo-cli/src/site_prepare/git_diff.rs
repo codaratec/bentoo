@@ -34,7 +34,7 @@ pub fn diff(stage: &Path) -> io::Result<Vec<u8>> {
     // a worktree/index nor inherited per-directory attributes. These are local
     // review metadata, outside both compared trees; no commit is created.
     let repository = stage.join(".git-review");
-    crate::guestbook::private_dir(&repository)?;
+    let repository_directory = crate::artifact_output::ensure_directory(&repository)?;
     for dir in ["objects", "refs", "info"] {
         fs::create_dir(repository.join(dir))?;
     }
@@ -116,6 +116,7 @@ pub fn diff(stage: &Path) -> io::Result<Vec<u8>> {
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+    repository_directory.check()?;
     let mut child = command.spawn()?;
     let stdout = child
         .stdout
