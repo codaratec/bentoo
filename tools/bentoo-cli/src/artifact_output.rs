@@ -411,6 +411,11 @@ pub fn write_artifact(
     };
     let history = ensure_directory(&history_path)?;
     outside_history(&output, &history)?;
+    // Fresh output must obey the same retained-evidence volume contract as
+    // repeat output; otherwise its first write succeeds but a later update
+    // cannot retain the actual displaced object. Explicit --backup-dir can
+    // select a local archive on the output volume.
+    native_file_ops::check_same_volume(output.handle(), history.handle())?;
     let lock = owned_lock(&history)?;
     let additional =
         (bytes.len() * 2 + expected_prior.map_or(0, <[u8]>::len) * 2 + MAX_INTENT) as u64;
