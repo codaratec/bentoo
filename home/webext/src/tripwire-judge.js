@@ -52,8 +52,8 @@
 
 import { verifySigned, RELEASE_KEY } from './release.js'
 
-export const SERVED_TYPE = 'bentoo/home-web/served'
-export const SIGNIN_TYPE = 'bentoo/id-signin/served'
+export const SERVED_TYPE = 'bento/home-web/served'
+export const SIGNIN_TYPE = 'bento/id-signin/served'
 export const SERVED_V = 1
 /** The roles each list may describe: a role is taken only from the list that owns it. */
 export const ROLES_OF = Object.freeze({ [SERVED_TYPE]: ['library', 'frame'], [SIGNIN_TYPE]: ['signin'] })
