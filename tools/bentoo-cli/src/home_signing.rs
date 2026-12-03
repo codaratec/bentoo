@@ -36,6 +36,14 @@ pub const KEEP: usize = 24;
 pub const SAFE: u64 = 9_007_199_254_740_991;
 pub const JSON_LIMIT: u64 = 16 * 1024 * 1024;
 
+pub(crate) fn clock_iso(raw: Option<&str>) -> Result<String, ToolError> {
+    let at = raw.map_or_else(commands::now, |s| Ok(s.to_string()))?;
+    if !commands::iso_milliseconds(&at) {
+        return Err(refused("--at must be a valid UTC ISO timestamp with milliseconds (YYYY-MM-DDTHH:MM:SS.sssZ)"));
+    }
+    Ok(at)
+}
+
 #[derive(Debug)]
 pub struct ToolError {
     pub exit_code: u8,
