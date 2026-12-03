@@ -56,6 +56,21 @@ fn snippet<'a>(source: &'a str, start: &str, end: &str) -> &'a str {
     let to = source[from..].find(end).unwrap() + from;
     &source[from..to]
 }
+fn verify_missing_fixture(path: &Path) {
+    let mut current = path;
+    loop {
+        match fs::symlink_metadata(current) {
+            Err(e) if e.kind() == io::ErrorKind::NotFound => current = current.parent().unwrap(),
+            Err(e) => panic!("missing fixture could not be checked: {e}"),
+            Ok(meta) => {
+                assert!(meta.is_dir(), "missing fixture ancestor must be directory");
+                crate::deck_assets::direct(current).unwrap();
+                break;
+            }
+        }
+    }
+    assert!(matches!(fs::symlink_metadata(path),Err(e)if e.kind()==io::ErrorKind::NotFound));
+}
 fn sources(root: &Path, stage: &Path, tool: &Path, ctx: &mut Context) {
     fs::write(stage.join("oracle_io.js"), include_str!("oracle_io.js")).unwrap();
     for(name,exports)in[("fs","fs as default,existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,realpathSync,rmSync,statSync"),("path","path as default,dirname,join,resolve"),("url","fileURLToPath,pathToFileURL"),("crypto","createPrivateKey,createPublicKey,sign,verify"),("os","homedir")]{fs::write(stage.join(format!("{name}.mjs")),format!("export {{{exports}}}from './oracle_io.js';")).unwrap();}
@@ -456,9 +471,7 @@ fn complete_home_release_helper_and_original_assertion_blocks_match_native() {
     let missing = ["/w/not-build/build.json", "/w/missing/build.json"];
     for path in missing {
         let actual = translated(&json!(path), &root, &w, true);
-        assert!(!authority
-            .exists(Path::new(actual.as_str().unwrap()))
-            .unwrap());
+        verify_missing_fixture(Path::new(actual.as_str().unwrap()));
     }
     let input = json!({"files":files,"dirs":dirs,"missing":missing,"cwd":cwd,"aliases":{"/w/alias":"/w/site","/w/dangling":"/w/site/missing"},"cases":cases,"envelopes":envelopes,"keys":[fake["public"],other["public"]]});
     let source = String::from_utf8(
@@ -599,6 +612,10 @@ fn complete_home_release_helper_and_original_assertion_blocks_match_native() {
         fs::read(w.join("older/library/CANARY")).unwrap(),
         b"retained"
     );
+    for path in missing {
+        let actual = translated(&json!(path), &root, &w, true);
+        verify_missing_fixture(Path::new(actual.as_str().unwrap()));
+    }
     authority.verify().unwrap();
     eprintln!(
         "original helper assertions={}, native compared calls={compared}",
