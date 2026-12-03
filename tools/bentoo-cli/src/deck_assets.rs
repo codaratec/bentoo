@@ -557,11 +557,11 @@ pub(crate) struct Stage {
     _handle: File,
 }
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-struct DirectoryIdentity {
+pub(crate) struct DirectoryIdentity {
     volume: u64,
     id: [u8; 16],
 }
-fn directory_identity(path: &Path) -> io::Result<(File, DirectoryIdentity)> {
+pub(crate) fn directory_identity(path: &Path) -> io::Result<(File, DirectoryIdentity)> {
     direct(path)?;
     let mut options = OpenOptions::new();
     options.read(true);
