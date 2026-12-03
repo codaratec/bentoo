@@ -3,7 +3,7 @@
 //! copies, and metadata replay is explicit rather than a checksum-copy claim.
 use super::*;
 use std::{
-    fs::{File, FileTimes, OpenOptions},
+    fs::{FileTimes, OpenOptions},
     io::Write,
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
