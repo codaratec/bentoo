@@ -77,6 +77,11 @@ loader declarations. Only these reviewed source contracts admit `node:module`:
 the native compiler captures the original CSS bytes and supplies empty modules,
 and the worker validates the actual declared hook against the complete staged
 graph. Other loaders and caught capability violations still fail independently.
+The CI source-file phase runs before `build --all`: these fixed approvals cover
+the reviewed committed generated payloads. Fresh Rust builds remain covered by
+the later ABI, Rust differential and browser phases. Do not auto-refresh these
+module pins when a different compiler/host changes valid WASM bytes; execution
+against an unreviewed generated graph remains a visible refusal.
 
 `deck-check deck.bento.html --json` checks an actual slides shell. A document JSON
 uses the current slides shell, or `--shell PATH`. `--png DIRECTORY` writes one PNG

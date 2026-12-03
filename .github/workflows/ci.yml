@@ -94,10 +94,18 @@ jobs:
           cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml release_artifacts -- --include-ignored
           cargo clippy --locked --manifest-path tools/bentoo-cli/Cargo.toml --all-targets -- -Dwarnings
           cargo test --locked --manifest-path runtime/Cargo.toml --workspace
+      - name: Build the native CLI before checking reviewed source graphs
+        run: cargo build --release --locked --manifest-path tools/bentoo-cli/Cargo.toml
+      # These rigs approve complete original module bytes, including committed
+      # generated WASM data. Check that reviewed graph before build --all can
+      # legitimately regenerate it with another Rust toolchain/host. Fresh
+      # runtime ABI, Rust differential and browser checks still follow the build.
+      - name: Native original source file suites
+        run: tools/bentoo-cli/target/release/bentoo test-source-files --all
+      - name: Native source file capability controls
+        run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo source_file_tests -- --include-ignored
       - name: Build every app and converter from clean sources
-        run: |
-          cargo build --release --locked --manifest-path tools/bentoo-cli/Cargo.toml
-          tools/bentoo-cli/target/release/bentoo build --all
+        run: tools/bentoo-cli/target/release/bentoo build --all
       - name: Check native shells and real offline editors
         run: tools/bentoo-cli/target/release/bentoo check --all --browser
       - name: Native CI registration and tier contracts
@@ -116,10 +124,6 @@ jobs:
         run: tools/bentoo-cli/target/release/bentoo test-scripts --test sync-spaces --seeds 250 --steps 80 --actors 4
       - name: Native type 250 seed convergence
         run: tools/bentoo-cli/target/release/bentoo test-scripts --test sync-type --seeds 250 --steps 80 --actors 4
-      - name: Native original source file suites
-        run: tools/bentoo-cli/target/release/bentoo test-source-files --all
-      - name: Native source file capability controls
-        run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo source_file_tests -- --include-ignored
       - name: Native strict generated-input build
         run: tools/bentoo-cli/target/release/bentoo build-checked --all
       - name: Native app semantic typechecks

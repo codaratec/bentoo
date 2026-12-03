@@ -18871,3 +18871,9 @@ and full release/publication orchestration as explicit unfinished work.
 
 Coordination: Root owns integration, authoring checks and final proofs; separate
 agent worktrees own the sign-in host/snapshot, hosting policy, and source rigs.
+
+Fixed source-file approvals include committed generated WASM modules. Run that
+CI phase before rebuilding app payloads: another Rust compiler/host can produce
+different valid bytes. Keep fresh-runtime ABI, Rust differential and browser
+checks after the build. Preserve the reviewed byte pins; neither unbounded
+derived-module approval nor a silent compiler downgrade closes this boundary.
