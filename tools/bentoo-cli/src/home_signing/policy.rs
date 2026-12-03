@@ -160,14 +160,21 @@ pub fn next_served(
     at: &str,
     withdraw: &[String],
 ) -> Result<Value, ToolError> {
+    next_served_typed(held, release, at, withdraw, SERVED_TYPE)
+}
+pub(crate) fn next_served_typed(
+    held: Option<&Value>,
+    release: &Value,
+    at: &str,
+    withdraw: &[String],
+    type_id: &str,
+) -> Result<Value, ToolError> {
     let mut older = if let Some(held) = held {
-        if held["type"] != SERVED_TYPE
+        if held["type"] != type_id
             || held["v"] != SERVED_V
             || safe_integer(&held["serial"]).is_none()
         {
-            return Err(refused(
-                "the held release list is not a v1 bento/home-web/served list",
-            ));
+            return Err(refused(format!("the held release list is not a v1 {type_id} list")));
         }
         let older = held["releases"]
             .as_array()
@@ -205,7 +212,7 @@ pub fn next_served(
     let mut releases = vec![release.clone()];
     releases.extend(older);
     releases.truncate(KEEP);
-    Ok(json!({"type":SERVED_TYPE,"v":SERVED_V,"serial":serial,"at":at,"releases":releases}))
+    Ok(json!({"type":type_id,"v":SERVED_V,"serial":serial,"at":at,"releases":releases}))
 }
 fn number(raw: &str) -> Option<f64> {
     let s = raw.trim_matches(crate::release_pins::js_space);

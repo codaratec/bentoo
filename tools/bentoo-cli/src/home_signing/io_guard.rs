@@ -52,7 +52,7 @@ struct Directory {
     entries: Vec<DirEntry>,
     identity: crate::deck_assets::DirectoryIdentity,
 }
-pub(super) struct Inputs {
+pub(crate) struct Inputs {
     files: BTreeMap<PathBuf, Frozen>,
     directories: Vec<Directory>,
     total: usize,
