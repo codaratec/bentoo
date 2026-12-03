@@ -75,6 +75,13 @@ fn environment(
         if !spelling.is_ascii() || captured.contains_key(&key) {
             return Err(invalid("ambiguous Cargo/Rust environment variable name"));
         }
+        // Windows environment names are case-insensitive. Unix names are not:
+        // folding an inert lowercase spelling into the active uppercase name
+        // would let a later real toolchain override retain the same receipt.
+        #[cfg(not(windows))]
+        if spelling.as_ref() != key {
+            return Err(invalid("noncanonical Cargo/Rust environment variable name"));
+        }
         let allowed = match key.as_str() {
             "CARGO_HOME" => {
                 let path = PathBuf::from(&value);
@@ -625,6 +632,22 @@ panic = "unwind"
             .proof()
             .to_string()
             .contains("private-diagnostic-value"));
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn unix_environment_case_never_equates_inert_and_active_toolchain_keys() {
+        let fixture = Fixture::new();
+        let home = fixture.0.join("cargo-home");
+        for key in [
+            "rustup_toolchain",
+            "Rustup_Toolchain",
+            "rust_log",
+            "cargo_build_jobs",
+        ] {
+            assert!(environment([(key.into(), "1".into())], &home).is_err());
+        }
+        assert!(environment([("RUSTUP_TOOLCHAIN".into(), "1".into())], &home).is_ok());
     }
 
     #[test]
