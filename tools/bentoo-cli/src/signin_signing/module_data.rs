@@ -236,6 +236,15 @@ pub(super) fn read(root: &Path, dir: &Path, snapshot: &mut InputSnapshot) -> io:
     for method in ["Page.enable", "Runtime.enable", "Network.enable"] {
         page.command(method, json!({}))?;
     }
+    let driver = stage.path.join("driver.html");
+    fs::write(
+        &driver,
+        "<!doctype html><meta charset=utf-8><title>owned sign-in source data</title>",
+    )?;
+    let url = reqwest::Url::from_file_path(&driver)
+        .map_err(|_| invalid("sign-in private driver URL cannot be represented"))?;
+    page.command("Page.navigate", json!({"url":url.as_str()}))?;
+    page.wait("document.readyState==='complete'")?;
     page.command("Fetch.enable",json!({"patterns":[{"urlPattern":"http://*"},{"urlPattern":"https://*"},{"urlPattern":"file://*"}]}))?;
     let script = format!(
         "const moduleSource={};\n{}",
