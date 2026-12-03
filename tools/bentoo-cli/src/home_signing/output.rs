@@ -80,7 +80,7 @@ pub struct OutputReport {
 }
 pub enum Emission {
     PublicEnvelope(String),
-    Written(OutputReport),
+    Written(Box<OutputReport>),
 }
 fn probe(
     path: &Path,
@@ -247,7 +247,7 @@ pub fn write_plan(
             verify_inputs(artifacts)
         },
     )?;
-    Ok(Emission::Written(OutputReport {
+    Ok(Emission::Written(Box::new(OutputReport {
         command: if plan.kind == Kind::Status {
             "sign-home-status"
         } else {
@@ -257,7 +257,7 @@ pub fn write_plan(
         scripts,
         warnings: artifacts.warnings.clone(),
         published: false,
-    }))
+    })))
 }
 
 pub fn run(args: &[String], default_root: &Path) -> Result<(), ToolError> {

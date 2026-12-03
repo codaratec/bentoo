@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The bentoo authors
 pub mod affected_plan;
+pub mod artifact_output;
 mod browser;
 mod build_receipt;
 pub mod cancel;
@@ -17,6 +18,7 @@ mod deps;
 mod frontend;
 mod guestbook;
 mod history;
+pub mod home_signing;
 mod home_web_build;
 pub mod home_web_serve;
 mod i18n;
@@ -38,13 +40,36 @@ mod serve;
 mod shell_gate;
 mod site_host;
 pub mod site_inventory;
+mod site_verify;
 mod source_file_tests;
+mod webext_pack;
 mod workflow_commands;
 
 use std::{env, io, path::PathBuf, process::ExitCode};
 
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
+    if args.first().is_some_and(|arg| home_signing::handles(arg)) {
+        return match default_root()
+            .map_err(home_signing::ToolError::from)
+            .and_then(|root| home_signing::run(&args, &root))
+        {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("bentoo: {}", error.message);
+                ExitCode::from(error.exit_code)
+            }
+        };
+    }
+    if args.first().is_some_and(|arg| site_verify::handles(arg)) {
+        return match site_verify::run(&args) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("bentoo: {}", error.message);
+                ExitCode::from(error.exit_code)
+            }
+        };
+    }
     if args.first().is_some_and(|arg| shell_gate::handles(arg)) {
         return match run_shell_gate(&args) {
             Ok(()) => ExitCode::SUCCESS,
@@ -123,8 +148,13 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo site-assets --shell PATH --out DIRECTORY\n",
             "bentoo site-host --tree DIRECTORY [--json]\n",
             "bentoo site-inventory --staged DIRECTORY --published DIRECTORY [--exclude PREFIX ...] [--json]\n",
+            "bentoo site-verify --tree DIRECTORY [--base URL] [--candidate URL] [--preview] [--allow REGEX ...] [--json]\n",
+            "bentoo webext-pack [--workspace NAME] [--check] [--json]\n",
             "bentoo home-web-build --frame-origin ORIGIN [--dev] [--history FILE ...] [--check]\n",
             "bentoo home-web-serve --dist DIRECTORY [--library PORT] [--frame PORT] [--release-port PORT] [--releases DIRECTORY]\n",
+            "bentoo sign-home-status --key FILE [--first | --from FILE] [--served FILE] [--out FILE] [--json]\n",
+            "bentoo sign-home-web-served --key FILE --build DIRECTORY --out FILE [--held FILE] [--dev] [--json]\n",
+            "  home signing accepts --at UTC_TIMESTAMP and --backup-dir DIRECTORY on the output volume\n",
             "bentoo id-pages --facts FILE --out DIRECTORY | --preview DIRECTORY\n",
             "bentoo qr-page [--out PATH] [--check] [--json]\n",
             "bentoo guestbook-build [--workspace NAME] [--host URL] [--json]\n",
@@ -188,6 +218,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if workflow_commands::handles(&args[0]) {
         return workflow_commands::run(&args);
+    }
+    if webext_pack::handles(&args[0]) {
+        return webext_pack::run(&args, &default_root()?);
     }
     if release_commands::handles(&args[0]) {
         return release_commands::run(&args);

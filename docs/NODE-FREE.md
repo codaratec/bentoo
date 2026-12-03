@@ -635,3 +635,72 @@ equivalents, 614 historical rigs, 833 legacy command lines and 111 JavaScript
 or unreviewed actions. Complete historical coverage, publication/release and
 remaining server/watch/daemon development still need migration. Linux branches
 were not executed locally; browser TypeScript-to-Rust migration also continues.
+
+## Native verification, extension packaging and home signatures — 2026-12-03
+
+Four more commands now have native Rust implementations: `site-verify`,
+`webext-pack`, `sign-home-status` and `sign-home-web-served`. They preserve the
+original signed payload types, exact payload bytes, public URLs and document
+identities. The extension reader again accepts the frozen original served-list
+types; a prior product-name substitution had made it disagree with its signer.
+
+The read-only site verifier compares the real published tree with one or two
+HTTP origins, including redirects, headers, compressed response bodies, signed
+envelopes and shell/pack hashes. Every update redirect must grant CORS. The
+default trust anchor comes from the actual shipped updater; an explicit public
+key option supports isolated fixtures. File/request/body limits and input drift
+are fatal even with `--allow`. JavaScript RegExp filtering runs in a bounded
+Chrome worker, with all inputs checked both before and after it. The complete
+original 27-assertion rig and eleven captured scenarios are compared against
+the native algorithm. Real TCP tests independently cover gzip, deflate, Brotli,
+Origin:null, redirects, CORS and signature/hash failures. CLI `--tree` is
+explicit rather than taken from a legacy ambient environment variable.
+
+The extension packer checks the actual complete tree, manifest, locale lengths,
+icons, permissions and payload membership. A fresh owned workspace receives the
+deterministic ZIP and a tray manifest pinned to its actual hash. The full old
+packer provides an independent oracle, including eighteen negative mutations;
+each ZIP entry is independently decoded and checked in Chrome. Native DEFLATE
+preserves contents and ZIP structure without claiming old Node/zlib compressed
+byte identity. Real extension loading is tested with Edge on Windows because
+current branded Chrome rejects the extension-loading development flags. Linux
+CI retains the complete original-program/decoder proof; extension ID generation
+and full store/release orchestration still need migration.
+
+Home signing retains the original monotonic sequence, withdrawals, prior-list,
+production-origin and test-key guards. Key paths must be explicit; an admitted
+private key is read once and its exact snapshot is signed. The complete original
+signing programs, actual extension consumer and real WebCrypto verification
+provide 101 differential/capability checks. All sixteen original status ROWS
+retain their 27 assertions, plus three execution controls, using twenty-two
+fresh native signer results and four actual native home builds. This does not
+claim to migrate the original Node process/mutation supervisor.
+
+Output guards compare paths and actual file identities before reading possible
+collisions. Envelope, sidecar and archive output cannot enter a captured build
+directory and invalidate the signed inventory. Existing public outputs retain
+exact old/new bytes and intent records in owned same-volume archives before
+mutation. Content-addressed scripts only create new files or retain identical
+bytes. The final commit callback rechecks all inputs and destinations; explicit
+same-prior-file updates are supported while private keys remain protected.
+Windows reports non-atomic pinned in-place writes. Conflict evidence is retained
+without automatic recovery; multi-file atomicity, memory-map isolation and
+power-loss certification are not claimed. `--backup-dir` can select an archive
+on a different output volume. Agent verification uses only throwaway keys and
+does not publish or access the maintainer's private release keys.
+
+Nine additional complete original source suites contribute 834 unchanged
+assertions. All 54 source-file suites now execute 3,130 original assertions;
+the previous 45/2,296 remain unchanged. New coverage includes the extension
+update/router/storage paths, UI controls, schema, secret-export checks and
+WebAuthn. Inherited `WEBAUTHN_FIXTURE`, including an empty value, is refused
+before source/cache/browser setup. Empty authenticated IO evidence is accepted
+only for contracts declaring no reads, missing paths, directory scopes or host
+context. Unknown capabilities and caught forbidden calls still fail.
+
+The strict inventory remains incomplete: 173 available mapped equivalents,
+614 historical rigs, 833 legacy command lines and 111 JavaScript or unreviewed
+actions. These are separate inventory counts. Remaining historical variants,
+nested mutants, full release/publication and server/watch/daemon development
+still require migration. Eight independent app WASM modules remain intact;
+the browser editor TypeScript-to-Rust migration also remains unfinished.

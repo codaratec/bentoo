@@ -337,7 +337,10 @@ mod output_destination_tests {
             .check_output_destination(&stage.path.join("library-sibling/served.json"))
             .is_ok());
         assert!(snapshot
-            .check_output_destination(&captured.join("../outside.json"))
+            .check_output_destination(&PathBuf::from(format!(
+                "{}/../outside.json",
+                captured.display()
+            )))
             .is_err());
         #[cfg(windows)]
         assert!(snapshot
