@@ -10,8 +10,11 @@ use std::{
     io::{self, Read},
     path::Path,
 };
+#[path = "release_artifacts/history.rs"]
 mod history;
+#[path = "release_artifacts/packs.rs"]
 mod packs;
+#[path = "release_artifacts/signing.rs"]
 mod signing;
 pub use history::{next_history, sign_history, validate_history, SignHistoryOptions};
 pub use packs::{gate_pack_index, list_packs, sign_packs, SignPacksOptions};
@@ -206,4 +209,5 @@ pub fn sign_release(options: &SignReleaseOptions<'_>) -> io::Result<String> {
 }
 
 #[cfg(test)]
+#[path = "release_artifacts/tests.rs"]
 mod tests;
