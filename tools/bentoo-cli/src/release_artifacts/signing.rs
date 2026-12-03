@@ -30,6 +30,19 @@ fn public(value: &Value) -> io::Result<VerifyingKey> {
 /// Sign exactly these UTF8 bytes, including whitespace and property ordering.
 /// The explicit key file's public half must match its private scalar.
 pub fn sign_payload(payload: &str, key_path: &Path) -> io::Result<String> {
+    signing_limits(payload)?;
+    let key = parse(&read(key_path, 64 * 1024)?)?;
+    sign_payload_admitted(payload, &key)
+}
+
+/// Sign from an already-read key snapshot; callers can bind admission and use
+/// to the same bytes instead of reopening a mutable filesystem pathname.
+pub fn sign_payload_key_json(payload: &str, key: &Value) -> io::Result<String> {
+    signing_limits(payload)?;
+    sign_payload_admitted(payload, key)
+}
+
+fn signing_limits(payload: &str) -> io::Result<()> {
     if payload.len() as u64 > JSON_LIMIT {
         return Err(invalid("signed payload exceeds its byte budget"));
     }
@@ -38,7 +51,10 @@ pub fn sign_payload(payload: &str, key_path: &Path) -> io::Result<String> {
     if quoted_size(payload)?.saturating_add(OVERHEAD) as u64 > JSON_LIMIT {
         return Err(invalid("signed envelope exceeds its byte budget"));
     }
-    let key = parse(&read(key_path, 64 * 1024)?)?;
+    Ok(())
+}
+
+fn sign_payload_admitted(payload: &str, key: &Value) -> io::Result<String> {
     let public = public(&key["public"])?;
     let private_public = public_key_half(&key["private"])?;
     if private_public != public {
