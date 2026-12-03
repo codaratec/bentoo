@@ -850,6 +850,10 @@ fn locate_previous(
     }
     PreviousLocation::Unknown
 }
+pub fn check_same_volume(a: &File, b: &File) -> io::Result<()> {
+    same_volume(a, b, b)
+}
+
 fn same_volume(a: &File, b: &File, directory: &File) -> io::Result<()> {
     #[cfg(windows)]
     {
