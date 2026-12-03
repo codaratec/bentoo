@@ -109,6 +109,16 @@ fn webext_id_ast_erasure_preserves_runtime_text_and_refuses_nonerasable_syntax()
     }
 }
 #[test]
+fn webext_id_legacy_eraser_preserves_utf8_and_utf16_padding_without_blanket_semicolons() {
+    let source = "type Label = '§→😀';\nexport const value=1;\n";
+    let js = strip::erase(source, "layout.ts").unwrap();
+    assert_eq!(js.len(), source.len());
+    assert_eq!(js.encode_utf16().count(), source.encode_utf16().count());
+    assert!(js.contains('\u{a0}') && js.contains('\u{2002}') && js.contains('\u{feff}'));
+    assert!(!js.starts_with(';'));
+    assert!(js.contains("export const value=1;"));
+}
+#[test]
 fn webext_id_real_ast_closure_rejects_hidden_and_dynamic_dependencies() {
     for source in [
         "import { x } from \"./extra.ts\"; export {x};",
