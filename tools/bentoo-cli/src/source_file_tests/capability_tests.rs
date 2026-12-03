@@ -109,6 +109,7 @@ fn directory_and_cwd_marker_evidence_cannot_be_forged_or_omitted() {
         rules: RULES,
         context: Some(ctx),
         context_required: true,
+        observed_helper: None,
     };
     validate_audits_for(&good, &snapshot, &contract).unwrap();
     for (row, field, value) in [
@@ -225,6 +226,7 @@ fn chrome_directory_context_and_collision_controls() {
             rules: RULES,
             context: capability.context.as_ref(),
             context_required: true,
+            observed_helper: None,
         },
     )
     .unwrap();

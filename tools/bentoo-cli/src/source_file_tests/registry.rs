@@ -16,15 +16,29 @@ mod host;
 #[cfg(test)]
 #[path = "host_registry_tests.rs"]
 mod host_registry_tests;
+#[path = "migration11.rs"]
+mod migration11;
+#[cfg(test)]
+#[path = "migration11_tests.rs"]
+mod migration11_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
         .chain(host::HOST.iter())
+        .chain(migration11::MIGRATION11.iter())
 }
 pub(super) fn ambient_keys(rig: &Rig) -> &'static [&'static str] {
     match rig.name {
         "webauthn" => &["WEBAUTHN_FIXTURE"],
         _ => &[],
+    }
+}
+pub(super) fn observed_helper(rig: &Rig) -> Option<crate::script_tests::ObservedHelper> {
+    match rig.name {
+        "slides-autolink" | "slides-backslash" | "slides-paste-spaces" => {
+            Some(crate::script_tests::ObservedHelper::Ok)
+        }
+        _ => None,
     }
 }
 pub(super) fn declared_missing(rig: &Rig) -> &'static [&'static str] {

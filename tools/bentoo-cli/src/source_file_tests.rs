@@ -298,6 +298,7 @@ fn validate_audits(
             rules: &[],
             context: None,
             context_required: false,
+            observed_helper: None,
         },
     )
 }
@@ -308,6 +309,7 @@ struct ReadContract<'a> {
     rules: &'a [directories::Rule],
     context: Option<&'a Value>,
     context_required: bool,
+    observed_helper: Option<script_tests::ObservedHelper>,
 }
 fn validate_audits_for(
     result: &Value,
@@ -321,13 +323,15 @@ fn validate_audits_for(
         rules,
         context,
         context_required,
+        observed_helper,
     } = contract;
     let empty_contract = required.is_empty()
         && allowed.is_empty()
         && missing.is_empty()
         && rules.is_empty()
         && context.is_none()
-        && !*context_required;
+        && !*context_required
+        && observed_helper.is_none();
     let events = result["fileAudits"]
         .as_array()
         .filter(|v| !v.is_empty() || empty_contract)
@@ -335,7 +339,45 @@ fn validate_audits_for(
     let mut seen = BTreeSet::new();
     let mut seen_directories = BTreeSet::new();
     let mut saw_cwd = false;
+    let mut helper_consumed = false;
+    let mut helper_finalized = false;
     for (at, event) in events.iter().enumerate() {
+        if matches!(
+            event["op"].as_str(),
+            Some("helper-consumed" | "helper-finalized")
+        ) {
+            if *observed_helper != Some(script_tests::ObservedHelper::Ok)
+                || event["seq"].as_u64() != Some(at as u64 + 1)
+                || event["kind"] != "source-file-audit"
+                || event["path"] != "@observed/ok"
+                || event["helper"] != "ok"
+                || event.as_object().is_none_or(|object| object.len() != 6)
+            {
+                return Err(invalid("unapproved or forged observed-helper audit"));
+            }
+            if event["op"] == "helper-consumed" {
+                if at != 0 || helper_consumed || helper_finalized || event["count"] != 0 {
+                    return Err(invalid(
+                        "observed helper was not consumed exactly once before its original body",
+                    ));
+                }
+                helper_consumed = true;
+            } else {
+                let count = event["count"]
+                    .as_u64()
+                    .filter(|count| *count > 0 && *count <= 10000);
+                if !helper_consumed
+                    || helper_finalized
+                    || at + 1 != events.len()
+                    || count.is_none()
+                    || count != result["results"][0]["checks"].as_u64()
+                {
+                    return Err(invalid("observed helper final getter evidence is missing, repeated or differs from actual terminal checks"));
+                }
+                helper_finalized = true;
+            }
+            continue;
+        }
         let path = event["path"]
             .as_str()
             .ok_or_else(|| invalid("source-file operation denied or invalid audit path"))?;
@@ -403,6 +445,11 @@ fn validate_audits_for(
             return Err(invalid("invalid authenticated source-file read evidence"));
         }
         seen.insert(path);
+    }
+    if observed_helper.is_some() && (!helper_consumed || !helper_finalized) {
+        return Err(invalid(
+            "observed original helper has no complete authenticated consume/final-getter proof",
+        ));
     }
     if required
         .iter()
@@ -503,7 +550,21 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             cwd,
         )?;
     }
-    let entry_source = script_tests::source_entry(source, true, token.as_deref())?;
+    let observed_helper = registry::observed_helper(rig);
+    let entry_source = if let Some(helper) = observed_helper {
+        let observed = script_tests::source_entry_observed(
+            source,
+            token
+                .as_deref()
+                .ok_or_else(|| invalid("observed helpers require approved terminal exit"))?,
+            helper,
+            &capability.key,
+        )?;
+        capability.bootstrap.push_str(&observed.trusted_bootstrap);
+        observed.source
+    } else {
+        script_tests::source_entry(source, true, token.as_deref())?
+    };
     let entry = transform(
         esbuild,
         &stage.path,
@@ -539,6 +600,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
                     rules,
                     context: capability.context.as_ref(),
                     context_required: registry::cwd_required(rig),
+                    observed_helper,
                 },
             )
         })
