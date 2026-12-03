@@ -418,6 +418,23 @@ struct Parent {
     id: FileIdentity,
     _ancestors: Vec<File>,
 }
+
+/// A held direct output directory, including the existing ancestor protections.
+/// The opaque guard supports descriptor-relative creation of a new leaf.
+pub struct HeldDirectory {
+    parent: Parent,
+}
+impl HeldDirectory {
+    pub fn check(&self) -> io::Result<()> { self.parent.check() }
+    pub fn path(&self) -> &Path { &self.parent.path }
+    pub fn handle(&self) -> &File { &self.parent.handle }
+}
+pub fn hold_directory(path: &Path) -> io::Result<HeldDirectory> {
+    let path = normalize(path)?;
+    let parent = parent(&path.join(".bentoo-held-directory-leaf"))?;
+    parent.check()?;
+    Ok(HeldDirectory { parent })
+}
 impl Parent {
     fn check(&self) -> io::Result<()> {
         let current = parent(&self.path.join(".bentoo-identity-probe"))?;
