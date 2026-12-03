@@ -94,6 +94,28 @@ fn probe(
 fn normalized(path: &Path) -> io::Result<PathBuf> {
     native_file_ops::normalized_file_path(path)
 }
+fn guard_destinations(
+    artifacts: &Artifacts,
+    output: &Path,
+    scripts: Option<&Path>,
+    backup: Option<&Path>,
+) -> io::Result<()> {
+    super::check_output_destination(artifacts, output)?;
+    if let Some(directory) = scripts {
+        // Even an empty script set must not create a directory in a described site.
+        super::check_output_destination(
+            artifacts,
+            &directory.join(".bentoo-sidecar-output-probe"),
+        )?;
+    }
+    if let Some(directory) = backup {
+        super::check_output_destination(
+            artifacts,
+            &directory.join(".bentoo-archive-output-probe"),
+        )?;
+    }
+    Ok(())
+}
 
 /// Metadata guards precede the first output-byte read. Only the exact verified
 /// prior envelope input may be exempted for an explicitly requested same-file
@@ -112,21 +134,7 @@ pub fn write_plan(
         return Ok(Emission::PublicEnvelope(artifacts.envelope.clone()));
     };
     let output = normalized(output)?;
-    super::check_output_destination(artifacts, &output)?;
-    if let Some(directory) = &plan.scripts_dir {
-        // Also covers an empty script set: creating its directory must not
-        // silently add an unlisted directory to a described served tree.
-        super::check_output_destination(
-            artifacts,
-            &directory.join(".bentoo-sidecar-output-probe"),
-        )?;
-    }
-    if let Some(directory) = backup_dir {
-        super::check_output_destination(
-            artifacts,
-            &directory.join(".bentoo-archive-output-probe"),
-        )?;
-    }
+    guard_destinations(artifacts, &output, plan.scripts_dir.as_deref(), backup_dir)?;
     let key_path = normalized(&plan.key_path)?;
     let (key_held, key_id) = native_file_ops::file_identity(&key_path)?;
     let current = probe(&output)?;
@@ -228,6 +236,7 @@ pub fn write_plan(
         &protected,
         backup_dir,
         &mut || {
+            guard_destinations(artifacts, &output, plan.scripts_dir.as_deref(), backup_dir)?;
             key_held.check()?;
             for held in &guards {
                 held.check()?;
