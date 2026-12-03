@@ -24,3 +24,8 @@ kernel/src/tips.ts text eol=lf
 CHANGELOG.md text eol=lf
 slides/src/connectors.ts text eol=lf
 slides/src/editor/canvas.ts text eol=lf
+# Home/web embeds these style/script slots by literal newline and hashes their
+# rendered text for CSP. Keep the original builder's inputs browser-canonical.
+home/web/library.html text eol=lf
+home/web/identity.html text eol=lf
+home/web/frame.html text eol=lf
