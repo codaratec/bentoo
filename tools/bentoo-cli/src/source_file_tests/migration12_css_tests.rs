@@ -25,6 +25,28 @@ fn reads() -> ReadContract<'static> {
     }
 }
 #[test]
+fn four_complete_css_rigs_have_measured_counts_without_weakening_old_suites() {
+    let actual = registry::all()
+        .filter(|rig| registry::css_hooks(rig))
+        .map(|rig| (rig.name, rig.minimum))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        actual,
+        vec![
+            ("dash-actions", 61),
+            ("dash-computedtype", 26),
+            ("dash-coltype", 28),
+            ("dash-cellfmt", 75)
+        ]
+    );
+    assert_eq!(
+        actual.iter().map(|(_, minimum)| minimum).sum::<usize>(),
+        190
+    );
+    assert_eq!(registry::all().count(), 62);
+    assert_eq!(registry::all().map(|rig| rig.minimum).sum::<usize>(), 3412);
+}
+#[test]
 fn css_registration_is_explicit_unique_complete_and_binds_raw_bytes() {
     let (snapshot, css) = fixture();
     let good = json!({"fileAudits":[{"op":"css-hook-registered","path":"@css-hook","inputs":css.inputs,"kind":"source-file-audit","seq":1}]});
@@ -144,8 +166,23 @@ fn chrome_css_hook_exact_declaration_and_caught_mutation_controls() {
     let (snapshot, css) = fixture();
     let stage = frontend::Stage::new().unwrap();
     let capability = Capability::new(json!({})).unwrap();
-    let braced="{load(url,context,next){if(url.endsWith('.css')){return {format:'module',source:'export {}',shortCircuit:true}}return next(url,context)}}";
-    let unbraced="{load(url,context,next){if(url.endsWith('.css'))return {format:'module',source:'export {}',shortCircuit:true};return next(url,context)}}";
+    // Native esbuild deliberately retains a one-line object's method at a
+    // different indentation. Match the original multiline declaration shape;
+    // production's exact two method-source approvals remain unchanged.
+    let braced = r#"{
+  load(url, context, next) {
+    if (url.endsWith('.css')) {
+      return { format: 'module', source: 'export {}', shortCircuit: true }
+    }
+    return next(url, context)
+  },
+}"#;
+    let unbraced = r#"{
+  load(url, context, next) {
+    if (url.endsWith('.css')) return { format: 'module', source: 'export {}', shortCircuit: true }
+    return next(url, context)
+  },
+}"#;
     let run = |body: &str| {
         let bundled =
             control_bundle(&tools.esbuild, &stage.path, &css, &capability, body, true).unwrap();

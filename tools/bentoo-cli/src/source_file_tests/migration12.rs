@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Complete original entry/runtime/CSS graphs reviewed at 5868b510.
-// Trial minima must be replaced with actual complete native counts before final admission.
+// Exact complete original counts measured with the native Chrome Worker driver.
 use super::Rig;
 pub(super) const MIGRATION12: &[Rig] = &[
     Rig {
@@ -8,7 +8,7 @@ pub(super) const MIGRATION12: &[Rig] = &[
         extension: "ts",
         pin: "a77d6385a7e9e3331d63fc0bc16ed1b219f110fec69a2e441da38d92f5466385",
         terminal: false,
-        minimum: 2,
+        minimum: 61,
         reads: &["dash/src/main.ts", "dash/src/help.ts"],
         modules: &[
             (
@@ -50,7 +50,7 @@ pub(super) const MIGRATION12: &[Rig] = &[
         extension: "ts",
         pin: "77842ea053252db9ebdfddff898f9454bb177307b552e2fd7fcca3ef1a1c6c52",
         terminal: false,
-        minimum: 2,
+        minimum: 26,
         reads: &["dash/src/main.ts", "dash/src/panels.ts"],
         modules: &[
             (
@@ -164,7 +164,7 @@ pub(super) const MIGRATION12: &[Rig] = &[
         extension: "ts",
         pin: "740e5d10f3841f794f80bd59eff5b2daaff0f7b9b30bbb707ff27fee9021fd8c",
         terminal: false,
-        minimum: 2,
+        minimum: 28,
         reads: &["dash/src/main.ts", "dash/src/panels.ts"],
         modules: &[
             (
@@ -338,7 +338,7 @@ pub(super) const MIGRATION12: &[Rig] = &[
         extension: "ts",
         pin: "489e3e287a8f183553066f1c29666dc12b36fd5a94ae46737ae44a03e57ef66a",
         terminal: false,
-        minimum: 2,
+        minimum: 75,
         reads: &["dash/src/model.ts"],
         modules: &[
             (
