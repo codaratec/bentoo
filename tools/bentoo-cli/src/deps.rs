@@ -789,7 +789,7 @@ mod tests {
             archived_file_hash(&fixture.cache, Path::new("node_modules/pkg"), &locked, "lib/tool.js").unwrap(),
             expected
         );
-        assert_ne!(digest(fs::read(destination.join("lib/tool.js")).unwrap()), expected);
+        assert_ne!(digest(&fs::read(destination.join("lib/tool.js")).unwrap()), expected);
         assert!(archived_file_hash(&fixture.cache, Path::new("node_modules/pkg"), &locked, "unknown.exe").is_err());
         fs::write(destination.join(SOURCE), b"changed archive").unwrap();
         assert!(archived_file_hash(&fixture.cache, Path::new("node_modules/pkg"), &locked, "lib/tool.js").is_err());
