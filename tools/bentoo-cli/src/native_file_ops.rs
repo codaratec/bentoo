@@ -430,7 +430,6 @@ impl HeldDirectory {
     pub fn handle(&self) -> &File { &self.parent.handle }
 }
 pub fn hold_directory(path: &Path) -> io::Result<HeldDirectory> {
-    let path = normalize(path)?;
     let parent = parent(&path.join(".bentoo-held-directory-leaf"))?;
     parent.check()?;
     Ok(HeldDirectory { parent })
