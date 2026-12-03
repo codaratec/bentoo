@@ -276,6 +276,16 @@ mod tests {
             scripts_dir: None,
         }
     }
+    fn served_plan(f: &super::super::tests::Fixture, out: PathBuf) -> CommandPlan {
+        let artifacts = sign_served(&super::super::tests::root(), &f.served()).unwrap();
+        CommandPlan {
+            kind: Kind::Served,
+            artifacts,
+            scripts_dir: Some(out.parent().unwrap().join("scripts")),
+            output: Some(out),
+            key_path: f.key.clone(),
+        }
+    }
     #[test]
     fn signing_output_options_preserve_original_values_and_refuse_bad_extensions() {
         let root = Path::new("unused");
@@ -393,5 +403,70 @@ mod tests {
         assert!(write_plan(&super::super::tests::root(), &plan, Some(&backup)).is_err());
         assert_eq!(fs::read(out).unwrap(), b"old public bytes");
         assert!(!backup.exists());
+    }
+    #[test]
+    fn signing_output_actual_served_scripts_are_created_then_retained_identical() {
+        let f = super::super::tests::Fixture::new();
+        let out = f.stage.path.join("public").join("served.json");
+        let backup = f.stage.path.join("archive");
+        let plan = served_plan(&f, out.clone());
+        let Emission::Written(first) =
+            write_plan(&super::super::tests::root(), &plan, Some(&backup)).unwrap()
+        else {
+            panic!("missing report")
+        };
+        assert_eq!(first.scripts.created.len(), plan.artifacts.scripts.len());
+        assert!(first.scripts.retained_identical.is_empty());
+        for (sha, text) in &plan.artifacts.scripts {
+            assert_eq!(
+                fs::read(
+                    out.parent()
+                        .unwrap()
+                        .join("scripts")
+                        .join(format!("{sha}.js"))
+                )
+                .unwrap(),
+                text.as_bytes()
+            );
+        }
+        let Emission::Written(second) =
+            write_plan(&super::super::tests::root(), &plan, Some(&backup)).unwrap()
+        else {
+            panic!("missing report")
+        };
+        assert!(second.scripts.created.is_empty());
+        assert_eq!(second.scripts.retained_identical, first.scripts.created);
+        assert_eq!(
+            second.artifact.before_sha256,
+            Some(hash(plan.artifacts.envelope.as_bytes()))
+        );
+    }
+    #[test]
+    fn signing_output_sidecars_cannot_silently_change_scanned_inputs() {
+        let f = super::super::tests::Fixture::new();
+        let out = f.stage.path.join("served.json");
+        let backup = f.stage.path.join("archive");
+        let mut plan = served_plan(&f, out.clone());
+        let input_directory = f.build.join("library");
+        plan.scripts_dir = Some(input_directory.clone());
+        assert!(write_plan(&super::super::tests::root(), &plan, Some(&backup)).is_err());
+        assert!(!out.exists());
+        assert!(!backup.exists());
+        for sha in plan.artifacts.scripts.keys() {
+            assert!(input_directory.join(format!("{sha}.js")).is_file());
+        }
+        let protected_out = f.build.join("frame").join("frame.html");
+        let before = fs::read(&protected_out).unwrap();
+        // This plan's already-captured receipts still name the actual source
+        // document. The metadata guard precedes any output snapshot/read.
+        plan.output = Some(protected_out.clone());
+        assert_eq!(
+            write_plan(&super::super::tests::root(), &plan, Some(&backup))
+                .err()
+                .unwrap()
+                .exit_code,
+            2
+        );
+        assert_eq!(fs::read(protected_out).unwrap(), before);
     }
 }
