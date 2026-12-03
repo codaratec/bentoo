@@ -46,7 +46,6 @@ pub(super) fn css_hooks(rig: &Rig) -> bool {
             | "dash-starter"
             | "dash-tocolumns"
             | "dash-pastespecial"
-            | "dash-entryparse"
             | "dash-condfmtui"
             | "dash-names"
             | "dash-surface"

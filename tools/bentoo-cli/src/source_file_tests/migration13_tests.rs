@@ -41,7 +41,6 @@ fn new_original_office_contracts_are_unique_explicit_and_do_not_add_ambient_keys
         ("dash-tocolumns", true, true),
         ("dash-pastespecial", true, true),
         ("dash-xlsx-carry", false, false),
-        ("dash-entryparse", false, true),
         ("dash-condfmtui", false, true),
         ("dash-names", true, true),
         ("dash-surface", false, true),
@@ -67,4 +66,33 @@ fn new_original_office_contracts_are_unique_explicit_and_do_not_add_ambient_keys
                 .ends_with("process.exit(failures ? 1 : 0)"));
         }
     }
+}
+#[test]
+fn complete_native_office_counts_are_frozen_and_timer_rig_remains_unported() {
+    let actual = migration13::MIGRATION13
+        .iter()
+        .map(|rig| (rig.name, rig.minimum))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        actual,
+        vec![
+            ("dash-starter", 31),
+            ("dash-tocolumns", 77),
+            ("dash-pastespecial", 55),
+            ("dash-xlsx-carry", 75),
+            ("dash-condfmtui", 39),
+            ("dash-names", 48),
+            ("dash-surface", 60)
+        ]
+    );
+    assert_eq!(actual.iter().map(|(_, count)| count).sum::<usize>(), 385);
+    assert_eq!(all().count(), 69);
+    assert_eq!(all().map(|rig| rig.minimum).sum::<usize>(), 3797);
+    // Its complete original editor case calls Store.runEdit and the real timer.
+    // Keep that original suite/gate for a future port; no partial credit.
+    assert!(!all().any(|rig| rig.name == "dash-entryparse"));
+    assert!(!super::super::native_invocation(&[
+        "--test",
+        "dash-entryparse"
+    ]));
 }

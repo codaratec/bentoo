@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Complete original entries and actual native module graphs reviewed at 903177fd.
-// Trial minima pending actual complete original Chrome measurements.
+// Exact complete original assertion counts measured in native Chrome.
 use super::Rig;
 pub(super) const MIGRATION13: &[Rig] = &[
     Rig {
@@ -8,7 +8,7 @@ pub(super) const MIGRATION13: &[Rig] = &[
         extension: "ts",
         pin: "55a46427738ac8946d5f673cb037fcc2e62456741e7c60c792bf631c26b5920f",
         terminal: false,
-        minimum: 2,
+        minimum: 31,
         reads: &["dash/src/grid.ts"],
         modules: &[
             (
@@ -134,7 +134,7 @@ pub(super) const MIGRATION13: &[Rig] = &[
         extension: "ts",
         pin: "d83aed04ca01386e73082e59fed2fe5be040510a55e3d53a0e30fc5eb21f3867",
         terminal: true,
-        minimum: 2,
+        minimum: 77,
         reads: &["dash/src/main.ts", "dash/src/gridmenu.ts"],
         modules: &[
             (
@@ -244,7 +244,7 @@ pub(super) const MIGRATION13: &[Rig] = &[
         extension: "ts",
         pin: "f6d5311d188bfe5fa7feb4058c31de552f7d28c40c0ea508bca7e0231ec37ac6",
         terminal: true,
-        minimum: 2,
+        minimum: 55,
         reads: &["dash/src/main.ts", "dash/src/gridmenu.ts"],
         modules: &[
             (
@@ -374,7 +374,7 @@ pub(super) const MIGRATION13: &[Rig] = &[
         extension: "ts",
         pin: "e758269825e8da45949d8ed6f41e12f6503349bd5abd3a08f904664a10503c3d",
         terminal: false,
-        minimum: 2,
+        minimum: 75,
         reads: &["dash/src/main.ts", "dash/src/dropopen.ts"],
         modules: &[
             (
@@ -536,189 +536,11 @@ pub(super) const MIGRATION13: &[Rig] = &[
         ],
     },
     Rig {
-        name: "dash-entryparse",
-        extension: "ts",
-        pin: "30f121938e3f50449e03a17c88d408d174def6b83859e02755199a0be57632fc",
-        terminal: false,
-        minimum: 2,
-        reads: &[],
-        modules: &[
-            (
-                "scripts/lib/dash-dom.ts",
-                "9b946af52100fdf3f05a2d384e59bb343b8446aab0e58e2a9356f54dc39d932b",
-            ),
-            (
-                "dash/src/cellprops.css",
-                "13d5756b517347449e511d5683505e0c07213684d36a3ffa29f785363a43d7f8",
-            ),
-            (
-                "dash/src/i18n/packed.ts",
-                "52bab4a1ca026241e0aeaabc629100c5aafdaa3b0eb8a5423dfaa411af17707c",
-            ),
-            (
-                "kernel/src/storage.ts",
-                "a9032f01240ee24ca2ba968d8373def1dfe30978cd76e5f57c1f0f7de50a0a77",
-            ),
-            (
-                "kernel/src/brand.ts",
-                "d42745b86a08c07ef8848945f504d62884b3d8a1d6a166902e57528f2a8f0d86",
-            ),
-            (
-                "kernel/src/i18n.ts",
-                "f0aeb00813a48d11036de43b03ace84efd4e705ccd3529dd25b123d75c636423",
-            ),
-            (
-                "dash/src/i18n.ts",
-                "68c3b61ad1e02e14a5162bc383d5cef2fe3eb9a333f486bf3bc7d902afa9d397",
-            ),
-            (
-                "dash/src/datetime.ts",
-                "94fac4aff76f058b0a56a8e88d84e73b080d558c8bb8060766a61171efedef7c",
-            ),
-            (
-                "dash/src/format.ts",
-                "18f5dc8420c430c7ad0eb3f6557279fdb9b1510d044aaffc3fe339ae105bf7fa",
-            ),
-            (
-                "dash/src/import.ts",
-                "1964ebb0db5bc9a9d75421f7347fb16770b4fb00c59171d30fa24df36071e40d",
-            ),
-            (
-                "dash/src/a1.ts",
-                "08c7c49162654d4dde7b5f33d42400b9997da9432f8d9f046930fd27d4e14ea4",
-            ),
-            (
-                "dash/src/placement.ts",
-                "9d61aa1f9b1f303aa7300150aa6123445caa9811ad0614f15ce65d0a03b819af",
-            ),
-            (
-                "dash/src/model.ts",
-                "a448ca26e05c725b30f96b1b0fa69969cd2d1a6bf6851b54539b37019f1f92a1",
-            ),
-            (
-                "dash/src/rowcol.ts",
-                "bfea522ba31bf4504479a1aa4dea20d0d96802d73d9c76728278933b6442c524",
-            ),
-            (
-                "kernel/src/docfields.ts",
-                "76cda4a200fd2b35305d7b4d0b4d31df6fb954c537768d5760794bc41cc53c69",
-            ),
-            (
-                "kernel/src/runtime.ts",
-                "1d0893a8dd49acf30db6270d9b0c68aa90b70b06986005da9dd6259d3148dbd2",
-            ),
-            (
-                "dash/src/runtime-bytes.generated.ts",
-                "a0dd3c026cc85fe9504932454680c7f3d0f082c1b389e20b0548c5d828fb5be1",
-            ),
-            (
-                "dash/src/runtime.ts",
-                "d24e34f6d23bf16014293830328137273af493086fdb90c31f7cc3a5c14c20e6",
-            ),
-            (
-                "dash/src/filter-reference.ts",
-                "36b0162819defd1aaf3c9fffa045faba5fb1f193b21f418a0a753158a10897c7",
-            ),
-            (
-                "dash/src/filter-recovery.ts",
-                "c75eaa4be0ad164b69d9a86148fa8519a444525ed70ad7a95fa30b46bbd39654",
-            ),
-            (
-                "dash/src/filter.ts",
-                "ae9b054b35c0882ed0be0050419409e3c600b27fb1fc2d1948563388b26496c3",
-            ),
-            (
-                "dash/src/tocolumns.ts",
-                "753d9a85c73daab039446257b7ec86c35757c622502ff2f50bd873a1ffea2887",
-            ),
-            (
-                "dash/src/steps.ts",
-                "b15765b4e927f09dc84f58bb272542b4b2cb977631fb4aa625d88538c7cf3373",
-            ),
-            (
-                "dash/src/store.ts",
-                "6c797bd418e060b7a5d5b8bc7770f647a349daca70d52ff936676a6033497bc1",
-            ),
-            (
-                "dash/src/formula-reference.ts",
-                "7c013fee5c34ebb719ed3cdb00cb1837fdfa324dc37d208c97d1479827875d1b",
-            ),
-            (
-                "dash/src/formula.ts",
-                "09b0bbc1d441441582019d9240da31ec0c9daede856563d9f350cfe1bc19e442",
-            ),
-            (
-                "dash/src/placedsource.ts",
-                "68b4f7ca0f86163166b1e2dbbbe370b327d0fe7c8ce4b29f72ddd5043fa5c6dd",
-            ),
-            (
-                "dash/src/structured.ts",
-                "da6643319204124190d61cebd3b6ef19724aac3b33fd72de5d978220ab0f5356",
-            ),
-            (
-                "dash/src/cellformula.ts",
-                "a6f07805b8a0b253a1bc0b13b517a0f71f81bde4bcef59d7f12bd665ba0bff6c",
-            ),
-            (
-                "dash/src/cellfmt.ts",
-                "f54b9bbf8dd5f7cabeb1a87621ff701728cbc8d2e791b204c73dca0d9d919f9f",
-            ),
-            (
-                "dash/src/cellprops.ts",
-                "fbea3f66ecad2e6c698193183524ecd5855ff823724aa33354e145d9efe7a138",
-            ),
-            (
-                "dash/src/cellcontents.ts",
-                "5060a8da22c99c887634a35c0a7491bdb4322194a1793891e1f4054766c92321",
-            ),
-            (
-                "dash/src/select.ts",
-                "2e59293628317a97c1ed13619f1d5ba92699485a87753de803b6f45e4248056d",
-            ),
-            (
-                "dash/src/color.ts",
-                "24ab93480f063454fc089a7805c35a2e1fc0d26a4dc7ae0ae9c514b44e82a732",
-            ),
-            (
-                "dash/src/condfmt.ts",
-                "d34326579e792ade83e85789e0a284896afb4078d64b926ec5be86812381844f",
-            ),
-            (
-                "dash/src/pointref.ts",
-                "0cdbc59f8e93dc0e118e38f6105c54d99f871e0ab669cb33294cea946c3ebc6e",
-            ),
-            (
-                "dash/src/find.css",
-                "a98e99dbc95557d88140074246f468a10c1f2c8b72414616f0a545e863cac0ab",
-            ),
-            (
-                "dash/src/find.ts",
-                "f5fbbf9f0e1b1048dd85c82d44d1fa407dd64df2c618192ab1e2c6e00f078f25",
-            ),
-            (
-                "dash/src/datavalid.css",
-                "97d214f9a14722338beb3782331a0e0ab13787031bdccf0462098b9fa2e937ec",
-            ),
-            (
-                "dash/src/datavalid.ts",
-                "fe851d39c99556c681c70c72700d590726a264af9e375bc10549b5e9cf726841",
-            ),
-            (
-                "dash/src/grid.ts",
-                "16c25367ef7945f87f78a56a8b2a5ad978bab8bf40db2cd365b143d5a7c0722c",
-            ),
-            (
-                "dash/src/starter.ts",
-                "64f2fca254c105eaa0ea319fd8ed95db1c040110be13433ee5bb12c4d4a68a86",
-            ),
-        ],
-    },
-    Rig {
         name: "dash-condfmtui",
         extension: "ts",
         pin: "924f3086a1a2472ec1728054e06cde24f783006d4bcfd64d5e260137a43272c4",
         terminal: false,
-        minimum: 2,
+        minimum: 39,
         reads: &["dash/src/gridmenu.ts", "dash/src/panels.ts"],
         modules: &[
             (
@@ -976,7 +798,7 @@ pub(super) const MIGRATION13: &[Rig] = &[
         extension: "ts",
         pin: "7414dee00f77b998be80ad8323200ddd1e7601b035b9a737781b65eb79435527",
         terminal: true,
-        minimum: 2,
+        minimum: 48,
         reads: &[],
         modules: &[
             (
@@ -1150,7 +972,7 @@ pub(super) const MIGRATION13: &[Rig] = &[
         extension: "ts",
         pin: "46c7c86ef27b7d89d1cbee2839a7d271f7534f23e4fea916af17ad7de2d768f4",
         terminal: false,
-        minimum: 2,
+        minimum: 60,
         reads: &["dash/src/styles.css"],
         modules: &[
             (
