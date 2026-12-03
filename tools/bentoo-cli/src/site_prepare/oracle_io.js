@@ -4,7 +4,7 @@
 // then the WHOLE program restarts with a fresh virtual filesystem. A provisional
 // run that hit an unknown primitive is never accepted as an oracle result.
 const nativeDigest=crypto.subtle.digest.bind(crypto.subtle),nativeImportKey=crypto.subtle.importKey.bind(crypto.subtle),nativeVerify=crypto.subtle.verify.bind(crypto.subtle),make=URL.createObjectURL.bind(URL),NativeBlob=Blob;
-const encoder=new TextEncoder(),decoder=new TextDecoder(),denied=[],recordDenied=Array.prototype.push.bind(denied);
+const encoder=new TextEncoder(),decoder=new TextDecoder('utf-8',{ignoreBOM:true}),denied=[],recordDenied=Array.prototype.push.bind(denied);
 const deny=name=>{recordDenied(name);throw Error(`publish oracle denied ${name}`)};
 for(const name of ['fetch','importScripts','close','setTimeout','setInterval'])Object.defineProperty(globalThis,name,{value:()=>deny(name),writable:false,configurable:false});
 for(const name of ['WebSocket','XMLHttpRequest','WebTransport','EventSource','Worker'])Object.defineProperty(globalThis,name,{value:class{constructor(){deny(name)}},writable:false,configurable:false});
