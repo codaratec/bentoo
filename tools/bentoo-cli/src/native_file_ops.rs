@@ -138,6 +138,44 @@ pub fn pinned_in_place(
     }
 }
 
+/// Explicit strict variant: reject a target with any other hard-link name.
+/// The final checks use the SAME locked, deny-write/delete target handle that
+/// supplies the backup bytes and receives the write. The default API keeps its
+/// existing same-file/hard-link behavior.
+pub fn pinned_in_place_unaliased(
+    source: &Path,
+    target: &Path,
+    displaced: &Path,
+    expected_old_sha: &str,
+    expected_new_sha: &str,
+) -> Result<InPlaceReplacement, InPlaceError> {
+    #[cfg(windows)]
+    {
+        in_place_inner_mode(
+            source,
+            target,
+            displaced,
+            expected_old_sha,
+            expected_new_sha,
+            true,
+            &mut |_| Ok(()),
+        )
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (expected_old_sha, expected_new_sha);
+        Err(in_place_failure(
+            io::Error::new(
+                io::ErrorKind::Unsupported,
+                "pinned single-link in-place updates are reviewed only on Windows",
+            ),
+            InPlacePhase::Preflight,
+            false,
+            &[source, target, displaced],
+        ))
+    }
+}
+
 #[cfg(windows)]
 fn in_place_inner(
     source: &Path,
@@ -145,6 +183,27 @@ fn in_place_inner(
     displaced: &Path,
     expected_old_sha: &str,
     expected_new_sha: &str,
+    checkpoint: &mut dyn FnMut(&str) -> io::Result<()>,
+) -> Result<InPlaceReplacement, InPlaceError> {
+    in_place_inner_mode(
+        source,
+        target,
+        displaced,
+        expected_old_sha,
+        expected_new_sha,
+        false,
+        checkpoint,
+    )
+}
+
+#[cfg(windows)]
+fn in_place_inner_mode(
+    source: &Path,
+    target: &Path,
+    displaced: &Path,
+    expected_old_sha: &str,
+    expected_new_sha: &str,
+    unaliased: bool,
     checkpoint: &mut dyn FnMut(&str) -> io::Result<()>,
 ) -> Result<InPlaceReplacement, InPlaceError> {
     use std::io::{Read, Seek, SeekFrom, Write};
@@ -200,6 +259,9 @@ fn in_place_inner(
                 format!("in-place target lock unavailable: {error}"),
             )
         })?;
+        if unaliased && handle_link_count(&target_file)? != 1 {
+            return Err(invalid("strict in-place target has multiple hard links"));
+        }
         for p in &parents {
             p.check()?;
         }
@@ -235,6 +297,15 @@ fn in_place_inner(
         ));
     }
     checkpoint("verified").map_err(|e| map(e, InPlacePhase::Preflight, false))?;
+    if unaliased
+        && handle_link_count(&target_file).map_err(|e| map(e, InPlacePhase::Preflight, false))? != 1
+    {
+        return Err(map(
+            invalid("strict in-place target acquired a hard-link alias before backup"),
+            InPlacePhase::Preflight,
+            false,
+        ));
+    }
 
     // CREATE_NEW must be the first write to this pathname. The backup handle
     // also denies WRITE/DELETE sharing, so it cannot be substituted mid-copy.
@@ -263,6 +334,15 @@ fn in_place_inner(
     checkpoint("backed-up").map_err(|e| map(e, InPlacePhase::Backup, false))?;
     for p in &parents {
         p.check().map_err(|e| map(e, InPlacePhase::Backup, false))?;
+    }
+    if unaliased
+        && handle_link_count(&target_file).map_err(|e| map(e, InPlacePhase::Backup, false))? != 1
+    {
+        return Err(map(
+            invalid("strict in-place target acquired a hard-link alias before writing"),
+            InPlacePhase::Backup,
+            false,
+        ));
     }
 
     target_file
@@ -588,6 +668,84 @@ pub fn file_identity(path: &Path) -> io::Result<(HeldFile, FileIdentity)> {
     let held = held(path, false)?;
     let id = held.id.clone();
     Ok((held, id))
+}
+
+/// Query metadata only, through the exact no-follow held regular file. Path
+/// identity is checked on both sides; this never reads file contents.
+pub fn file_link_count(path: &Path) -> io::Result<u64> {
+    let held = held(path, false)?;
+    held.check()?;
+    let count = handle_link_count(&held.file)?;
+    held.check()?;
+    Ok(count)
+}
+fn handle_link_count(file: &File) -> io::Result<u64> {
+    let metadata = file.metadata()?;
+    if !metadata.is_file() || linked(&metadata) {
+        return Err(invalid("link count requires a direct regular file"));
+    }
+    #[cfg(windows)]
+    {
+        use std::{ffi::c_void, os::windows::io::AsRawHandle};
+        // FILE_STANDARD_INFO / FileStandardInfo=1, including C tail padding.
+        // https://learn.microsoft.com/windows/win32/api/winbase/ns-winbase-file_standard_info
+        #[repr(C)]
+        struct StandardInfo {
+            _allocation: i64,
+            _end: i64,
+            links: u32,
+            delete_pending: u8,
+            directory: u8,
+        }
+        #[link(name = "kernel32")]
+        unsafe extern "system" {
+            fn GetFileInformationByHandleEx(
+                handle: *mut c_void,
+                class: i32,
+                info: *mut c_void,
+                size: u32,
+            ) -> i32;
+        }
+        let mut info = StandardInfo {
+            _allocation: 0,
+            _end: 0,
+            links: 0,
+            delete_pending: 0,
+            directory: 0,
+        };
+        // SAFETY: live held file handle; correctly aligned/sized writable C
+        // FILE_STANDARD_INFO remains live for this synchronous metadata query.
+        if unsafe {
+            GetFileInformationByHandleEx(
+                file.as_raw_handle(),
+                1,
+                (&mut info as *mut StandardInfo).cast(),
+                std::mem::size_of::<StandardInfo>() as u32,
+            )
+        } == 0
+        {
+            return Err(io::Error::last_os_error());
+        }
+        if info.links == 0 || info.delete_pending != 0 || info.directory != 0 {
+            return Err(invalid(
+                "link count file is deleted, pending deletion, or a directory",
+            ));
+        }
+        Ok(u64::from(info.links))
+    }
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::unix::fs::MetadataExt;
+        let count = metadata.nlink();
+        if count == 0 {
+            return Err(invalid("link count file has been unlinked"));
+        }
+        Ok(count)
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
+    {
+        Err(unsupported())
+    }
 }
 
 /// A cooperative workspace lock bound to its persisted exact OS object.
@@ -982,6 +1140,9 @@ mod unsupported_tests {
         let target = Path::new("/bentoo-absent-native-file-ops/target");
         let displaced = Path::new("/bentoo-absent-native-file-ops/displaced");
         assert!(matches!(file_identity(source), Err(e) if e.kind() == io::ErrorKind::Unsupported));
+        assert!(
+            matches!(file_link_count(source), Err(e) if e.kind() == io::ErrorKind::Unsupported)
+        );
         assert_eq!(
             atomic_replace_retaining(source, target, displaced)
                 .unwrap_err()
@@ -997,5 +1158,12 @@ mod unsupported_tests {
             io::ErrorKind::Unsupported
         );
         assert!(!source.parent().unwrap().exists());
+        assert_eq!(
+            pinned_in_place_unaliased(source, target, displaced, "", "")
+                .unwrap_err()
+                .error
+                .kind(),
+            io::ErrorKind::Unsupported
+        );
     }
 }
