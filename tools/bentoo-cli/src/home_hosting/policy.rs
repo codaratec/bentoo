@@ -216,7 +216,7 @@ pub fn parse_zone_listing(text: &str) -> io::Result<Vec<Record>> {
             let t = tokens[0];
             let name = if t == "@" {
                 origin.clone()
-            } else if t.ends_with('.') || origin.is_none() {
+            } else if t.ends_with('.') || origin.as_deref().is_none_or(str::is_empty) {
                 Some(normalize(t))
             } else {
                 Some(format!("{}.{}", normalize(t), origin.as_ref().unwrap()))
