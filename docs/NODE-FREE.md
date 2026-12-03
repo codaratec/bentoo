@@ -598,3 +598,40 @@ The original nineteen-assertion publish-gate rig still has one slash-sensitive
 failure on Windows; native comparison preserves and reports it. That parity
 is not counted as a migrated passing rig or a release gate. Full publication
 and remaining historical workflows still require migration.
+
+The real home browser flow retains an existing diagnostic: Chrome reports two
+`img-src` violations for the library's manifest `icon-192.png`, because the
+original policy admits only data images. The same-origin original build is
+tested as the exact baseline; unknown violations remain failures. This is not
+a claim that the original installation-icon policy has been repaired. Signed
+document startup, a single save, identity-preserving reopen and service-worker
+offline reload are verified independently.
+
+Final Windows verification at code `0e4db7aa`: 540 ordinary native test
+executions, all five tool/browser-dependent home tests, fmt, strict all-target
+Clippy and the optimized CLI build passed. Together the home tests cover twenty
+cases, including twelve journal controls and twenty-four reached interruption
+points. Server checks include complete original-module TCP/header comparisons
+and real cross-site/two-policy CSP controls. The inventory harness passed all
+36 tests while retaining the original Windows publish-gate failure above.
+The full six-template browser/media/save-reopen regression also passed.
+
+The optimized CLI built all eight apps and the converter, then passed semantic,
+splice, own-WASM and offline browser checks, including actual DOCX and XLSX
+flows. All eight HTML files remained byte-identical to their prior verified
+builds; the eight HTTP response bodies matched those same files. Actual home
+CLI fresh-build, changed same-output rebuild and read-only checks passed, with
+ten verified artifacts, correct Windows mode reporting and an exact prior-byte
+archive. The three-origin native server returned the exact built HTML/CSP and
+release OPTIONS/CORS behavior.
+
+Sealed execution passed seventeen providers and sixteen commands, with equal
+actual/staged source hashes, no diagnostics and sixteen learned memory
+measurements. Its 181 source/timezone/variant cases ran 138,941 unchanged
+original assertions. CI registration passed 2,912 checks. Node/npm/npx denial
+logs remained absent. The selected run is successful; overall migration and
+release eligibility remain false. The strict audit still records 164 available
+equivalents, 614 historical rigs, 833 legacy command lines and 111 JavaScript
+or unreviewed actions. Complete historical coverage, publication/release and
+remaining server/watch/daemon development still need migration. Linux branches
+were not executed locally; browser TypeScript-to-Rust migration also continues.
