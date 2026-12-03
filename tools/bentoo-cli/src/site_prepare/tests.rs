@@ -6,18 +6,18 @@ use std::{
     process::Command,
     time::{Duration, UNIX_EPOCH},
 };
-fn root() -> PathBuf {
+pub(super) fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
         .canonicalize()
         .unwrap()
 }
-fn write(root: &Path, key: &str, bytes: impl AsRef<[u8]>) {
+pub(super) fn write(root: &Path, key: &str, bytes: impl AsRef<[u8]>) {
     let target = tree::path(root, key).unwrap();
     fs::create_dir_all(target.parent().unwrap()).unwrap();
     fs::write(target, bytes).unwrap();
 }
-fn stamp(path: &Path, seconds: u64, nanos: u32) {
+pub(super) fn stamp(path: &Path, seconds: u64, nanos: u32) {
     File::options()
         .write(true)
         .open(path)
@@ -110,7 +110,7 @@ impl Fixture {
             public_key: Some(self.public_key.clone()),
         }
     }
-    fn manifest(&self, source: bool, app: &str, version: Value) {
+    pub(super) fn manifest(&self, source: bool, app: &str, version: Value) {
         write(
             if source {
                 &self.staged
@@ -124,7 +124,7 @@ impl Fixture {
             .unwrap(),
         );
     }
-    fn pack_index(&self) {
+    pub(super) fn pack_index(&self) {
         let name = "bento-slides-1.0.0-en.pack.json";
         let pack = br#"{"app":"slides","lang":"en","label":"English","strings":{"Hello":"Hello"}}"#;
         write(&self.staged, &format!("releases/slides/packs/{name}"), pack);
@@ -137,7 +137,7 @@ impl Fixture {
         write(&self.staged, "releases/slides/packs.json", envelope);
     }
 }
-fn shell(payload: &str, document: &str) -> String {
+pub(super) fn shell(payload: &str, document: &str) -> String {
     format!("<script id=\"bento-doc\" type=\"application/bento+json\">{document}</script><script type=\"bento/deflate-b64\">{payload}</script>")
 }
 #[test]
