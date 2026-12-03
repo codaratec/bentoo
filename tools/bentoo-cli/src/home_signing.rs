@@ -6,6 +6,7 @@ mod describe;
 mod io_guard;
 #[cfg(test)]
 mod oracle;
+mod output;
 mod policy;
 #[cfg(test)]
 mod row_oracle;
@@ -17,6 +18,7 @@ pub use describe::{
     describe_build, document_elements, document_scripts, inline_script_texts, Description,
 };
 pub use io_guard::Receipt as InputReceipt;
+pub use output::{run, write_plan, Emission, OutputReport};
 pub use policy::{next_served, status_payload, StatusDraft, StatusPolicy};
 use serde::Serialize;
 use serde_json::{json, Value};
