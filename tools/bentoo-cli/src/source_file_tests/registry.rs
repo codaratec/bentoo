@@ -23,17 +23,33 @@ mod migration11;
 mod migration11_tests;
 #[path = "migration12.rs"]
 mod migration12;
+#[path = "migration13.rs"]
+mod migration13;
+#[cfg(test)]
+#[path = "migration13_tests.rs"]
+mod migration13_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
         .chain(host::HOST.iter())
         .chain(migration11::MIGRATION11.iter())
         .chain(migration12::MIGRATION12.iter())
+        .chain(migration13::MIGRATION13.iter())
 }
 pub(super) fn css_hooks(rig: &Rig) -> bool {
     matches!(
         rig.name,
-        "dash-actions" | "dash-computedtype" | "dash-coltype" | "dash-cellfmt"
+        "dash-actions"
+            | "dash-computedtype"
+            | "dash-coltype"
+            | "dash-cellfmt"
+            | "dash-starter"
+            | "dash-tocolumns"
+            | "dash-pastespecial"
+            | "dash-entryparse"
+            | "dash-condfmtui"
+            | "dash-names"
+            | "dash-surface"
     )
 }
 pub(super) fn ambient_keys(rig: &Rig) -> &'static [&'static str] {
