@@ -147,11 +147,13 @@ jobs:
       - name: Native site host packaging and original routing parity
         run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --test native_site_host -- --include-ignored
       - name: Native read-only site inventory and original algorithm parity
-        run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --test native_site_inventory -- --include-ignored --test-threads=1
+        run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --test native_site_inventory -- --ignored --test-threads=1
       - name: Native home library three-origin server
-        run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo home_web_serve -- --include-ignored --test-threads=1
+        run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo home_web_serve -- --ignored --test-threads=1
       - name: Native home library build policy and offline outputs
-        run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo home_web_build -- --include-ignored --test-threads=1
+        # Ordinary journal/server/inventory controls already ran in cargo test;
+        # this step adds every browser/tool-dependent test without repeating them.
+        run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo home_web_build -- --ignored --test-threads=1
       - name: Native home library checked build configuration
         run: tools/bentoo-cli/target/release/bentoo home-web-build --dev --library-origin http://127.0.0.1:5310 --frame-origin http://localhost:5311 --check
       - name: Native identity page builder and original text rules
