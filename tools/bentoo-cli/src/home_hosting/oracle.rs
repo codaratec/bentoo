@@ -268,7 +268,7 @@ fn native_policy(record: &Value) -> Value {
         "webauthnFileServed" => json!(webauthn_file_served(a[0].as_f64())),
         "parseZoneListing" => json!(parse_zone_listing(opt(0).unwrap()).unwrap()),
         "zoneProblems" => {
-            let records = serde_json::from_value(a[0].clone()).unwrap();
+            let records: Vec<Record> = serde_json::from_value(a[0].clone()).unwrap();
             let options = a.get(1).unwrap_or(&Value::Null);
             json!(zone_problems(
                 &records,
