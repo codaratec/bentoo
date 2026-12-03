@@ -18,6 +18,9 @@ pub struct CommandPlan {
     pub kind: Kind,
     pub artifacts: Artifacts,
     pub output: Option<PathBuf>,
+    /// Always protected, even if an adversarial JSON file also claims to be a
+    /// prior envelope. The writer must never exempt this path/file identity.
+    pub key_path: PathBuf,
     /// Original served signer always uses dirname(out)/scripts; it has no
     /// separate --scripts option. Status signatures do not emit script files.
     pub scripts_dir: Option<PathBuf>,
@@ -86,6 +89,11 @@ pub fn plan(args: &[String], default_root: &Path) -> Result<CommandPlan, ToolErr
         return Err(refused("--out <file> is required"));
     }
     let at = values.get("--at").map_or_else(now, |s| Ok(s.to_string()))?;
+    if !iso_milliseconds(&at) {
+        return Err(refused(
+            "--at must be a valid UTC ISO timestamp with milliseconds (YYYY-MM-DDTHH:MM:SS.sssZ)",
+        ));
+    }
     let artifacts = match kind {
         Kind::Status => {
             let from = values.get("--from").map(|s| resolve(s)).transpose()?;
@@ -127,6 +135,7 @@ pub fn plan(args: &[String], default_root: &Path) -> Result<CommandPlan, ToolErr
     Ok(CommandPlan {
         kind,
         artifacts,
+        key_path: key,
         scripts_dir: if kind == Kind::Served {
             output
                 .as_ref()
@@ -137,6 +146,43 @@ pub fn plan(args: &[String], default_root: &Path) -> Result<CommandPlan, ToolErr
         },
         output,
     })
+}
+fn iso_milliseconds(s: &str) -> bool {
+    let b = s.as_bytes();
+    if b.len() != 24
+        || [4, 7, 10, 13, 16, 19, 23]
+            .into_iter()
+            .zip(b"--T::.Z")
+            .any(|(i, v)| b[i] != *v)
+    {
+        return false;
+    }
+    if b.iter()
+        .enumerate()
+        .any(|(i, c)| ![4, 7, 10, 13, 16, 19, 23].contains(&i) && !c.is_ascii_digit())
+    {
+        return false;
+    }
+    let n = |a: usize, z: usize| {
+        b[a..z]
+            .iter()
+            .fold(0u32, |n, c| n * 10 + u32::from(c - b'0'))
+    };
+    let (y, m, d) = (n(0, 4), n(5, 7), n(8, 10));
+    let leap = y.is_multiple_of(4) && (!y.is_multiple_of(100) || y.is_multiple_of(400));
+    let days = match m {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 => {
+            if leap {
+                29
+            } else {
+                28
+            }
+        }
+        _ => 0,
+    };
+    d >= 1 && d <= days && n(11, 13) < 24 && n(14, 16) < 60 && n(17, 19) < 60
 }
 fn now() -> io::Result<String> {
     use std::time::{SystemTime, UNIX_EPOCH};
@@ -166,4 +212,29 @@ fn now() -> io::Result<String> {
         sec % 60,
         ms % 1000
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn explicit_clock_cannot_sign_invalid_calendar_data() {
+        for at in [
+            "2026-12-03T00:00:00.000Z",
+            "2000-02-29T23:59:59.999Z",
+            "0000-02-29T00:00:00.000Z",
+        ] {
+            assert!(iso_milliseconds(at), "{at}");
+        }
+        for at in [
+            "2026-02-29T00:00:00.000Z",
+            "1900-02-29T00:00:00.000Z",
+            "2026-12-03T24:00:00.000Z",
+            "2026-12-03T00:00:60.000Z",
+            "2026-12-03T00:00:00Z",
+            "2026-12-03T00:00:00.000+00:00",
+        ] {
+            assert!(!iso_milliseconds(at), "{at}");
+        }
+    }
 }
