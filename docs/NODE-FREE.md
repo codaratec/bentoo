@@ -668,8 +668,9 @@ CI retains the complete original-program/decoder proof; extension ID generation
 and full store/release orchestration still need migration.
 
 Home signing retains the original monotonic sequence, withdrawals, prior-list,
-production-origin and test-key guards. Key paths must be explicit; an admitted
-private key is read once and its exact snapshot is signed. The complete original
+production-origin and test-key guards. Key paths must be explicit; a private key
+is parsed into one signing snapshot, with exact input bytes rechecked before
+output. The complete original
 signing programs, actual extension consumer and real WebCrypto verification
 provide 101 differential/capability checks. All sixteen original status ROWS
 retain their 27 assertions, plus three execution controls, using twenty-two
