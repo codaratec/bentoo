@@ -116,8 +116,21 @@ fn sources(root: &Path, stage: &Path, tool: &Path, ctx: &mut Context) {
 fn translated(v: &Value, root: &Path, w: &Path, to_native: bool) -> Value {
     match v {
         Value::String(s) => {
-            let actual_root = root.to_string_lossy().replace('\\', "/");
-            let actual_w = w.to_string_lossy().replace('\\', "/");
+            let raw_root = root.to_string_lossy().replace('\\', "/");
+            let raw_w = w.to_string_lossy().replace('\\', "/");
+            // A local Win32 verbatim-disk spelling is not a protocol-relative
+            // //?/ URL. Strip only that disk prefix; never reinterpret UNC as
+            // a local drive. Normal disk spellings remain usable by real FS IO.
+            let host = |raw: &str| {
+                if cfg!(windows) && raw.starts_with("//?/") && raw.as_bytes().get(5) == Some(&b':')
+                {
+                    raw[4..].to_string()
+                } else {
+                    raw.to_string()
+                }
+            };
+            let actual_root = host(&raw_root);
+            let actual_w = host(&raw_w);
             let s = if to_native {
                 if s == "/w" || s.starts_with("/w/") {
                     s.replacen("/w", &actual_w, 1)
@@ -128,7 +141,9 @@ fn translated(v: &Value, root: &Path, w: &Path, to_native: bool) -> Value {
                 }
             } else {
                 s.replace('\\', "/")
+                    .replace(&raw_w, "/w")
                     .replace(&actual_w, "/w")
+                    .replace(&raw_root, "/repo")
                     .replace(&actual_root, "/repo")
             };
             json!(s)
