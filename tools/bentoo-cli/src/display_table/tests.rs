@@ -199,6 +199,11 @@ fn display_table_workspace_is_fresh_and_existing_source_is_preserved() {
         desktop
     );
     assert!(workspace.join("receipt.json").is_file());
+    // The completed result must retain no open output child. In particular,
+    // the Windows workspace can move after the protected publication finishes.
+    let moved = workspace.with_file_name("temporarily-moved-review");
+    fs::rename(&workspace, &moved).unwrap();
+    fs::rename(&moved, &workspace).unwrap();
     assert!(generate(
         fixture.root(),
         Target::All,

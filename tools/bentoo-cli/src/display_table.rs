@@ -271,8 +271,17 @@ pub fn generate(root: &Path, target: Target, mode: &Mode) -> io::Result<Report> 
                 .open(stage.path.join("receipt.json"))?;
             receipt.write_all(&serde_json::to_vec_pretty(&report)?)?;
             receipt.sync_all()?;
+            // Windows directory moves require every output child to be closed.
+            // Keep the protected parent guard, but release the completed child
+            // before the existing owned no-replace publication operation.
+            drop(receipt);
             held.check()?;
-            stage.publish(&destination)?;
+            stage.publish(&destination).map_err(|error| {
+                io::Error::new(
+                    error.kind(),
+                    format!("display-table workspace publication: {error}"),
+                )
+            })?;
             held.check()?;
         }
         Mode::Write(_) => {
