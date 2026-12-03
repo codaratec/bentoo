@@ -11,8 +11,15 @@ pub(super) struct Rig {
 }
 #[path = "extra.rs"]
 mod extra;
+#[path = "host.rs"]
+mod host;
+#[cfg(test)]
+#[path = "host_registry_tests.rs"]
+mod host_registry_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
-    RIGS.iter().chain(extra::EXTRA.iter())
+    RIGS.iter()
+        .chain(extra::EXTRA.iter())
+        .chain(host::HOST.iter())
 }
 pub(super) fn ambient_keys(rig: &Rig) -> &'static [&'static str] {
     match rig.name {
@@ -26,6 +33,7 @@ pub(super) fn declared_missing(rig: &Rig) -> &'static [&'static str] {
     match rig.name {
         "slides-reveal-ui" => &["slides/src/print.ts"],
         "slides-aspect-lock" => &["slides/src/compact-assets.ts"],
+        "export-secrets" => &["dash/src/editor.ts"],
         _ => &[],
     }
 }
@@ -58,6 +66,23 @@ pub(super) fn directory_rules(rig: &Rig) -> &'static [super::directories::Rule] 
             recursive: true,
             extensions: &["ts"],
         }],
+        "slides-schema" => &[
+            Rule {
+                path: "scripts/fixtures/compact-decks",
+                recursive: false,
+                extensions: &["json"],
+            },
+            Rule {
+                path: "slides/src",
+                recursive: true,
+                extensions: &["ts", "css", "html"],
+            },
+            Rule {
+                path: "kernel/src",
+                recursive: true,
+                extensions: &["ts", "css", "html"],
+            },
+        ],
         "webext-i18n" => &[
             Rule {
                 path: "home/webext/_locales",
@@ -94,6 +119,7 @@ pub(super) fn cwd_context(rig: &Rig) -> bool {
             | "spaces-restore"
             | "slides-agent-decks"
             | "slides-connectors"
+            | "slides-schema"
     )
 }
 pub(super) fn cwd_required(rig: &Rig) -> bool {
