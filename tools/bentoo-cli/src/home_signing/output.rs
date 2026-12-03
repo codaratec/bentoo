@@ -112,6 +112,21 @@ pub fn write_plan(
         return Ok(Emission::PublicEnvelope(artifacts.envelope.clone()));
     };
     let output = normalized(output)?;
+    super::check_output_destination(artifacts, &output)?;
+    if let Some(directory) = &plan.scripts_dir {
+        // Also covers an empty script set: creating its directory must not
+        // silently add an unlisted directory to a described served tree.
+        super::check_output_destination(
+            artifacts,
+            &directory.join(".bentoo-sidecar-output-probe"),
+        )?;
+    }
+    if let Some(directory) = backup_dir {
+        super::check_output_destination(
+            artifacts,
+            &directory.join(".bentoo-archive-output-probe"),
+        )?;
+    }
     let key_path = normalized(&plan.key_path)?;
     let (key_held, key_id) = native_file_ops::file_identity(&key_path)?;
     let current = probe(&output)?;
@@ -136,6 +151,7 @@ pub fn write_plan(
         }
     }
     let mut protected = BTreeSet::from([key_path]);
+    let mut all_input_ids = vec![key_id.clone()];
     let mut guards = vec![];
     for input in &artifacts.inputs {
         let path = normalized(&input.path)?;
@@ -155,9 +171,25 @@ pub fn write_plan(
         if !authorized_prior {
             protected.insert(path);
         }
+        all_input_ids.push(id);
         guards.push(held);
     }
     key_held.check()?;
+    // Sidecar collision reads also must never read a key or another input.
+    // Probe every leaf before creating ANY sidecar, directory or archive.
+    if let Some(directory) = &plan.scripts_dir {
+        for sha in artifacts.scripts.keys() {
+            let path = normalized(&directory.join(format!("{sha}.js")))?;
+            let current = probe(&path)?;
+            if current
+                .as_ref()
+                .is_some_and(|(_, id)| all_input_ids.contains(id))
+            {
+                return Err(refused("script output is a protected signing input file object; no collision bytes were read"));
+            }
+            super::check_output_destination(artifacts, &path)?;
+        }
+    }
     // All protected path/fileID comparisons above finish before this read.
     let expected_prior = if let Some((held, _)) = &current {
         let bytes = crate::home_web_serve::read_verified_file(&output, JSON_LIMIT)?
@@ -453,13 +485,56 @@ mod tests {
         assert!(!out.exists());
         assert!(!backup.exists());
         for sha in plan.artifacts.scripts.keys() {
-            assert!(input_directory.join(format!("{sha}.js")).is_file());
+            assert!(!input_directory.join(format!("{sha}.js")).exists());
         }
         let protected_out = f.build.join("frame").join("frame.html");
         let before = fs::read(&protected_out).unwrap();
         // This plan's already-captured receipts still name the actual source
         // document. The metadata guard precedes any output snapshot/read.
         plan.output = Some(protected_out.clone());
+        assert!(write_plan(&super::super::tests::root(), &plan, Some(&backup)).is_err());
+        assert_eq!(fs::read(protected_out).unwrap(), before);
+    }
+    #[test]
+    fn signing_output_fresh_and_prior_envelopes_inside_described_site_refused() {
+        let f = super::super::tests::Fixture::new();
+        let backup = f.stage.path.join("archive");
+        let fresh = f.build.join("library").join("new-served.json");
+        let plan = served_plan(&f, fresh.clone());
+        assert!(write_plan(&super::super::tests::root(), &plan, Some(&backup)).is_err());
+        assert!(!fresh.exists());
+        assert!(!backup.exists());
+        // A held envelope can itself be a described build asset. Its input
+        // role must stay protected even when it is also the verified prior.
+        let prior = f.build.join("library").join("served.json");
+        fs::write(&prior, plan.artifacts.envelope.as_bytes()).unwrap();
+        let mut options = f.served();
+        options.held = Some(&prior);
+        options.first = false;
+        let artifacts = sign_served(&super::super::tests::root(), &options).unwrap();
+        let before = fs::read(&prior).unwrap();
+        let plan = CommandPlan {
+            kind: Kind::Served,
+            artifacts,
+            output: Some(prior.clone()),
+            key_path: f.key.clone(),
+            scripts_dir: Some(f.stage.path.join("scripts")),
+        };
+        assert!(write_plan(&super::super::tests::root(), &plan, Some(&backup)).is_err());
+        assert_eq!(fs::read(prior).unwrap(), before);
+        assert!(!backup.exists());
+    }
+    #[test]
+    fn signing_output_sidecar_key_path_and_input_hardlinks_refused_without_reads() {
+        let f = super::super::tests::Fixture::new();
+        let out = f.stage.path.join("public").join("served.json");
+        let backup = f.stage.path.join("archive");
+        let plan = served_plan(&f, out.clone());
+        let scripts = out.parent().unwrap().join("scripts");
+        fs::create_dir_all(&scripts).unwrap();
+        let sha = plan.artifacts.scripts.keys().next().unwrap();
+        let collision = scripts.join(format!("{sha}.js"));
+        fs::hard_link(&f.key, &collision).unwrap();
         assert_eq!(
             write_plan(&super::super::tests::root(), &plan, Some(&backup))
                 .err()
@@ -467,6 +542,45 @@ mod tests {
                 .exit_code,
             2
         );
-        assert_eq!(fs::read(protected_out).unwrap(), before);
+        assert!(!out.exists());
+        assert!(!backup.exists());
+        fs::remove_file(&collision).unwrap();
+        let source = f.build.join("frame").join("frame.html");
+        let before = fs::read(&source).unwrap();
+        fs::hard_link(&source, &collision).unwrap();
+        assert_eq!(
+            write_plan(&super::super::tests::root(), &plan, Some(&backup))
+                .err()
+                .unwrap()
+                .exit_code,
+            2
+        );
+        assert_eq!(fs::read(source).unwrap(), before);
+        assert!(!out.exists());
+    }
+    #[test]
+    fn signing_output_exact_sidecar_key_name_is_protected() {
+        let mut f = super::super::tests::Fixture::new();
+        let out = f.stage.path.join("public").join("served.json");
+        let backup = f.stage.path.join("archive");
+        let first = served_plan(&f, out.clone());
+        let sha = first.artifacts.scripts.keys().next().unwrap();
+        let scripts = out.parent().unwrap().join("scripts");
+        fs::create_dir_all(&scripts).unwrap();
+        let key = scripts.join(format!("{sha}.js"));
+        fs::rename(&f.key, &key).unwrap();
+        f.key = key.clone();
+        let before = fs::read(&key).unwrap();
+        let plan = served_plan(&f, out.clone());
+        assert_eq!(
+            write_plan(&super::super::tests::root(), &plan, Some(&backup))
+                .err()
+                .unwrap()
+                .exit_code,
+            2
+        );
+        assert_eq!(fs::read(key).unwrap(), before);
+        assert!(!out.exists());
+        assert!(!backup.exists());
     }
 }
