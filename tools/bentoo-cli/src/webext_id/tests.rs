@@ -100,12 +100,27 @@ fn webext_id_ast_erasure_preserves_runtime_text_and_refuses_nonerasable_syntax()
         "namespace N {export const a=1}",
         "class X {constructor(public a:number){}}",
         "import X = require('x')",
+        "const x=1; export = x;",
+        "const enum X {A}",
+        "const x=<number>1;",
         "const broken: = 1;",
     ] {
         assert!(
             strip::erase(src, "hostile.ts").is_err(),
             "nonerasable or invalid source admitted: {src}"
         );
+    }
+    for source in [
+        "declare enum X {A}",
+        "declare namespace N {const x:number}",
+        "declare class X {method():void}",
+        "declare function x():void;",
+        "declare const x:number;",
+        "namespace N {export interface X {x:number}}",
+    ] {
+        let js = strip::erase(source, "ambient.ts")
+            .unwrap_or_else(|e| panic!("valid erasable declaration rejected: {source}: {e}"));
+        strip::audit_output(&js, "ambient.js", &BTreeSet::new()).unwrap();
     }
 }
 #[test]
