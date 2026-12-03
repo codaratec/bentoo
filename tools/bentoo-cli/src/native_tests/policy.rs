@@ -265,7 +265,7 @@ fn summary(line: &str) -> io::Result<[usize; 5]> {
     {
         values[index] = number(
             parts[index]
-                .strip_suffix(suffix)
+                .strip_suffix(*suffix)
                 .ok_or_else(|| invalid("invalid libtest result field"))?,
         )?;
     }
@@ -454,7 +454,7 @@ mod tests {
                 if let Some(other) = from_cargo_args(&changed) {
                     assert_ne!(other.id, contract.id);
                     assert_eq!(other.id, "cli");
-                    assert_eq!(other.original_args, changed);
+                    assert_eq!(other.original_args, changed.as_slice());
                 }
                 let mut changed = contract.original_args.to_vec();
                 changed[index] = "UNREVIEWED";
