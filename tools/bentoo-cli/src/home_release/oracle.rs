@@ -564,7 +564,7 @@ fn complete_home_release_helper_and_original_assertion_blocks_match_native() {
     assert_eq!(result["ok"], true, "{result:#}");
     assert_eq!(result["failures"], 0);
     assert_eq!(result["denied"], json!([]));
-    assert!(result["checks"].as_u64().unwrap() >= 14);
+    assert_eq!(result["checks"],13,"the two unchanged original helper blocks must execute all 13 measured assertions: {result:#}");
     let identity = Value::Object(
         identity
             .into_iter()

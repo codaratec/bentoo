@@ -56,6 +56,18 @@ impl IdentitySnapshot {
             }
         }
         let canonical = existing.canonicalize()?;
+        // Existing Unicode names are decided by OS identities. For a missing
+        // Windows tail there is no inode yet and ASCII folding cannot prove
+        // NTFS Unicode case equivalence (e.g. Ä/ä). Refuse this unresolved
+        // domain rather than issue a false safe preparation for a future site.
+        if cfg!(windows)
+            && missing.iter().any(|p| {
+                p.file_name()
+                    .is_some_and(|n| !n.to_string_lossy().is_ascii())
+            })
+        {
+            return Err(invalid("unproven non-ASCII missing Windows release path component; create the directories first so containment can be checked by identity"));
+        }
         let id = identity(&canonical)?;
         let result = Observed {
             existing,

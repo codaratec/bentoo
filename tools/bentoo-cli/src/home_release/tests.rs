@@ -287,3 +287,17 @@ fn home_release_containment_follows_real_alias_identity_and_refuses_dangling() {
         .to_string()
         .contains("symlink to nothing"));
 }
+#[cfg(windows)]
+#[test]
+fn home_release_missing_unicode_case_alias_never_receives_safe_preparation() {
+    let f = fixture();
+    let site = f.path.join("Ä");
+    let out = f.path.join("ä/child");
+    let error = prepare_home_web_out(&site, &out, None).unwrap_err();
+    assert!(error.to_string().contains("unproven non-ASCII missing"));
+    assert!(!site.exists() && !out.exists());
+    // Once a Unicode directory exists its actual identity, rather than an
+    // invented Unicode folding table, supports an unrelated ASCII destination.
+    fs::create_dir(&site).unwrap();
+    assert!(prepare_home_web_out(&site, &f.path.join("outside"), None).is_ok());
+}
