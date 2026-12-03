@@ -129,6 +129,14 @@ pub fn verify_inputs(artifacts: &Artifacts) -> io::Result<()> {
     artifacts.snapshot.verify()
 }
 
+/// Outputs may not change any tree the release description captured. This
+/// applies even when a verified --held/--from envelope is also a served asset.
+/// The caller checks both its envelope target and script-sidecar directory
+/// before creating output and again at its final pre-mutation boundary.
+pub fn check_output_destination(artifacts: &Artifacts, destination: &Path) -> io::Result<()> {
+    artifacts.snapshot.check_output_destination(destination)
+}
+
 pub fn sign_status(root: &Path, options: &StatusOptions<'_>) -> Result<Artifacts, ToolError> {
     sign_status_using(root, options, None)
 }
