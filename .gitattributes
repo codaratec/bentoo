@@ -2,6 +2,7 @@
 # checkout must never rewrite their line endings (autocrlf made the frozen
 # real shell read UNKNOWN on a Windows runner).
 home/fixtures/** -text
+home/web/fixtures/** -text
 kernel/fixtures/** -text
 # Scripts that run under bash on every platform.
 *.sh text eol=lf
