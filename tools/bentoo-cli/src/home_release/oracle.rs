@@ -479,6 +479,13 @@ fn complete_home_release_helper_and_original_assertion_blocks_match_native() {
     let mut disabled = vopts.clone();
     disabled["identity"] = json!(false);
     cases.push(json!({"op":"identity","args":{"root":"/w/id-missing","opts":disabled}}));
+    for falsy in [json!(false), json!(0), json!("")] {
+        let mut o = vopts.clone();
+        o["dev"] = json!(true);
+        o["first"] = json!(true);
+        o["devKey"] = falsy;
+        cases.push(json!({"op":"served-check","args":{"site":"/w/list-first","opts":o,"anchor":fake["public"]}}));
+    }
     envelopes.sort();
     envelopes.dedup();
     let (mut files, mut dirs) = (serde_json::Map::new(), serde_json::Map::new());
@@ -642,8 +649,8 @@ fn complete_home_release_helper_and_original_assertion_blocks_match_native() {
     // The legacy preparation removed only its virtual output. Native read-only
     // planning retains actual prior files and never cuts/signs a release.
     assert_eq!(
-        compared, 61,
-        "58 measured original/matrix decisions plus three fixed independent cases must all execute"
+        compared, 64,
+        "58 measured decisions plus three branch controls and three JS falsy-key controls must all execute"
     );
     assert_eq!(
         fs::read(w.join("older/library/CANARY")).unwrap(),

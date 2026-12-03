@@ -31,6 +31,15 @@ fn hash(b: impl AsRef<[u8]>) -> String {
 pub fn handles(command: &str) -> bool {
     command == "home-web-release-plan"
 }
+fn truthy(value: &Value) -> bool {
+    match value {
+        Value::Null => false,
+        Value::Bool(v) => *v,
+        Value::Number(v) => v.as_f64().is_some_and(|n| n != 0.0),
+        Value::String(v) => !v.is_empty(),
+        _ => true,
+    }
+}
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Options {
@@ -216,7 +225,7 @@ pub fn served_list_check(
     if held.is_some() && opts.first {
         return Err(invalid("a bento/home release list is already published: --home-web-first would start it over, and every extension would refuse it as a rollback"));
     }
-    if opts.dev && opts.dev_key.is_none() {
+    if opts.dev && opts.dev_key.as_ref().is_none_or(|v| !truthy(v)) {
         return Err(invalid("--home-web-dev signs the bento/home release list with a throwaway key only: pass --key <throwaway key>"));
     }
     if !opts.dev && opts.library_origin.as_deref() != Some(LIBRARY_ORIGIN) {
@@ -226,7 +235,7 @@ pub fn served_list_check(
         )));
     }
     let Some(raw) = held else { return Ok(None) };
-    let list=crate::release_artifacts::verify_envelope(raw,opts.dev_key.as_ref().unwrap_or(release_key)).map_err(|e|invalid(format!("the published bento/home release list (releases/home-web/served.json) does not verify against the key this release signs with ({e}): find out why before releasing; starting it over would be a rollback for every extension")))?;
+    let list=crate::release_artifacts::verify_envelope(raw,opts.dev_key.as_ref().filter(|v|!v.is_null()).unwrap_or(release_key)).map_err(|e|invalid(format!("the published bento/home release list (releases/home-web/served.json) does not verify against the key this release signs with ({e}): find out why before releasing; starting it over would be a rollback for every extension")))?;
     let serial = list["serial"]
         .as_f64()
         .is_some_and(|v| v.is_finite() && v.fract() == 0.0 && v.abs() <= 9_007_199_254_740_991.0);
