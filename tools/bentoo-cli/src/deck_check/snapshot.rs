@@ -10,7 +10,9 @@ use std::{
     path::{Path, PathBuf},
     sync::Mutex,
 };
-use swc_common::{sync::Lrc, FileName, Globals, SourceMap, GLOBALS};
+use swc_common::{
+    comments::SingleThreadedComments, sync::Lrc, FileName, Globals, SourceMap, GLOBALS,
+};
 use swc_ecma_ast::{
     CallExpr, Callee, EsVersion, ExportAll, ExportSpecifier, ImportDecl, ImportSpecifier,
     NamedExport, TsImportEqualsDecl,
@@ -113,6 +115,7 @@ impl Directory {
 #[derive(Default)]
 struct Graph {
     entry: Option<(PathBuf, String)>,
+    admitted: BTreeSet<PathBuf>,
 }
 pub(crate) struct Snapshot {
     pub(crate) original_hashes: BTreeMap<PathBuf, String>,
@@ -394,6 +397,57 @@ impl Snapshot {
             ));
         }
         graph.entry = Some(entry);
+        graph.admitted = seen;
+        Ok(())
+    }
+    /// Corroborate the real final compiler's read graph against the independently
+    /// admitted set. This is evidence after compilation, not an IO sandbox.
+    pub(crate) fn verify_compiler_inputs(&self, metadata: &serde_json::Value) -> io::Result<()> {
+        self.verify()?;
+        let graph = self
+            .graph
+            .lock()
+            .map_err(|_| invalid("deck graph state unavailable"))?;
+        let (entry, _) = graph
+            .entry
+            .as_ref()
+            .ok_or_else(|| invalid("deck compiler graph was never admitted"))?;
+        let inputs = metadata["inputs"]
+            .as_object()
+            .filter(|v| !v.is_empty())
+            .ok_or_else(|| invalid("deck compiler has no actual input graph"))?;
+        let mut actual = BTreeSet::new();
+        for (name, details) in inputs {
+            if name.is_empty()
+                || name.contains(['\\', ':', '\0'])
+                || Path::new(name).is_absolute()
+                || !details.is_object()
+            {
+                return Err(invalid(
+                    "deck compiler metadata has an unreviewed/virtual path",
+                ));
+            }
+            let mut path = self.stage.clone();
+            for component in name.split('/') {
+                match component {
+                    "." => {}
+                    "" | ".." => {
+                        return Err(invalid("deck compiler metadata escapes its staged graph"))
+                    }
+                    component => path.push(component),
+                }
+            }
+            if !graph.admitted.contains(&path) || !actual.insert(path) {
+                return Err(invalid(
+                    "deck compiler read a module outside the independently admitted graph",
+                ));
+            }
+        }
+        if !actual.contains(entry) {
+            return Err(invalid(
+                "deck compiler input graph omits the generated entry",
+            ));
+        }
         Ok(())
     }
     fn resolve(&self, parent: &Path, specifier: &str) -> io::Result<PathBuf> {
@@ -470,6 +524,13 @@ impl Dependencies {
     }
 }
 impl Visit for Dependencies {
+    fn visit_expr(&mut self, n: &swc_ecma_ast::Expr) {
+        // Includes require.resolve and aliases of require, not just direct calls.
+        if matches!(n,swc_ecma_ast::Expr::Ident(i)if i.sym==*"require") {
+            self.forbidden = true;
+        }
+        n.visit_children_with(self)
+    }
     fn visit_import_decl(&mut self, n: &ImportDecl) {
         let type_only = !n.specifiers.is_empty()
             && n.specifiers
@@ -517,9 +578,12 @@ fn imports(bytes: &[u8], extension: &str) -> io::Result<Vec<String>> {
     GLOBALS.set(&Globals::new(),||{
         let cm:Lrc<SourceMap>=Default::default();let file=cm.new_source_file(FileName::Custom(format!("deck-probe.{extension}")).into(),source.to_string());
         let syntax=if matches!(extension,"ts"|"tsx"){Syntax::Typescript(TsSyntax{tsx:extension=="tsx",decorators:true,..Default::default()})}else{Syntax::Es(EsSyntax{jsx:extension=="jsx",..Default::default()})};
-        let lexer=Lexer::new(syntax,EsVersion::latest(),StringInput::from(&*file),None);let mut parser=Parser::new_from(lexer);
+        let comments=SingleThreadedComments::default();
+        let lexer=Lexer::new(syntax,EsVersion::latest(),StringInput::from(&*file),Some(&comments));let mut parser=Parser::new_from(lexer);
         let module=parser.parse_module().map_err(|e|invalid(format!("deck source graph syntax refused: {e:?}")))?;
         if !parser.take_errors().is_empty(){return Err(invalid("deck source graph has recoverable syntax errors"));}
+        let(leading,trailing)=comments.borrow_all();
+        if leading.values().chain(trailing.values()).flatten().any(|c|c.text.contains("sourceMappingURL=")){return Err(invalid("deck graph does not admit compiler source-map file providers"));}
         let mut dependencies=Dependencies::default();module.visit_with(&mut dependencies);
         if dependencies.forbidden{return Err(invalid("deck graph uses dynamic import, require or an unreviewed TypeScript module provider"));}
         Ok(dependencies.paths)
@@ -558,6 +622,19 @@ mod tests {
             let (_owned, root, output) = fixtures();
             let snapshot = Snapshot::capture(&root, &output).unwrap();
             snapshot.verify().unwrap();
+            snapshot
+                .verify_compiler_inputs(
+                    &serde_json::json!({"inputs":{"probe.js":{},"slides/src/first.ts":{}}}),
+                )
+                .unwrap();
+            for metadata in [
+                serde_json::json!({"inputs":{}}),
+                serde_json::json!({"inputs":{"../outside.ts":{}}}),
+                serde_json::json!({"inputs":{"probe.js":{},"slides/src/unknown.ts":{}}}),
+                serde_json::json!({"inputs":{"slides/src/first.ts":{}}}),
+            ] {
+                assert!(snapshot.verify_compiler_inputs(&metadata).is_err());
+            }
             let src = root.join("slides").join("src");
             let dst = output.join("slides").join("src");
             match mutation {
@@ -596,7 +673,10 @@ mod tests {
             "import 'package';",
             "import('./slides/src/first.ts');",
             "const x=require('./slides/src/first.ts');",
+            "const x=require.resolve('./slides/src/first.ts');",
+            "const loader=require;loader('./slides/src/first.ts');",
             "export * from '../secret.ts';",
+            "import './slides/src/first.ts';\n//# sourceMappingURL=../../outside.map",
         ] {
             let (_owned, root, output) = fixtures();
             let snapshot = Snapshot::capture(&root, &output).unwrap();
@@ -608,6 +688,13 @@ mod tests {
                 "graph must reject: {source}"
             );
         }
+        let (_owned, root, output) = fixtures();
+        let snapshot = Snapshot::capture(&root, &output).unwrap();
+        let entry = entry(
+            &output,
+            "const code='//# sourceMappingURL=../../outside.map';import './slides/src/first.ts';",
+        );
+        snapshot.admit_graph(Path::new("unused"), &entry).unwrap();
     }
     #[test]
     fn graph_refuses_resolver_provider_and_keeps_empty_css_loader() {
