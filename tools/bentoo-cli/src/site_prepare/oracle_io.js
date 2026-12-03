@@ -57,6 +57,7 @@ try{
   try{await import(make(new NativeBlob([input.program],{type:'text/javascript'})))}catch(e){if(e instanceof NativeExit)status=e.code;else{status=1;error=String(e.message??e)}}
   if(denied.length)throw Error('finite primitive denial');
   if(pending!==null){primitiveBytes+=pending.kind==='hash'?pending.bytes.length:pending.payload.length+pending.signature.length;if(primitiveBytes>16*1024*1024)throw Error('primitive byte budget');if(pending.kind==='hash'){const result=await nativeDigest('SHA-256',pending.bytes);hashes.set(pending.key,new Buffer(result).toString('hex'))}else{const key=await nativeImportKey('jwk',pending.jwk,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);const result=await nativeVerify({name:'ECDSA',hash:'SHA-256'},key,Buffer.from(pending.signature,'base64'),Buffer.from(pending.payload,'base64'));verifications.set(pending.key,result)}continue}
+  if(error!==null)throw Error('uncaught original program exception: '+error);
   const staged={},published={};for(const[k,v]of current.files){if(k.startsWith(site+'/'))staged[k.slice(site.length+1)]=v;if(k.startsWith(dest+'/'))published[k.slice(dest.length+1)]=v}
   answer={ok:true,status,error,denied,staged,published,reads:current.reads,writes:current.writes,logs:current.logs,commands:current.commands,replays,hashes:hashes.size,verifications:verifications.size};break;
  }
