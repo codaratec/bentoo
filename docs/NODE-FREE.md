@@ -868,3 +868,39 @@ or host can legitimately produce different payload bytes. Later ABI, Rust
 differential and browser phases still check the fresh build. Existing module
 pins remain unchanged; an unreviewed regenerated graph still fails closed. Full
 runner orchestration across such generation boundaries remains migration work.
+
+Final Windows verification used Rust 1.95.0 at code `a1bdab0c`, with CI ordering
+`dbf33bc1`. All 655 ordinary executions across nineteen native test binaries,
+fmt, strict all-target Clippy and the optimized CLI build passed. Focused checks
+passed fourteen authoring cases, six sign-in host cases, four CSS-hook controls
+and all hosting controls/oracles. The complete original identity rig executed
+149 assertions with 256 authenticated audits, including 57 native evaluations,
+56 gather comparisons, seven scans, three repository checks and two explicitly
+finite child seams. The additional root-zone case leaves its original counter
+unchanged. Linux and GitHub-hosted CI execution were not performed locally.
+
+The actual optimized CLI exported nonblank page/contact PNGs, retained exact prior
+image bytes on repeat export, preserved the input document, and returned the
+correct warning exit. The contact sheet was visually inspected. Home checks
+covered the real local build's seven header paths; actual CLI zone checks covered
+positive and refused listings. A copied CLI process served the real sign-in page
+and security headers over loopback, refused POST with 405, and was stopped after
+verification. No production private key, public DNS change, release publication
+or production deployment was used.
+
+All eight apps and the converter rebuilt, passing semantic, shell/splice,
+independent-WASM and real offline Chrome checks, including DOCX import/conversion
+and XLSX edit/export/save/reopen. Product HTML remained byte-identical to the
+previous verified build. All eight local HTTP200 bodies matched disk and that
+baseline; all four launcher assets matched authored bytes. Extension package
+checks/construction and local site verification passed, with seven files, ten
+URLs and zero differences. CI registration passed 2,912 assertions.
+
+After the CI order change, the sealed run again passed seventeen providers and
+sixteen commands. Actual/staged source hashes matched, diagnostics were empty,
+and sixteen jobs produced fresh memory measurements. Its 198 source/timezone/
+variant cases executed 140,057 original assertions, including all 62/3,412 source
+cases. Node/npm/npx denial logs stayed absent. The strict audit still exits 1:
+181 available mapped equivalents, 614 historical rigs, 833 legacy command lines
+and 111 JavaScript or unreviewed actions remain separate inventories. Selected
+checks passed; overall migration and release eligibility remain false.
