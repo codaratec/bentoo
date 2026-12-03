@@ -5,6 +5,8 @@ mod commands;
 mod describe;
 mod module_data;
 #[cfg(test)]
+mod oracle;
+#[cfg(test)]
 mod tests;
 use crate::home_signing::{self as shared, Artifacts, CommandPlan, InputSnapshot, ToolError};
 pub use commands::{handles, plan, run};
