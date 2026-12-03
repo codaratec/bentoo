@@ -4,7 +4,11 @@
 mod commands;
 mod describe;
 mod io_guard;
+#[cfg(test)]
+mod oracle;
 mod policy;
+#[cfg(test)]
+mod row_oracle;
 #[cfg(test)]
 mod tests;
 
