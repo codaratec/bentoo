@@ -112,11 +112,7 @@ fn create_directory(
     parent.check()?;
     let path = parent.path().join(name);
     #[cfg(windows)]
-    if private {
-        crate::guestbook::private_dir(&path)?;
-    } else {
-        fs::create_dir(&path)?;
-    }
+    fs::create_dir(&path)?;
     #[cfg(target_os = "linux")]
     linux::mkdir(parent, name, private)?;
     #[cfg(not(any(windows, target_os = "linux")))]
@@ -126,6 +122,15 @@ fn create_directory(
     ));
     parent.check()?;
     let directory = native_file_ops::hold_directory(&path)?;
+    // Pin the newly-created child itself BEFORE a path-based ACL command.
+    // Its held Windows handle/ancestor chain denies rename/delete; if it was
+    // replaced by a reparse object before the open, holding fails with no ACL
+    // operation performed on that object or an external destination.
+    #[cfg(windows)]
+    if private {
+        crate::guestbook::protect_private_dir(directory.path())?;
+        directory.check()?;
+    }
     sync_directory(&directory)?;
     sync_directory(parent)?;
     Ok(directory)
