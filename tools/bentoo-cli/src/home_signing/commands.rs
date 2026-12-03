@@ -18,6 +18,9 @@ pub struct CommandPlan {
     pub kind: Kind,
     pub artifacts: Artifacts,
     pub output: Option<PathBuf>,
+    /// Original served signer always uses dirname(out)/scripts; it has no
+    /// separate --scripts option. Status signatures do not emit script files.
+    pub scripts_dir: Option<PathBuf>,
 }
 pub fn handles(command: &str) -> bool {
     matches!(command, "sign-home-status" | "sign-home-web-served")
@@ -124,6 +127,14 @@ pub fn plan(args: &[String], default_root: &Path) -> Result<CommandPlan, ToolErr
     Ok(CommandPlan {
         kind,
         artifacts,
+        scripts_dir: if kind == Kind::Served {
+            output
+                .as_ref()
+                .and_then(|p| p.parent())
+                .map(|p| p.join("scripts"))
+        } else {
+            None
+        },
         output,
     })
 }

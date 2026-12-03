@@ -54,6 +54,15 @@ pub(super) struct Inputs {
     total: usize,
     entries: usize,
 }
+impl fmt::Debug for Inputs {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("InputSnapshots")
+            .field("files", &self.files.len())
+            .field("directories", &self.directories.len())
+            .field("bytes", &self.total)
+            .finish_non_exhaustive()
+    }
+}
 impl Inputs {
     pub fn new() -> Self {
         Self {
