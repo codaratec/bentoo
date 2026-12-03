@@ -2,6 +2,8 @@
 // Copyright (c) 2026 The bentoo authors
 //! Original source-file rigs over a bounded, authenticated read-only snapshot.
 //! No Node, filesystem writes from scripts, or rewritten original assertions.
+#[path = "source_file_tests/migration12_css.rs"]
+mod css_hooks;
 mod directories;
 mod registry;
 mod snapshot;
@@ -205,11 +207,21 @@ fn transform(
     allowed.insert(output.canonicalize()?, hash(fs::read(&output)?));
     Ok(output)
 }
+#[cfg(test)]
 fn bundle(
     esbuild: &Path,
     stage: &Path,
     entry: &Path,
     allowed: &BTreeMap<PathBuf, String>,
+) -> io::Result<String> {
+    bundle_configured(esbuild, stage, entry, allowed, None)
+}
+fn bundle_configured(
+    esbuild: &Path,
+    stage: &Path,
+    entry: &Path,
+    allowed: &BTreeMap<PathBuf, String>,
+    css: Option<&css_hooks::Contract>,
 ) -> io::Result<String> {
     let output = stage.join("bundle.js");
     let meta = stage.join("bundle-meta.json");
@@ -232,6 +244,12 @@ fn bundle(
             stage.join(format!("capabilities/{alias}.mjs")).display()
         ));
     }
+    if css.is_some() {
+        command.arg("--loader:.css=empty").arg(format!(
+            "--alias:node:module={}",
+            stage.join("capabilities/module.mjs").display()
+        ));
+    }
     command.arg(format!(
         "--alias:__bentoo_source_cwd_core={}",
         stage.join("capabilities/core.mjs").display()
@@ -242,6 +260,9 @@ fn bundle(
     )?;
     let metadata: Value = serde_json::from_slice(&fs::read(meta)?).map_err(invalid)?;
     validate_inputs(&metadata, stage, allowed)?;
+    if let Some(css) = css {
+        css.graph(&metadata, stage)?;
+    }
     fs::read_to_string(output)
 }
 fn validate_inputs(
@@ -311,10 +332,19 @@ struct ReadContract<'a> {
     context_required: bool,
     observed_helper: Option<script_tests::ObservedHelper>,
 }
+#[cfg(test)]
 fn validate_audits_for(
     result: &Value,
     snapshot: &Snapshot,
     contract: &ReadContract<'_>,
+) -> io::Result<()> {
+    validate_audits_with_css(result, snapshot, contract, None)
+}
+fn validate_audits_with_css(
+    result: &Value,
+    snapshot: &Snapshot,
+    contract: &ReadContract<'_>,
+    css: Option<&css_hooks::Contract>,
 ) -> io::Result<()> {
     let ReadContract {
         required,
@@ -331,7 +361,13 @@ fn validate_audits_for(
         && rules.is_empty()
         && context.is_none()
         && !*context_required
-        && observed_helper.is_none();
+        && observed_helper.is_none()
+        && css.is_none();
+    if css.is_some() && observed_helper.is_some() {
+        return Err(invalid(
+            "CSS hooks and observed helpers have no combined contract",
+        ));
+    }
     let events = result["fileAudits"]
         .as_array()
         .filter(|v| !v.is_empty() || empty_contract)
@@ -341,7 +377,17 @@ fn validate_audits_for(
     let mut saw_cwd = false;
     let mut helper_consumed = false;
     let mut helper_finalized = false;
+    let mut css_registered = false;
     for (at, event) in events.iter().enumerate() {
+        if event["op"] == "css-hook-registered" {
+            let css = css.ok_or_else(|| invalid("unapproved CSS-only hook audit"))?;
+            if css_registered {
+                return Err(invalid("repeated CSS hook registration"));
+            }
+            css.audit(event, at)?;
+            css_registered = true;
+            continue;
+        }
         if matches!(
             event["op"].as_str(),
             Some("helper-consumed" | "helper-finalized")
@@ -446,6 +492,11 @@ fn validate_audits_for(
         }
         seen.insert(path);
     }
+    if css.is_some() && !css_registered {
+        return Err(invalid(
+            "original rig did not register its reviewed CSS-only hook",
+        ));
+    }
     if observed_helper.is_some() && (!helper_consumed || !helper_finalized) {
         return Err(invalid(
             "observed original helper has no complete authenticated consume/final-getter proof",
@@ -505,6 +556,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         .map(String::as_str)
         .collect::<Vec<_>>();
     let cwd = registry::cwd_context(rig);
+    let css = css_hooks::Contract::capture(snapshot, rig)?;
     let mut capability =
         Capability::new(snapshot.table_with_directories(&allowed_reads, missing, rules)?)?;
     if cwd {
@@ -537,18 +589,30 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             &mut allowed,
         )?;
     }
+    if let Some(css) = &css {
+        write(
+            &stage.path,
+            "capabilities/module.mjs",
+            &css.module(&capability.key)?,
+            &mut allowed,
+        )?;
+    }
     for (name, pin) in rig.modules {
         let content = snapshot.text(name)?;
         approval(content, pin)?;
-        transform(
-            esbuild,
-            &stage.path,
-            snapshot,
-            name,
-            content,
-            &mut allowed,
-            cwd,
-        )?;
+        if css.is_some() && name.ends_with(".css") {
+            write(&stage.path, name, content, &mut allowed)?;
+        } else {
+            transform(
+                esbuild,
+                &stage.path,
+                snapshot,
+                name,
+                content,
+                &mut allowed,
+                cwd,
+            )?;
+        }
     }
     let observed_helper = registry::observed_helper(rig);
     let entry_source = if let Some(helper) = observed_helper {
@@ -574,7 +638,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         &mut allowed,
         cwd,
     )?;
-    let bundled = bundle(esbuild, &stage.path, &entry, &allowed)?;
+    let bundled = bundle_configured(esbuild, &stage.path, &entry, &allowed, css.as_ref())?;
     let (result, verdict) = script_tests::execute_worker_with_terminal_audit(
         browser,
         &stage.path,
@@ -590,7 +654,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
     )?;
     let error = verdict
         .and_then(|_| {
-            validate_audits_for(
+            validate_audits_with_css(
                 &result,
                 snapshot,
                 &ReadContract {
@@ -602,6 +666,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
                     context_required: registry::cwd_required(rig),
                     observed_helper,
                 },
+                css.as_ref(),
             )
         })
         .err()

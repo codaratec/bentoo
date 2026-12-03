@@ -21,11 +21,20 @@ mod migration11;
 #[cfg(test)]
 #[path = "migration11_tests.rs"]
 mod migration11_tests;
+#[path = "migration12.rs"]
+mod migration12;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
         .chain(host::HOST.iter())
         .chain(migration11::MIGRATION11.iter())
+        .chain(migration12::MIGRATION12.iter())
+}
+pub(super) fn css_hooks(rig: &Rig) -> bool {
+    matches!(
+        rig.name,
+        "dash-actions" | "dash-computedtype" | "dash-coltype" | "dash-cellfmt"
+    )
 }
 pub(super) fn ambient_keys(rig: &Rig) -> &'static [&'static str] {
     match rig.name {
