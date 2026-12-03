@@ -549,8 +549,8 @@ fn create(path: &Path, bytes: &[u8]) -> io::Result<()> {
     f.write_all(bytes)?;
     f.sync_all()
 }
-struct Stage {
-    path: PathBuf,
+pub(crate) struct Stage {
+    pub(crate) path: PathBuf,
     parent: PathBuf,
     identity: DirectoryIdentity,
     nonce: Vec<u8>,
@@ -641,7 +641,7 @@ fn directory_identity(path: &Path) -> io::Result<(File, DirectoryIdentity)> {
     }
 }
 impl Stage {
-    fn owned(&self) -> io::Result<()> {
+    pub(crate) fn owned(&self) -> io::Result<()> {
         if self.path.parent() != Some(self.parent.as_path())
             || !self
                 .path
@@ -659,7 +659,7 @@ impl Stage {
         }
         Ok(())
     }
-    fn publish(&self, target: &Path) -> io::Result<()> {
+    pub(crate) fn publish(&self, target: &Path) -> io::Result<()> {
         self.owned()?;
         if target.parent() != Some(self.parent.as_path()) {
             return Err(invalid("deck publication escaped its owned cache"));
@@ -749,7 +749,7 @@ impl Drop for Stage {
         }
     }
 }
-fn owned_stage(parent: &Path) -> io::Result<Stage> {
+pub(crate) fn owned_stage(parent: &Path) -> io::Result<Stage> {
     direct(parent)?;
     let path = parent.join(format!(".pending-{}", token()?));
     guestbook::private_dir(&path)?;

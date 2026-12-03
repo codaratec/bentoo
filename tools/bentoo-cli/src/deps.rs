@@ -32,12 +32,33 @@ pub fn prepare(root: &Path) -> io::Result<NativeDeps> {
 /// Additional browser sources use the same pinned lock resolution, archive
 /// verification and install-script veto as the editor dependencies.
 pub fn prepare_with_sources(root: &Path, extra: &[&str]) -> io::Result<NativeDeps> {
+    resolve_installed(root, extra, true)
+}
+
+/// Verify the same complete archive/file contracts without creating, repairing,
+/// downloading or deleting anything. Call prepare explicitly to install tools.
+pub fn verify_installed(root: &Path) -> io::Result<NativeDeps> {
+    resolve_installed(root, &[], false)
+}
+
+fn resolve_installed(root: &Path, extra: &[&str], install_missing: bool) -> io::Result<NativeDeps> {
     let root = root.canonicalize()?;
     let lock = json_file(&root.join("slides/package-lock.json"))?;
     let packages = lock["packages"]
         .as_object()
         .ok_or_else(|| invalid("package lock has no package map"))?;
-    let cache = ensure_dirs(&root, Path::new("tools/bentoo-cli/.cache"))?;
+    let cache = if install_missing {
+        ensure_dirs(&root, Path::new("tools/bentoo-cli/.cache"))?
+    } else {
+        let path = checked_path(&root, Path::new("tools/bentoo-cli/.cache"), false)?;
+        let meta = fs::symlink_metadata(&path)?;
+        if linked(&meta) || !meta.is_dir() {
+            return Err(invalid(
+                "native tool cache must be a direct existing directory",
+            ));
+        }
+        path
+    };
     let mut closure = BTreeSet::new();
     let mut pending = Vec::new();
     for name in ["moveable", "reveal.js", "selecto", "@types/reveal.js"]
@@ -63,7 +84,7 @@ pub fn prepare_with_sources(root: &Path, extra: &[&str]) -> io::Result<NativeDep
         }
     }
     for key in &closure {
-        install(&cache, Path::new(key), &packages[key])?;
+        admit_package(&cache, Path::new(key), &packages[key], install_missing)?;
     }
     let platform = platform()?;
     let esbuild_key = format!("node_modules/@esbuild/{platform}");
@@ -71,7 +92,12 @@ pub fn prepare_with_sources(root: &Path, extra: &[&str]) -> io::Result<NativeDep
         .get(&esbuild_key)
         .ok_or_else(|| invalid(format!("esbuild platform {platform} is not locked")))?;
     let esbuild_dir = cache.join(&esbuild_key);
-    install(&cache, Path::new(&esbuild_key), esbuild_spec)?;
+    admit_package(
+        &cache,
+        Path::new(&esbuild_key),
+        esbuild_spec,
+        install_missing,
+    )?;
     let tools = json_file(&root.join("tools/bentoo-cli/native-tools.lock.json"))?;
     let ts_name = format!("@typescript/typescript-{platform}");
     let ts_spec = tools["packages"]
@@ -79,7 +105,12 @@ pub fn prepare_with_sources(root: &Path, extra: &[&str]) -> io::Result<NativeDep
         .and_then(|entries| entries.iter().find(|v| v["name"] == ts_name))
         .ok_or_else(|| invalid("native TypeScript platform is not locked"))?;
     let ts_dir = cache.join("node_modules").join(&ts_name);
-    install(&cache, &Path::new("node_modules").join(&ts_name), ts_spec)?;
+    admit_package(
+        &cache,
+        &Path::new("node_modules").join(&ts_name),
+        ts_spec,
+        install_missing,
+    )?;
     let esbuild = esbuild_dir.join(if cfg!(windows) {
         "esbuild.exe"
     } else {
@@ -106,6 +137,27 @@ pub fn prepare_with_sources(root: &Path, extra: &[&str]) -> io::Result<NativeDep
         typescript,
         modules: cache.join("node_modules"),
     })
+}
+
+fn admit_package(
+    cache: &Path,
+    relative: &Path,
+    spec: &Value,
+    install_missing: bool,
+) -> io::Result<()> {
+    if install_missing {
+        return install(cache, relative, spec);
+    }
+    let integrity = spec["integrity"]
+        .as_str()
+        .ok_or_else(|| invalid("locked dependency has no integrity"))?;
+    if !cached(cache, relative, spec, integrity)? {
+        return Err(invalid(format!(
+            "native dependency {} is missing or changed; install explicitly with bentoo tools",
+            relative.display()
+        )));
+    }
+    Ok(())
 }
 
 fn platform() -> io::Result<String> {
@@ -635,6 +687,62 @@ mod tests {
         let path = ensure_dirs(&fixture.cache, Path::new("node_modules/pkg")).unwrap();
         extract(bytes, &path, &spec(), &sri(bytes)).unwrap();
         path
+    }
+    #[test]
+    fn readonly_admission_never_installs_repairs_or_removes_package_bytes() {
+        let fixture = Fixture::new();
+        let bytes = good();
+        let mut locked = spec();
+        locked["integrity"] = json!(sri(&bytes));
+        locked["resolved"] = json!("https://must-not-fetch.invalid/package.tgz");
+        let relative = Path::new("node_modules/pkg");
+        assert!(admit_package(&fixture.cache, relative, &locked, false).is_err());
+        assert!(!fixture.cache.join("node_modules").exists());
+        let destination = installed(&fixture, &bytes);
+        let snapshot = || {
+            let mut manifest = Manifest::default();
+            tree(&destination, Path::new(""), &mut manifest).unwrap();
+            (manifest.files, manifest.dirs)
+        };
+        let before = snapshot();
+        admit_package(&fixture.cache, relative, &locked, false).unwrap();
+        assert_eq!(before, snapshot());
+        fs::write(destination.join("lib/tool.js"), b"changed").unwrap();
+        let changed = snapshot();
+        assert!(admit_package(&fixture.cache, relative, &locked, false).is_err());
+        assert_eq!(
+            changed,
+            snapshot(),
+            "verification must not repair corruption"
+        );
+        fs::write(destination.join("extra.txt"), b"keep").unwrap();
+        let extra = snapshot();
+        assert!(admit_package(&fixture.cache, relative, &locked, false).is_err());
+        assert_eq!(
+            extra,
+            snapshot(),
+            "verification must not remove unknown files"
+        );
+        fs::remove_file(destination.join(SOURCE)).unwrap();
+        let missing = snapshot();
+        assert!(admit_package(&fixture.cache, relative, &locked, false).is_err());
+        assert_eq!(
+            missing,
+            snapshot(),
+            "verification must not restore an archive"
+        );
+    }
+    #[test]
+    fn readonly_tool_lookup_does_not_create_a_missing_cache_tree() {
+        let fixture = Fixture::new();
+        fs::create_dir(fixture.root.join("slides")).unwrap();
+        fs::write(
+            fixture.root.join("slides/package-lock.json"),
+            br#"{"packages":{}}"#,
+        )
+        .unwrap();
+        assert!(verify_installed(&fixture.root).is_err());
+        assert!(!fixture.root.join("tools").exists());
     }
     #[test]
     fn locked_nested_dependency_resolution() {
