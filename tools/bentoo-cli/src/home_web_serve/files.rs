@@ -221,6 +221,14 @@ fn open_direct(_root: &Path, _name: &str) -> io::Result<(File, Vec<File>)> {
 }
 
 pub(super) fn read(root: &Path, name: &str, limit: u64) -> io::Result<Option<Vec<u8>>> {
+    read_inner(root, name, limit, true)
+}
+
+pub(super) fn read_regular(root: &Path, name: &str, limit: u64) -> io::Result<Option<Vec<u8>>> {
+    read_inner(root, name, limit, false)
+}
+
+fn read_inner(root: &Path, name: &str, limit: u64, directory_is_missing: bool) -> io::Result<Option<Vec<u8>>> {
     relative(name)?;
     let (mut file, _held) = match open_direct(root, name) {
         Ok(f) => f,
@@ -230,7 +238,11 @@ pub(super) fn read(root: &Path, name: &str, limit: u64) -> io::Result<Option<Vec
     let before = file.metadata()?;
     no_link(&before)?;
     if before.is_dir() {
-        return Ok(None);
+        return if directory_is_missing {
+            Ok(None)
+        } else {
+            Err(invalid("a regular input file was required, found a directory"))
+        };
     }
     if !before.is_file() || before.len() > limit {
         return Err(invalid("nonregular or oversized home/web asset"));

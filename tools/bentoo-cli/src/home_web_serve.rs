@@ -28,6 +28,23 @@ const MAX_BODY: usize = 64 * 1024 * 1024;
 const MAX_FILES: usize = 2048;
 const MAX_MAP_BYTES: usize = 128 * 1024 * 1024;
 const MAX_WAIT: Duration = Duration::from_secs(60);
+
+/// A build-time input uses the same held/no-follow readers as the HTTP host.
+/// Absence is distinct from a directory; no path or cache is ever created.
+pub(crate) fn read_verified_file(path: &Path, limit: u64) -> io::Result<Option<Vec<u8>>> {
+    if !path.is_absolute() {
+        return Err(invalid("verified input paths must be absolute"));
+    }
+    let parent = files::deployment(
+        path.parent().ok_or_else(|| invalid("input has no parent directory"))?,
+    )?;
+    let name = path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .ok_or_else(|| invalid("input has no UTF8/WTF8-safe filename"))?;
+    files::read_regular(&parent, name, limit)
+}
+
 fn invalid(message: impl std::fmt::Display) -> io::Error {
     io::Error::other(message.to_string())
 }
