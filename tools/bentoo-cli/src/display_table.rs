@@ -2,6 +2,9 @@
 // Copyright (c) 2026 The bentoo authors
 //! Frozen identity display tables, generated directly from pinned Unicode data.
 //! No platform Unicode library, Node process, browser or network is used here.
+#[cfg(test)]
+#[path = "display_table/oracle.rs"]
+mod oracle;
 #[path = "display_table/render.rs"]
 mod render;
 #[cfg(test)]
@@ -33,6 +36,7 @@ fn invalid(message: impl std::fmt::Display) -> io::Error {
 fn hash(bytes: impl AsRef<[u8]>) -> String {
     format!("{:x}", Sha256::digest(bytes.as_ref()))
 }
+#[cfg(test)]
 fn text(bytes: &[u8]) -> io::Result<&str> {
     std::str::from_utf8(bytes).map_err(invalid)
 }

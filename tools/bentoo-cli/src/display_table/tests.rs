@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
 use super::*;
 use serde_json::json;
-fn root() -> PathBuf {
+pub(super) fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
         .canonicalize()
         .unwrap()
 }
-fn official() -> String {
+pub(super) fn official() -> String {
     ucd::unpack(include_bytes!(
         "../../data/unicode17/DerivedGeneralCategory.txt.gz"
     ))
