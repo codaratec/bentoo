@@ -1,23 +1,32 @@
 // SPDX-License-Identifier: MIT
 //! Read-only hosting checks for the home build and the identity relying party.
 mod commands;
+mod evaluate;
 mod evidence;
 mod offline;
 mod policy;
+mod repo;
 #[cfg(test)]
 mod tests;
+mod transport;
 pub use commands::{handles, run};
+pub use evaluate::{evaluate, zone_rows, EvaluationOptions, Row};
 pub use offline::{home_web_hosting_problems, HomeResult};
 pub use policy::{
     coop_problem, framing_problem, parse_zone_listing, rp_html_csp_problem, webauthn_file_served,
     zone_problems, Record, ZoneResult,
 };
+pub use repo::{repo_rows, scan_apex_tree, ScanResult};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::{
     collections::{BTreeMap, BTreeSet},
     io,
     path::{Path, PathBuf},
+};
+pub use transport::{
+    gather, gather_with, probes, DnsProbe, FetchOutcome, FetchProbe, GatherOptions, ProbeSet,
+    Transport,
 };
 pub const RP: &str = "id.bento.page";
 pub const SIGNIN: &str = "signin.id.bento.page";
