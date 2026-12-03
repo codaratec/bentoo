@@ -622,19 +622,6 @@ mod tests {
             let (_owned, root, output) = fixtures();
             let snapshot = Snapshot::capture(&root, &output).unwrap();
             snapshot.verify().unwrap();
-            snapshot
-                .verify_compiler_inputs(
-                    &serde_json::json!({"inputs":{"probe.js":{},"slides/src/first.ts":{}}}),
-                )
-                .unwrap();
-            for metadata in [
-                serde_json::json!({"inputs":{}}),
-                serde_json::json!({"inputs":{"../outside.ts":{}}}),
-                serde_json::json!({"inputs":{"probe.js":{},"slides/src/unknown.ts":{}}}),
-                serde_json::json!({"inputs":{"slides/src/first.ts":{}}}),
-            ] {
-                assert!(snapshot.verify_compiler_inputs(&metadata).is_err());
-            }
             let src = root.join("slides").join("src");
             let dst = output.join("slides").join("src");
             match mutation {
@@ -664,6 +651,19 @@ mod tests {
                 .admit_graph(Path::new("unused-native-compiler"), &entry)
                 .unwrap();
             snapshot.verify().unwrap();
+            snapshot
+                .verify_compiler_inputs(
+                    &serde_json::json!({"inputs":{"probe.js":{},"slides/src/first.ts":{}}}),
+                )
+                .unwrap();
+            for metadata in [
+                serde_json::json!({"inputs":{}}),
+                serde_json::json!({"inputs":{"../outside.ts":{}}}),
+                serde_json::json!({"inputs":{"probe.js":{},"slides/src/unknown.ts":{}}}),
+                serde_json::json!({"inputs":{"slides/src/first.ts":{}}}),
+            ] {
+                assert!(snapshot.verify_compiler_inputs(&metadata).is_err());
+            }
             fs::write(&entry, "changed").unwrap();
             assert!(snapshot.verify().is_err());
         }
