@@ -507,6 +507,7 @@ fn site_prepare_complete_original_local_program_and_crypto_oracle() {
     let program = format!(
         r#"import "data:text/javascript;base64,{mutation}";
 const api=globalThis.__publishOracle,bytes=api.Buffer;
+if(bytes.from([239,187,191,97,98,99]).toString()!=='\ufeffabc')throw Error('Node UTF8 BOM preservation changed');
 if(api.createHash('sha256').update('abc').digest('hex')!=='ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad')throw Error('independent SHA contaminated');
 const options={{key:api.createPublicKey({{key:{},format:'jwk'}}),dsaEncoding:'ieee-p1363'}};
 const verify=(payload,signature)=>{{try{{return api.verify('sha256',payload,options,signature)}}catch(e){{options.key.jwk.x='AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';throw e}}}};
