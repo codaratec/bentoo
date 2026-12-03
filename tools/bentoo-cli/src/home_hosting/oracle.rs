@@ -20,8 +20,9 @@ fn compile(tool: &Path, input: &Path, output: &Path, args: &[String]) {
         String::from_utf8_lossy(&out.stderr)
     );
 }
-fn text(root: &Path, name: &str, pin: &str) -> String {
-    let source = fs::read_to_string(root.join(name)).unwrap();
+fn text(reads: &mut evidence::ReadSet, root: &Path, name: &str, pin: &str) -> String {
+    let source =
+        String::from_utf8(reads.snapshot.read(&root.join(name), 1024 * 1024).unwrap()).unwrap();
     assert_eq!(
         hash(source.replace("\r\n", "\n")),
         pin,
@@ -30,45 +31,46 @@ fn text(root: &Path, name: &str, pin: &str) -> String {
     source
 }
 fn tree(
+    reads: &mut evidence::ReadSet,
     path: &Path,
     virtual_path: &str,
     files: &mut serde_json::Map<String, Value>,
     dirs: &mut serde_json::Map<String, Value>,
 ) {
-    let mut entries = fs::read_dir(path)
-        .unwrap()
-        .map(Result::unwrap)
-        .collect::<Vec<_>>();
-    #[cfg(unix)]
-    entries.sort_by_key(|e| e.file_name());
-    #[cfg(not(unix))]
-    let _ = &mut entries;
+    let entries = reads.directory(path).unwrap();
     dirs.insert(
         virtual_path.into(),
-        json!(entries
-            .iter()
-            .map(|e| e.file_name().into_string().unwrap())
-            .collect::<Vec<_>>()),
+        json!(entries.iter().map(|(name, _)| name).collect::<Vec<_>>()),
     );
-    for e in entries {
-        assert!(!e.file_type().unwrap().is_symlink());
-        let p = format!("{virtual_path}/{}", e.file_name().to_str().unwrap());
-        if e.file_type().unwrap().is_dir() {
-            tree(&e.path(), &p, files, dirs)
+    for (name, directory) in entries {
+        let p = format!("{virtual_path}/{name}");
+        if directory {
+            tree(reads, &path.join(&name), &p, files, dirs)
         } else {
             // scanApexTree reads arbitrary regular files as Latin-1, including
             // site-src/og.png. Keep exact bytes; decoding during capture would
             // either reject real input or silently change association checks.
-            files.insert(p, json!(fs::read(e.path()).unwrap()));
+            files.insert(
+                p,
+                json!(reads
+                    .snapshot
+                    .read(&path.join(&name), 64 * 1024 * 1024)
+                    .unwrap()),
+            );
         }
     }
 }
-fn transform(root: &Path, stage: &Path, tool: &Path, name: &str, relative: &str) {
+fn transform(stage: &Path, tool: &Path, name: &str, relative: &str, source: &[u8]) {
     let output = stage.join(relative);
     fs::create_dir_all(output.parent().unwrap()).unwrap();
+    // Compile only the bytes admitted by the held authority snapshot, never a
+    // later live root path. A transient source edit+undo cannot become input.
+    let captured = stage.join("captured").join(name);
+    fs::create_dir_all(captured.parent().unwrap()).unwrap();
+    fs::write(&captured, source).unwrap();
     compile(
         tool,
-        &root.join(name),
+        &captured,
         &output,
         &[
             "--format=esm".into(),
@@ -101,9 +103,10 @@ fn transform(root: &Path, stage: &Path, tool: &Path, name: &str, relative: &str)
     )
     .unwrap();
 }
-fn setup(root: &Path, stage: &Path, tool: &Path) {
-    evidence::ReadSet::new(root).unwrap().verify().unwrap();
-    text(
+fn setup(root: &Path, stage: &Path, tool: &Path) -> evidence::ReadSet {
+    let mut reads = evidence::ReadSet::new(root).unwrap();
+    let well_known_source = text(
+        &mut reads,
         root,
         "scripts/well-known.mjs",
         "6febc7b52be956cb6791c4d85acd07bbfc52a0a12d72b243f7345118a3d775af",
@@ -127,7 +130,8 @@ fn setup(root: &Path, stage: &Path, tool: &Path) {
         "scripts/well-known.mjs",
         "home/web/serve.mjs",
     ] {
-        transform(root, stage, tool, name, &format!("original/{name}"));
+        let captured = reads.snapshot.read(&root.join(name), 1024 * 1024).unwrap();
+        transform(stage, tool, name, &format!("original/{name}"), &captured);
     }
     // Compile the COMPLETE well-known module for its original repoRows dynamic
     // import. Its CLI guard is false, so no writer is invoked or exposed.
@@ -146,6 +150,7 @@ fn setup(root: &Path, stage: &Path, tool: &Path) {
     let mut files = serde_json::Map::new();
     let mut dirs = serde_json::Map::new();
     tree(
+        &mut reads,
         &root.join("site-src"),
         "/repo/site-src",
         &mut files,
@@ -153,13 +158,15 @@ fn setup(root: &Path, stage: &Path, tool: &Path) {
     );
     files.insert(
         "/repo/scripts/well-known.mjs".into(),
-        json!(fs::read(root.join("scripts/well-known.mjs")).unwrap()),
+        json!(well_known_source.into_bytes()),
     );
     dirs.insert("/repo/scripts".into(), json!(["well-known.mjs"]));
     dirs.insert("/repo".into(), json!(["site-src", "scripts"]));
     dirs.insert("/tmp".into(), json!([]));
     dirs.insert("/".into(), json!(["repo", "tmp"]));
     fs::write(stage.join("oracle_data.mjs"),format!("export default {};",json!({"files":files,"dirs":dirs,"order":if cfg!(windows){"native"}else{"utf8"},"wellKnown":fs::read_to_string(well).unwrap()}))).unwrap();
+    reads.verify().unwrap();
+    reads
 }
 fn bundle(tool: &Path, input: &Path, output: &Path, stage: &Path) {
     let mut args = vec![
@@ -404,7 +411,7 @@ fn complete_original_identity_rig_and_every_evaluation_match_native() {
     let owned =
         crate::deck_assets::owned_stage(&std::env::temp_dir().canonicalize().unwrap()).unwrap();
     let tools = crate::deps::prepare(&root).unwrap();
-    setup(&root, &stage.path, &tools.esbuild);
+    let mut authority = setup(&root, &stage.path, &tools.esbuild);
     wrap(
         &stage.path,
         "scripts/check-id-hosting.mjs",
@@ -423,6 +430,7 @@ fn complete_original_identity_rig_and_every_evaluation_match_native() {
         ],
     );
     let source = text(
+        &mut authority,
         &root,
         "scripts/test-check-id-hosting.mjs",
         "f5f38e54e875fee22134ac7dbb7a3091023c0219dbe8d3148caf7e3cada8c944",
@@ -553,6 +561,7 @@ fn complete_original_identity_rig_and_every_evaluation_match_native() {
     assert_eq!(scans, 7);
     assert_eq!(repos, 3);
     assert_eq!(cli, 2);
+    authority.verify().unwrap();
     eprintln!("whole original identity rig checks={}, authenticated audits={}, native evaluations={evaluations}, gathers={gatherings}, scans={scans}, repos={repos}, CLI seams={cli}",result["results"][0]["checks"],audits.len());
 }
 
@@ -565,7 +574,7 @@ fn complete_original_home_checker_matches_real_native_fixtures() {
     let fixtures =
         crate::deck_assets::owned_stage(&std::env::temp_dir().canonicalize().unwrap()).unwrap();
     let tools = crate::deps::prepare(&root).unwrap();
-    setup(&root, &stage.path, &tools.esbuild);
+    let mut authority = setup(&root, &stage.path, &tools.esbuild);
     let data_path = stage.path.join("oracle_data.mjs");
     let old = fs::read_to_string(&data_path).unwrap();
     let mut data: Value = serde_json::from_str(
@@ -608,7 +617,7 @@ fn complete_original_home_checker_matches_real_native_fixtures() {
         }
         let virtual_path = format!("/homes/case{i}");
         let (mut files, mut dirs) = (serde_json::Map::new(), serde_json::Map::new());
-        tree(&dir, &virtual_path, &mut files, &mut dirs);
+        tree(&mut authority, &dir, &virtual_path, &mut files, &mut dirs);
         data["files"].as_object_mut().unwrap().extend(files);
         data["dirs"].as_object_mut().unwrap().extend(dirs);
         expected.push(json!(home_web_hosting_problems(&root, &dir).unwrap()));
@@ -636,4 +645,5 @@ fn complete_original_home_checker_matches_real_native_fixtures() {
         })
         .collect::<Vec<_>>();
     assert_eq!(actual, expected);
+    authority.verify().unwrap();
 }
