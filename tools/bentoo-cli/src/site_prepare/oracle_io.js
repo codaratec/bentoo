@@ -3,9 +3,9 @@
 // unchanged; SHA/ECDSA answers are learned from independent native WebCrypto,
 // then the WHOLE program restarts with a fresh virtual filesystem. A provisional
 // run that hit an unknown primitive is never accepted as an oracle result.
-const nativeSubtle=crypto.subtle,make=URL.createObjectURL.bind(URL),NativeBlob=Blob;
-const encoder=new TextEncoder(),decoder=new TextDecoder(),denied=[];
-const deny=name=>{denied.push(name);throw Error(`publish oracle denied ${name}`)};
+const nativeDigest=crypto.subtle.digest.bind(crypto.subtle),nativeImportKey=crypto.subtle.importKey.bind(crypto.subtle),nativeVerify=crypto.subtle.verify.bind(crypto.subtle),make=URL.createObjectURL.bind(URL),NativeBlob=Blob;
+const encoder=new TextEncoder(),decoder=new TextDecoder(),denied=[],recordDenied=Array.prototype.push.bind(denied);
+const deny=name=>{recordDenied(name);throw Error(`publish oracle denied ${name}`)};
 for(const name of ['fetch','importScripts','close','setTimeout','setInterval'])Object.defineProperty(globalThis,name,{value:()=>deny(name),writable:false,configurable:false});
 for(const name of ['WebSocket','XMLHttpRequest','WebTransport','EventSource','Worker'])Object.defineProperty(globalThis,name,{value:class{constructor(){deny(name)}},writable:false,configurable:false});
 const normalize=raw=>{if(typeof raw!=='string'||raw.includes('\0'))return deny('path shape');const text=raw.replaceAll('\\','/'),parts=[];for(const p of text.split('/')){if(!p||p==='.')continue;if(p==='..'){if(parts.length)parts.pop();else return deny('path escape')}else parts.push(p)}return(text.startsWith('/')?'/':'')+parts.join('/')||'.'};
@@ -30,7 +30,7 @@ const need=primitive=>{if(pending!==null&&pending.key!==primitive.key)return den
 const cryptoAPI={
  createHash(name){if(name!=='sha256')return deny('hash algorithm');const chunks=[];return{update(value){chunks.push(bytes(value));return this},digest(format){if(format!=='hex')return deny('hash digest');const all=new Buffer(chunks.reduce((n,c)=>n+c.length,0));let offset=0;for(const c of chunks){all.set(c,offset);offset+=c.length}const key=encoded(all);if(!hashes.has(key))need({kind:'hash',key,bytes:all});return hashes.get(key)}}},
  createPublicKey(options){if(options?.format!=='jwk'||!options.key||options.key.d)return deny('public JWK shape');return{jwk:options.key}},
- verify(algorithm,payload,options,signature){if(algorithm!=='sha256'||options?.dsaEncoding!=='ieee-p1363'||!options.key?.jwk)return deny('verify shape');const value={jwk:options.key.jwk,payload:encoded(payload),signature:encoded(signature)},key=JSON.stringify(value);if(!verifications.has(key))need({kind:'verify',key,...value});return verifications.get(key)},
+ verify(algorithm,payload,options,signature){if(algorithm!=='sha256'||options?.dsaEncoding!=='ieee-p1363'||!options.key?.jwk)return deny('verify shape');const value={jwk:options.key.jwk,payload:encoded(payload),signature:encoded(signature)},key=JSON.stringify(value);if(!verifications.has(key))need({kind:'verify',key,...JSON.parse(key)});return verifications.get(key)},
  createPrivateKey(){return deny('private key')},sign(){return deny('signing')},
 };
 const lookup=path=>{const key=normalize(path);if(key.startsWith(root+'/.')||key.startsWith('/home/')||key.includes('release-key.json'))return deny('key/private path');if(!(key===site||key.startsWith(site+'/')||key===dest||key.startsWith(dest+'/')||key.startsWith(root+'/site-src/host/')||key===root+'/kernel/src/update.ts'))return deny('undeclared IO root '+key);return key};
@@ -56,7 +56,7 @@ try{
   let status=0,error=null;
   try{await import(make(new NativeBlob([input.program],{type:'text/javascript'})))}catch(e){if(e instanceof NativeExit)status=e.code;else{status=1;error=String(e.message??e)}}
   if(denied.length)throw Error('finite primitive denial');
-  if(pending!==null){primitiveBytes+=pending.kind==='hash'?pending.bytes.length:pending.payload.length+pending.signature.length;if(primitiveBytes>16*1024*1024)throw Error('primitive byte budget');if(pending.kind==='hash'){const result=await nativeSubtle.digest('SHA-256',pending.bytes);hashes.set(pending.key,new Buffer(result).toString('hex'))}else{const key=await nativeSubtle.importKey('jwk',pending.jwk,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);const result=await nativeSubtle.verify({name:'ECDSA',hash:'SHA-256'},key,Buffer.from(pending.signature,'base64'),Buffer.from(pending.payload,'base64'));verifications.set(pending.key,result)}continue}
+  if(pending!==null){primitiveBytes+=pending.kind==='hash'?pending.bytes.length:pending.payload.length+pending.signature.length;if(primitiveBytes>16*1024*1024)throw Error('primitive byte budget');if(pending.kind==='hash'){const result=await nativeDigest('SHA-256',pending.bytes);hashes.set(pending.key,new Buffer(result).toString('hex'))}else{const key=await nativeImportKey('jwk',pending.jwk,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);const result=await nativeVerify({name:'ECDSA',hash:'SHA-256'},key,Buffer.from(pending.signature,'base64'),Buffer.from(pending.payload,'base64'));verifications.set(pending.key,result)}continue}
   const staged={},published={};for(const[k,v]of current.files){if(k.startsWith(site+'/'))staged[k.slice(site.length+1)]=v;if(k.startsWith(dest+'/'))published[k.slice(dest.length+1)]=v}
   answer={ok:true,status,error,denied,staged,published,reads:current.reads,writes:current.writes,logs:current.logs,commands:current.commands,replays,hashes:hashes.size,verifications:verifications.size};break;
  }

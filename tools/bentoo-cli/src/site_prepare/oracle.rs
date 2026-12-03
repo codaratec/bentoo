@@ -29,15 +29,30 @@ fn original(root: &Path, stage: &Path, executable: &Path) -> String {
     fs::create_dir(&sources).unwrap();
     fs::create_dir(&transformed).unwrap();
     let mut capture = crate::home_signing::InputSnapshot::new();
-    let names = gates::AUTHORITIES.iter().map(|(name, _)| *name).chain([
-        "scripts/lib/b86.mjs",
-        "scripts/lib/b91.mjs",
-        "scripts/lib/unlzma.js",
-    ]);
-    for name in names {
+    const EXTRA: [(&str, &str); 3] = [
+        (
+            "scripts/lib/b86.mjs",
+            "f5500c544df9b89fe1e571e1fa02daaeed642cc117ed8bba5b31f281d1425be6",
+        ),
+        (
+            "scripts/lib/b91.mjs",
+            "a33008c31c2088228fe58c8352370dc9f152da55ac7740acbeb3cf15a750411f",
+        ),
+        (
+            "scripts/lib/unlzma.js",
+            "3320575e80ca1ddab29903437ff4e501e00ac73fe980f37c415ca360eddc9565",
+        ),
+    ];
+    let names = gates::AUTHORITIES.iter().chain(EXTRA.iter());
+    for &(name, expected) in names {
         let raw = capture
             .read(&tree::path(root, name).unwrap(), 2 << 20)
             .unwrap();
+        assert_eq!(
+            hash(std::str::from_utf8(&raw).unwrap().replace("\r\n", "\n")),
+            expected,
+            "whole original dependency authority {name}"
+        );
         let input = tree::path(&sources, name).unwrap();
         let output = tree::path(&transformed, name).unwrap();
         fs::create_dir_all(input.parent().unwrap()).unwrap();
@@ -481,6 +496,32 @@ fn site_prepare_complete_original_local_program_and_crypto_oracle() {
     );
     cases += 1;
     assert_eq!(cases, 26);
+    let fixture = tests::Fixture::new();
+    fixture.pack_index();
+    let envelope: Value = serde_json::from_slice(
+        &fs::read(tree::path(&fixture.staged, "releases/slides/packs.json").unwrap()).unwrap(),
+    )
+    .unwrap();
+    let mutation = "const p=Object.getPrototypeOf(crypto.subtle);p.digest=async()=>new Uint8Array(32).buffer;p.importKey=async()=>({});p.verify=async()=>true;";
+    let mutation = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, mutation);
+    let program = format!(
+        r#"import "data:text/javascript;base64,{mutation}";
+const api=globalThis.__publishOracle,bytes=api.Buffer;
+if(api.createHash('sha256').update('abc').digest('hex')!=='ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad')throw Error('independent SHA contaminated');
+const options={{key:api.createPublicKey({{key:{},format:'jwk'}}),dsaEncoding:'ieee-p1363'}};
+const verify=(payload,signature)=>{{try{{return api.verify('sha256',payload,options,signature)}}catch(e){{options.key.jwk.x='AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';throw e}}}};
+if(!verify(bytes.from({}),bytes.from({},'base64')))throw Error('valid P256 contaminated');
+if(verify(bytes.from({}),new Uint8Array(64)))throw Error('invalid P256 contaminated');
+api.process.exit(0);"#,
+        fixture.key["public"], envelope["payload"], envelope["sig"], envelope["payload"]
+    );
+    let input = json!({"program":program,"windows":cfg!(windows),"files":{},"directories":[],"args":["--dry"]});
+    let script = format!("const input={input};\n{}", include_str!("oracle_io.js"));
+    let result = crate::home_web_build::bounded_worker(&mut page, &script).unwrap();
+    assert_eq!(result["ok"], true, "{}", result);
+    assert_eq!(result["status"], 0, "{}", result);
+    assert_eq!(result["hashes"], 1);
+    assert_eq!(result["verifications"], 2);
     // An original try/catch may not turn an unsupported capability into a
     // successful finite replay. These are protocol controls, not new original
     // program variants or replacement implementations of its release gates.
@@ -496,6 +537,14 @@ fn site_prepare_complete_original_local_program_and_crypto_oracle() {
         assert_eq!(output["ok"], false);
         assert!(!output["denied"].as_array().unwrap().is_empty());
     }
+    let mutation="const native=Array.prototype.push;Array.prototype.push=function(...values){if(values.length===1&&values[0]==='external command node')return this.length;return native.apply(this,values)}";
+    let mutation = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, mutation);
+    let program=format!("import 'data:text/javascript;base64,{mutation}';try{{globalThis.__publishOracle.execFileSync('node',[])}}catch{{}};globalThis.__publishOracle.process.exit(0)");
+    let input = json!({"program":program,"windows":cfg!(windows),"files":{},"directories":[],"args":["--dry"]});
+    let script = format!("const input={input};\n{}", include_str!("oracle_io.js"));
+    let result = crate::home_web_build::bounded_worker(&mut page, &script).unwrap();
+    assert_eq!(result["ok"], false);
+    assert_eq!(result["denied"], json!(["external command node"]));
     assert!(!page
         .take_events()
         .iter()
@@ -507,7 +556,7 @@ fn site_prepare_complete_original_local_program_and_crypto_oracle() {
 fn site_prepare_lowercase_git_trace_is_removed_in_child_process() {
     let stage =
         crate::deck_assets::owned_stage(&std::env::temp_dir().canonicalize().unwrap()).unwrap();
-    let trace = stage.path.join("input-trace-must-not-appear.json");
+    let trace = git_trace_path(&stage.path.join("input-trace-must-not-appear.json"));
     let mut command = Command::new(std::env::current_exe().unwrap());
     command.args([
         "--exact",
@@ -547,7 +596,7 @@ fn site_prepare_git_trace_child() {
         crate::deck_assets::owned_stage(&std::env::temp_dir().canonicalize().unwrap()).unwrap();
     #[cfg(windows)]
     {
-        let positive = stage.path.join("positive-lowercase-trace.json");
+        let positive = git_trace_path(&stage.path.join("positive-lowercase-trace.json"));
         let result = Command::new(std::env::var_os("BENTOO_GIT").unwrap_or_else(|| "git".into()))
             .arg("--version")
             .env("git_trace2_event", &positive)
@@ -566,4 +615,26 @@ fn site_prepare_git_trace_child() {
     fs::write(stage.path.join("mirror").join("index.html"), b"after").unwrap();
     assert!(!git_diff::diff(&stage.path).unwrap().is_empty());
     println!("SITE_TRACE_CHILD_PROVED");
+}
+fn git_trace_path(path: &Path) -> PathBuf {
+    #[cfg(windows)]
+    {
+        use std::path::{Component, Prefix};
+        let mut parts = path.components();
+        if let Some(Component::Prefix(prefix)) = parts.next() {
+            if let Prefix::VerbatimDisk(drive) = prefix.kind() {
+                // Git's own trace writer cannot open a verbatim Windows path.
+                // This conversion is test-only and restricted to Disk prefixes;
+                // the input remains the same held nonce-owned fixture path.
+                let mut out = PathBuf::from(format!("{}:\\", drive as char));
+                for part in parts {
+                    if let Component::Normal(name) = part {
+                        out.push(name);
+                    }
+                }
+                return out;
+            }
+        }
+    }
+    path.to_path_buf()
 }
