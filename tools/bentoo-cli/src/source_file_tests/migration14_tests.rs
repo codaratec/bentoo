@@ -37,7 +37,7 @@ fn migration14_original_entries_keep_whole_sources_and_no_new_capabilities() {
             .iter()
             .map(|r| r.name)
             .collect::<Vec<_>>(),
-        vec!["spaces-undo", "type-micro"]
+        vec!["type-micro"]
     );
     for rig in migration14::MIGRATION14 {
         assert_eq!(rig.extension, "ts");
@@ -57,4 +57,7 @@ fn migration14_original_entries_keep_whole_sources_and_no_new_capabilities() {
             assert!(source.trim_end().ends_with(final_exit_suffix(rig)));
         }
     }
+    // These whole original bodies require capabilities we do not pretend to
+    // emulate: Store.runEdit really starts a timer, and i18n evaluates Function.
+    assert!(!all().any(|r| matches!(r.name, "spaces-undo" | "type-i18n")));
 }
