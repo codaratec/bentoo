@@ -179,6 +179,54 @@ impl Inputs {
         }
         Ok(())
     }
+    pub fn check_output_destination(&self, destination: &Path) -> io::Result<()> {
+        // This shared normalizer inspects raw Windows verbatim components;
+        // never canonicalize first and hide an intermediate link or `..`.
+        let destination = crate::native_file_ops::normalized_file_path(destination)?;
+        let target_key = destination_key(&destination)?;
+        for source in &self.directories {
+            // The shared API normalizes files, so use a future-child probe to
+            // normalize directory roots as well (including drive/root dirs).
+            let probe = crate::native_file_ops::normalized_file_path(
+                &source.path.join("__bentoo_source_directory_probe__"),
+            )?;
+            let source_key = destination_key(
+                probe
+                    .parent()
+                    .ok_or_else(|| invalid("captured input directory has no root"))?,
+            )?;
+            if within_directory(&target_key, &source_key) {
+                return Err(invalid(
+                    "home signing output is inside a captured build/input directory",
+                ));
+            }
+        }
+        // Lexical checks alone cannot identify every platform path alias.
+        // Compare REAL OS identities of all existing destination ancestors,
+        // including the destination itself when it is a directory. Missing
+        // tails are fine; dangling links and every other error are not absence.
+        for ancestor in destination.ancestors() {
+            let metadata = match fs::symlink_metadata(ancestor) {
+                Ok(meta) => meta,
+                Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
+                Err(error) => return Err(error),
+            };
+            crate::deck_assets::direct(ancestor)?;
+            if metadata.is_dir() {
+                let (_held, id) = crate::deck_assets::directory_identity(ancestor)?;
+                if self.directories.iter().any(|source| source.identity == id) {
+                    return Err(invalid(
+                        "home signing output aliases a captured build/input directory",
+                    ));
+                }
+            } else if !metadata.is_file() {
+                return Err(invalid(
+                    "home signing output ancestor is not a direct regular file or directory",
+                ));
+            }
+        }
+        Ok(())
+    }
     pub fn receipts(&self) -> Vec<Receipt> {
         self.files
             .values()
@@ -197,6 +245,27 @@ impl Inputs {
                 bytes: f.bytes.clone(),
             })
     }
+}
+fn destination_key(path: &Path) -> io::Result<String> {
+    let text = path
+        .to_str()
+        .ok_or_else(|| invalid("home signing output path is not UTF-8"))?;
+    #[cfg(windows)]
+    let text = {
+        let text = text.replace('\\', "/");
+        text.strip_prefix("//?/")
+            .unwrap_or(&text)
+            .to_ascii_lowercase()
+    };
+    #[cfg(not(windows))]
+    let text = text.to_string();
+    Ok(text.trim_end_matches('/').to_string())
+}
+fn within_directory(target: &str, source: &str) -> bool {
+    target == source
+        || target
+            .strip_prefix(source)
+            .is_some_and(|tail| tail.starts_with('/'))
 }
 fn directory(path: &Path) -> io::Result<(Vec<DirEntry>, crate::deck_assets::DirectoryIdentity)> {
     let (path_handle, identity) = crate::deck_assets::directory_identity(path)?;
@@ -233,4 +302,85 @@ fn directory(path: &Path) -> io::Result<(Vec<DirEntry>, crate::deck_assets::Dire
     }
     drop(path_handle);
     Ok((entries, identity))
+}
+
+#[cfg(test)]
+mod output_destination_tests {
+    use super::*;
+    #[test]
+    fn output_cannot_equal_or_descend_from_the_captured_root_and_missing_tails() {
+        let stage = crate::frontend::Stage::new().unwrap();
+        let captured = stage.path.join("library");
+        fs::create_dir(&captured).unwrap();
+        fs::write(
+            captured.join("served.json"),
+            b"verified public prior fixture",
+        )
+        .unwrap();
+        let mut snapshot = Inputs::new();
+        snapshot.directory(&captured).unwrap();
+        for target in [
+            &captured,
+            &captured.join("served.json"),
+            &captured.join("missing/nested/served.json"),
+        ] {
+            assert!(
+                snapshot.check_output_destination(target).is_err(),
+                "{}",
+                target.display()
+            );
+        }
+        assert!(snapshot
+            .check_output_destination(&stage.path.join("release-channel/served.json"))
+            .is_ok());
+        assert!(snapshot
+            .check_output_destination(&stage.path.join("library-sibling/served.json"))
+            .is_ok());
+        assert!(snapshot
+            .check_output_destination(&captured.join("../outside.json"))
+            .is_err());
+        #[cfg(windows)]
+        assert!(snapshot
+            .check_output_destination(&PathBuf::from(
+                format!("{}\\MISSING\\served.json", captured.display()).to_ascii_uppercase()
+            ))
+            .is_err());
+    }
+    #[test]
+    fn real_ancestor_identity_refuses_an_alias_even_when_lexical_provenance_differs() {
+        let stage = crate::frontend::Stage::new().unwrap();
+        let captured = stage.path.join("captured");
+        fs::create_dir(&captured).unwrap();
+        let mut snapshot = Inputs::new();
+        snapshot.directory(&captured).unwrap();
+        // Isolate the identity branch: retain the genuinely captured OS ID,
+        // while giving its lexical provenance a distinct synthetic spelling.
+        // The target's actual on-disk ancestor must still be rejected by ID.
+        snapshot.directories[0].path = stage.path.join("different-spelling");
+        assert!(snapshot
+            .check_output_destination(&captured.join("new/envelope.json"))
+            .unwrap_err()
+            .to_string()
+            .contains("aliases"));
+        assert!(snapshot
+            .check_output_destination(&stage.path.join("other/new.json"))
+            .is_ok());
+    }
+    #[test]
+    fn directory_alias_links_are_refused_without_creating_output() {
+        let stage = crate::frontend::Stage::new().unwrap();
+        let captured = stage.path.join("captured");
+        fs::create_dir(&captured).unwrap();
+        let alias = stage.path.join("alias");
+        #[cfg(windows)]
+        std::os::windows::fs::symlink_dir(&captured, &alias).unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(&captured, &alias).unwrap();
+        let mut snapshot = Inputs::new();
+        snapshot.directory(&captured).unwrap();
+        assert!(snapshot
+            .check_output_destination(&alias.join("new.json"))
+            .is_err());
+        assert!(!captured.join("new.json").exists());
+    }
 }
