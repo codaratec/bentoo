@@ -17,11 +17,11 @@ pub use commands::{handles, plan, CommandPlan, EnvelopeSnapshot, Kind};
 pub use describe::{
     describe_build, document_elements, document_scripts, inline_script_texts, Description,
 };
-pub use io_guard::Receipt as InputReceipt;
 pub(crate) use io_guard::Inputs as InputSnapshot;
+pub use io_guard::Receipt as InputReceipt;
 pub use output::{run, write_plan, Emission, OutputReport};
-pub use policy::{next_served, status_payload, StatusDraft, StatusPolicy};
 pub(crate) use policy::next_served_typed;
+pub use policy::{next_served, status_payload, StatusDraft, StatusPolicy};
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::{
@@ -39,7 +39,9 @@ pub const JSON_LIMIT: u64 = 16 * 1024 * 1024;
 pub(crate) fn clock_iso(raw: Option<&str>) -> Result<String, ToolError> {
     let at = raw.map_or_else(commands::now, |s| Ok(s.to_string()))?;
     if !commands::iso_milliseconds(&at) {
-        return Err(refused("--at must be a valid UTC ISO timestamp with milliseconds (YYYY-MM-DDTHH:MM:SS.sssZ)"));
+        return Err(refused(
+            "--at must be a valid UTC ISO timestamp with milliseconds (YYYY-MM-DDTHH:MM:SS.sssZ)",
+        ));
     }
     Ok(at)
 }

@@ -729,3 +729,55 @@ original assertions, including all 54/3,130 source-file cases. Node/npm/npx deni
 logs stayed absent. This selected run passed; overall migration and release
 eligibility remain false. Linux execution was not performed locally, and no
 production private keys, release publication or deployment were used.
+
+## Native identity generation, sign-in lists and unsigned history — 2026-12-03
+
+`webext-id --check` now generates the complete kernel identity import closure
+with native Rust SWC and compares the nine current extension modules byte for
+byte. A fixed legacy eraser preserves UTF-8-width whitespace and conditional
+ASI; a newer eraser changed both. Scoped SWC diagnostics reject unsupported
+syntax while retaining valid ambient declarations. Real AST checks reject
+runtime imports outside the original complete closure. Generation reads the
+kernel sources, not the existing generated copies. `--workspace NAME` writes a
+fresh owned `gen/` and separate receipts. The full unchanged original generator
+provides an independent loop/CLI oracle; existing generated JS remains unchanged.
+This does not claim migration of the entire old identity test supervisor.
+
+`sign-signin-served` constructs the separate `bento/id-signin/served` channel
+from actual worker FILES/HEADERS and mapped assets. The native compiler stages
+only admitted source modules; the bounded browser evaluator exposes plain data
+and blocks Node, network, timers, dynamic modules and forged completion. Rust
+owns asset hashes, document parsing, exact P256 signatures, serial/withdrawal
+guards and retained output. The full original signer/helpers and all 33 relevant
+original tripwire assertions run with real worker responses, schema/consumer
+verification and independent WebCrypto vectors, totaling 89 checks. Rehearsals
+use explicit throwaway keys; production keeps its source/origin/key guards.
+
+`history-backfill` reads complete local Git publications, checks each signed
+manifest and shell from the same commit, and derives pins using an actual Ctrl+S
+download. It retains first-publication order/times, duplicate and old unpinnable
+behavior. Results are unsigned and never certify publication. Read-only Git
+commands have bounded output/time, pinned revisions, disabled hooks/pagers and
+no lazy object fetching or protocols. Shallow/missing-object histories are
+refused rather than hydrated. Administrative paths and file aliases are
+protected; this explicit writer rejects multiple hard links through the actual
+locked Windows target. Existing general writer behavior remains unchanged.
+Prior unsigned output bytes remain archived, and save failures abort before
+mutation. The real historical shell's pins are compared with an independently
+verified signed history. Local collection never signs, fetches or publishes.
+
+Four more whole original source suites add 92 assertions: spaces reading and
+slides autolink, backslash and paste spacing. All 58 suites retain 3,222 original
+assertions. Three original hoisted `ok` helpers have no checks counter; a finite
+observer records their actual calls without changing any assertion or helper
+body. Native apply is captured before imports, and authenticated consume/final
+events bind the private count to original terminal failure/unwind evidence.
+Existing source contracts reject these new event kinds unless explicitly
+registered. Dash-store, origin-overrides and return-gate trials remain unported
+because they require timers or Node-writable globals; failures were not admitted.
+
+The inventory now exposes 177 mapped native equivalents and these three new
+tools. Remaining old test variants, nested process supervisors, full CI/release/
+publication and server/watch/daemon flows still require migration. Browser
+editor TypeScript-to-Rust migration also remains incomplete; the eight separate
+WASM products and their frozen document/signing identities remain intact.

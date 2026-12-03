@@ -15,6 +15,9 @@ mod update;
 use crate::{home_web_serve::read_verified_file, site_inventory::Snapshot};
 pub use algorithms::{compare_responses, release_jwk, url_plan};
 pub use http::{Fetcher, HttpFetcher, Response};
+pub(crate) fn validate_public_key(key: &serde_json::Value) -> std::io::Result<()> {
+    update::validate_key(key).map(|_| ())
+}
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};

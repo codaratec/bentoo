@@ -168,6 +168,14 @@ jobs:
           cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo home_signing::row_oracle:: -- --ignored --test-threads=1
       - name: Native extension package original program and independent decoder
         run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo webext_pack::tests::webext_full_original_program_oracle_and_browser_decode -- --ignored --exact --test-threads=1
+      - name: Native kernel identity generation matches every shipped extension module
+        run: tools/bentoo-cli/target/release/bentoo webext-id --check
+      - name: Native identity generator complete original program oracle
+        run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo webext_id -- --ignored --test-threads=1
+      - name: Native sign-in release lists and unchanged original tripwire section
+        run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo signin_signing -- --ignored --test-threads=1
+      - name: Native unsigned historical collection and actual old-shell save
+        run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo history_backfill -- --ignored --test-threads=1
       - name: Native actual packaged extension in an isolated Edge profile
         if: runner.os == 'Windows'
         # Branded Google Chrome 137+ refuses extension-loading flags. Keep the
