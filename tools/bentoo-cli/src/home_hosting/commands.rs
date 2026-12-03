@@ -55,7 +55,7 @@ fn execute(args: &[String], default_root: &Path) -> io::Result<u8> {
             println!("  FAIL  {p}");
         }
         println!(
-            "{}: bento/home hosting rules over {} paths ({})",
+            "{}: bentoo/home hosting rules over {} paths ({})",
             if result.problems.is_empty() {
                 "ok"
             } else {
