@@ -61,6 +61,9 @@ mod tests {
             Some("delete ns.readFileSync"),
             Some("Object.getOwnPropertyDescriptor(ns,'readFileSync')"),
             Some("Object.setPrototypeOf(ns,{})"),
+            Some("Object.isExtensible(ns)"),
+            Some("Reflect.preventExtensions(ns)"),
+            Some("Object.preventExtensions(ns)"),
         ] {
             let stage =
                 crate::deck_assets::owned_stage(&std::env::temp_dir().canonicalize().unwrap())
