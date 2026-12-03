@@ -298,7 +298,10 @@ fn pinned_process_contract_is_ast_checked_not_string_grep() {
     let mut entries = BTreeMap::new();
     for rig in registry::all() {
         let path = entry_path(rig);
-        entries.insert(path.clone(), registry::cwd_context(rig));
+        entries.insert(
+            path.clone(),
+            (registry::cwd_context(rig), registry::ambient_keys(rig)),
+        );
         paths.insert(path);
         paths.extend(rig.modules.iter().map(|(path, _)| path.to_string()));
     }
@@ -308,6 +311,48 @@ fn pinned_process_contract_is_ast_checked_not_string_grep() {
         "__bentoo_process_audit_{}",
         script_tests::terminal_registration_token().unwrap()
     );
+    // Test the actual compiler's emitted AST chains, including syntax which
+    // would look similar to a dot read in a textual source search.
+    for (index, (expression, accepted)) in [
+        ("process.env.WEBAUTHN_FIXTURE || 'default'", true),
+        ("process.env.OTHER || 'default'", false),
+        ("process.env.WEBAUTHN_FIXTURE_OTHER || 'default'", false),
+        ("process.env.WEBAUTHN_FIXTURE()", false),
+        ("process.env.WEBAUTHN_FIXTURE?.x", false),
+        ("process?.env.WEBAUTHN_FIXTURE", false),
+        ("process.env['WEBAUTHN_FIXTURE']", false),
+        ("process['env'].WEBAUTHN_FIXTURE", false),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let input = stage.path.join(format!("env-control-{index}.ts"));
+        let output = stage.path.join(format!("env-control-{index}.js"));
+        fs::write(&input, format!("void ({expression});")).unwrap();
+        let mut command = Command::new(&tools.esbuild);
+        command
+            .arg(input)
+            .args([
+                "--format=esm",
+                "--platform=neutral",
+                "--tree-shaking=false",
+                "--log-level=warning",
+            ])
+            .arg(format!("--define:process={marker}"))
+            .arg(format!("--outfile={}", output.display()));
+        native_output(&mut command, "independent environment AST negative control").unwrap();
+        let code = fs::read_to_string(output).unwrap();
+        let reads = code
+            .match_indices(&marker)
+            .map(|(at, _)| &code[at + marker.len()..])
+            .collect::<Vec<_>>();
+        assert_eq!(reads.len(), 1, "AST control was vacuous: {expression}");
+        assert_eq!(
+            approved_environment_read(reads[0], &["WEBAUTHN_FIXTURE"]).is_some(),
+            accepted,
+            "{expression}: {code}"
+        );
+    }
     for (at, path) in paths.iter().enumerate() {
         assert!(!snapshot.text(path).unwrap().contains(&marker));
         let output = stage.path.join(format!("{at}.js"));
@@ -339,22 +384,75 @@ fn pinned_process_contract_is_ast_checked_not_string_grep() {
         let code = fs::read_to_string(output).unwrap();
         let mut saw_exit = false;
         let mut saw_cwd = false;
+        let mut saw_environment = BTreeSet::new();
         for (at, _) in code.match_indices(&marker) {
             let tail = &code[at + marker.len()..];
             saw_exit |= tail.starts_with(".exit(");
             saw_cwd |= tail.starts_with(".cwd(");
-            let allowed = entries.get(path).is_some_and(|cwd| {
-                tail.starts_with(".exit(") || (*cwd && tail.starts_with(".cwd("))
+            let allowed = entries.get(path).is_some_and(|(cwd, keys)| {
+                if let Some(key) = approved_environment_read(tail, keys) {
+                    saw_environment.insert(key);
+                    true
+                } else {
+                    tail.starts_with(".exit(") || (*cwd && tail.starts_with(".cwd("))
+                }
             });
             assert!(
                 allowed,
                 "unreviewed executable process read in {path}: {tail}"
             );
         }
-        if let Some(cwd) = entries.get(path) {
+        if let Some((cwd, keys)) = entries.get(path) {
             assert!(saw_exit, "entry process audit was vacuous: {path}");
             assert_eq!(saw_cwd, *cwd, "entry CWD contract drift: {path}");
+            assert_eq!(
+                saw_environment,
+                keys.iter().copied().collect(),
+                "entry environment contract drift: {path}"
+            );
         }
     }
     snapshot.verify().unwrap();
+}
+
+fn approved_environment_read<'a>(tail: &str, keys: &[&'a str]) -> Option<&'a str> {
+    // Native nonminifying esbuild preserves optional/computed/call syntax.
+    // Only the reviewed dot-member read can use a default via ||, end an
+    // expression, or be passed as a value. Calls/chains are not admitted.
+    keys.iter().copied().find(|key| {
+        tail.strip_prefix(&format!(".env.{key}"))
+            .is_some_and(|rest| {
+                let rest = rest.trim_start();
+                (rest.starts_with("||") && !rest.starts_with("||="))
+                    || rest.starts_with([';', ')', ',', ']', '}'])
+            })
+    })
+}
+
+#[test]
+fn process_environment_audit_accepts_only_the_exact_declared_plain_read() {
+    let keys = &["WEBAUTHN_FIXTURE"];
+    assert_eq!(
+        approved_environment_read(".env.WEBAUTHN_FIXTURE || fallback", keys),
+        Some(keys[0])
+    );
+    for tail in [
+        ".env.WEBAUTHN_FIXTURE_OTHER || fallback",
+        ".env.OTHER || fallback",
+        ".env.WEBAUTHN_FIXTURE()",
+        ".env.WEBAUTHN_FIXTURE.call(x)",
+        ".env.WEBAUTHN_FIXTURE?.x",
+        ".env?.WEBAUTHN_FIXTURE || fallback",
+        ".env[\"WEBAUTHN_FIXTURE\"] || fallback",
+        "[\"env\"].WEBAUTHN_FIXTURE || fallback",
+        ".env || fallback",
+        ".env.WEBAUTHN_FIXTURE = forged",
+        ".env.WEBAUTHN_FIXTURE ||= forged",
+    ] {
+        assert_eq!(approved_environment_read(tail, keys), None, "{tail}");
+    }
+    assert_eq!(
+        approved_environment_read(".env.WEBAUTHN_FIXTURE || fallback", &[]),
+        None
+    );
 }
