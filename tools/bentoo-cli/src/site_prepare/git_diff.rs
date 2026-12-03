@@ -48,7 +48,14 @@ pub fn diff(stage: &Path) -> io::Result<Vec<u8>> {
     // Includes trace destinations and future Git-specific overrides: inherited
     // diagnostics must not write into either supposedly read-only input tree.
     for (name, _) in std::env::vars_os() {
-        if name.to_string_lossy().starts_with("GIT_") {
+        // Windows environment names are case-insensitive; remove lowercase
+        // trace/config overrides too. Conservative ASCII folding is harmless
+        // on other platforms and leaves no inherited Git-specific channel.
+        if name
+            .to_string_lossy()
+            .to_ascii_uppercase()
+            .starts_with("GIT_")
+        {
             command.env_remove(name);
         }
     }
