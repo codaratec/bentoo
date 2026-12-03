@@ -533,18 +533,26 @@ api.process.exit(0);"#,
         let program = format!("try{{{call}}}catch{{}};globalThis.__publishOracle.process.exit(0)");
         let input = json!({"program":program,"windows":cfg!(windows),"files":{},"directories":[],"args":["--dry"]});
         let script = format!("const input={input};\n{}", include_str!("oracle_io.js"));
-        let output = crate::home_web_build::bounded_worker(&mut page, &script).unwrap();
-        assert_eq!(output["ok"], false);
-        assert!(!output["denied"].as_array().unwrap().is_empty());
+        let error = crate::home_web_build::bounded_worker(&mut page, &script).unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("attempted an undeclared capability"),
+            "{error}"
+        );
     }
     let mutation="const native=Array.prototype.push;Array.prototype.push=function(...values){if(values.length===1&&values[0]==='external command node')return this.length;return native.apply(this,values)}";
     let mutation = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, mutation);
     let program=format!("import 'data:text/javascript;base64,{mutation}';try{{globalThis.__publishOracle.execFileSync('node',[])}}catch{{}};globalThis.__publishOracle.process.exit(0)");
     let input = json!({"program":program,"windows":cfg!(windows),"files":{},"directories":[],"args":["--dry"]});
     let script = format!("const input={input};\n{}", include_str!("oracle_io.js"));
-    let result = crate::home_web_build::bounded_worker(&mut page, &script).unwrap();
-    assert_eq!(result["ok"], false);
-    assert_eq!(result["denied"], json!(["external command node"]));
+    let error = crate::home_web_build::bounded_worker(&mut page, &script).unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("attempted an undeclared capability"),
+        "{error}"
+    );
     assert!(!page
         .take_events()
         .iter()
