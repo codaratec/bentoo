@@ -983,3 +983,40 @@ variable scrubbing is case-insensitive, including Windows lowercase names.
 This is local preparation, with `publishes` and `release_eligible` false;
 network publication, full release orchestration and the historical Node
 supervisor remain unfinished.
+
+Verification at code `5b78209a` on Windows / Rust 1.95.0 passed all 686 ordinary
+tests across nineteen native executables (63 tool/browser-dependent tests stay
+separate), fmt, strict all-target Clippy and the optimized CLI build. Focused
+checks passed the real TypeScript 5.8.3 parser differential over ten models /
+forty full original generator states and six caught-capability controls;
+thirteen untouched original home-helper assertions / sixty-four native
+decision comparisons; and twenty-six complete original local publisher cases
+with twelve fixed whole-module pins. Publisher protocol controls independently
+verify real SHA256/P256, immutable requests, BOMs, caught denials and unexpected
+exceptions. Real local Cygwin rsync matched seven files' complete membership,
+bytes and integer-second mtimes; this does not assert ACL/ownership parity.
+
+The optimized CLI passed model check/workspace/retained-write/stale-refusal
+paths, site candidates with all three channel gates, actual four-deck native
+gallery integration and a three-history read-only home plan. Exact refreshed
+file/directory metadata, contents and input Git data stayed unchanged. Cache
+overlap guards now compare filesystem identities, including ordinary/verbatim
+Windows paths, case aliases and future descendants, before output creation.
+
+All eight apps and the converter rebuilt and passed semantic, shell/splice,
+independent-WASM and real offline Chrome checks. DOCX chooser/import/review,
+XLSX edit/export with chart/image/comments/VML/table bytes and opaque XLSM
+retention, undo/redo and standalone save/reopen passed. All eight product HTMLs
+remained byte-identical; eight local HTTP200 bodies matched disk and baseline,
+and four launcher assets matched authored bytes. Native runtime ABI/isolation
+checks passed 9,727 assertions; CI registration passed 2,912 assertions.
+
+The sealed run passed seventeen providers and sixteen selected commands,
+with equal actual/staged source hashes, zero diagnostics and sixteen complete
+fresh memory samples. Its 205 source/timezone/variant cases executed 140,442
+unchanged original assertions, including all 69 / 3,797 SourceFS cases.
+Node/npm/npx denial logs stayed absent. The strict audit still exits 1 and
+reports incomplete migration: 188 available mapped equivalents, 614 historical
+rigs, 833 legacy command lines and 111 JavaScript/unreviewed actions are distinct
+inventories. Linux and hosted CI were not executed locally. Overall completion
+and release eligibility remain false; no production release or deployment ran.
