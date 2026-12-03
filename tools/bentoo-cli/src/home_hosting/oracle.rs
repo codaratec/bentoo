@@ -89,16 +89,16 @@ fn transform(stage: &Path, tool: &Path, name: &str, relative: &str, source: &[u8
     } else {
         &source
     };
-    // Adapter absolute path is a stage-owned build input, not a host capability.
+    // Use a MODULE-relative specifier. A Windows verbatim path rendered with
+    // forward slashes starts //?/ and esbuild treats it as a network-relative
+    // external URL, which must never escape into the worker bundle.
+    let depth = Path::new(relative).components().count() - 1;
+    let adapter = format!("{}oracle_adapter.js", "../".repeat(depth));
     fs::write(
         output,
         format!(
             "import {{oracleProcess as __oracleProcess}} from {};\n{source}",
-            json!(stage
-                .join("oracle_adapter.js")
-                .to_str()
-                .unwrap()
-                .replace('\\', "/"))
+            json!(adapter)
         ),
     )
     .unwrap();
@@ -169,12 +169,14 @@ fn setup(root: &Path, stage: &Path, tool: &Path) -> evidence::ReadSet {
     reads
 }
 fn bundle(tool: &Path, input: &Path, output: &Path, stage: &Path) {
+    let metadata = output.with_extension("meta.json");
     let mut args = vec![
         "--bundle".into(),
         "--format=esm".into(),
         "--platform=browser".into(),
         "--tree-shaking=false".into(),
         "--log-level=warning".into(),
+        format!("--metafile={}", metadata.display()),
     ];
     for name in [
         "fs",
@@ -194,6 +196,20 @@ fn bundle(tool: &Path, input: &Path, output: &Path, stage: &Path) {
         ));
     }
     compile(tool, input, output, &args);
+    let meta: Value = serde_json::from_slice(&fs::read(metadata).unwrap()).unwrap();
+    let outputs = meta["outputs"].as_object().unwrap();
+    assert_eq!(
+        outputs.len(),
+        1,
+        "hosting source oracle must produce one bundle"
+    );
+    for item in outputs.values() {
+        assert!(
+            item["imports"].as_array().unwrap().is_empty(),
+            "hosting source bundle retained an unresolved/external import: {}",
+            item["imports"]
+        );
+    }
 }
 fn execute(
     root: &Path,
