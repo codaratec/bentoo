@@ -700,3 +700,7 @@ mod linux {
         Ok(())
     }
 }
+
+#[cfg(test)]
+#[path = "artifact_output/tests.rs"]
+mod tests;

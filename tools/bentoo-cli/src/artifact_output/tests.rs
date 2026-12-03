@@ -1,34 +1,7 @@
-// SPDX-License-Identifier: MIT
-// Copyright (c) 2026 The bentoo authors
-// Independent harness; audited dependencies match native_file_ops' harness.
-#![allow(dead_code)]
-#[path = "../src/artifact_output.rs"]
-mod artifact_output;
-#[path = "../src/browser.rs"]
-mod browser;
-#[path = "../src/deck_assets.rs"]
-mod deck_assets;
-#[path = "../src/deps.rs"]
-mod deps;
-#[path = "../src/frontend.rs"]
-mod frontend;
-#[path = "../src/guestbook.rs"]
-mod guestbook;
-#[path = "../src/home_web_serve.rs"]
-mod home_web_serve;
-#[path = "../src/native_file_ops.rs"]
-mod native_file_ops;
-#[path = "../src/pack.rs"]
-mod pack;
-#[path = "../recipe_hash.rs"]
-mod recipe_hash;
-#[path = "../src/runtime.rs"]
-mod runtime;
-
 #[cfg(any(windows, target_os = "linux"))]
 mod artifact_output_tests {
-    use super::artifact_output::*;
-    use super::deck_assets::sha256;
+    use crate::artifact_output::*;
+    use crate::deck_assets::sha256;
     use std::{
         collections::BTreeMap,
         fs, io,
@@ -127,7 +100,7 @@ mod artifact_output_tests {
         let f = Fixture::new();
         let target = f.path.join("envelope.json");
         fs::write(&target, b"old fake public envelope\r\n").unwrap();
-        let old_id = super::native_file_ops::file_identity(&target).unwrap().1;
+        let old_id = crate::native_file_ops::file_identity(&target).unwrap().1;
         let report = write(
             &f,
             &target,
@@ -153,7 +126,7 @@ mod artifact_output_tests {
             assert_eq!(report.mode, Mode::WindowsPinnedInPlace);
             assert!(!report.atomic);
             assert_eq!(
-                super::native_file_ops::file_identity(&target).unwrap().1,
+                crate::native_file_ops::file_identity(&target).unwrap().1,
                 old_id
             );
             assert!(report.archive.join("candidate").is_file());
@@ -163,7 +136,7 @@ mod artifact_output_tests {
             assert_eq!(report.mode, Mode::LinuxRetainingExchange);
             assert!(report.atomic);
             assert_eq!(
-                super::native_file_ops::file_identity(&report.archive.join("displaced"))
+                crate::native_file_ops::file_identity(&report.archive.join("displaced"))
                     .unwrap()
                     .1,
                 old_id
