@@ -413,6 +413,87 @@ fn site_prepare_nested_rsync_exclusion_and_git_attributes_are_explicit() {
     assert_eq!(fs::read(&config).unwrap(), bytes);
     assert!(String::from_utf8_lossy(&fs::read(&report.diff).unwrap()).contains("index.html"));
 }
+#[cfg(windows)]
+fn normal_windows_disk(path: &Path) -> PathBuf {
+    use std::path::{Component, Prefix};
+    let mut components = path.components();
+    let Some(Component::Prefix(prefix)) = components.next() else {
+        panic!("Windows fixture has no disk prefix")
+    };
+    let drive = match prefix.kind() {
+        Prefix::Disk(drive) | Prefix::VerbatimDisk(drive) => drive,
+        _ => panic!("Windows fixture must use a local disk"),
+    };
+    let mut normal = PathBuf::from(format!("{}:\\", drive as char));
+    for component in components {
+        match component {
+            Component::RootDir => {}
+            Component::Normal(name) => normal.push(name),
+            _ => panic!("Windows fixture contains an unexpected component"),
+        }
+    }
+    normal
+}
+#[test]
+#[cfg(windows)]
+fn site_prepare_overlap_uses_windows_identity_for_normal_verbatim_and_case_aliases() {
+    let owned =
+        crate::deck_assets::owned_stage(&std::env::temp_dir().canonicalize().unwrap()).unwrap();
+    let child = owned.path.join("CaseGuardChild");
+    let sibling = owned.path.join("sibling");
+    fs::create_dir(&child).unwrap();
+    fs::create_dir(&sibling).unwrap();
+    let canonical = child.canonicalize().unwrap();
+    let normal = normal_windows_disk(&canonical);
+    let case_alias = PathBuf::from(normal.to_string_lossy().to_ascii_uppercase());
+    // Prove this spelling actually resolves to the same OS object rather than
+    // assuming case folding is a containment algorithm.
+    assert_eq!(
+        crate::deck_assets::directory_identity(&case_alias)
+            .unwrap()
+            .1,
+        crate::deck_assets::directory_identity(&canonical)
+            .unwrap()
+            .1
+    );
+    assert!(overlap(&normal, &canonical).unwrap());
+    assert!(overlap(&case_alias, &canonical).unwrap());
+    assert!(overlap(&normal_windows_disk(&owned.path), &canonical).unwrap());
+    assert!(overlap(&canonical, &normal.join("not-created").join("next")).unwrap());
+    assert!(!overlap(&case_alias, &sibling).unwrap());
+}
+#[test]
+fn site_prepare_cache_input_refuses_before_workspace_or_input_mutation() {
+    let root = root();
+    #[cfg(windows)]
+    let root = normal_windows_disk(&root);
+    let cache = tree::path(&root, "tools/bentoo-cli/.cache/site-prepare").unwrap();
+    let cache_directory = crate::artifact_output::ensure_directory(&cache).unwrap();
+    let fixture =
+        Fixture::in_owned(crate::deck_assets::owned_stage(cache_directory.path()).unwrap());
+    let before = tree::Tree::capture(&fixture.owned.path).unwrap();
+    let head = tree::path(&fixture.published, ".git/HEAD").unwrap();
+    let head_before = fs::read(&head).unwrap();
+    let options = fixture.options("cache-alias-refusal");
+    let output = cache.join(options.workspace.as_ref().unwrap());
+    assert!(!output.exists());
+    let error = prepare(&root, &options).unwrap_err();
+    assert_eq!(error.exit_code, 1, "{error}");
+    assert!(
+        error
+            .message
+            .contains("owned preparation cache cannot overlap either input"),
+        "{error}"
+    );
+    assert!(
+        !output.exists(),
+        "cache guard must refuse before publishing any named workspace"
+    );
+    before.verify().unwrap();
+    assert_eq!(fs::read(head).unwrap(), head_before);
+    fixture.owned.owned().unwrap();
+    cache_directory.check().unwrap();
+}
 #[test]
 #[ignore = "writes a fresh owned ignored-cache fixture for actual optimized CLI smoke; no production key or publication"]
 fn emit_site_prepare_cli_fixture() {

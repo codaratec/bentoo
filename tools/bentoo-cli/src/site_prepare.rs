@@ -180,8 +180,10 @@ fn anchor(
     }
     Ok(key)
 }
-fn overlap(a: &Path, b: &Path) -> bool {
-    a.starts_with(b) || b.starts_with(a)
+fn overlap(a: &Path, b: &Path) -> io::Result<bool> {
+    // Windows normal/verbatim spellings, case aliases and existing filesystem
+    // aliases must be resolved by OS identity, not Path component equality.
+    Ok(crate::home_release::within(a, b)? || crate::home_release::within(b, a)?)
 }
 pub fn prepare(root: &Path, options: &Options) -> Result<Report, Error> {
     let root = crate::native_file_ops::normalized_file_path(root)?;
@@ -189,7 +191,7 @@ pub fn prepare(root: &Path, options: &Options) -> Result<Report, Error> {
     let mut inputs = gates::authorities(&root)?;
     let source = tree::Tree::capture(&options.staged)?;
     let published = tree::Tree::capture(&options.published)?;
-    if overlap(&source.snapshot.root, &published.snapshot.root) {
+    if overlap(&source.snapshot.root, &published.snapshot.root)? {
         return Err(refusal(
             "staged and published inputs must be disjoint read-only trees",
         ));
@@ -217,7 +219,8 @@ pub fn prepare(root: &Path, options: &Options) -> Result<Report, Error> {
     let template_root = tree::path(&root, "site-src/host")?;
     let templates = tree::Tree::capture(&template_root)?;
     let cache_root = tree::path(&root, "tools/bentoo-cli/.cache/site-prepare")?;
-    if overlap(&cache_root, &source.snapshot.root) || overlap(&cache_root, &published.snapshot.root)
+    if overlap(&cache_root, &source.snapshot.root)?
+        || overlap(&cache_root, &published.snapshot.root)?
     {
         return Err(refusal(
             "owned preparation cache cannot overlap either input",
