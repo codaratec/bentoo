@@ -28,6 +28,11 @@ mod migration13;
 #[cfg(test)]
 #[path = "migration13_tests.rs"]
 mod migration13_tests;
+#[path = "migration14.rs"]
+mod migration14;
+#[cfg(test)]
+#[path = "migration14_tests.rs"]
+mod migration14_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -35,6 +40,13 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration11::MIGRATION11.iter())
         .chain(migration12::MIGRATION12.iter())
         .chain(migration13::MIGRATION13.iter())
+        .chain(migration14::MIGRATION14.iter())
+}
+pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
+    match rig.name {
+        "type-micro" => "process.exit(failures ? 1 : 0);",
+        _ => "process.exit(failures ? 1 : 0)",
+    }
 }
 pub(super) fn css_hooks(rig: &Rig) -> bool {
     matches!(

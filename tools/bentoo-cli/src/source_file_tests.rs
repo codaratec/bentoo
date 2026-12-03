@@ -539,7 +539,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         && (source.matches("process.exit(").count() != 1
             || !source
                 .trim_end()
-                .ends_with("process.exit(failures ? 1 : 0)"))
+                .ends_with(registry::final_exit_suffix(rig)))
     {
         return Err(invalid("approved final source-file exit shape changed"));
     }

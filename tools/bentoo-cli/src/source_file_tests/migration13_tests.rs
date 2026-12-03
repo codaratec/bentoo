@@ -86,8 +86,9 @@ fn complete_native_office_counts_are_frozen_and_timer_rig_remains_unported() {
         ]
     );
     assert_eq!(actual.iter().map(|(_, count)| count).sum::<usize>(), 385);
-    assert_eq!(all().count(), 69);
-    assert_eq!(all().map(|rig| rig.minimum).sum::<usize>(), 3797);
+    // The complete pre-migration14 prefix remains frozen as later entries grow.
+    assert_eq!(all().take(69).count(), 69);
+    assert_eq!(all().take(69).map(|rig| rig.minimum).sum::<usize>(), 3797);
     // Its complete original editor case calls Store.runEdit and the real timer.
     // Keep that original suite/gate for a future port; no partial credit.
     assert!(!all().any(|rig| rig.name == "dash-entryparse"));
