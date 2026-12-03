@@ -331,6 +331,129 @@ mod artifact_output_tests {
         assert!(!bad.exists());
     }
     #[test]
+    fn artifact_output_unaliased_refuses_initial_link_before_read_or_callback() {
+        let f = Fixture::new();
+        let target = f.path.join("public.json");
+        let alias = f.path.join("other-name");
+        fs::write(&target, b"old public bytes").unwrap();
+        fs::hard_link(&target, &alias).unwrap();
+        let mut called = false;
+        let error = write_artifact_unaliased(
+            &f.path,
+            &target,
+            b"new public bytes",
+            Some(b"old public bytes"),
+            &[],
+            None,
+            &mut || {
+                called = true;
+                Ok(())
+            },
+        )
+        .unwrap_err();
+        assert!(error.to_string().contains("exactly one hard link"));
+        assert!(!called);
+        assert_eq!(fs::read(&target).unwrap(), b"old public bytes");
+        assert_eq!(fs::read(alias).unwrap(), b"old public bytes");
+        assert!(
+            !f.path.join("tools").exists(),
+            "initial alias refusal must not create archive state"
+        );
+    }
+    #[test]
+    fn artifact_output_unaliased_refuses_callback_late_link_and_retains_evidence() {
+        let f = Fixture::new();
+        let target = f.path.join("public.json");
+        let alias = f.path.join("late-name");
+        fs::write(&target, b"old public bytes").unwrap();
+        let mut calls = 0;
+        let error = write_artifact_unaliased(
+            &f.path,
+            &target,
+            b"new public bytes",
+            Some(b"old public bytes"),
+            &[],
+            None,
+            &mut || {
+                calls += 1;
+                fs::hard_link(&target, &alias)
+            },
+        )
+        .unwrap_err();
+        assert_eq!(calls, 1);
+        assert!(error.to_string().contains("evidence retained"));
+        assert!(error.to_string().contains("exactly one hard link"));
+        assert_eq!(fs::read(&target).unwrap(), b"old public bytes");
+        assert_eq!(fs::read(alias).unwrap(), b"old public bytes");
+        let archives = f.archives();
+        assert_eq!(archives.len(), 1);
+        assert_eq!(
+            fs::read(archives[0].join("old-reference")).unwrap(),
+            b"old public bytes"
+        );
+        assert_eq!(
+            fs::read(archives[0].join("new-reference")).unwrap(),
+            b"new public bytes"
+        );
+        assert!(!archives[0].join("displaced").exists());
+    }
+    #[test]
+    fn artifact_output_unaliased_fresh_and_repeat_preserve_normal_operation() {
+        let f = Fixture::new();
+        let target = f.path.join("public.json");
+        let first = write_artifact_unaliased(
+            &f.path,
+            &target,
+            b"old public bytes",
+            None,
+            &[],
+            None,
+            &mut || Ok(()),
+        )
+        .unwrap();
+        assert_eq!(first.mode, Mode::NewNoReplace);
+        assert_eq!(crate::native_file_ops::file_link_count(&target).unwrap(), 1);
+        let report = write_artifact_unaliased(
+            &f.path,
+            &target,
+            b"new public bytes",
+            Some(b"old public bytes"),
+            &[],
+            None,
+            &mut || Ok(()),
+        )
+        .unwrap();
+        assert_eq!(fs::read(&target).unwrap(), b"new public bytes");
+        assert_eq!(
+            fs::read(report.archive.join("displaced")).unwrap(),
+            b"old public bytes"
+        );
+        let intent: serde_json::Value =
+            serde_json::from_slice(&fs::read(report.archive.join("intent.json")).unwrap()).unwrap();
+        assert_eq!(intent["targetLinkPolicy"], "single-link");
+    }
+    #[test]
+    fn artifact_output_default_hardlink_behavior_is_not_changed_by_strict_api() {
+        let f = Fixture::new();
+        let target = f.path.join("public.json");
+        let alias = f.path.join("other-name");
+        fs::write(&target, b"old public bytes").unwrap();
+        fs::hard_link(&target, &alias).unwrap();
+        let report = write(&f, &target, b"new public bytes", Some(b"old public bytes")).unwrap();
+        assert_eq!(fs::read(&target).unwrap(), b"new public bytes");
+        assert_eq!(
+            fs::read(report.archive.join("displaced")).unwrap(),
+            b"old public bytes"
+        );
+        #[cfg(windows)]
+        assert_eq!(fs::read(alias).unwrap(), b"new public bytes");
+        #[cfg(target_os = "linux")]
+        assert_eq!(fs::read(alias).unwrap(), b"old public bytes");
+        let intent: serde_json::Value =
+            serde_json::from_slice(&fs::read(report.archive.join("intent.json")).unwrap()).unwrap();
+        assert!(intent.get("targetLinkPolicy").is_none());
+    }
+    #[test]
     fn artifact_output_real_reparse_and_late_protected_alias_refused() {
         let f = Fixture::new();
         let sentinel = f.path.join("external-public-sentinel");

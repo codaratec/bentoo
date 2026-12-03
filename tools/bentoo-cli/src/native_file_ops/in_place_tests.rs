@@ -29,6 +29,115 @@ fn native_in_place_normal_growth_shrink_empty_and_source_retained() {
 }
 
 #[test]
+fn native_in_place_unaliased_refuses_existing_alias_but_default_keeps_old_behavior() {
+    let f = Fixture::new();
+    let [source, target, backup] = f.ready();
+    let alias = f.path.join("other-name");
+    fs::hard_link(&target, &alias).unwrap();
+    let error = pinned_in_place_unaliased(
+        &source,
+        &target,
+        &backup,
+        &sha256(b"expected original"),
+        &sha256(b"new candidate"),
+    )
+    .unwrap_err();
+    assert_eq!(error.phase, InPlacePhase::Preflight);
+    assert!(!error.writes_started);
+    assert!(!backup.exists());
+    assert_eq!(contents(&target), b"expected original");
+    assert_eq!(contents(&alias), b"expected original");
+    assert_eq!(contents(&source), b"new candidate");
+    pinned_in_place(
+        &source,
+        &target,
+        &backup,
+        &sha256(b"expected original"),
+        &sha256(b"new candidate"),
+    )
+    .unwrap();
+    assert_eq!(contents(&target), b"new candidate");
+    assert_eq!(contents(&alias), b"new candidate");
+    assert_eq!(contents(&backup), b"expected original");
+}
+
+#[test]
+fn native_in_place_unaliased_regular_target_succeeds_with_source_retained() {
+    let f = Fixture::new();
+    let [source, target, backup] = f.ready();
+    let id = file_identity(&target).unwrap().1;
+    let report = pinned_in_place_unaliased(
+        &source,
+        &target,
+        &backup,
+        &sha256(b"expected original"),
+        &sha256(b"new candidate"),
+    )
+    .unwrap();
+    assert_eq!(report.target_identity, id);
+    assert_eq!(contents(&target), b"new candidate");
+    assert_eq!(contents(&source), b"new candidate");
+    assert_eq!(contents(&backup), b"expected original");
+    for path in [&source, &target, &backup] {
+        assert_eq!(file_link_count(path).unwrap(), 1);
+    }
+}
+
+#[test]
+fn native_in_place_unaliased_checks_actual_locked_target_before_backup_and_write() {
+    for checkpoint in ["verified", "backed-up"] {
+        let f = Fixture::new();
+        let [source, target, backup] = f.ready();
+        let alias = f.path.join("late-name");
+        let mut attempted = false;
+        let mut linked = false;
+        let result = in_place_inner_mode(
+            &source,
+            &target,
+            &backup,
+            &sha256(b"expected original"),
+            &sha256(b"new candidate"),
+            true,
+            &mut |at| {
+                if at == checkpoint {
+                    attempted = true;
+                    linked = fs::hard_link(&target, &alias).is_ok();
+                }
+                Ok(())
+            },
+        );
+        assert!(attempted);
+        if linked {
+            let error = result.unwrap_err();
+            assert!(!error.writes_started);
+            assert_eq!(
+                error.phase,
+                if checkpoint == "verified" {
+                    InPlacePhase::Preflight
+                } else {
+                    InPlacePhase::Backup
+                }
+            );
+            assert_eq!(contents(&target), b"expected original");
+            assert_eq!(contents(&alias), b"expected original");
+            if checkpoint == "backed-up" {
+                assert_eq!(contents(&backup), b"expected original");
+            } else {
+                assert!(!backup.exists());
+            }
+        } else {
+            // The held Windows share mode itself may refuse the new link.
+            // That is an observed protection, never an ignored failure.
+            result.unwrap();
+            assert!(!alias.exists());
+            assert_eq!(contents(&target), b"new candidate");
+            assert_eq!(file_link_count(&target).unwrap(), 1);
+        }
+        assert_eq!(contents(&source), b"new candidate");
+    }
+}
+
+#[test]
 fn native_in_place_preopen_reparse_source_and_target_refused_without_external_io() {
     for which in [0, 1] {
         let f = Fixture::new();

@@ -384,6 +384,75 @@ pub fn write_artifact(
     backup_dir: Option<&Path>,
     before_commit: &mut dyn FnMut() -> io::Result<()>,
 ) -> io::Result<Report> {
+    write_artifact_inner(
+        ArtifactRequest {
+            root,
+            target,
+            bytes,
+            expected_prior,
+            protected,
+            backup_dir,
+        },
+        before_commit,
+        false,
+    )
+}
+
+/// Strict single-link output for callers protecting administrative or other
+/// unenumerated files. Existing hard-link aliases are refused before reading
+/// prior bytes, after the callback, and at the native Windows locked handle.
+/// The default writer deliberately keeps its prior alias behavior unchanged.
+pub fn write_artifact_unaliased(
+    root: &Path,
+    target: &Path,
+    bytes: &[u8],
+    expected_prior: Option<&[u8]>,
+    protected: &[PathBuf],
+    backup_dir: Option<&Path>,
+    before_commit: &mut dyn FnMut() -> io::Result<()>,
+) -> io::Result<Report> {
+    write_artifact_inner(
+        ArtifactRequest {
+            root,
+            target,
+            bytes,
+            expected_prior,
+            protected,
+            backup_dir,
+        },
+        before_commit,
+        true,
+    )
+}
+struct ArtifactRequest<'a> {
+    root: &'a Path,
+    target: &'a Path,
+    bytes: &'a [u8],
+    expected_prior: Option<&'a [u8]>,
+    protected: &'a [PathBuf],
+    backup_dir: Option<&'a Path>,
+}
+fn single_link_target(path: &Path) -> io::Result<()> {
+    if native_file_ops::file_link_count(path)? != 1 {
+        return Err(invalid(
+            "strict artifact target must have exactly one hard link",
+        ));
+    }
+    Ok(())
+}
+fn write_artifact_inner(
+    request: ArtifactRequest<'_>,
+    before_commit: &mut dyn FnMut() -> io::Result<()>,
+    unaliased: bool,
+) -> io::Result<Report> {
+    let ArtifactRequest {
+        root,
+        target,
+        bytes,
+        expected_prior,
+        protected,
+        backup_dir,
+    } = request;
     supported()?;
     bounded(bytes)?;
     if let Some(old) = expected_prior {
@@ -399,6 +468,9 @@ pub fn write_artifact(
     )?;
     let prior = probe(&target)?;
     guard_protected(&target, prior.as_ref().map(|(_, id)| id), &protected)?;
+    if unaliased && prior.is_some() {
+        single_link_target(&target)?;
+    }
     match (expected_prior, &prior) {
         (None, None) => {}
         (Some(expected), Some((held, _))) if read(&target)? == expected => held.check()?,
@@ -453,12 +525,16 @@ pub fn write_artifact(
         };
         let before_sha256 = expected_prior.map(sha256);
         let after_sha256 = sha256(bytes);
-        let intent = serde_json::to_vec_pretty(&serde_json::json!({
+        let mut intent_value = serde_json::json!({
             "schema":"bentoo/artifact-output/1", "mode":mode, "target":target,
             "source":source,"displaced":displaced,"beforeSha256":before_sha256,
             "afterSha256":after_sha256,"previousIdentity":prior.as_ref().map(|(_,id)|id),
             "automaticRecovery":false,"powerLossCertified":false
-        }))?;
+        });
+        if unaliased {
+            intent_value["targetLinkPolicy"] = serde_json::json!("single-link");
+        }
+        let intent = serde_json::to_vec_pretty(&intent_value)?;
         if intent.len() > MAX_INTENT {
             return Err(invalid("artifact intent exceeds its 1 MiB bound"));
         }
@@ -485,6 +561,9 @@ pub fn write_artifact(
         }
         let current = probe(&target)?;
         guard_protected(&target, current.as_ref().map(|(_, id)| id), &protected)?;
+        if unaliased && current.is_some() {
+            single_link_target(&target)?;
+        }
         match (&prior, &current, expected_prior) {
             (None, None, None) => {}
             (Some((held, old_id)), Some((_, now_id)), Some(old))
@@ -503,7 +582,12 @@ pub fn write_artifact(
                 create_file(&output, leaf(&target)?, bytes, false)?;
             }
             Mode::WindowsPinnedInPlace => {
-                let replaced = native_file_ops::pinned_in_place(
+                let replace = if unaliased {
+                    native_file_ops::pinned_in_place_unaliased
+                } else {
+                    native_file_ops::pinned_in_place
+                };
+                let replaced = replace(
                     &source,
                     &target,
                     &displaced,
@@ -528,7 +612,15 @@ pub fn write_artifact(
                 {
                     return Err(invalid("actual displaced object differs from authorized prior; all evidence retained"));
                 }
+                if unaliased && native_file_ops::file_link_count(&displaced)? != 1 {
+                    return Err(invalid(
+                        "actual displaced strict target has a hard-link alias; evidence retained",
+                    ));
+                }
             }
+        }
+        if unaliased {
+            single_link_target(&target)?;
         }
         if read(&target)? != bytes {
             return Err(invalid(
