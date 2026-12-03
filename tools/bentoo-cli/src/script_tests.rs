@@ -14,6 +14,9 @@ mod buffer_tests;
 mod environment;
 #[path = "script_tests/fixtures.rs"]
 mod fixtures;
+#[path = "script_tests/observed.rs"]
+mod observed;
+pub(crate) use observed::{source_entry_observed, ObservedHelper};
 #[cfg(test)]
 #[path = "script_tests/terminal_tests.rs"]
 mod terminal_tests;
