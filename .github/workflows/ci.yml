@@ -148,6 +148,8 @@ jobs:
         run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --test native_site_host -- --include-ignored
       - name: Native read-only site inventory and original algorithm parity
         run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --test native_site_inventory -- --ignored --test-threads=1
+      - name: Native site HTTP verifier and complete original regression oracle
+        run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo site_verify::oracle:: -- --ignored --test-threads=1
       - name: Native home library three-origin server
         run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo home_web_serve -- --ignored --test-threads=1
       - name: Native home library build policy and offline outputs
@@ -156,6 +158,25 @@ jobs:
         run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo home_web_build -- --ignored --test-threads=1
       - name: Native home library checked build configuration
         run: tools/bentoo-cli/target/release/bentoo home-web-build --dev --library-origin http://127.0.0.1:5310 --frame-origin http://localhost:5311 --check
+      - name: Native home signing original-program and status ROWS controls
+        # The ordinary artifact writer/key/retained-output controls already ran
+        # in cargo test. This includes both oracle and row_oracle modules, with
+        # throwaway fixture keys only; it never signs a real release or publishes.
+        run: |
+          cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo home_signing::oracle:: -- --ignored --test-threads=1
+          cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo home_signing::row_oracle:: -- --ignored --test-threads=1
+      - name: Native extension package original program and independent decoder
+        run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo webext_pack::tests::webext_full_original_program_oracle_and_browser_decode -- --ignored --exact --test-threads=1
+      - name: Native actual packaged extension in an isolated Edge profile
+        if: runner.os == 'Windows'
+        # Branded Google Chrome 137+ refuses extension-loading flags. Keep the
+        # full oracle/decoder above on both OSes; authenticate the real loaded
+        # extension here with the runner's installed Edge, without a skip/fallback.
+        run: |
+          edge_path='/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
+          test -f "$edge_path"
+          cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo -- --list | grep -Fqx 'webext_pack::tests::webext_real_packaged_extension_loads_in_chrome: test'
+          CHROME_PATH="$(cygpath -w "$edge_path")" cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo webext_pack::tests::webext_real_packaged_extension_loads_in_chrome -- --ignored --exact --test-threads=1
       - name: Native identity page builder and original text rules
         run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml id_pages -- --include-ignored
       - name: Native QR builder and independent browser decode controls
