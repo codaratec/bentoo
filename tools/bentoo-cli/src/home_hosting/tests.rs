@@ -115,6 +115,20 @@ fn identity_zone_and_vacuity_rows_are_never_silent_success() {
     assert!(zone_rows(&[], true, &default_hosts()).unwrap()[0].fails[0].contains("no --zone"));
 }
 #[test]
+fn identity_root_zone_origin_keeps_names_absolute_like_original_js_truthiness() {
+    // norm('.') is the empty string. The original parser's !origin branch
+    // therefore keeps the next name absolute instead of appending another dot.
+    let records = parse_zone_listing(
+        "$ORIGIN .\nid.bento.page 1 IN A 192.0.2.1\nsignin.id.bento.page 1 IN A 192.0.2.2\n",
+    )
+    .unwrap();
+    assert_eq!(
+        records.iter().map(|r| r.name.as_str()).collect::<Vec<_>>(),
+        vec![RP, SIGNIN]
+    );
+    assert!(zone_problems(&records, RP, SIGNIN).fails.is_empty());
+}
+#[test]
 fn identity_repo_and_staged_scans_use_actual_bytes_and_refuse_unreviewed_module_init() {
     let s = crate::deck_assets::owned_stage(&std::env::temp_dir().canonicalize().unwrap()).unwrap();
     for dir in ["site-src/id-host/well-known", "scripts"] {

@@ -471,15 +471,19 @@ fn complete_original_identity_rig_and_every_evaluation_match_native() {
     // It runs the complete original row producer/report behavior; Rust checks
     // both results below. This does NOT claim a Node process supervisor port.
     let driver="import{setCli}from './oracle_adapter.js';import{repoRows,zoneRows}from './original/scripts/check-id-hosting.mjs';const repo=await repoRows();setCli((path,text)=>{const rows=repo.concat(zoneRows([{label:path,text}]));let stdout='',bad=0;for(const r of rows){const ok=!r.fails.length;if(!ok)bad++;stdout+=`${ok?'ok  ':'FAIL'}  ${r.id.padEnd(22)} ${r.title} [${r.checked} checked]\\n`;for(const f of r.fails)stdout+=`        - ${f}\\n`;for(const n of r.notes||[])stdout+=`        · ${n}\\n`;}stdout+=bad?`${bad} row(s) failed\\n`:`all ${rows.length} rows hold\\n`;return{status:bad?1:0,stdout};});await import('./scripts/test-check-id-hosting.mjs');";
+    // Extra differential evidence is separate from the unchanged rig's 149
+    // original assertions and terminal counters.
+    let driver=format!("import{{parseZoneListing as originalRootZone}}from './original/scripts/lib/id-hosting-rules.mjs';import{{audit as extraAudit}}from './oracle_adapter.js';extraAudit('root-origin-case',[{0}],originalRootZone({0}));\n{driver}",json!("$ORIGIN .\nid.bento.page 1 IN A 192.0.2.1\nsignin.id.bento.page 1 IN A 192.0.2.2\n"));
     let result = execute(
         &root,
         &stage.path,
         &tools.esbuild,
-        driver,
-        100,
+        &driver,
+        149,
         Some(&token),
     );
     let audits = result["fileAudits"].as_array().unwrap();
+    let mut root_origin_cases = 0;
     let (mut evaluations, mut gatherings, mut scans, mut repos, mut cli) = (0, 0, 0, 0, 0);
     for frame in audits {
         let r = &frame["record"];
@@ -533,6 +537,10 @@ fn complete_original_identity_rig_and_every_evaluation_match_native() {
                 )
                 .unwrap())
             }
+            "root-origin-case" => {
+                root_origin_cases += 1;
+                json!(parse_zone_listing(a[0].as_str().unwrap()).unwrap())
+            }
             "repoRows" => {
                 repos += 1;
                 let path = a[0]
@@ -577,6 +585,7 @@ fn complete_original_identity_rig_and_every_evaluation_match_native() {
     assert_eq!(scans, 7);
     assert_eq!(repos, 3);
     assert_eq!(cli, 2);
+    assert_eq!(root_origin_cases, 1);
     authority.verify().unwrap();
     eprintln!("whole original identity rig checks={}, authenticated audits={}, native evaluations={evaluations}, gathers={gatherings}, scans={scans}, repos={repos}, CLI seams={cli}",result["results"][0]["checks"],audits.len());
 }
