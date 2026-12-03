@@ -40,7 +40,8 @@ pub(crate) fn read_verified_file(path: &Path, limit: u64) -> io::Result<Option<V
         return Err(invalid("verified input paths must be absolute"));
     }
     let parent = files::deployment(
-        path.parent().ok_or_else(|| invalid("input has no parent directory"))?,
+        path.parent()
+            .ok_or_else(|| invalid("input has no parent directory"))?,
     )?;
     let name = path
         .file_name()

@@ -628,7 +628,8 @@ mod event_tests {
     fn attached_target_messages_share_the_evidence_budget() {
         let mut queue = EventQueue::default();
         let reply = json!({"method":"Target.receivedMessageFromTarget","params":{"sessionId":"owned-session","message":"{\"id\":1,\"result\":{}}"}});
-        let detached = json!({"method":"Target.detachedFromTarget","params":{"sessionId":"owned-session"}});
+        let detached =
+            json!({"method":"Target.detachedFromTarget","params":{"sessionId":"owned-session"}});
         queue.push(&reply, 7).unwrap();
         queue.push(&detached, 9).unwrap();
         assert_eq!(queue.take(), vec![reply.clone(), detached]);
