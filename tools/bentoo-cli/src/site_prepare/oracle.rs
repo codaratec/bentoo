@@ -523,6 +523,19 @@ api.process.exit(0);"#,
     assert_eq!(result["status"], 0, "{}", result);
     assert_eq!(result["hashes"], 1);
     assert_eq!(result["verifications"], 2);
+    let mutation = base64::Engine::encode(
+        &base64::engine::general_purpose::STANDARD,
+        "throw new TypeError('unexpected finite adapter failure')",
+    );
+    let program = format!("import 'data:text/javascript;base64,{mutation}';globalThis.__publishOracle.process.exit(0)");
+    let input = json!({"program":program,"windows":cfg!(windows),"files":{},"directories":[],"args":["--dry"]});
+    let script = format!("const input={input};\n{}", include_str!("oracle_io.js"));
+    let result = crate::home_web_build::bounded_worker(&mut page, &script).unwrap();
+    assert_eq!(result["ok"], false);
+    assert!(result["error"]
+        .as_str()
+        .unwrap()
+        .contains("uncaught original program exception: unexpected finite adapter failure"));
     // An original try/catch may not turn an unsupported capability into a
     // successful finite replay. These are protocol controls, not new original
     // program variants or replacement implementations of its release gates.
