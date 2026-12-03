@@ -74,7 +74,7 @@ fn linked(m: &fs::Metadata) -> bool {
         m.file_type().is_symlink()
     }
 }
-fn direct(path: &Path) -> io::Result<()> {
+pub(crate) fn direct(path: &Path) -> io::Result<()> {
     if !path.is_absolute() {
         return Err(invalid("deck assets require an absolute local path"));
     }
@@ -82,6 +82,25 @@ fn direct(path: &Path) -> io::Result<()> {
     for component in path.components() {
         if matches!(component, Component::ParentDir | Component::CurDir) {
             return Err(invalid("relative components in deck asset path"));
+        }
+        // Rust keeps '/' inside a Normal component after a Windows verbatim
+        // prefix. Win32 still resolves that separator; checking the whole
+        // component would miss an intermediate junction or hidden '..'.
+        #[cfg(windows)]
+        if let Component::Normal(name) = component {
+            let text = name
+                .to_str()
+                .ok_or_else(|| invalid("non-UTF8/WTF8 deck asset component"))?;
+            for part in text.split(['/', '\\']) {
+                if part.is_empty() || matches!(part, "." | "..") || part.contains(':') {
+                    return Err(invalid("non-normal deck asset component"));
+                }
+                current.push(part);
+                if linked(&fs::symlink_metadata(&current)?) {
+                    return Err(invalid("deck asset links and reparse points are forbidden"));
+                }
+            }
+            continue;
         }
         current.push(component);
         if matches!(component, Component::Prefix(_)) {
@@ -970,6 +989,17 @@ pub fn run(args: &[String], root: &Path) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    #[cfg(windows)]
+    fn decks_verbatim_components_check_each_real_ancestor_and_refuse_hidden_parents() {
+        let fixture = Fixture::new();
+        let canonical = fixture.path.canonicalize().unwrap();
+        fs::create_dir_all(canonical.join("parent").join("child")).unwrap();
+        let raw = |tail| PathBuf::from(format!("{}\\{tail}", canonical.display()));
+        directory_identity(&raw("parent/child")).unwrap();
+        assert!(directory_identity(&raw("parent/../parent/child")).is_err());
+        assert!(directory_identity(&raw("parent/./child")).is_err());
+    }
     fn root() -> PathBuf {
         Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../..")
