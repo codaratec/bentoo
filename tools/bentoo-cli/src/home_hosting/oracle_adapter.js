@@ -15,13 +15,15 @@ export const relative=(a,b)=>{a=norm(a);b=norm(b);if(!b.startsWith(a+'/'))return
 export const resolve=p=>norm(p);
 export const path={join,dirname,relative,resolve,posix:{basename:p=>String(p).split('/').at(-1)}};
 export const oracleProcess=Object.freeze({argv:[]});
-let files=new Map(Object.entries(data.files)),dirs=new Map(Object.entries(data.dirs)),next=0,cli;
-const byteLength=s=>new TextEncoder().encode(s).length;
+let files=new Map(Object.entries(data.files).map(([p,b])=>[p,new Uint8Array(b)])),dirs=new Map(Object.entries(data.dirs)),next=0,cli;
 const bytes=s=>new TextEncoder().encode(s);
+// Buffer.toString('utf8') preserves an initial BOM. WHATWG TextDecoder's
+// ignoreBOM=true selects that behavior; binary Latin-1 reads never decode UTF8.
+const utf8=b=>new TextDecoder('utf-8',{ignoreBOM:true}).decode(b);
 export function fileURLToPath(value){const u=new URL(String(value));if(u.protocol!=='file:')return deny('oracle fileURLToPath protocol');return decodeURIComponent(u.pathname);}
 export function pathToFileURL(p){
   p=norm(p);if(!p.endsWith('/scripts/well-known.mjs')||!files.has(p))return deny('unapproved module import '+p);
-  const source=p==='/repo/scripts/well-known.mjs'?data.wellKnown:files.get(p);
+  const source=p==='/repo/scripts/well-known.mjs'?data.wellKnown:utf8(files.get(p));
   if(p!=='/repo/scripts/well-known.mjs'&&!/^export const RP_HOST = '(bento\.page|id\.bento\.page)'\n$/.test(source))return deny('unapproved fixture module source');
   return {href:URL.createObjectURL(new Blob([source],{type:'text/javascript'}))};
 }
@@ -30,13 +32,13 @@ function addDir(p){p=norm(p);if(dirs.has(p))return;if(p!=='/'&&!dirs.has(dirname
 function writable(p){if(!/^\/tmp\/(idhost|idzone)-[1-9][0-9]*(\/|$)/.test(p))return deny('unapproved fixture write '+p);}
 export function mkdtempSync(prefix){if(!['/tmp/idzone-','/tmp/idhost-'].includes(prefix))return deny('unapproved temp prefix');const p=prefix+(++next);addDir(p);emit({kind:'mkdir',path:p});return p;}
 export function mkdirSync(p,options){p=norm(p);writable(p);if(options?.recursive!==true)return deny('mkdir options');addDir(p);emit({kind:'mkdir',path:p});}
-export function writeFileSync(p,text){p=norm(p);writable(p);if(typeof text!=='string'||!dirs.has(dirname(p)))return deny('fixture write shape');if(!files.has(p))dirs.get(dirname(p)).push(p.split('/').at(-1));files.set(p,text);emit({kind:'write',path:p,text});}
+export function writeFileSync(p,text){p=norm(p);writable(p);if(typeof text!=='string'||!dirs.has(dirname(p)))return deny('fixture write shape');if(!files.has(p))dirs.get(dirname(p)).push(p.split('/').at(-1));files.set(p,bytes(text));emit({kind:'write',path:p,text});}
 export function rmSync(p,options){p=norm(p);writable(p);if(options?.recursive!==true||options?.force!==true)return deny('rm options');for(const k of files.keys())if(k===p||k.startsWith(p+'/'))files.delete(k);for(const k of dirs.keys())if(k===p||k.startsWith(p+'/'))dirs.delete(k);emit({kind:'remove',path:p});}
 export function existsSync(p){p=norm(p);return files.has(p)||dirs.has(p);}
 export function realpathSync(p){p=norm(p);if(!existsSync(p))return deny('realpath missing');return p;}
-export function readFileSync(p,encoding){p=norm(p);if(!files.has(p))return deny('read missing '+p);if(encoding==='utf8')return files.get(p);if(encoding==='latin1')return Array.from(bytes(files.get(p)),c=>String.fromCharCode(c)).join('');return deny('unsupported read encoding');}
+export function readFileSync(p,encoding){p=norm(p);if(!files.has(p))return deny('read missing '+p);if(encoding==='utf8')return utf8(files.get(p));if(encoding==='latin1')return Array.from(files.get(p),c=>String.fromCharCode(c)).join('');return deny('unsupported read encoding');}
 export function readdirSync(p,options){p=norm(p);if(!dirs.has(p)||options?.withFileTypes!==true)return deny('readdir shape '+p);const names=[...dirs.get(p)];if(data.order==='utf8')names.sort((a,b)=>{const x=bytes(a),y=bytes(b);for(let i=0;i<Math.min(x.length,y.length);i++)if(x[i]!==y[i])return x[i]-y[i];return x.length-y.length});return names.map(name=>Object.freeze({name,isDirectory:()=>dirs.has(join(p,name))}));}
-export function statSync(p){p=norm(p);if(!files.has(p))return deny('stat unknown '+p);return {size:byteLength(files.get(p))};}
+export function statSync(p){p=norm(p);if(!files.has(p))return deny('stat unknown '+p);return {size:files.get(p).length};}
 export const fs={existsSync,readFileSync,readdirSync,realpathSync,statSync,mkdirSync,mkdtempSync,writeFileSync,rmSync};
 export function randomBytes(){return deny('randomBytes must be explicit label in oracle');}
 export function lookup(){return deny('real DNS forbidden in oracle');}

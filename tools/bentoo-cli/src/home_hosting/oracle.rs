@@ -56,7 +56,10 @@ fn tree(
         if e.file_type().unwrap().is_dir() {
             tree(&e.path(), &p, files, dirs)
         } else {
-            files.insert(p, json!(fs::read_to_string(e.path()).unwrap()));
+            // scanApexTree reads arbitrary regular files as Latin-1, including
+            // site-src/og.png. Keep exact bytes; decoding during capture would
+            // either reject real input or silently change association checks.
+            files.insert(p, json!(fs::read(e.path()).unwrap()));
         }
     }
 }
@@ -150,7 +153,7 @@ fn setup(root: &Path, stage: &Path, tool: &Path) {
     );
     files.insert(
         "/repo/scripts/well-known.mjs".into(),
-        json!(fs::read_to_string(root.join("scripts/well-known.mjs")).unwrap()),
+        json!(fs::read(root.join("scripts/well-known.mjs")).unwrap()),
     );
     dirs.insert("/repo/scripts".into(), json!(["well-known.mjs"]));
     dirs.insert("/repo".into(), json!(["site-src", "scripts"]));
