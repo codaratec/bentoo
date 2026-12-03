@@ -705,3 +705,27 @@ actions. These are separate inventory counts. Remaining historical variants,
 nested mutants, full release/publication and server/watch/daemon development
 still require migration. Eight independent app WASM modules remain intact;
 the browser editor TypeScript-to-Rust migration also remains unfinished.
+
+Final Windows verification at code `46e7fa8e`: 595 ordinary native test
+executions, all eleven selected tool/browser tests, fmt, strict all-target
+Clippy and the optimized CLI build passed. This includes the complete original
+site oracle, both home signing oracles, the original extension packer/independent
+decoder and real Edge extension loading. The actual CLI tests independently
+verify signatures, same-output updates, retained prior bytes and protected keys.
+CI registration passed 2,912 assertions.
+
+The optimized CLI rebuilt all eight apps and the converter and passed semantic,
+splice, independent-WASM and offline browser checks, including actual DOCX and
+XLSX flows. Every product HTML remained byte-identical to the prior verified
+build. The eight local HTTP200 bodies matched those same files, and all launcher
+assets matched their authored bytes. Actual `webext-pack --check`, fresh ZIP/
+tray-manifest construction and read-only `site-verify` against the local home
+server passed; the latter checked seven files and ten URLs with no differences.
+
+Sealed execution passed seventeen providers and sixteen commands, with equal
+actual/staged source hashes, zero diagnostics and sixteen learned memory
+measurements. Its 190 source/timezone/variant cases executed 139,775 unchanged
+original assertions, including all 54/3,130 source-file cases. Node/npm/npx denial
+logs stayed absent. This selected run passed; overall migration and release
+eligibility remain false. Linux execution was not performed locally, and no
+production private keys, release publication or deployment were used.
