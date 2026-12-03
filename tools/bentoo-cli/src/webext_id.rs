@@ -57,28 +57,47 @@ impl Artifacts {
 fn dependencies(source: &str) -> io::Result<Vec<String>> {
     // Exact original discovery, followed by an independent AST completeness
     // check. This regex discovers imports; it never erases TypeScript syntax.
-    let starts = Regex::new(r"(?m)^import ").map_err(invalid)?;
     let pattern = Regex::new(r"^import [^;]*?from '\./([a-z0-9-]+)\.ts'").map_err(invalid)?;
     let (mut out, mut consumed) = (vec![], 0);
-    for start in starts.find_iter(source) {
+    for (start, _) in source.match_indices("import ") {
+        // JavaScript multiline ^ recognizes all four line terminators, while
+        // regex's multiline mode recognizes LF. Keep the original JS rule.
+        if start != 0 && !source[..start].chars().next_back().is_some_and(js_line_end) {
+            continue;
+        }
         // Apply the original negative lookahead BEFORE matching across lines;
         // filtering an already matched `import type` could swallow the next
         // value import when the type-only line names an external module.
-        if start.start() < consumed || source[start.end()..].starts_with("type ") {
+        if start < consumed || source[start + "import ".len()..].starts_with("type ") {
             continue;
         }
-        if let Some(found) = pattern.captures(&source[start.start()..]) {
-            consumed = start.start() + found.get(0).unwrap().end();
+        if let Some(found) = pattern.captures(&source[start..]) {
+            consumed = start + found.get(0).unwrap().end();
             out.push(format!("{}.ts", &found[1]));
         }
     }
     Ok(out)
 }
+fn js_line_end(c: char) -> bool {
+    matches!(c, '\n' | '\r' | '\u{2028}' | '\u{2029}')
+}
 fn postprocess(source: &str) -> io::Result<String> {
-    let only_type = Regex::new(r"(?m)^import type [^\r\n\u{2028}\u{2029}]*$").map_err(invalid)?;
+    let mut without_type_lines = String::new();
+    let mut start = 0;
+    for (end, c) in source.char_indices().filter(|(_, c)| js_line_end(*c)) {
+        if !source[start..end].starts_with("import type ") {
+            without_type_lines.push_str(&source[start..end]);
+        }
+        without_type_lines.push(c);
+        start = end + c.len_utf8();
+    }
+    if !source[start..].starts_with("import type ") {
+        without_type_lines.push_str(&source[start..]);
+    }
     let rewrite = Regex::new(r"from '\./([a-z0-9-]+)\.ts'").map_err(invalid)?;
-    let result = only_type.replace_all(source, "");
-    let result = rewrite.replace_all(&result, "from './$1.js'").into_owned();
+    let result = rewrite
+        .replace_all(&without_type_lines, "from './$1.js'")
+        .into_owned();
     if Regex::new(r"from '[^']*\.ts'")
         .map_err(invalid)?
         .is_match(&result)

@@ -137,6 +137,15 @@ fn webext_id_real_ast_closure_rejects_hidden_and_dynamic_dependencies() {
         &dependencies(external_type).unwrap(),
     )
     .unwrap();
+    for line_end in ['\n', '\r', '\u{2028}', '\u{2029}'] {
+        let source=format!("// actual JS line terminator{line_end}import {{x}} from './extra.ts'{line_end}export const y=x;");
+        assert_eq!(dependencies(&source).unwrap(), ["extra.ts"]);
+        strip::audit_imports(&source, "entry.ts", &dependencies(&source).unwrap()).unwrap();
+        assert_eq!(
+            postprocess(&format!("import type T from './t.ts'{line_end}const x=1;")).unwrap(),
+            format!("{line_end}const x=1;")
+        );
+    }
 }
 #[test]
 fn webext_id_closure_is_real_bfs_and_source_or_output_drift_fails() {
