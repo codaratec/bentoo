@@ -465,6 +465,20 @@ fn complete_home_release_helper_and_original_assertion_blocks_match_native() {
         o["identity"] = json!(true);
         cases.push(json!({"op":"identity","args":{"root":prefix,"opts":o}}));
     }
+    // Three additional decisions over already-admitted fixture paths. The
+    // production anchor here is a throwaway public value passed only to the
+    // pure helper API; the CLI has no public-anchor override.
+    let mut production = vopts.clone();
+    production["dev"] = json!(false);
+    production["devKey"] = Value::Null;
+    production["first"] = json!(false);
+    cases.push(json!({"op":"served-check","args":{"site":"/w/list-held","opts":production,"anchor":fake["public"]}}));
+    cases.push(
+        json!({"op":"key","args":{"keyPath":"/w/key.json","dev":false,"anchor":real_anchor}}),
+    );
+    let mut disabled = vopts.clone();
+    disabled["identity"] = json!(false);
+    cases.push(json!({"op":"identity","args":{"root":"/w/id-missing","opts":disabled}}));
     envelopes.sort();
     envelopes.dedup();
     let (mut files, mut dirs) = (serde_json::Map::new(), serde_json::Map::new());
@@ -627,6 +641,10 @@ fn complete_home_release_helper_and_original_assertion_blocks_match_native() {
     }
     // The legacy preparation removed only its virtual output. Native read-only
     // planning retains actual prior files and never cuts/signs a release.
+    assert_eq!(
+        compared, 61,
+        "58 measured original/matrix decisions plus three fixed independent cases must all execute"
+    );
     assert_eq!(
         fs::read(w.join("older/library/CANARY")).unwrap(),
         b"retained"
