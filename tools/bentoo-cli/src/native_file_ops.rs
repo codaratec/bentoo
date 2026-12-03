@@ -43,6 +43,269 @@ pub fn check_retaining_replace_supported() -> io::Result<()> {
         Err(io::Error::new(io::ErrorKind::Unsupported, "retaining replacement is unavailable on this platform; no safe backup/no-follow primitive is admitted"))
     }
 }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum InPlacePhase {
+    Preflight,
+    Backup,
+    Write,
+    Verify,
+}
+#[derive(Debug)]
+pub struct InPlaceReplacement {
+    pub source_identity: FileIdentity,
+    /// The target keeps its original identity: this operation is NOT atomic.
+    pub target_identity: FileIdentity,
+    /// This is a newly created, verified copy of the prior bytes, not the old
+    /// target object moved to a new name as in retaining replacement.
+    pub backup_identity: FileIdentity,
+}
+#[derive(Debug)]
+pub struct InPlaceError {
+    pub error: io::Error,
+    pub phase: InPlacePhase,
+    /// Once true, interruption can leave neither the complete old nor complete
+    /// new target. Retain all evidence; never assume an automatic rollback.
+    pub writes_started: bool,
+    pub preserved_paths: Vec<PathBuf>,
+}
+impl fmt::Display for InPlaceError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "pinned non-atomic in-place update {:?}: {} (writes_started={}; retain source, target and backup)", self.phase, self.error, self.writes_started)
+    }
+}
+impl Error for InPlaceError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        Some(&self.error)
+    }
+}
+fn in_place_failure(
+    error: io::Error,
+    phase: InPlacePhase,
+    writes_started: bool,
+    paths: &[&Path; 3],
+) -> InPlaceError {
+    InPlaceError {
+        error,
+        phase,
+        writes_started,
+        preserved_paths: paths.iter().map(|p| p.to_path_buf()).collect(),
+    }
+}
+
+/// Windows-only, explicitly NON-ATOMIC update of one pinned regular file.
+///
+/// Source is retained. The target and source handles deny ordinary file-write,
+/// delete and rename opens; all ancestors remain held against rename. Both
+/// expected SHA-256 values are checked through those SAME handles, and a
+/// CREATE_NEW backup is fully written/synced before the first target write.
+/// A failure after writes_started requires evidence-preserving manual recovery.
+///
+/// This provides no power-loss certification or multi-file atomicity. Windows
+/// byte locks do not exclude an already-existing writable memory-mapped view;
+/// callers must not claim isolation from such non-cooperative mapped writers.
+/// https://learn.microsoft.com/windows/win32/api/fileapi/nf-fileapi-lockfileex
+pub fn pinned_in_place(
+    source: &Path,
+    target: &Path,
+    displaced: &Path,
+    expected_old_sha: &str,
+    expected_new_sha: &str,
+) -> Result<InPlaceReplacement, InPlaceError> {
+    #[cfg(windows)]
+    {
+        in_place_inner(
+            source,
+            target,
+            displaced,
+            expected_old_sha,
+            expected_new_sha,
+            &mut |_| Ok(()),
+        )
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (expected_old_sha, expected_new_sha);
+        Err(in_place_failure(
+            io::Error::new(
+                io::ErrorKind::Unsupported,
+                "pinned non-atomic in-place updates are reviewed only on Windows",
+            ),
+            InPlacePhase::Preflight,
+            false,
+            &[source, target, displaced],
+        ))
+    }
+}
+
+#[cfg(windows)]
+fn in_place_inner(
+    source: &Path,
+    target: &Path,
+    displaced: &Path,
+    expected_old_sha: &str,
+    expected_new_sha: &str,
+    checkpoint: &mut dyn FnMut(&str) -> io::Result<()>,
+) -> Result<InPlaceReplacement, InPlaceError> {
+    use std::io::{Read, Seek, SeekFrom, Write};
+    use std::os::windows::fs::OpenOptionsExt;
+    let paths = [source, target, displaced];
+    let map = |error, phase, started| in_place_failure(error, phase, started, &paths);
+    let valid_sha = |s: &str| {
+        s.len() == 64
+            && s.bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    };
+    let preparation = || -> io::Result<_> {
+        if !valid_sha(expected_old_sha) || !valid_sha(expected_new_sha) {
+            return Err(invalid(
+                "in-place update requires two lowercase SHA-256 values",
+            ));
+        }
+        let names = [
+            normalize(source)?,
+            normalize(target)?,
+            normalize(displaced)?,
+        ];
+        if names[0] == names[1] || names[0] == names[2] || names[1] == names[2] {
+            return Err(invalid("in-place update requires three distinct paths"));
+        }
+        let parents = [parent(&names[0])?, parent(&names[1])?, parent(&names[2])?];
+        let open = |index: usize, write: bool| -> io::Result<File> {
+            let file = OpenOptions::new()
+                .read(true)
+                .write(write)
+                .share_mode(1)
+                .custom_flags(0x00200000)
+                .open(&names[index])?;
+            let meta = file.metadata()?;
+            if !meta.is_file() || linked(&meta) || meta.len() > MAX_FILE {
+                return Err(invalid(
+                    "in-place update needs bounded direct regular files",
+                ));
+            }
+            Ok(file)
+        };
+        let source_file = open(0, false)?;
+        let target_file = open(1, true)?;
+        let source_id = identity(&source_file)?;
+        let target_id = identity(&target_file)?;
+        if source_id == target_id {
+            return Err(invalid("in-place source and target are the same object"));
+        }
+        same_volume(&source_file, &target_file, &parents[2].handle)?;
+        target_file.try_lock().map_err(|error| {
+            io::Error::new(
+                io::ErrorKind::WouldBlock,
+                format!("in-place target lock unavailable: {error}"),
+            )
+        })?;
+        for p in &parents {
+            p.check()?;
+        }
+        Ok((
+            names,
+            parents,
+            source_file,
+            target_file,
+            source_id,
+            target_id,
+        ))
+    };
+    let (names, parents, mut source_file, mut target_file, source_id, target_id) =
+        preparation().map_err(|e| map(e, InPlacePhase::Preflight, false))?;
+    let read_same = |file: &mut File| -> io::Result<Vec<u8>> {
+        file.seek(SeekFrom::Start(0))?;
+        let mut bytes = vec![];
+        (&mut *file).take(MAX_FILE + 1).read_to_end(&mut bytes)?;
+        if bytes.len() as u64 > MAX_FILE || file.metadata()?.len() != bytes.len() as u64 {
+            return Err(invalid(
+                "in-place file changed length or exceeded its bound",
+            ));
+        }
+        Ok(bytes)
+    };
+    let old = read_same(&mut target_file).map_err(|e| map(e, InPlacePhase::Preflight, false))?;
+    let new = read_same(&mut source_file).map_err(|e| map(e, InPlacePhase::Preflight, false))?;
+    if sha256(&old) != expected_old_sha || sha256(&new) != expected_new_sha {
+        return Err(map(
+            invalid("in-place expected old/new SHA-256 does not match held file bytes"),
+            InPlacePhase::Preflight,
+            false,
+        ));
+    }
+    checkpoint("verified").map_err(|e| map(e, InPlacePhase::Preflight, false))?;
+
+    // CREATE_NEW must be the first write to this pathname. The backup handle
+    // also denies WRITE/DELETE sharing, so it cannot be substituted mid-copy.
+    let mut backup = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create_new(true)
+        .share_mode(1)
+        .custom_flags(0x00200000)
+        .open(&names[2])
+        .map_err(|e| map(e, InPlacePhase::Backup, false))?;
+    let backup_id = identity(&backup).map_err(|e| map(e, InPlacePhase::Backup, false))?;
+    backup
+        .write_all(&old)
+        .and_then(|_| backup.sync_all())
+        .map_err(|e| map(e, InPlacePhase::Backup, false))?;
+    if sha256(&read_same(&mut backup).map_err(|e| map(e, InPlacePhase::Backup, false))?)
+        != expected_old_sha
+    {
+        return Err(map(
+            invalid("in-place backup verification failed"),
+            InPlacePhase::Backup,
+            false,
+        ));
+    }
+    checkpoint("backed-up").map_err(|e| map(e, InPlacePhase::Backup, false))?;
+    for p in &parents {
+        p.check().map_err(|e| map(e, InPlacePhase::Backup, false))?;
+    }
+
+    target_file
+        .seek(SeekFrom::Start(0))
+        .map_err(|e| map(e, InPlacePhase::Write, false))?;
+    // The checkpoint permits an actual partial-write control. writes_started
+    // is conservative even if an OS write returns an error before writing.
+    let prefix = new.len().min(64 * 1024);
+    target_file
+        .write_all(&new[..prefix])
+        .map_err(|e| map(e, InPlacePhase::Write, true))?;
+    checkpoint("after-prefix").map_err(|e| map(e, InPlacePhase::Write, true))?;
+    target_file
+        .write_all(&new[prefix..])
+        .and_then(|_| target_file.set_len(new.len() as u64))
+        .and_then(|_| target_file.sync_all())
+        .map_err(|e| map(e, InPlacePhase::Write, true))?;
+    if sha256(&read_same(&mut target_file).map_err(|e| map(e, InPlacePhase::Verify, true))?)
+        != expected_new_sha
+        || identity(&target_file).map_err(|e| map(e, InPlacePhase::Verify, true))? != target_id
+        || identity(&source_file).map_err(|e| map(e, InPlacePhase::Verify, true))? != source_id
+        || identity(&backup).map_err(|e| map(e, InPlacePhase::Verify, true))? != backup_id
+    {
+        return Err(map(
+            invalid("in-place final held-file identity or SHA-256 mismatch"),
+            InPlacePhase::Verify,
+            true,
+        ));
+    }
+    for p in &parents {
+        p.check().map_err(|e| map(e, InPlacePhase::Verify, true))?;
+    }
+    Ok(InPlaceReplacement {
+        source_identity: source_id,
+        target_identity: target_id,
+        backup_identity: backup_id,
+    })
+}
+#[cfg(windows)]
+fn sha256(bytes: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    format!("{:x}", Sha256::digest(bytes))
+}
 fn linked(meta: &fs::Metadata) -> bool {
     #[cfg(windows)]
     {
@@ -670,6 +933,9 @@ mod linux {
         Ok(())
     }
 }
+#[cfg(all(test, windows))]
+#[path = "native_file_ops/in_place_tests.rs"]
+mod in_place_tests;
 #[cfg(test)]
 #[path = "native_file_ops/tests.rs"]
 mod tests;
