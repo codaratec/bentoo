@@ -2,7 +2,11 @@
 //! The same Rust SWC eraser family used by Amaro, with no JS/WASM host.
 use super::invalid;
 use std::{collections::BTreeSet, io};
-use swc_common::{errors::Handler, sync::Lrc, FileName, Globals, SourceMap, GLOBALS};
+use swc_common::{
+    errors::{Handler, HANDLER},
+    sync::Lrc,
+    FileName, Globals, SourceMap, GLOBALS,
+};
 use swc_ecma_ast::{CallExpr, Callee, EsVersion, ExportAll, ImportDecl, NamedExport};
 use swc_ecma_parser::{lexer::Lexer, EsSyntax, Parser, StringInput, Syntax, TsSyntax};
 use swc_ecma_visit::{Visit, VisitWith};
@@ -98,18 +102,25 @@ pub fn erase(source: &str, filename: &str) -> io::Result<String> {
     GLOBALS.set(&Globals::new(), || {
         let cm: Lrc<SourceMap> = Default::default();
         let handler = Handler::with_emitter_writer(Box::new(io::sink()), Some(cm.clone()));
-        let result = swc_ts_fast_strip::operate(
-            &cm,
-            &handler,
-            source.to_string(),
-            swc_ts_fast_strip::Options {
-                module: Some(true),
-                filename: Some(filename.into()),
-                mode: swc_ts_fast_strip::Mode::StripOnly,
-                ..Default::default()
-            },
-        )
-        .map_err(|e| invalid(format!("{filename}: {e}")))?;
+        // SWC 52's erasure visitor emits unsupported-syntax diagnostics through
+        // this scoped handler, independently of operate's parser-handler arg.
+        // Without binding it, enum/namespace/parameter-property diagnostics are
+        // silently absent even though handler.has_errors() is checked below.
+        let result = HANDLER
+            .set(&handler, || {
+                swc_ts_fast_strip::operate(
+                    &cm,
+                    &handler,
+                    source.to_string(),
+                    swc_ts_fast_strip::Options {
+                        module: Some(true),
+                        filename: Some(filename.into()),
+                        mode: swc_ts_fast_strip::Mode::StripOnly,
+                        ..Default::default()
+                    },
+                )
+            })
+            .map_err(|e| invalid(format!("{filename}: {e}")))?;
         if handler.has_errors() || result.map.is_some() {
             return Err(invalid(format!(
                 "{filename}: type erasure reported errors or an unexpected source map"
