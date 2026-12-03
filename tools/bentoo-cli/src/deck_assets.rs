@@ -582,7 +582,8 @@ pub(crate) struct Stage {
     nonce: Vec<u8>,
     _handle: File,
 }
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct DirectoryIdentity {
     volume: u64,
     id: [u8; 16],
@@ -599,6 +600,17 @@ pub(crate) fn directory_identity(path: &Path) -> io::Result<(File, DirectoryIden
     let handle = options.open(&path)?;
     if !handle.metadata()?.is_dir() || linked(&handle.metadata()?) {
         return Err(invalid("stage is not a direct directory"));
+    }
+    let identity = handle_identity(&handle)?;
+    Ok((handle, identity))
+}
+
+/// Identity of the already-opened filesystem object, without re-opening a
+/// pathname. Callers retain their no-follow/ancestor and handle sharing policy.
+pub(crate) fn handle_identity(handle: &File) -> io::Result<DirectoryIdentity> {
+    let metadata = handle.metadata()?;
+    if linked(&metadata) || !(metadata.is_file() || metadata.is_dir()) {
+        return Err(invalid("filesystem identity requires a direct regular object"));
     }
     #[cfg(windows)]
     {
@@ -636,13 +648,10 @@ pub(crate) fn directory_identity(path: &Path) -> io::Result<(File, DirectoryIden
         if ok == 0 {
             return Err(io::Error::last_os_error());
         }
-        Ok((
-            handle,
-            DirectoryIdentity {
-                volume: info.volume,
-                id: info.id,
-            },
-        ))
+        Ok(DirectoryIdentity {
+            volume: info.volume,
+            id: info.id,
+        })
     }
     #[cfg(unix)]
     {
@@ -650,13 +659,10 @@ pub(crate) fn directory_identity(path: &Path) -> io::Result<(File, DirectoryIden
         let meta = handle.metadata()?;
         let mut id = [0; 16];
         id[..8].copy_from_slice(&meta.ino().to_le_bytes());
-        Ok((
-            handle,
-            DirectoryIdentity {
-                volume: meta.dev(),
-                id,
-            },
-        ))
+        Ok(DirectoryIdentity {
+            volume: meta.dev(),
+            id,
+        })
     }
     #[cfg(not(any(windows, unix)))]
     {
