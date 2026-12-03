@@ -461,6 +461,11 @@ pub(crate) fn private_dir(path: &Path) -> io::Result<()> {
     }
     #[cfg(not(unix))]
     fs::create_dir(path)?;
+    protect_private_dir(path)
+}
+pub(crate) fn protect_private_dir(path: &Path) -> io::Result<()> {
+    #[cfg(not(windows))]
+    let _ = path;
     #[cfg(windows)]
     {
         use std::process::{Command, Stdio};
