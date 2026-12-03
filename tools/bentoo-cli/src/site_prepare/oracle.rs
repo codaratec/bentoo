@@ -481,6 +481,21 @@ fn site_prepare_complete_original_local_program_and_crypto_oracle() {
     );
     cases += 1;
     assert_eq!(cases, 26);
+    // An original try/catch may not turn an unsupported capability into a
+    // successful finite replay. These are protocol controls, not new original
+    // program variants or replacement implementations of its release gates.
+    for call in [
+        "globalThis.__publishOracle.execFileSync('git',['push'])",
+        "globalThis.__publishOracle.homedir()",
+        "fetch('https://outside.invalid/publication')",
+    ] {
+        let program = format!("try{{{call}}}catch{{}};globalThis.__publishOracle.process.exit(0)");
+        let input = json!({"program":program,"windows":cfg!(windows),"files":{},"directories":[],"args":["--dry"]});
+        let script = format!("const input={input};\n{}", include_str!("oracle_io.js"));
+        let output = crate::home_web_build::bounded_worker(&mut page, &script).unwrap();
+        assert_eq!(output["ok"], false);
+        assert!(!output["denied"].as_array().unwrap().is_empty());
+    }
     assert!(!page
         .take_events()
         .iter()
