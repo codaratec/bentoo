@@ -598,6 +598,13 @@ pub fn run(args: &[String], default_root: &Path) -> io::Result<()> {
             "unsupported source-file rig; unported tests remain blocked",
         ));
     }
+    for rig in &selected {
+        for key in registry::ambient_keys(rig) {
+            if std::env::var_os(key).is_some() {
+                return Err(invalid(format!("source-file rig {} refuses inherited {key}; only its reviewed default fixture is supported", rig.name)));
+            }
+        }
+    }
     let root = crate::canonical_root(root)?;
     let rules = selected
         .iter()
