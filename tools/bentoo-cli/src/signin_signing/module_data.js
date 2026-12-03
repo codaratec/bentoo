@@ -3,7 +3,7 @@ const denied=[],push=Array.prototype.push.bind(denied),send=__homeSend;
 const deny=name=>{push(name);throw Error(`sign-in module capability refused: ${name}`)};
 for(const name of ['fetch','importScripts','close','setTimeout','setInterval','requestAnimationFrame'])Object.defineProperty(globalThis,name,{value:()=>deny(name),configurable:false,writable:false});
 for(const name of ['WebSocket','XMLHttpRequest','WebTransport','EventSource','Worker','MessageChannel','BroadcastChannel'])Object.defineProperty(globalThis,name,{value:class{constructor(){deny(name)}},configurable:false,writable:false});
-for(const name of ['process','global','Buffer','require'])Object.defineProperty(globalThis,name,{get:()=>deny(name),configurable:false});
+for(const name of ['process','global','Buffer','require','self','window','document','location','navigator'])Object.defineProperty(globalThis,name,{get:()=>deny(name),configurable:false});
 const make=URL.createObjectURL.bind(URL),NativeBlob=Blob,descriptors=Object.getOwnPropertyDescriptors,entries=Object.entries,isArray=Array.isArray,create=Object.create,define=Object.defineProperty;
 const data=(object,label)=>{if(!object||typeof object!=='object'||isArray(object))throw Error(`${label} must export plain data`);const out=create(null);for(const[key,d]of entries(descriptors(object))){if(!d.enumerable)continue;if(!('value'in d))throw Error(`${label} uses a getter`);define(out,key,{enumerable:true,value:d.value})}return out};
 try{
