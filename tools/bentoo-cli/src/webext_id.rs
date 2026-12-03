@@ -266,7 +266,8 @@ pub fn build(root: &Path, options: &Options) -> io::Result<Report> {
     let mut report = Report {
         command: "webext-id",
         check: options.workspace.is_none(),
-        eraser: "native Rust SWC fast-strip 61.0.0; strip-only; no JS/WASM host",
+        eraser:
+            "native Rust SWC fast-strip 52.0.0; strip-only; legacy byte layout; no JS/WASM host",
         original_authority: SOURCE,
         files,
         extra_files,

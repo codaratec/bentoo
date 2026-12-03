@@ -92,6 +92,9 @@ fn parse_imports(source: &str, filename: &str, typescript: bool) -> io::Result<I
 }
 
 pub fn erase(source: &str, filename: &str) -> io::Result<String> {
+    // Version 52 preserves the shipped Node/Amaro byte layout: erased non-ASCII
+    // text uses same-width Unicode whitespace and ASI guards are conditional.
+    // Newer erasers have different bytes even when their JS behavior agrees.
     GLOBALS.set(&Globals::new(), || {
         let cm: Lrc<SourceMap> = Default::default();
         let handler = Handler::with_emitter_writer(Box::new(io::sink()), Some(cm.clone()));
