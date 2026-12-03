@@ -15,6 +15,8 @@ use std::{
 
 pub struct NativeDeps {
     pub esbuild: PathBuf,
+    /// Expected bytes from the lock-SRI-verified archive, not the current exe.
+    pub esbuild_sha256: String,
     pub typescript: PathBuf,
     pub modules: PathBuf,
 }
@@ -116,6 +118,12 @@ fn resolve_installed(root: &Path, extra: &[&str], install_missing: bool) -> io::
     } else {
         "bin/esbuild"
     });
+    let esbuild_sha256 = archived_file_hash(
+        &cache,
+        Path::new(&esbuild_key),
+        esbuild_spec,
+        if cfg!(windows) { "esbuild.exe" } else { "bin/esbuild" },
+    )?;
     let typescript = ts_dir.join(if cfg!(windows) {
         "lib/tsc.exe"
     } else {
@@ -134,9 +142,29 @@ fn resolve_installed(root: &Path, extra: &[&str], install_missing: bool) -> io::
     );
     Ok(NativeDeps {
         esbuild,
+        esbuild_sha256,
         typescript,
         modules: cache.join("node_modules"),
     })
+}
+
+fn archived_file_hash(cache: &Path, relative: &Path, spec: &Value, file: &str) -> io::Result<String> {
+    let integrity = spec["integrity"]
+        .as_str()
+        .ok_or_else(|| invalid("locked archive has no integrity"))?;
+    let expected = expected_digest(integrity)?;
+    let destination = checked_path(cache, relative, false)?;
+    let archive = checked_path(&destination, Path::new(SOURCE), false)?;
+    let bytes = bounded_read(&archive, ARCHIVE_LIMIT)?;
+    if !verified_archive(&bytes, &expected) {
+        return Err(invalid("tool source archive no longer matches its lock SRI"));
+    }
+    let manifest = inspect_archive(&bytes, spec, |_, _, _| Ok(()))?;
+    manifest
+        .files
+        .get(file)
+        .cloned()
+        .ok_or_else(|| invalid("locked archive has no declared native executable"))
 }
 
 fn admit_package(
@@ -743,6 +771,28 @@ mod tests {
         .unwrap();
         assert!(verify_installed(&fixture.root).is_err());
         assert!(!fixture.root.join("tools").exists());
+    }
+    #[test]
+    fn executable_digest_is_bound_to_archive_bytes_not_the_mutable_installed_file() {
+        let fixture = Fixture::new();
+        let bytes = good();
+        let destination = installed(&fixture, &bytes);
+        let mut locked = spec();
+        locked["integrity"] = json!(sri(&bytes));
+        let expected = digest(b"export const safe=1");
+        assert_eq!(
+            archived_file_hash(&fixture.cache, Path::new("node_modules/pkg"), &locked, "lib/tool.js").unwrap(),
+            expected
+        );
+        fs::write(destination.join("lib/tool.js"), b"changed between verification and copy").unwrap();
+        assert_eq!(
+            archived_file_hash(&fixture.cache, Path::new("node_modules/pkg"), &locked, "lib/tool.js").unwrap(),
+            expected
+        );
+        assert_ne!(digest(fs::read(destination.join("lib/tool.js")).unwrap()), expected);
+        assert!(archived_file_hash(&fixture.cache, Path::new("node_modules/pkg"), &locked, "unknown.exe").is_err());
+        fs::write(destination.join(SOURCE), b"changed archive").unwrap();
+        assert!(archived_file_hash(&fixture.cache, Path::new("node_modules/pkg"), &locked, "lib/tool.js").is_err());
     }
     #[test]
     fn locked_nested_dependency_resolution() {
