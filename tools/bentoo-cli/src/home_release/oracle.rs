@@ -451,7 +451,16 @@ fn complete_home_release_helper_and_original_assertion_blocks_match_native() {
         dirs.insert(p.into(), json!(names));
     }
     let cwd = translated(&json!(std::env::current_dir().unwrap()), &root, &w, false);
-    let input = json!({"files":files,"dirs":dirs,"cwd":cwd,"aliases":{"/w/alias":"/w/site","/w/dangling":"/w/site/missing"},"cases":cases,"envelopes":envelopes,"keys":[fake["public"],other["public"]]});
+    // holdsEarlierBuild deliberately catches ENOENT. Only these exact missing
+    // fixtures are declared; unknown caught reads remain independently sticky.
+    let missing = ["/w/not-build/build.json", "/w/missing/build.json"];
+    for path in missing {
+        let actual = translated(&json!(path), &root, &w, true);
+        assert!(!authority
+            .exists(Path::new(actual.as_str().unwrap()))
+            .unwrap());
+    }
+    let input = json!({"files":files,"dirs":dirs,"missing":missing,"cwd":cwd,"aliases":{"/w/alias":"/w/site","/w/dangling":"/w/site/missing"},"cases":cases,"envelopes":envelopes,"keys":[fake["public"],other["public"]]});
     let source = String::from_utf8(
         authority
             .snapshot
@@ -518,7 +527,7 @@ fn complete_home_release_helper_and_original_assertion_blocks_match_native() {
     )
     .unwrap();
     page.wait("document.readyState==='complete'").unwrap();
-    let script=format!("const mod=await import(URL.createObjectURL(new Blob([{}],{{type:'text/javascript'}})));__homeSend(await mod.exercise({}));",json!(fs::read_to_string(output).unwrap()),input);
+    let script=format!("const mod=await import(URL.createObjectURL(new Blob([{}],{{type:'text/javascript'}})));const value=await mod.exercise({});if(value.denied.length)throw Error('oracle refused '+JSON.stringify(value.denied));__homeSend(value);",json!(fs::read_to_string(output).unwrap()),input);
     let result = crate::home_web_build::bounded_worker(&mut page, &script).unwrap();
     assert_eq!(result["ok"], true, "{result:#}");
     assert_eq!(result["failures"], 0);
