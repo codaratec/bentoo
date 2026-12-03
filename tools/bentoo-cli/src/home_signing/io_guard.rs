@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 use super::*;
 use std::fs;
-const AUTHORITIES: [(&str, &str); 6] = [
+const AUTHORITIES: [(&str, &str); 7] = [
     (
         "scripts/sign-home-status.mjs",
         "c54650827315704f0184bdea0126f0ef2b924e24fd7e02ac88d398ffc1b42016",
@@ -25,6 +25,10 @@ const AUTHORITIES: [(&str, &str); 6] = [
     (
         "home/webext/src/tripwire-judge.js",
         "0dfdbfa79b4d0d5a5a2487dca016860508690010e0591a9ac2bd9773003a8b04",
+    ),
+    (
+        "home/webext/src/release.js",
+        "b9288d0c28e679394d6d4ae776d2a3f06c01b247931562f7c692844aac980c37",
     ),
 ];
 #[derive(Debug, Serialize)]

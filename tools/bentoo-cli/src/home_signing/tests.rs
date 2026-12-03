@@ -3,19 +3,19 @@ use super::*;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use p256::ecdsa::SigningKey;
 use std::fs;
-const T: &str = "2026-12-03T00:00:00.000Z";
-fn root() -> PathBuf {
+pub(super) const T: &str = "2026-12-03T00:00:00.000Z";
+pub(super) fn root() -> PathBuf {
     crate::default_root().unwrap().canonicalize().unwrap()
 }
-struct Fixture {
-    stage: crate::frontend::Stage,
-    key: PathBuf,
-    public: Value,
-    key_json: Value,
-    build: PathBuf,
+pub(super) struct Fixture {
+    pub(super) stage: crate::frontend::Stage,
+    pub(super) key: PathBuf,
+    pub(super) public: Value,
+    pub(super) key_json: Value,
+    pub(super) build: PathBuf,
 }
 impl Fixture {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         let stage = crate::frontend::Stage::new().unwrap();
         let key_json = key_json(7);
         let public = key_json["public"].clone();
@@ -63,7 +63,7 @@ impl Fixture {
             at: T,
         }
     }
-    fn served(&self) -> ServedOptions<'_> {
+    pub(super) fn served(&self) -> ServedOptions<'_> {
         ServedOptions {
             key: &self.key,
             build: &self.build,
@@ -74,13 +74,13 @@ impl Fixture {
             at: T,
         }
     }
-    fn write(&self, name: &str, value: &Value) -> PathBuf {
+    pub(super) fn write(&self, name: &str, value: &Value) -> PathBuf {
         let p = self.stage.path.join(name);
         fs::write(&p, self.sign(value)).unwrap();
         p
     }
 }
-fn key_json(n: u8) -> Value {
+pub(super) fn key_json(n: u8) -> Value {
     let secret = [n; 32];
     let signing = SigningKey::from_slice(&secret).unwrap();
     let point = signing.verifying_key().to_encoded_point(false);
@@ -89,7 +89,7 @@ fn key_json(n: u8) -> Value {
     private["d"] = json!(URL_SAFE_NO_PAD.encode(secret));
     json!({"public":public,"private":private})
 }
-fn release(id: &str, at: &str) -> Value {
+pub(super) fn release(id: &str, at: &str) -> Value {
     json!({"at":at,"workers":[],"origins":{"https://home.example":{"role":"library","files":{"/":{"sha256":"a".repeat(64),"bytes":10,"kind":"document","scripts":[{"sha256":id}],"elements":["script"]}}},"https://frame.example":{"role":"frame","files":{"/frame.html":{"sha256":"b".repeat(64),"bytes":4,"kind":"document","scripts":[],"elements":[]}}}}})
 }
 fn payload(raw: &str) -> Value {
@@ -126,6 +126,10 @@ fn description_hashes_exact_bytes_normalizes_only_inline_scripts_and_keeps_alias
     let mut seen = d.inputs.iter().map(|i| i.path.clone()).collect::<Vec<_>>();
     seen.sort();
     assert!(seen.contains(&f.build.join("library/_headers")));
+    // A JS UTF-16 slice may split a surrogate inside a malformed, oversized
+    // tag name. Rust JSON cannot represent that lone surrogate; never replace
+    // it and sign a different element sequence silently.
+    assert!(document_elements(&format!("<ab{}>", "😀".repeat(40))).is_err());
 }
 #[test]
 fn append_withdraw_retention_duplicate_times_and_safe_serials_are_explicit() {
@@ -355,6 +359,7 @@ fn whole_authority_drift_and_input_changes_are_not_laundered_into_signatures() {
         "scripts/sign-payload.mjs",
         "kernel/src/gate1.ts",
         "home/webext/src/tripwire-judge.js",
+        "home/webext/src/release.js",
     ] {
         let path = copy.join(name);
         fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -371,4 +376,14 @@ fn whole_authority_drift_and_input_changes_are_not_laundered_into_signatures() {
     snapshot.read(&f.key, 64 * 1024).unwrap();
     fs::write(&f.key, "changed after held read").unwrap();
     assert!(snapshot.verify().is_err());
+    let mut directory_snapshot = io_guard::Inputs::new();
+    directory_snapshot
+        .directory(&f.build.join("library"))
+        .unwrap();
+    fs::write(
+        f.build.join("library/added-after-description.js"),
+        "new unlisted file",
+    )
+    .unwrap();
+    assert!(directory_snapshot.verify().is_err());
 }
