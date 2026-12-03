@@ -75,6 +75,13 @@ fn linked(m: &fs::Metadata) -> bool {
     }
 }
 pub(crate) fn direct(path: &Path) -> io::Result<()> {
+    checked_direct_path(path).map(|_| ())
+}
+
+/// Reconstruct only after checking each actual ancestor. A Windows verbatim
+/// spelling may contain slash-separated Normal components which Win32's open
+/// does not itself accept; never canonicalize first and hide a link or '..'.
+pub(crate) fn checked_direct_path(path: &Path) -> io::Result<PathBuf> {
     if !path.is_absolute() {
         return Err(invalid("deck assets require an absolute local path"));
     }
@@ -110,16 +117,16 @@ pub(crate) fn direct(path: &Path) -> io::Result<()> {
             return Err(invalid("deck asset links and reparse points are forbidden"));
         }
     }
-    Ok(())
+    Ok(current)
 }
 fn read(path: &Path, limit: u64) -> io::Result<Vec<u8>> {
-    direct(path)?;
-    let meta = fs::symlink_metadata(path)?;
+    let path = checked_direct_path(path)?;
+    let meta = fs::symlink_metadata(&path)?;
     if !meta.is_file() || meta.len() > limit {
         return Err(invalid("deck asset must be a bounded regular file"));
     }
     let mut bytes = vec![];
-    File::open(path)?.take(limit + 1).read_to_end(&mut bytes)?;
+    File::open(&path)?.take(limit + 1).read_to_end(&mut bytes)?;
     if bytes.len() as u64 > limit {
         return Err(invalid("deck asset grew beyond its budget"));
     }
@@ -581,7 +588,7 @@ pub(crate) struct DirectoryIdentity {
     id: [u8; 16],
 }
 pub(crate) fn directory_identity(path: &Path) -> io::Result<(File, DirectoryIdentity)> {
-    direct(path)?;
+    let path = checked_direct_path(path)?;
     let mut options = OpenOptions::new();
     options.read(true);
     #[cfg(windows)]
@@ -589,7 +596,7 @@ pub(crate) fn directory_identity(path: &Path) -> io::Result<(File, DirectoryIden
         use std::os::windows::fs::OpenOptionsExt;
         options.custom_flags(0x02000000 | 0x00200000);
     }
-    let handle = options.open(path)?;
+    let handle = options.open(&path)?;
     if !handle.metadata()?.is_dir() || linked(&handle.metadata()?) {
         return Err(invalid("stage is not a direct directory"));
     }
