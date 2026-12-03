@@ -526,7 +526,7 @@ fn module_page(f: &Fixture, tree: &Path, extra: bool) -> (browser::Browser, brow
             json!({"path":path,"parent":path.parent().unwrap()})
         })
         .collect();
-    fs::write(f.path.join("fs.mjs"),format!(r#"import {{facts,reads,operations,deny}} from './context.mjs';const writes={},fixture={},extra={extra};let at=0;
+    fs::write(f.path.join("fs.mjs"),format!(r#"import {{facts,reads,operations,denied,deny}} from './context.mjs';const writes={},fixture={},extra={extra};let at=0;
 export function readdirSync(path,options){{if(arguments.length!==2||!options||Object.keys(options).join(',')!=='withFileTypes'||options.withFileTypes!==true||!Object.hasOwn(facts,path))return deny('readdir');if(extra&&at!==8)return deny('fixture walk before complete native preparation');reads.push(path);return facts[path].map(row=>({{name:row.name,isDirectory(){{if(row.kind==='git')return deny('Git metadata inspected');return row.kind==='directory'}}}}))}}
 export function mkdirSync(path,options){{const expected=writes[Math.floor(at/2)];if(!extra||at%2!==0||!expected||path!==expected.parent||JSON.stringify(options)!=='{{"recursive":true}}')return deny('mkdir');operations.push(['mkdir',path]);at++}}
 export function writeFileSync(path,value){{const expected=writes[Math.floor(at/2)];if(!extra||at%2!==1||!expected||path!==expected.path||value!=='x')return deny('write');operations.push(['write',path]);at++}}
