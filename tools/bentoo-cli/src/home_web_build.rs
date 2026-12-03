@@ -10,6 +10,10 @@ mod browser_tests;
 mod build;
 #[path = "home_web_build/compiler.rs"]
 mod compiler;
+#[path = "home_web_build/directory.rs"]
+mod directory;
+pub use directory::pinned_directory_data;
+pub use inputs::InputReceipt as DirectoryInputReceipt;
 #[path = "home_web_build/inputs.rs"]
 mod inputs;
 #[path = "home_web_build/options.rs"]
