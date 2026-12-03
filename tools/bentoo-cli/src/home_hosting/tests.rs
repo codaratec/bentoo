@@ -88,3 +88,123 @@ fn shared_policy_keeps_first_directive_and_multiple_enforced_policies() {
         .unwrap()
         .is_some());
 }
+
+#[test]
+fn identity_zone_and_vacuity_rows_are_never_silent_success() {
+    let empty = evaluate(&[], &EvaluationOptions::default()).unwrap();
+    assert!(empty
+        .iter()
+        .any(|r| r.id == "rp-no-webauthn" && !r.fails.is_empty()));
+    let live = evaluate(
+        &[],
+        &EvaluationOptions {
+            live: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(live.last().unwrap().id, "reachable");
+    assert_eq!(live.last().unwrap().fails.len(), 4);
+    let records=parse_zone_listing("$ORIGIN bento.page.\nid 1 IN A 192.0.2.1\nsignin.id 1 IN CNAME service.example.\n_acme.id 1 IN TXT \"a;b\"\n").unwrap();
+    assert!(zone_problems(&records, RP, SIGNIN).fails.is_empty());
+    let bad =
+        parse_zone_listing("id.bento.page. IN NS ns.example.\nstage.id.bento.page. IN A 192.0.2.2")
+            .unwrap();
+    let result = zone_problems(&bad, RP, SIGNIN);
+    assert_eq!(result.fails.len(), 2);
+    assert!(zone_rows(&[], true, &default_hosts()).unwrap()[0].fails[0].contains("no --zone"));
+}
+#[test]
+fn identity_repo_and_staged_scans_use_actual_bytes_and_refuse_unreviewed_module_init() {
+    let s = crate::deck_assets::owned_stage(&std::env::temp_dir().canonicalize().unwrap()).unwrap();
+    for dir in ["site-src/id-host/well-known", "scripts"] {
+        fs::create_dir_all(s.path.join(dir)).unwrap();
+    }
+    fs::write(s.path.join("site-src/index.html"), "<!doctype html>").unwrap();
+    for name in ["apple-app-site-association", "assetlinks.json"] {
+        fs::write(s.path.join("site-src/id-host/well-known").join(name), "{}").unwrap();
+    }
+    fs::write(
+        s.path.join("scripts/well-known.mjs"),
+        "export const RP_HOST='id.bento.page';",
+    )
+    .unwrap();
+    let mut reads = evidence::ReadSet::new(&root()).unwrap();
+    assert!(repo::repo(&mut reads, &s.path)
+        .unwrap()
+        .iter()
+        .all(|r| r.fails.is_empty()));
+    reads.verify().unwrap();
+    fs::write(s.path.join("site-src/leak.json"), b"{\"origins\"\xa0:[]}").unwrap();
+    let mut reads = evidence::ReadSet::new(&root()).unwrap();
+    assert!(!repo::scan(
+        &mut reads,
+        &s.path.join("site-src"),
+        Some(&s.path.join("site-src/id-host")),
+        "fixture"
+    )
+    .unwrap()
+    .fails
+    .is_empty());
+    fs::write(
+        s.path.join("scripts/well-known.mjs"),
+        "export const RP_HOST='id.bento.page';throw Error('must not be ignored');",
+    )
+    .unwrap();
+    assert!(
+        !repo::repo(&mut evidence::ReadSet::new(&root()).unwrap(), &s.path)
+            .unwrap()
+            .iter()
+            .find(|r| r.id == "one-rp")
+            .unwrap()
+            .fails
+            .is_empty()
+    );
+}
+#[test]
+fn identity_probe_plan_and_dns_http_seams_preserve_every_original_target() {
+    struct FixtureTransport {
+        fetches: Vec<String>,
+        names: Vec<String>,
+    }
+    impl Transport for FixtureTransport {
+        fn fetch(&mut self, p: &FetchProbe) -> io::Result<FetchOutcome> {
+            self.fetches.push(p.url.clone());
+            Ok(FetchOutcome::Answered {
+                status: 404,
+                headers: BTreeMap::new(),
+                body: String::new(),
+            })
+        }
+        fn resolve(&mut self, p: &DnsProbe) -> io::Result<(Vec<String>, Option<String>)> {
+            self.names.push(p.host.clone());
+            Ok((vec![], Some("ENOTFOUND".into())))
+        }
+    }
+    let mut f = FixtureTransport {
+        fetches: vec![],
+        names: vec![],
+    };
+    let options = GatherOptions {
+        label: Some("abc123".into()),
+        ..Default::default()
+    };
+    let obs = gather_with(&default_hosts(), &options, &mut f).unwrap();
+    assert_eq!(f.fetches.len(), 16);
+    assert_eq!(
+        f.names,
+        vec![
+            "xabc123.id.bento.page",
+            "www.id.bento.page",
+            "xabc123.signin.id.bento.page"
+        ]
+    );
+    assert_eq!(obs.len(), 19);
+    assert!(f.fetches.contains(&"https://id.bento.page/void".into()));
+    assert!(f
+        .fetches
+        .contains(&"https://home.bento.page/bento-probe-abc123".into()));
+    let mut hosts = default_hosts();
+    hosts.insert("signin".into(), "secret@other.example".into());
+    assert!(probes(&hosts, &options).is_err());
+}
