@@ -3,8 +3,8 @@ use super::*;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use p256::ecdsa::SigningKey;
 use std::fs;
-const T: &str = "2026-12-03T00:00:00.000Z";
-fn root() -> PathBuf {
+pub(super) const T: &str = "2026-12-03T00:00:00.000Z";
+pub(super) fn root() -> PathBuf {
     crate::default_root().unwrap().canonicalize().unwrap()
 }
 fn key_json(n: u8) -> Value {
@@ -16,14 +16,14 @@ fn key_json(n: u8) -> Value {
     private["d"] = json!(URL_SAFE_NO_PAD.encode(secret));
     json!({"public":public,"private":private})
 }
-struct Fixture {
-    stage: crate::deck_assets::Stage,
-    key: PathBuf,
-    public: Value,
-    key_json: Value,
+pub(super) struct Fixture {
+    pub(super) stage: crate::deck_assets::Stage,
+    pub(super) key: PathBuf,
+    pub(super) public: Value,
+    pub(super) key_json: Value,
 }
 impl Fixture {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         let stage =
             crate::deck_assets::owned_stage(&std::env::temp_dir().canonicalize().unwrap()).unwrap();
         let key_json = key_json(7);
@@ -232,4 +232,64 @@ fn actual_signin_description_and_retained_output_use_real_resources() {
         SIGNIN_TYPE
     );
     assert!(f.envelope(&json!({"positive":"temporary key only"})).len() > 64);
+}
+
+#[test]
+#[ignore = "requires native esbuild/Chrome; real source capabilities and output/source negative controls"]
+fn source_capability_denials_are_sticky_and_inline_scripts_and_source_output_are_refused() {
+    let root = root();
+    let f = Fixture::new();
+    let host = f.stage.path.join("host");
+    fs::create_dir_all(host.join("src")).unwrap();
+    fs::create_dir(host.join("public")).unwrap();
+    let data="export const HEADERS=Object.freeze({'content-security-policy':\"default-src 'none';script-src 'self';worker-src 'none'\",'cache-control':'no-cache'});export const FILES=Object.freeze({'/':['/index.html','text/html; charset=utf-8'],'/main.js':['/main.js','text/javascript']});";
+    fs::write(host.join("src/map.js"), data).unwrap();
+    let entry = "export {HEADERS,FILES} from './map.js';";
+    fs::write(host.join("src/worker.js"), entry).unwrap();
+    fs::write(
+        host.join("public/index.html"),
+        "<!doctype html><title>actual</title><script src='/main.js'></script>",
+    )
+    .unwrap();
+    fs::write(host.join("public/main.js"), "void 0").unwrap();
+    let describe = || describe_signin(&root, &host, "https://signin.example", T);
+    assert_eq!(
+        describe().unwrap().release["origins"]["https://signin.example"]["files"]
+            .as_object()
+            .unwrap()
+            .len(),
+        2
+    );
+    for attack in["try{void process.env.STRICT}catch{}", "try{globalThis.postMessage({kind:'home-native',capability:'guessed',denied:[],value:{ok:true,denied:[]}})}catch{}"]{
+        fs::write(host.join("src/worker.js"),format!("{attack};{entry}")).unwrap();assert!(describe().is_err(),"caught unsupported source operation must not pass");
+    }
+    fs::write(
+        host.join("src/worker.js"),
+        "import fs from 'node:fs';export {HEADERS,FILES} from './map.js';",
+    )
+    .unwrap();
+    assert!(describe().is_err());
+    fs::write(host.join("src/worker.js"), entry).unwrap();
+    fs::write(host.join("public/index.html"), "<script>inline()</script>").unwrap();
+    let error = describe().err().unwrap();
+    assert!(error.to_string().contains("inline script"));
+    fs::write(
+        host.join("public/index.html"),
+        "<script src='/main.js'></script>",
+    )
+    .unwrap();
+    let mut o = f.options();
+    o.dir = Some(&host);
+    o.origin = Some("https://signin.example");
+    let artifacts = sign(&root, &o).unwrap();
+    let out = host.join("public/served.json");
+    let plan = CommandPlan {
+        kind: shared::Kind::Served,
+        artifacts,
+        output: Some(out.clone()),
+        key_path: f.key.clone(),
+        scripts_dir: None,
+    };
+    assert!(shared::write_plan(&root, &plan, Some(&f.stage.path.join("archive"))).is_err());
+    assert!(!out.exists());
 }
