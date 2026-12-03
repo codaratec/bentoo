@@ -8,12 +8,12 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-struct Fixture {
-    path: PathBuf,
+pub(super) struct Fixture {
+    pub(super) path: PathBuf,
     parent: PathBuf,
 }
 impl Fixture {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         static NEXT: AtomicU64 = AtomicU64::new(0);
         let parent = std::env::temp_dir().canonicalize().unwrap();
         let path = parent.join(format!(
@@ -38,7 +38,7 @@ impl Fixture {
             self.path.join("archive/displaced"),
         ]
     }
-    fn ready(&self) -> [PathBuf; 3] {
+    pub(super) fn ready(&self) -> [PathBuf; 3] {
         let paths = self.paths();
         fs::write(&paths[0], b"new candidate").unwrap();
         fs::write(&paths[1], b"expected original").unwrap();
@@ -59,7 +59,7 @@ impl Drop for Fixture {
         }
     }
 }
-fn contents(path: &Path) -> Vec<u8> {
+pub(super) fn contents(path: &Path) -> Vec<u8> {
     fs::read(path).unwrap()
 }
 
@@ -229,7 +229,7 @@ fn native_replacement_phase_two_failure_explicitly_keeps_previous_at_source() {
     assert_eq!(contents(&displaced), b"concurrent backup entry");
 }
 
-fn link_file(target: &Path, link: &Path) {
+pub(super) fn link_file(target: &Path, link: &Path) {
     #[cfg(windows)]
     std::os::windows::fs::symlink_file(target, link)
         .expect("Windows symlink control requires actual local symlink capability");
