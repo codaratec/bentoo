@@ -8,11 +8,18 @@ use serde_json::{json, Map, Value};
 use std::{
     io::{self, Read, Write},
     path::Path,
-    process::{Command, Stdio},
+    process::{Child, Command, Stdio},
     thread,
     time::{Duration, Instant},
 };
 const LIMIT: usize = 128 * 1024 * 1024;
+struct ServiceChild(Child);
+impl Drop for ServiceChild {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
 fn put32(out: &mut Vec<u8>, n: usize) -> io::Result<()> {
     out.extend_from_slice(&u32::try_from(n).map_err(invalid)?.to_le_bytes());
     Ok(())
@@ -143,24 +150,29 @@ pub fn build(
     let mut packet = vec![];
     put32(&mut packet, payload.len())?;
     packet.extend(payload);
-    let mut child = Command::new(executable)
-        .arg("--service=0.28.1")
-        .current_dir(repo)
-        .env_remove("NODE_OPTIONS")
-        .env_remove("NODE_PATH")
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()?;
+    let mut child = ServiceChild(
+        Command::new(executable)
+            .arg("--service=0.28.1")
+            .current_dir(repo)
+            .env_remove("NODE_OPTIONS")
+            .env_remove("NODE_PATH")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()?,
+    );
     let mut input = child
+        .0
         .stdin
         .take()
         .ok_or_else(|| invalid("compiler has no stdin"))?;
     let output = child
+        .0
         .stdout
         .take()
         .ok_or_else(|| invalid("compiler has no stdout"))?;
     let error = child
+        .0
         .stderr
         .take()
         .ok_or_else(|| invalid("compiler has no stderr"))?;
@@ -172,27 +184,27 @@ pub fn build(
         let mut b = vec![];
         error.take(65537).read_to_end(&mut b).map(|_| b)
     });
-    if let Err(e) = input.write_all(&packet) {
-        let _ = child.kill();
-        let _ = child.wait();
-        drop(input);
-        let _ = reader.join();
-        let _ = errors.join();
-        return Err(e);
-    }
-    drop(input);
+    // Input writing is inside the same deadline as the child, not a blocking
+    // write before the timer. Killing a timed-out child closes all three pipes.
+    let writer = thread::spawn(move || input.write_all(&packet));
     let until = Instant::now() + Duration::from_secs(120);
     let status = loop {
-        if let Some(status) = child.try_wait()? {
+        if let Some(status) = child.0.try_wait()? {
             break status;
         }
         if Instant::now() >= until {
-            let _ = child.kill();
-            let _ = child.wait();
+            let _ = child.0.kill();
+            let _ = child.0.wait();
+            let _ = writer.join();
+            let _ = reader.join();
+            let _ = errors.join();
             return Err(invalid("native compiler service timed out"));
         }
         thread::sleep(Duration::from_millis(10));
     };
+    writer
+        .join()
+        .map_err(|_| invalid("compiler input writer panicked"))??;
     let output = reader
         .join()
         .map_err(|_| invalid("compiler output reader panicked"))??;
@@ -231,7 +243,14 @@ fn response(output: &[u8]) -> io::Result<Value> {
     }
     for kind in ["errors", "warnings"] {
         if result[kind].as_array().is_none_or(|v| !v.is_empty()) {
-            return Err(invalid(format!("native compiler {kind}: {}", result[kind])));
+            return Err(invalid(format!(
+                "native compiler {kind}: {}",
+                result[kind]
+                    .to_string()
+                    .chars()
+                    .take(4096)
+                    .collect::<String>()
+            )));
         }
     }
     if result.get("error").is_some() {

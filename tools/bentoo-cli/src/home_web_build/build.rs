@@ -171,6 +171,12 @@ fn module_value(module: Option<&str>) -> io::Result<Option<Value>> {
 impl Prepared {
     pub fn new(root: &Path, options: &Options, brand: bool) -> io::Result<Self> {
         options::reject_environment()?;
+        if options.histories.len() > 4 {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "home recognizes four apps and admits at most four distinct signed histories",
+            ));
+        }
         let mut snapshot = Snapshot::capture(root)?;
         let stage = owned_stage(&std::env::temp_dir().canonicalize()?)?;
         let browser = Browser::launch_with_proxy(&"127.0.0.1:9".parse().map_err(invalid)?)?;
