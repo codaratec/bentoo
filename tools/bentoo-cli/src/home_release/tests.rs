@@ -169,6 +169,12 @@ fn home_release_held_served_verifies_exact_type_key_first_and_safe_serial() {
         .to_string()
         .contains("already published"));
     opts.first = false;
+    opts.dev_key = Some(Value::Null);
+    assert!(
+        served_list_check(Some(&signed), &opts, &k["public"]).is_ok(),
+        "nullish devKey uses production anchor"
+    );
+    opts.dev_key = None;
     for number in ["1.0", "1e0"] {
         let raw = format!(
             "{{\"type\":\"bento/home-web/served\",\"v\":{number},\"serial\":3,\"releases\":[]}}"
@@ -187,6 +193,15 @@ fn home_release_held_served_verifies_exact_type_key_first_and_safe_serial() {
         .to_string()
         .contains("does not verify"));
     opts.dev = true;
+    for falsy in [json!(false), json!(0), json!("")] {
+        let mut first = opts.clone();
+        first.first = true;
+        first.dev_key = Some(falsy);
+        assert!(served_list_check(None, &first, &k["public"])
+            .unwrap_err()
+            .to_string()
+            .contains("throwaway key only"));
+    }
     assert!(served_list_check(Some(&signed), &opts, &k["public"])
         .unwrap_err()
         .to_string()
