@@ -391,6 +391,10 @@ fn complete_home_release_helper_and_original_assertion_blocks_match_native() {
         ),
     ] {
         let site = format!("/w/list-{name}");
+        // These cases test list presence, not an absent deployment directory.
+        // Keep the real site's empty directory so the native read snapshot
+        // need not inspect unrelated alias fixtures in their common parent.
+        fs::create_dir_all(w.join(format!("list-{name}"))).unwrap();
         if let Some(held) = held {
             let target = w.join(format!("list-{name}/releases/home-web/served.json"));
             fs::create_dir_all(target.parent().unwrap()).unwrap();
