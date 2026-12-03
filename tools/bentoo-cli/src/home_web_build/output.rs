@@ -1354,11 +1354,30 @@ mod tests {
             .map(|p| (p.to_string(), format!("{p}: {n}\n").into_bytes()))
             .collect()
     }
+    fn lock_evidence(path: &Path) -> String {
+        direct(path).unwrap();
+        let metadata = fs::symlink_metadata(path).unwrap();
+        assert!(metadata.is_file());
+        assert_eq!(metadata.len(), 0);
+        // A Windows exclusive byte-range lock deliberately prevents ReadFile,
+        // including an otherwise harmless empty read. Metadata-only identity
+        // evidence verifies the exact object without bypassing that lock.
+        serde_json::to_string(&native_file_ops::file_identity(path).unwrap().1).unwrap()
+    }
     fn snapshot(path: &Path) -> BTreeMap<String, String> {
         FILES
             .iter()
             .chain([MANIFEST, OWNER, LOCK].iter())
-            .map(|p| (p.to_string(), digest(&path.join(p)).unwrap()))
+            .map(|p| {
+                (
+                    p.to_string(),
+                    if *p == LOCK {
+                        lock_evidence(&path.join(p))
+                    } else {
+                        digest(&path.join(p)).unwrap()
+                    },
+                )
+            })
             .collect()
     }
     #[test]
@@ -1640,7 +1659,10 @@ mod tests {
                 );
                 assert!(owned.check().is_err());
                 assert!(moved.is_file());
-                assert_eq!(file_bytes(&out.join(LOCK)).unwrap(), b"");
+                assert_ne!(
+                    lock_evidence(&out.join(LOCK)),
+                    serde_json::to_string(&owned.lock_identity).unwrap()
+                );
             }
             Err(_) => {
                 // Windows' pinned handle forbids deleting/renaming the lock.
@@ -1649,6 +1671,10 @@ mod tests {
                     "Unix lock pathname unexpectedly could not be renamed"
                 );
                 owned.check().unwrap();
+                assert_eq!(
+                    lock_evidence(&out.join(LOCK)),
+                    serde_json::to_string(&owned.lock_identity).unwrap()
+                );
                 assert!(Owned::open(&out).unwrap().lock().is_err());
             }
         }
