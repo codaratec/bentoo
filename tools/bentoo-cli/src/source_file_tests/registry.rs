@@ -14,6 +14,12 @@ mod extra;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter().chain(extra::EXTRA.iter())
 }
+pub(super) fn ambient_keys(rig: &Rig) -> &'static [&'static str] {
+    match rig.name {
+        "webauthn" => &["WEBAUTHN_FIXTURE"],
+        _ => &[],
+    }
+}
 pub(super) fn declared_missing(rig: &Rig) -> &'static [&'static str] {
     // The original rig explicitly tries this historical optional module and
     // catches ENOENT. No wildcard or unknown path can become a missing input.
