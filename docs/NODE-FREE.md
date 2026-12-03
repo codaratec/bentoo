@@ -781,3 +781,36 @@ tools. Remaining old test variants, nested process supervisors, full CI/release/
 publication and server/watch/daemon flows still require migration. Browser
 editor TypeScript-to-Rust migration also remains incomplete; the eight separate
 WASM products and their frozen document/signing identities remain intact.
+
+Final Windows verification at code `6656daa4`: all 628 ordinary native test
+executions, fmt, strict all-target Clippy and the optimized CLI build passed.
+Focused identity generation, sign-in signing, historical-save, original-source
+and output-guard tests passed, including a real filtered Git clone whose
+missing manifest was refused without lazy fetching. Windows controls exercise
+the actual locked file handle; Linux controls are registered but were not run
+locally. Original generator output matched all nine current modules exactly.
+
+The optimized CLI independently exercised fresh identity output, verified real
+sign-in signatures and same-file serial updates, checked archived prior bytes,
+and collected one local signed historical publication through a real Ctrl+S
+download. Signing used only ephemeral fixture keys. No production private key,
+release publication or deployment was used. CI registration passed 2,912
+assertions; that catalog check does not execute historical rigs.
+
+All eight apps and the converter rebuilt and passed semantic, splice, separate
+WASM and offline Chrome checks, including actual DOCX import/conversion and
+XLSX edit/export/save/reopen flows. Every product HTML remained byte-identical
+to the previous verified build. The eight local HTTP200 bodies matched disk
+and that baseline; the four launcher assets matched authored bytes. Actual
+extension checks/packing and read-only local site verification also passed,
+with seven site files, ten URLs and zero differences.
+
+The sealed run passed seventeen providers and sixteen commands, with equal
+actual/staged source hashes, zero diagnostics and sixteen learned memory
+measurements. Its 194 source/timezone/variant cases executed 139,867 original
+assertions, including all 58/3,222 source-file cases. Node/npm/npx denial logs
+stayed absent. The strict audit still correctly exits 1: 177 available mapped
+equivalents, 614 historical rigs, 833 legacy command lines and 111 JavaScript
+or unreviewed actions. These are separate inventories, not completion ratios.
+Only the selected checks passed; overall migration and release eligibility
+remain false.
