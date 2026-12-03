@@ -5,6 +5,8 @@
 #[path = "source_file_tests/migration12_css.rs"]
 mod css_hooks;
 mod directories;
+#[path = "source_file_tests/migration14_caps.rs"]
+mod migration14_caps;
 mod registry;
 mod snapshot;
 #[cfg(test)]
@@ -556,6 +558,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         .map(String::as_str)
         .collect::<Vec<_>>();
     let cwd = registry::cwd_context(rig);
+    let default_namespace = registry::default_fs_namespace(rig);
     let css = css_hooks::Contract::capture(snapshot, rig)?;
     let mut capability =
         Capability::new(snapshot.table_with_directories(&allowed_reads, missing, rules)?)?;
@@ -566,7 +569,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
     write(
         &stage.path,
         "capabilities/core.mjs",
-        &capability.adapter(cfg!(windows))?,
+        &migration14_caps::core(capability.adapter(cfg!(windows))?, default_namespace),
         &mut allowed,
     )?;
     if cwd {
@@ -578,7 +581,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         )?;
     }
     for (name, exports) in [
-        ("fs", "readFileSync, existsSync, readdirSync"),
+        ("fs", migration14_caps::fs_exports(default_namespace)),
         ("path", "join, dirname"),
         ("url", "fileURLToPath"),
     ] {

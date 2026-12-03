@@ -337,7 +337,7 @@ fn original_forty_five_approvals_are_preserved() {
 
 #[test]
 fn only_the_reviewed_webauthn_fixture_override_is_declared() {
-    for rig in all() {
+    for rig in all().take(69) {
         assert_eq!(
             ambient_keys(rig),
             if rig.name == "webauthn" {

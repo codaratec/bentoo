@@ -37,19 +37,29 @@ fn migration14_original_entries_keep_whole_sources_and_no_new_capabilities() {
             .iter()
             .map(|r| r.name)
             .collect::<Vec<_>>(),
-        vec!["type-micro"]
+        vec!["type-micro", "spaces-model"]
     );
     for rig in migration14::MIGRATION14 {
         assert_eq!(rig.extension, "ts");
         assert_eq!(rig.pin.len(), 64);
         assert!(rig.minimum > 1);
         assert!(!rig.modules.is_empty());
-        assert!(ambient_keys(rig).is_empty());
+        assert_eq!(
+            ambient_keys(rig),
+            if rig.name == "spaces-model" {
+                &["TZ"][..]
+            } else {
+                &[][..]
+            }
+        );
         assert!(!css_hooks(rig));
         assert!(observed_helper(rig).is_none());
         assert!(!cwd_context(rig));
         assert!(declared_missing(rig).is_empty());
-        assert!(directory_rules(rig).is_empty());
+        assert_eq!(default_fs_namespace(rig), rig.name == "spaces-model");
+        if rig.name != "spaces-model" {
+            assert!(directory_rules(rig).is_empty());
+        }
         if rig.terminal {
             let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
             let source = std::fs::read_to_string(root.join(super::super::entry_path(rig))).unwrap();

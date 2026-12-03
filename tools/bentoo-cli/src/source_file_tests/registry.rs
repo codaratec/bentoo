@@ -48,6 +48,9 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         _ => "process.exit(failures ? 1 : 0)",
     }
 }
+pub(super) fn default_fs_namespace(rig: &Rig) -> bool {
+    rig.name == "spaces-model"
+}
 pub(super) fn css_hooks(rig: &Rig) -> bool {
     matches!(
         rig.name,
@@ -66,6 +69,7 @@ pub(super) fn css_hooks(rig: &Rig) -> bool {
 pub(super) fn ambient_keys(rig: &Rig) -> &'static [&'static str] {
     match rig.name {
         "webauthn" => &["WEBAUTHN_FIXTURE"],
+        "spaces-model" => &["TZ"],
         _ => &[],
     }
 }
@@ -115,6 +119,11 @@ pub(super) fn directory_rules(rig: &Rig) -> &'static [super::directories::Rule] 
             path: "type/src",
             recursive: true,
             extensions: &["ts"],
+        }],
+        "spaces-model" => &[Rule {
+            path: "spaces/src",
+            recursive: false,
+            extensions: &["ts", "css"],
         }],
         "slides-schema" => &[
             Rule {
