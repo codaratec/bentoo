@@ -232,7 +232,11 @@ fn links_ancestors_escapes_git_roots_and_nonregular_inputs_are_refused() {
     #[cfg(unix)]
     fs::remove_file(&alias).unwrap();
     assert_eq!(fs::read(f.path.join("real/a")).unwrap(), b"original");
-    assert!(Snapshot::capture(&f.path.join("real/../real")).is_err());
+    // PathBuf::push itself normalizes dot segments for Windows verbatim paths;
+    // construct the raw input so this control actually reaches the validator.
+    let sep = std::path::MAIN_SEPARATOR;
+    let raw = PathBuf::from(format!("{}{sep}real{sep}..{sep}real", f.path.display()));
+    assert!(Snapshot::capture(&raw).is_err());
     fs::create_dir(f.path.join(".git")).unwrap();
     assert!(Snapshot::capture(&f.path.join(".git")).is_err());
     // The exact .git name is not stat'ed, even if it is a dangling link.
@@ -379,6 +383,27 @@ fn cases() -> Vec<Case> {
         "a//b",
     ];
     let mut out = vec![];
+    for ending in ["\n", "\r", "\r\n", "\u{2028}", "\u{2029}"] {
+        out.push(Case {
+            published: vec![format!(
+                "releases/x/packs/bento-app-1.0.0-ko.pack.json{ending}"
+            )],
+            staged: strings(&["releases/y/packs/bento-app-2.0.0-ko.pack.json"]),
+            excluded: vec![],
+        });
+        out.push(Case {
+            published: strings(&["releases/x/packs/bento-app-1.0.0-ko.pack.json"]),
+            staged: vec![format!(
+                "releases/y/packs/bento-app-2.0.0-ko{ending}.pack.json"
+            )],
+            excluded: vec![],
+        });
+    }
+    out.push(Case {
+        published: strings(&["releases/a/packs/bento-app-1.2.3-1.0.0-ko.pack.json"]),
+        staged: strings(&["releases/b/packs/bento-app-1.2.3-2.0.0-ko.pack.json"]),
+        excluded: vec![],
+    });
     let mut state = 0x7120_37a5u32;
     for index in 0..700 {
         let mut next = || {
@@ -419,16 +444,20 @@ fn cases() -> Vec<Case> {
 
 fn actual_facts(path: &Path) -> BTreeMap<String, Vec<Value>> {
     fn visit(path: &Path, out: &mut BTreeMap<String, Vec<Value>>) {
-        let mut rows = fs::read_dir(path)
+        let rows = fs::read_dir(path)
             .unwrap()
             .map(|entry| entry.unwrap())
             .collect::<Vec<_>>();
         #[cfg(target_os = "linux")]
-        rows.sort_by(|a, b| {
-            a.file_name()
-                .as_encoded_bytes()
-                .cmp(b.file_name().as_encoded_bytes())
-        });
+        let rows = {
+            let mut rows = rows;
+            rows.sort_by(|a, b| {
+                a.file_name()
+                    .as_encoded_bytes()
+                    .cmp(b.file_name().as_encoded_bytes())
+            });
+            rows
+        };
         let mut entries = vec![];
         let mut children = vec![];
         for row in rows {

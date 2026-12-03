@@ -7,7 +7,7 @@ use serde::Serialize;
 use sha2::{Digest, Sha256};
 use std::{
     collections::{HashMap, HashSet},
-    fs::{self, File, OpenOptions},
+    fs::{self, File},
     io::{self, Read},
     path::{Component, Path, PathBuf},
     sync::OnceLock,
@@ -105,11 +105,10 @@ fn linked(metadata: &fs::Metadata) -> bool {
 fn git_component(name: &str) -> bool {
     name == ".git" || cfg!(windows) && name.eq_ignore_ascii_case(".git")
 }
-fn direct(path: &Path) -> io::Result<()> {
+fn normal_path(path: &Path) -> io::Result<()> {
     if !path.is_absolute() {
         return Err(invalid("inventory paths must be absolute"));
     }
-    let mut current = PathBuf::new();
     for component in path.components() {
         if matches!(component, Component::ParentDir | Component::CurDir) {
             return Err(invalid(
@@ -120,27 +119,30 @@ fn direct(path: &Path) -> io::Result<()> {
             let name = name
                 .to_str()
                 .ok_or_else(|| invalid("non-UTF8/WTF8 inventory path"))?;
+            if matches!(name, "." | "..") {
+                return Err(invalid("inventory paths cannot hide dot components"));
+            }
+            if cfg!(windows) && name.contains(['/', '\\']) {
+                return Err(invalid(
+                    "separator hidden inside a verbatim inventory component",
+                ));
+            }
             if git_component(name) {
                 return Err(invalid("Git metadata is outside the inventory capability"));
             }
-        }
-        current.push(component);
-        if matches!(component, Component::Prefix(_)) {
-            continue;
-        }
-        if linked(&fs::symlink_metadata(&current)?) {
-            return Err(invalid("inventory links/reparse points are not admitted"));
         }
     }
     Ok(())
 }
 fn canonical_directory(path: &Path) -> io::Result<PathBuf> {
-    direct(path)?;
-    if !fs::metadata(path)?.is_dir() {
-        return Err(invalid("inventory root is not a directory"));
-    }
+    let original = open(path, true)?;
+    let before = stamp(&original)?;
     let canonical = path.canonicalize()?;
-    direct(&canonical)?;
+    if stamp(&open(&canonical, true)?)? != before || stamp(&open(path, true)?)? != before {
+        return Err(invalid(
+            "inventory root changed while resolving its canonical path",
+        ));
+    }
     Ok(canonical)
 }
 fn host_path(path: &Path) -> PathBuf {
@@ -156,32 +158,135 @@ fn host_path(path: &Path) -> PathBuf {
     }
     path.to_path_buf()
 }
-fn open(path: &Path, directory: bool) -> io::Result<File> {
-    direct(path)?;
-    let mut options = OpenOptions::new();
-    options.read(true);
+struct Opened {
+    file: File,
+    _ancestors: Vec<File>,
+}
+impl std::ops::Deref for Opened {
+    type Target = File;
+    fn deref(&self) -> &File {
+        &self.file
+    }
+}
+impl std::ops::DerefMut for Opened {
+    fn deref_mut(&mut self) -> &mut File {
+        &mut self.file
+    }
+}
+fn open(path: &Path, directory: bool) -> io::Result<Opened> {
+    normal_path(path)?;
     #[cfg(windows)]
-    {
+    let (file, held) = {
         use std::os::windows::fs::OpenOptionsExt;
-        options.custom_flags(0x00200000 | if directory { 0x02000000 } else { 0 });
-    }
-    #[cfg(target_os = "linux")]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.custom_flags(0x20000 | if directory { 0x10000 } else { 0 });
-    }
-    let file = options.open(path)?;
-    let metadata = file.metadata()?;
-    if linked(&metadata)
-        || if directory {
-            !metadata.is_dir()
-        } else {
-            !metadata.is_file()
+        let mut current = PathBuf::new();
+        let mut held = vec![];
+        let components = path.components().collect::<Vec<_>>();
+        let mut last = None;
+        for (at, component) in components.iter().enumerate() {
+            current.push(component.as_os_str());
+            if matches!(component, Component::Prefix(_)) {
+                continue;
+            }
+            let is_directory = at + 1 < components.len() || directory;
+            let file = fs::OpenOptions::new()
+                .read(true)
+                .share_mode(3)
+                .custom_flags(0x00200000 | if is_directory { 0x02000000 } else { 0 })
+                .open(&current)?;
+            let metadata = file.metadata()?;
+            if linked(&metadata) || is_directory && !metadata.is_dir() {
+                return Err(invalid(
+                    "inventory ancestor changed type or became a reparse point",
+                ));
+            }
+            if at + 1 == components.len() {
+                last = Some(file);
+            } else {
+                held.push(file);
+            }
         }
+        (
+            last.ok_or_else(|| invalid("missing inventory path handle"))?,
+            held,
+        )
+    };
+    #[cfg(target_os = "linux")]
+    let (file, held) = {
+        use std::{
+            ffi::CString,
+            os::{
+                fd::{AsRawFd, FromRawFd},
+                unix::ffi::OsStrExt,
+            },
+        };
+        unsafe extern "C" {
+            fn openat(fd: i32, name: *const std::ffi::c_char, flags: i32, ...) -> i32;
+        }
+        let mut held = vec![File::open("/")?];
+        let parts = path
+            .components()
+            .filter_map(|part| {
+                if let Component::Normal(name) = part {
+                    Some(name)
+                } else {
+                    None
+                }
+            })
+            .collect::<Vec<_>>();
+        if parts.is_empty() {
+            return Ok(Opened {
+                file: held.pop().unwrap(),
+                _ancestors: held,
+            });
+        }
+        for (at, name) in parts.iter().enumerate() {
+            let name = CString::new(name.as_bytes()).map_err(invalid)?;
+            // SAFETY: each descriptor owns a verified directory; paths contain
+            // one component only. NOFOLLOW applies to EVERY component,
+            // NONBLOCK refuses a raced FIFO before reading, CLOEXEC avoids leaks.
+            let fd = unsafe {
+                openat(
+                    held.last().unwrap().as_raw_fd(),
+                    name.as_ptr(),
+                    0x20000
+                        | 0x800
+                        | 0x80000
+                        | if at + 1 < parts.len() || directory {
+                            0x10000
+                        } else {
+                            0
+                        },
+                )
+            };
+            if fd < 0 {
+                return Err(io::Error::last_os_error());
+            }
+            // SAFETY: openat returned a fresh, uniquely owned descriptor.
+            held.push(unsafe { File::from_raw_fd(fd) });
+        }
+        (held.pop().unwrap(), held)
+    };
+    #[cfg(not(any(windows, target_os = "linux")))]
+    return Err(invalid(
+        "safe inventory opens are unreviewed on this platform",
+    ));
+    #[cfg(any(windows, target_os = "linux"))]
     {
-        return Err(invalid("inventory input changed type or became linked"));
+        let metadata = file.metadata()?;
+        if linked(&metadata)
+            || if directory {
+                !metadata.is_dir()
+            } else {
+                !metadata.is_file()
+            }
+        {
+            return Err(invalid("inventory input changed type or became linked"));
+        }
+        Ok(Opened {
+            file,
+            _ancestors: held,
+        })
     }
-    Ok(file)
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Stamp {
@@ -190,7 +295,7 @@ struct Stamp {
     bytes: u64,
     modified: SystemTime,
 }
-fn stamp(file: &File) -> io::Result<Stamp> {
+fn stamp(file: &Opened) -> io::Result<Stamp> {
     let metadata = file.metadata()?;
     #[cfg(windows)]
     let (volume, identity) = {
@@ -292,7 +397,14 @@ fn read_directory(path: &Path) -> io::Result<(Vec<DirectoryEntry>, Stamp)> {
     let file = open(path, true)?;
     let before = stamp(&file)?;
     let mut entries = vec![];
-    for entry in fs::read_dir(path)? {
+    #[cfg(target_os = "linux")]
+    let scan = {
+        use std::os::fd::AsRawFd;
+        PathBuf::from(format!("/proc/self/fd/{}", file.as_raw_fd()))
+    };
+    #[cfg(not(target_os = "linux"))]
+    let scan = path.to_path_buf();
+    for entry in fs::read_dir(scan)? {
         let entry = entry?;
         let name = entry
             .file_name()
@@ -446,7 +558,7 @@ pub fn walk(root: &Path) -> io::Result<Vec<String>> {
 }
 
 pub fn check_authority(root: &Path) -> io::Result<()> {
-    let path = root.join(AUTHORITY);
+    let path = root.join(Path::new(AUTHORITY).components().collect::<PathBuf>());
     let mut file = open(&path, false)?;
     let mut bytes = vec![];
     file.by_ref().take(128 * 1024 + 1).read_to_end(&mut bytes)?;
@@ -529,6 +641,30 @@ pub fn inspect(root: &Path, options: &Options) -> io::Result<Report> {
 pub fn handles(command: &str) -> bool {
     command == "site-inventory"
 }
+fn source_root(path: &Path) -> io::Result<PathBuf> {
+    let absolute = if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        std::env::current_dir()?.join(path)
+    };
+    let mut current = PathBuf::new();
+    for component in absolute.components() {
+        match component {
+            Component::ParentDir => {
+                if !current.pop() {
+                    return Err(invalid("source root escapes its volume"));
+                }
+            }
+            Component::CurDir => {}
+            Component::Prefix(_) | Component::RootDir => current.push(component),
+            Component::Normal(_) => {
+                current.push(component);
+                let _verified = open(&current, true)?;
+            }
+        }
+    }
+    canonical_directory(&current)
+}
 pub fn run(args: &[String], default_root: &Path) -> io::Result<()> {
     if args.first().is_none_or(|arg| !handles(arg)) {
         return Err(invalid("expected site-inventory command"));
@@ -574,14 +710,13 @@ pub fn run(args: &[String], default_root: &Path) -> io::Result<()> {
             _ => return Err(invalid(format!("unknown site-inventory option {flag}"))),
         }
     }
-    let root = if root.is_absolute() {
-        root
-    } else {
-        std::env::current_dir()?.join(root)
-    };
-    let root = canonical_directory(&root)?;
-    options.staged = options.staged.map(|path| root.join(path));
-    options.published = options.published.map(|path| root.join(path));
+    let root = source_root(&root)?;
+    // Remove only Windows' canonical verbatim carrier before joining caller
+    // paths; ordinary Win32 path parsing then treats native separators exactly.
+    // Inventory OUTPUT strings and pure algorithms are never slash-normalized.
+    let base = host_path(&root);
+    options.staged = options.staged.map(|path| base.join(path));
+    options.published = options.published.map(|path| base.join(path));
     let report = inspect(&root, &options)?;
     if options.json {
         println!("{}", serde_json::to_string(&report).map_err(invalid)?);
