@@ -104,7 +104,14 @@ pub struct Report {
     pub diff_sha256: String,
     pub hardening: &'static [&'static str],
 }
-fn cache(root: &Path, name: Option<&str>) -> io::Result<(crate::deck_assets::Stage, PathBuf)> {
+fn cache(
+    root: &Path,
+    name: Option<&str>,
+) -> io::Result<(
+    crate::deck_assets::Stage,
+    PathBuf,
+    crate::native_file_ops::HeldDirectory,
+)> {
     let name = name.map(str::to_string).unwrap_or_else(|| {
         format!(
             "local-{}-{}",
@@ -124,18 +131,10 @@ fn cache(root: &Path, name: Option<&str>) -> io::Result<(crate::deck_assets::Sta
     {
         return Err(invalid("site workspace must be a fresh safe local name"));
     }
-    let mut parent = root.to_path_buf();
-    for part in ["tools", "bentoo-cli", ".cache", "site-prepare"] {
-        parent.push(part);
-        match fs::symlink_metadata(&parent) {
-            Ok(m) if m.is_dir() => crate::deck_assets::direct(&parent)?,
-            Ok(_) => return Err(invalid("site cache ancestor is not a direct directory")),
-            Err(e) if e.kind() == io::ErrorKind::NotFound => {
-                crate::guestbook::private_dir(&parent)?
-            }
-            Err(e) => return Err(e),
-        }
-    }
+    let parent = tree::path(root, "tools/bentoo-cli/.cache/site-prepare")?;
+    // Create through the shared held-directory primitive. In particular, pin
+    // each new Windows child before applying its private ACL.
+    let held = crate::artifact_output::ensure_directory(&parent)?;
     let output = parent.join(name);
     match fs::symlink_metadata(&output) {
         Err(e) if e.kind() == io::ErrorKind::NotFound => {}
@@ -146,7 +145,8 @@ fn cache(root: &Path, name: Option<&str>) -> io::Result<(crate::deck_assets::Sta
             ))
         }
     }
-    Ok((crate::deck_assets::owned_stage(&parent)?, output))
+    held.check()?;
+    Ok((crate::deck_assets::owned_stage(held.path())?, output, held))
 }
 fn anchor(
     root: &Path,
@@ -217,7 +217,7 @@ pub fn prepare(root: &Path, options: &Options) -> Result<Report, Error> {
             "owned preparation cache cannot overlap either input",
         ));
     }
-    let (stage, workspace) = cache(&root, options.workspace.as_deref())?;
+    let (stage, workspace, cache_directory) = cache(&root, options.workspace.as_deref())?;
     stage.owned()?;
     let prepared_path = stage.path.join("prepared");
     source.copy(&prepared_path)?;
@@ -346,7 +346,9 @@ pub fn prepare(root: &Path, options: &Options) -> Result<Report, Error> {
         &stage.path.join(".bentoo-site-prepare.json"),
         br#"{"format":"bentoo/site-prepare-workspace/1","publishes":false}"#,
     )?;
+    cache_directory.check()?;
     stage.publish(&workspace)?;
+    cache_directory.check()?;
     Ok(report)
 }
 pub fn handles(command: &str) -> bool {
