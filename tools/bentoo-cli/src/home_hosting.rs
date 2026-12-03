@@ -4,6 +4,8 @@ mod commands;
 mod evaluate;
 mod evidence;
 mod offline;
+#[cfg(test)]
+mod oracle;
 mod policy;
 mod repo;
 #[cfg(test)]
