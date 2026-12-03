@@ -434,6 +434,7 @@ pub fn hold_directory(path: &Path) -> io::Result<HeldDirectory> {
     parent.check()?;
     Ok(HeldDirectory { parent })
 }
+pub fn normalized_file_path(path: &Path) -> io::Result<PathBuf> { normalize(path) }
 impl Parent {
     fn check(&self) -> io::Result<()> {
         let current = parent(&self.path.join(".bentoo-identity-probe"))?;
