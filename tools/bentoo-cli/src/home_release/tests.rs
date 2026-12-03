@@ -57,6 +57,22 @@ fn home_release_options_keys_args_and_no_implicit_private_key() {
     .unwrap()
     .unwrap();
     assert_eq!(opts.out, f.path.join("site.home-web"));
+    let empty_out = home_web_options(
+        &[
+            "--home-web".into(),
+            "--frame-origin".into(),
+            "https://frame.example".into(),
+            "--home-web-out".into(),
+            String::new(),
+        ],
+        &site,
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!(
+        empty_out.out,
+        paths::absolute(&std::env::current_dir().unwrap()).unwrap()
+    );
     let fake = key(3);
     assert!(home_web_key(None, &fake["public"], false)
         .unwrap()
@@ -153,6 +169,13 @@ fn home_release_held_served_verifies_exact_type_key_first_and_safe_serial() {
         .to_string()
         .contains("already published"));
     opts.first = false;
+    for number in ["1.0", "1e0"] {
+        let raw = format!(
+            "{{\"type\":\"bento/home-web/served\",\"v\":{number},\"serial\":3,\"releases\":[]}}"
+        );
+        let envelope = crate::release_artifacts::sign_payload_key_json(&raw, &k).unwrap();
+        assert!(served_list_check(Some(&envelope), &opts, &k["public"]).is_ok());
+    }
     assert_eq!(
         served_list_check(Some(&signed), &opts, &k["public"])
             .unwrap()

@@ -2,6 +2,8 @@
 //! Complete home/web release-helper decisions, exposed as a READ-ONLY plan.
 //! No default private-key discovery, signing, deletion, build or publication.
 mod commands;
+#[cfg(test)]
+mod oracle;
 mod paths;
 #[cfg(test)]
 mod tests;
@@ -9,7 +11,9 @@ use crate::home_signing::InputSnapshot;
 pub use commands::{plan, run};
 pub use paths::{holds_earlier_build, prepare_home_web_out, within, Preparation};
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+#[cfg(test)]
+use serde_json::json;
+use serde_json::Value;
 use std::{
     collections::{BTreeMap, BTreeSet},
     io,
@@ -65,7 +69,6 @@ fn option<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
     args.iter()
         .position(|s| s == &format!("--{name}"))
         .and_then(|i| args.get(i + 1))
-        .filter(|s| !s.is_empty())
         .map(String::as_str)
 }
 pub fn home_web_options(args: &[String], site: &Path) -> io::Result<Option<Options>> {
@@ -79,12 +82,17 @@ pub fn home_web_options(args: &[String], site: &Path) -> io::Result<Option<Optio
         flag("--home-web-identity"),
     );
     if !asked {
-        if frame.is_some() || out.is_some() || dev || first || identity {
+        if frame.is_some_and(|s| !s.is_empty())
+            || out.is_some_and(|s| !s.is_empty())
+            || dev
+            || first
+            || identity
+        {
             return Err(invalid("--frame-origin, --home-web-dev, --home-web-out, --home-web-first and --home-web-identity only mean something with --home-web"));
         }
         return Ok(None);
     }
-    let frame=frame.filter(|s|!s.starts_with("--")).ok_or_else(||invalid("--home-web needs --frame-origin <url>: the frame site is a separate domain, and it is the maintainer's to choose (there is no default)"))?;
+    let frame=frame.filter(|s|!s.is_empty()&&!s.starts_with("--")).ok_or_else(||invalid("--home-web needs --frame-origin <url>: the frame site is a separate domain, and it is the maintainer's to choose (there is no default)"))?;
     if out.is_some_and(|s| s.starts_with("--")) {
         return Err(invalid("--home-web-out needs a folder"));
     }
@@ -223,7 +231,7 @@ pub fn served_list_check(
         .as_f64()
         .is_some_and(|v| v.is_finite() && v.fract() == 0.0 && v.abs() <= 9_007_199_254_740_991.0);
     if list["type"] != "bento/home-web/served"
-        || list["v"] != 1
+        || list["v"].as_f64() != Some(1.0)
         || !serial
         || !list["releases"].is_array()
     {
