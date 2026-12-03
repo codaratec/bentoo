@@ -32,6 +32,12 @@ pub use options::Options;
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::{collections::BTreeMap, io, path::Path};
+
+/// Execute trusted host code in the existing bounded, capability-authenticated
+/// worker. Inputs are data; callers must keep their script construction fixed.
+pub(crate) fn bounded_worker(page: &mut crate::browser::Page, script: &str) -> io::Result<Value> {
+    policy::execute(page, script)
+}
 #[derive(Serialize)]
 pub struct FileReceipt {
     pub path: String,
