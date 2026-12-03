@@ -8,6 +8,12 @@ mod git_diff;
 #[path = "site_prepare/mirror.rs"]
 mod mirror;
 #[cfg(test)]
+#[path = "site_prepare/oracle.rs"]
+mod oracle;
+#[cfg(test)]
+#[path = "site_prepare/rsync_oracle.rs"]
+mod rsync_oracle;
+#[cfg(test)]
 #[path = "site_prepare/tests.rs"]
 mod tests;
 #[path = "site_prepare/tree.rs"]
