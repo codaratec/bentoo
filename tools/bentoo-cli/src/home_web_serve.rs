@@ -2,10 +2,14 @@
 //! The three-origin local home/web server. No Node, publication or key discovery.
 //! Trusted Rust handlers only construct response plans; waits belong to this
 //! server so shutdown can cancel delays and gates. The CLI loads no handlers.
+#[path = "home_web_serve/files.rs"]
 mod files;
+#[path = "home_web_serve/headers.rs"]
 mod headers;
+#[path = "home_web_serve/http.rs"]
 mod http;
 #[cfg(test)]
+#[path = "home_web_serve/tests.rs"]
 mod tests;
 
 pub use headers::{headers_for, parse_headers, HeaderRule, Headers};
