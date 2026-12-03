@@ -112,6 +112,15 @@ pub struct Artifacts {
     pub inputs: Vec<InputReceipt>,
     #[serde(skip_serializing)]
     pub prior_envelope: Option<EnvelopeSnapshot>,
+    #[serde(skip_serializing)]
+    snapshot: io_guard::Inputs,
+}
+
+/// Recheck held direct files and complete directory entries immediately before
+/// publication. The private key snapshot remains private and is never Debug or
+/// JSON output; public receipts alone do not prove that no served file appeared.
+pub fn verify_inputs(artifacts: &Artifacts) -> io::Result<()> {
+    artifacts.snapshot.verify()
 }
 
 pub fn sign_status(root: &Path, options: &StatusOptions<'_>) -> Result<Artifacts, ToolError> {
@@ -191,6 +200,7 @@ fn sign_status_using(
         warnings: draft.warnings,
         inputs: inputs.receipts(),
         prior_envelope: inputs.envelope(o.from),
+        snapshot: inputs,
     })
 }
 pub fn sign_served(root: &Path, options: &ServedOptions<'_>) -> Result<Artifacts, ToolError> {
@@ -260,6 +270,7 @@ fn sign_served_using(
         warnings: vec![],
         inputs: inputs.receipts(),
         prior_envelope: inputs.envelope(o.held),
+        snapshot: inputs,
     })
 }
 
