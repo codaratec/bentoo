@@ -432,10 +432,17 @@ fn real_ci_original_cargo_ids_reach_execution_plan_without_composite_or_context_
             invocation.args,
             ["rust-tests", "--suite", "model-keys", "--json"]
         );
-        if step.platform == here() {
+        if step.platform == here() && cfg!(windows) {
             assert!(item.blocked.is_empty(), "{:?}", item.blocked);
-        } else {
+        }
+        if step.platform != here() {
             assert!(item.blocked.iter().any(|reason| reason.contains("runner")));
+        }
+        if !cfg!(windows) {
+            assert!(item
+                .blocked
+                .iter()
+                .any(|reason| reason.contains("Unix nested Cargo/test process groups")));
         }
     }
     for step in &composite {
@@ -445,14 +452,35 @@ fn real_ci_original_cargo_ids_reach_execution_plan_without_composite_or_context_
             .iter()
             .any(|note| note.contains(&step.id)));
     }
-    for suffix in ["env", "condition", "shell"] {
+    for (suffix, expected_reason) in [
+        ("env", "environment variant RUSTFLAGS"),
+        ("condition", "conditional execution"),
+        ("shell", "shell wrapper"),
+    ] {
         let item = planned
             .items
             .iter()
             .find(|item| item.step.id.ends_with(&format!("-unapproved-{suffix}")))
             .unwrap();
-        assert!(!item.blocked.is_empty(), "{suffix} guard was erased");
+        assert!(
+            item.blocked
+                .iter()
+                .any(|reason| reason.contains(expected_reason)),
+            "{suffix} guard was erased: {:?}",
+            item.blocked
+        );
     }
+}
+
+#[test]
+fn nested_rust_test_provider_is_only_admitted_with_windows_tree_ownership() {
+    assert_eq!(
+        provider_invocation("rust-tests:cli").is_some(),
+        cfg!(windows)
+    );
+    // The boundary is specific to nested Cargo/libtest supervision; normal
+    // providers retain their existing native/platform contracts.
+    assert!(provider_invocation("native-tools").is_some());
 }
 #[test]
 fn dry_run_is_explicitly_unexecuted_and_unknown_or_empty_selection_fails_closed() {
