@@ -16,6 +16,7 @@ pub struct Options {
     pub prepare_only: bool,
     pub duration_ms: Option<u64>,
     pub vars: Option<PathBuf>,
+    pub runtime_archive: Option<PathBuf>,
 }
 fn invalid(message: &str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message)
@@ -43,6 +44,7 @@ impl Options {
         }
         let mut root = default_root.to_owned();
         let (mut service, mut state, mut vars) = (None, None, None);
+        let mut runtime_archive = None;
         let mut host = IpAddr::V4(Ipv4Addr::LOCALHOST);
         let mut port = 8787;
         let (mut watch, mut no_download, mut prepare_only) = (true, false, false);
@@ -81,6 +83,7 @@ impl Options {
                     | "--host"
                     | "--vars"
                     | "--duration-ms"
+                    | "--runtime-archive"
             ) {
                 return Err(invalid("unknown worker-dev option"));
             }
@@ -92,6 +95,7 @@ impl Options {
                 "--root" => root = path(value)?,
                 "--state" => state = Some(path(value)?),
                 "--vars" => vars = Some(path(value)?),
+                "--runtime-archive" => runtime_archive = Some(path(value)?),
                 "--service" => {
                     if !matches!(value.as_str(), "directory" | "sync" | "guestbook") {
                         return Err(invalid(
@@ -144,6 +148,7 @@ impl Options {
             prepare_only,
             duration_ms,
             vars,
+            runtime_archive,
         })
     }
 }
