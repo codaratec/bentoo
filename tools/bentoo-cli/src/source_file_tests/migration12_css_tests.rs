@@ -163,7 +163,7 @@ fn control_bundle(
         script_tests::source_entry(body, true, None)?
     );
     let entry = write(stage, "control.mjs", &source, &mut allowed)?;
-    bundle_configured(esbuild, stage, &entry, &allowed, Some(css))
+    bundle_configured(esbuild, stage, &entry, &allowed, Some(css), None)
 }
 #[test]
 #[ignore = "requires native Chrome/esbuild; exact CSS-only declaration and independently sticky rejection controls"]

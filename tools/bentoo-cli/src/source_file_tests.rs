@@ -9,6 +9,8 @@ mod directories;
 mod migration14_caps;
 #[path = "source_file_tests/migration14_paths.rs"]
 mod migration14_paths;
+#[path = "source_file_tests/migration16_assertions.rs"]
+mod migration16_assertions;
 mod registry;
 mod snapshot;
 #[cfg(test)]
@@ -218,7 +220,7 @@ fn bundle(
     entry: &Path,
     allowed: &BTreeMap<PathBuf, String>,
 ) -> io::Result<String> {
-    bundle_configured(esbuild, stage, entry, allowed, None)
+    bundle_configured(esbuild, stage, entry, allowed, None, None)
 }
 fn bundle_configured(
     esbuild: &Path,
@@ -226,6 +228,7 @@ fn bundle_configured(
     entry: &Path,
     allowed: &BTreeMap<PathBuf, String>,
     css: Option<&css_hooks::Contract>,
+    assertions: Option<&migration16_assertions::Contract>,
 ) -> io::Result<String> {
     let output = stage.join("bundle.js");
     let meta = stage.join("bundle-meta.json");
@@ -252,6 +255,12 @@ fn bundle_configured(
         command.arg("--loader:.css=empty").arg(format!(
             "--alias:node:module={}",
             stage.join("capabilities/module.mjs").display()
+        ));
+    }
+    if let Some(assertions) = assertions {
+        command.arg(format!(
+            "--alias:node:assert/strict={}",
+            stage.join(assertions.alias()).display()
         ));
     }
     command.arg(format!(
@@ -565,10 +574,14 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
     let css = css_hooks::Contract::capture(snapshot, rig)?;
     let mut capability =
         Capability::new(snapshot.table_with_directories(&allowed_reads, missing, rules)?)?;
+    let assertions = migration16_assertions::Contract::capture(rig, source, &capability.key)?;
     if cwd {
         capability = capability.with_cwd(&snapshot.root)?;
     }
     let mut allowed = BTreeMap::new();
+    if let Some(assertions) = &assertions {
+        assertions.prepare(&stage.path, &mut allowed)?;
+    }
     write(
         &stage.path,
         "capabilities/core.mjs",
@@ -624,7 +637,15 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         }
     }
     let observed_helper = registry::observed_helper(rig);
-    let entry_source = if let Some(helper) = observed_helper {
+    let entry_source = if let Some(assertions) = &assertions {
+        if observed_helper.is_some() || css.is_some() || token.is_some() {
+            return Err(invalid(
+                "assertion profile has no combined helper/CSS/terminal contract",
+            ));
+        }
+        capability.bootstrap.push_str(&assertions.bootstrap);
+        assertions.entry(source)?
+    } else if let Some(helper) = observed_helper {
         let observed = script_tests::source_entry_observed(
             source,
             token
@@ -649,7 +670,14 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         &mut allowed,
         cwd,
     )?;
-    let bundled = bundle_configured(esbuild, &stage.path, &entry, &allowed, css.as_ref())?;
+    let bundled = bundle_configured(
+        esbuild,
+        &stage.path,
+        &entry,
+        &allowed,
+        css.as_ref(),
+        assertions.as_ref(),
+    )?;
     let (result, verdict) = script_tests::execute_worker_with_terminal_audit(
         browser,
         &stage.path,
@@ -665,8 +693,15 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
     )?;
     let error = verdict
         .and_then(|_| {
+            let reads_only;
+            let audit_result = if let Some(contract) = &assertions {
+                reads_only = contract.validate(&result)?;
+                &reads_only
+            } else {
+                &result
+            };
             validate_audits_with_css(
-                &result,
+                audit_result,
                 snapshot,
                 &ReadContract {
                     required: rig.reads,
@@ -684,7 +719,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         .map(|e| e.to_string());
     let canonical_stage = stage.path.canonicalize()?;
     Ok(
-        json!({"test":rig.name,"source":source_name,"source_sha256":snapshot.files[&source_name].sha256,"normalized_approval_sha256":rig.pin,"original_assertions":result["results"][0]["checks"],"timezone":"UTC","terminal_success_exit":rig.terminal,"counter_contract":registry::counter_contract(rig),"utf8_buffer":utf8_buffer,"inputs":snapshot.files,"directory_inputs":snapshot.directories,"declared_missing_inputs":missing,"transformed_inputs":allowed.iter().map(|(p,h)|(p.strip_prefix(&canonical_stage).unwrap_or(p).to_string_lossy().into_owned(),h)).collect::<BTreeMap<_,_>>(),"result":result,"error":error}),
+        json!({"test":rig.name,"source":source_name,"source_sha256":snapshot.files[&source_name].sha256,"normalized_approval_sha256":rig.pin,"source_adjustment":registry::source_adjustment(rig),"original_assertions":result["results"][0]["checks"],"timezone":"UTC","terminal_success_exit":rig.terminal,"counter_contract":registry::counter_contract(rig),"assertion_profile":assertions.as_ref().map(|c|json!({"id":c.name(),"source_call_sites":c.call_sites})),"utf8_buffer":utf8_buffer,"inputs":snapshot.files,"directory_inputs":snapshot.directories,"declared_missing_inputs":missing,"transformed_inputs":allowed.iter().map(|(p,h)|(p.strip_prefix(&canonical_stage).unwrap_or(p).to_string_lossy().into_owned(),h)).collect::<BTreeMap<_,_>>(),"result":result,"error":error}),
     )
 }
 pub fn run(args: &[String], default_root: &Path) -> io::Result<()> {

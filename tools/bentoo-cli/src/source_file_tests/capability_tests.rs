@@ -302,7 +302,11 @@ fn pinned_process_contract_is_ast_checked_not_string_grep() {
         let path = entry_path(rig);
         entries.insert(
             path.clone(),
-            (registry::cwd_context(rig), registry::ambient_keys(rig)),
+            (
+                registry::cwd_context(rig),
+                registry::ambient_keys(rig),
+                !registry::strict_assertions(rig),
+            ),
         );
         paths.insert(path);
         paths.extend(rig.modules.iter().map(|(path, _)| path.to_string()));
@@ -434,7 +438,7 @@ fn pinned_process_contract_is_ast_checked_not_string_grep() {
             let tail = &code[at + marker.len()..];
             saw_exit |= tail.starts_with(".exit(");
             saw_cwd |= tail.starts_with(".cwd(");
-            let allowed = entries.get(path).is_some_and(|(cwd, keys)| {
+            let allowed = entries.get(path).is_some_and(|(cwd, keys, _)| {
                 if let Some(key) = approved_environment_read(tail, keys) {
                     saw_environment.insert(key);
                     true
@@ -447,8 +451,11 @@ fn pinned_process_contract_is_ast_checked_not_string_grep() {
                 "unreviewed executable process read in {path}: {tail}"
             );
         }
-        if let Some((cwd, keys)) = entries.get(path) {
-            assert!(saw_exit, "entry process audit was vacuous: {path}");
+        if let Some((cwd, keys, expected_exit)) = entries.get(path) {
+            assert_eq!(
+                saw_exit, *expected_exit,
+                "entry process-exit contract drift: {path}"
+            );
             assert_eq!(saw_cwd, *cwd, "entry CWD contract drift: {path}");
             assert_eq!(
                 saw_environment,
