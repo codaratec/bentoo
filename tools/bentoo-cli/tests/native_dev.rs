@@ -707,8 +707,11 @@ fn native_dev_build_error_recover_preserves_open_doc_and_offline_save() {
     page.command("Page.navigate", json!({"url":format!("{}/", dev.base)}));
     page.wait("!!window.bento?.doc?.collect?.priv && !!document.getElementById('__bentoo_dev_status') && __devWasmHashes.length>0");
     assert_eq!(page.eval("document.documentElement.lang"), "en");
-    assert_eq!(page.eval("bento.runtime.app"), "form");
-    assert_eq!(page.eval("bento.runtime.backend"), "rust-wasm");
+    // The renamed facade installs the runtime getter on the legacy published
+    // object lazily. Reading bento.runtime before that alias is not its API.
+    assert_eq!(page.eval("window.bentoo === window.bento"), true);
+    assert_eq!(page.eval("window.bentoo.runtime.app"), "form");
+    assert_eq!(page.eval("window.bentoo.runtime.backend"), "rust-wasm");
     let identity = page.eval("bento.doc.docId");
     assert!(identity.as_str().is_some_and(|id| !id.is_empty()));
     assert_eq!(page.eval("(()=>{window.__devOriginalPage='retained';const d=JSON.parse(JSON.stringify(bento.doc));d.title='unsaved native development fixture';return bento.loadDoc(d)})()"), true);
@@ -779,7 +782,7 @@ fn native_dev_build_error_recover_preserves_open_doc_and_offline_save() {
     fs::write(&offline, saved).unwrap();
     assert_eq!(
         page.eval("Array.from(new Set(__devWasmHashes))"),
-        json!([page.eval("bento.runtime.wasmSha256")])
+        json!([page.eval("window.bentoo.runtime.wasmSha256")])
     );
     page.eval("document.querySelector('#__bentoo_dev_status button').click();true");
     page.wait(&format!("document.querySelector('script[data-bentoo-dev-generation]')?.getAttribute('data-bentoo-dev-generation')==={}", json!(newer["generation"].as_u64().unwrap().to_string())));
@@ -812,8 +815,9 @@ fn native_dev_build_error_recover_preserves_open_doc_and_offline_save() {
         "unsaved native development fixture"
     );
     assert_eq!(reopened.eval("document.documentElement.lang"), "en");
-    assert_eq!(reopened.eval("bento.runtime.backend"), "rust-wasm");
-    assert_eq!(reopened.eval("bento.runtime.app"), "form");
+    assert_eq!(reopened.eval("window.bentoo === window.bento"), true);
+    assert_eq!(reopened.eval("window.bentoo.runtime.backend"), "rust-wasm");
+    assert_eq!(reopened.eval("window.bentoo.runtime.app"), "form");
     assert_eq!(
         reopened.eval(
             "document.querySelectorAll('[data-bentoo-dev-generation],#__bentoo_dev_status').length"
