@@ -11,6 +11,8 @@ mod migration14_caps;
 mod migration14_paths;
 #[path = "source_file_tests/migration16_assertions.rs"]
 mod migration16_assertions;
+#[path = "source_file_tests/migration17_bytes.rs"]
+mod migration17_bytes;
 mod registry;
 mod snapshot;
 #[cfg(test)]
@@ -575,6 +577,10 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
     let mut capability =
         Capability::new(snapshot.table_with_directories(&allowed_reads, missing, rules)?)?;
     let assertions = migration16_assertions::Contract::capture(rig, source, &capability.key)?;
+    let signature_bytes = migration17_bytes::Contract::capture(rig, snapshot, &capability.key)?;
+    if let Some(bytes) = &signature_bytes {
+        capability.bootstrap.push_str(&bytes.bootstrap);
+    }
     if cwd {
         capability = capability.with_cwd(&snapshot.root)?;
     }
@@ -697,6 +703,9 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             let audit_result = if let Some(contract) = &assertions {
                 reads_only = contract.validate(&result)?;
                 &reads_only
+            } else if let Some(contract) = &signature_bytes {
+                reads_only = contract.validate(&result)?;
+                &reads_only
             } else {
                 &result
             };
@@ -719,7 +728,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         .map(|e| e.to_string());
     let canonical_stage = stage.path.canonicalize()?;
     Ok(
-        json!({"test":rig.name,"source":source_name,"source_sha256":snapshot.files[&source_name].sha256,"normalized_approval_sha256":rig.pin,"source_adjustment":registry::source_adjustment(rig),"original_assertions":result["results"][0]["checks"],"timezone":"UTC","terminal_success_exit":rig.terminal,"counter_contract":registry::counter_contract(rig),"assertion_profile":assertions.as_ref().map(|c|json!({"id":c.name(),"source_call_sites":c.call_sites})),"utf8_buffer":utf8_buffer,"inputs":snapshot.files,"directory_inputs":snapshot.directories,"declared_missing_inputs":missing,"transformed_inputs":allowed.iter().map(|(p,h)|(p.strip_prefix(&canonical_stage).unwrap_or(p).to_string_lossy().into_owned(),h)).collect::<BTreeMap<_,_>>(),"result":result,"error":error}),
+        json!({"test":rig.name,"source":source_name,"source_sha256":snapshot.files[&source_name].sha256,"normalized_approval_sha256":rig.pin,"source_adjustment":registry::source_adjustment(rig),"original_assertions":result["results"][0]["checks"],"timezone":"UTC","terminal_success_exit":rig.terminal,"counter_contract":registry::counter_contract(rig),"assertion_profile":assertions.as_ref().map(|c|json!({"id":c.name(),"source_call_sites":c.call_sites})),"signature_bytes":signature_bytes.as_ref().map(migration17_bytes::Contract::evidence),"utf8_buffer":utf8_buffer,"inputs":snapshot.files,"directory_inputs":snapshot.directories,"declared_missing_inputs":missing,"transformed_inputs":allowed.iter().map(|(p,h)|(p.strip_prefix(&canonical_stage).unwrap_or(p).to_string_lossy().into_owned(),h)).collect::<BTreeMap<_,_>>(),"result":result,"error":error}),
     )
 }
 pub fn run(args: &[String], default_root: &Path) -> io::Result<()> {
