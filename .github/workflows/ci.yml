@@ -90,7 +90,7 @@ jobs:
         run: |
           if node --version; then echo "the Node denial fixture did not take effect"; exit 1; fi
           cargo fmt --manifest-path tools/bentoo-cli/Cargo.toml --check
-          cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml
+          cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml -- --test-threads=2
           cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml release_artifacts -- --include-ignored
           cargo clippy --locked --manifest-path tools/bentoo-cli/Cargo.toml --all-targets -- -Dwarnings
           cargo test --locked --manifest-path runtime/Cargo.toml --workspace
