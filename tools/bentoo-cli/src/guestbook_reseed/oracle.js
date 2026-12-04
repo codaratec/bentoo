@@ -33,7 +33,7 @@ __HASH_MODULE__
 const decodedCurrent=await new NativeResponse(new Bytes(oracleInput.current.body)).text();
 for(const html of [oracleInput.shell,decodedCurrent]){
  captured=null;
- try{if(appHash(html)!==null)return fail('hash capture did not terminate')}catch(error){if(error!==captureToken)throw error}
+ try{if(appHash(html)!==null)fail('hash capture did not terminate')}catch(error){if(error!==captureToken)throw error}
  if(captured!==null&&!hashCache.has(captured)){
   const bytes=new Bytes(await digest('SHA-256',encode.encode(captured)));
   hashCache.set(captured,Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join(''));
