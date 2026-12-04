@@ -115,6 +115,12 @@ jobs:
         run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo directory_devvars -- --include-ignored --test-threads=1
       - name: Native guestbook archive HTTP filesystem and complete original program
         run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo guestbook_ops -- --include-ignored --test-threads=1
+      # Operator tests use only throwaway keys and owned loopback fixtures.
+      # Registration runs their original-program controls, never a live action.
+      - name: Native directory lever normal commands and original-program controls
+        run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo directory_lever -- --include-ignored --test-threads=1
+      - name: Native guestbook reseed identity and complete original-program controls
+        run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo guestbook_reseed -- --include-ignored --test-threads=1
       - name: Build every app and converter from clean sources
         run: |
           tools/bentoo-cli/target/release/bentoo model-keys --check
