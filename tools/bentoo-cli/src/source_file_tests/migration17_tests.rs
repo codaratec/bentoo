@@ -46,6 +46,15 @@ fn migration17_retains_complete_source_graphs_and_all_actual_fixture_reads() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     for rig in migration17::MIGRATION17 {
         assert!(rig.minimum > 1);
+        assert_eq!(
+            rig.minimum,
+            match rig.name {
+                "webext-release" => 43,
+                "webext-serve" => 37,
+                "devices" => 430,
+                _ => unreachable!(),
+            }
+        );
         let source = std::fs::read_to_string(root.join(super::super::entry_path(rig))).unwrap();
         super::super::approval(&source, rig.pin).unwrap();
         for (path, pin) in rig.modules {
