@@ -92,10 +92,10 @@ fn source_revision(original: &str, marker: &str) -> String {
     // index response becomes an observable marker. A real random boot identity
     // distinguishes restoration from silently retaining/restarting a process.
     format!(
-        "const __bentooWatchBoot=crypto.randomUUID();\n{}",
+        "let __bentooWatchBoot;\n{}",
         original.replacen(
             ORIGINAL_INDEX,
-            &format!("`{marker}:${{__bentooWatchBoot}}`"),
+            &format!("`{marker}:${{__bentooWatchBoot??=crypto.randomUUID()}}`"),
             1
         )
     )
@@ -177,7 +177,10 @@ fn native_watch_retains_good_code_and_rolls_back_bad_startup_once_per_source_fin
         crate::script_tests::terminal_registration_token().unwrap()
     );
     thread::scope(|scope| {
-        let driver = scope.spawn(|| drive(&options, &state, &builder, &tool, &cancel));
+        let driver = scope.spawn(|| {
+            drive(&options, &state, &builder, &tool, &cancel)
+                .inspect_err(|error| eprintln!("owned watch driver stopped: {error}"))
+        });
         let _cancel_on_panic = CancelOnDrop(&cancel);
         let first_body = wait_body(&client, address, "watch-one:", None);
         assert_eq!(generation_paths(&state).len(), 1);
