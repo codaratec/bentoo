@@ -315,15 +315,58 @@ fn pinned_process_contract_is_ast_checked_not_string_grep() {
     );
     // Test the actual compiler's emitted AST chains, including syntax which
     // would look similar to a dot read in a textual source search.
-    for (index, (expression, accepted)) in [
-        ("process.env.WEBAUTHN_FIXTURE || 'default'", true),
-        ("process.env.OTHER || 'default'", false),
-        ("process.env.WEBAUTHN_FIXTURE_OTHER || 'default'", false),
-        ("process.env.WEBAUTHN_FIXTURE()", false),
-        ("process.env.WEBAUTHN_FIXTURE?.x", false),
-        ("process?.env.WEBAUTHN_FIXTURE", false),
-        ("process.env['WEBAUTHN_FIXTURE']", false),
-        ("process['env'].WEBAUTHN_FIXTURE", false),
+    let fixture_keys = &["WEBAUTHN_FIXTURE"][..];
+    let timezone_keys = &["TZ"][..];
+    for (index, (expression, keys, accepted)) in [
+        (
+            "process.env.WEBAUTHN_FIXTURE || 'default'",
+            fixture_keys,
+            true,
+        ),
+        ("process.env.OTHER || 'default'", fixture_keys, false),
+        (
+            "process.env.WEBAUTHN_FIXTURE_OTHER || 'default'",
+            fixture_keys,
+            false,
+        ),
+        ("process.env.WEBAUTHN_FIXTURE()", fixture_keys, false),
+        ("process.env.WEBAUTHN_FIXTURE?.x", fixture_keys, false),
+        ("process?.env.WEBAUTHN_FIXTURE", fixture_keys, false),
+        ("process.env['WEBAUTHN_FIXTURE']", fixture_keys, false),
+        ("process['env'].WEBAUTHN_FIXTURE", fixture_keys, false),
+        ("`TZ=${process.env.TZ ?? 'system'}`", timezone_keys, true),
+        (
+            "`TZ=${process.env.OTHER ?? 'system'}`",
+            timezone_keys,
+            false,
+        ),
+        (
+            "`TZ=${process.env.TZ_OTHER ?? 'system'}`",
+            timezone_keys,
+            false,
+        ),
+        (
+            "`TZ=${process.env['TZ'] ?? 'system'}`",
+            timezone_keys,
+            false,
+        ),
+        (
+            "`TZ=${process['env'].TZ ?? 'system'}`",
+            timezone_keys,
+            false,
+        ),
+        ("`TZ=${process.env.TZ() ?? 'system'}`", timezone_keys, false),
+        ("`TZ=${process.env[key] ?? 'system'}`", timezone_keys, false),
+        ("`TZ=${process?.env.TZ ?? 'system'}`", timezone_keys, false),
+        ("`TZ=${process.env.TZ ?? 'UTC'}`", timezone_keys, false),
+        ("`TZ=${process.env.TZ || 'system'}`", timezone_keys, false),
+        ("process.env.TZ ?? 'system'", timezone_keys, false),
+        ("`TZ=${process.env.TZ ?? 'system'}`", fixture_keys, false),
+        (
+            "`TZ=${process.env.WEBAUTHN_FIXTURE ?? 'system'}`",
+            fixture_keys,
+            false,
+        ),
     ]
     .into_iter()
     .enumerate()
@@ -350,7 +393,7 @@ fn pinned_process_contract_is_ast_checked_not_string_grep() {
             .collect::<Vec<_>>();
         assert_eq!(reads.len(), 1, "AST control was vacuous: {expression}");
         assert_eq!(
-            approved_environment_read(reads[0], &["WEBAUTHN_FIXTURE"]).is_some(),
+            approved_environment_read(reads[0], keys).is_some(),
             accepted,
             "{expression}: {code}"
         );
@@ -419,14 +462,20 @@ fn pinned_process_contract_is_ast_checked_not_string_grep() {
 
 fn approved_environment_read<'a>(tail: &str, keys: &[&'a str]) -> Option<&'a str> {
     // Native nonminifying esbuild preserves optional/computed/call syntax.
-    // Only the reviewed dot-member read can use a default via ||, end an
-    // expression, or be passed as a value. Calls/chains are not admitted.
+    // The preexisting fixture key retains its exact plain-read contract.
+    // TZ is separately admitted only for spaces-model's pinned diagnostic
+    // template expression (registry::ambient_keys declares TZ for it alone).
+    // This does not grant arbitrary nullish defaults, computed env or calls.
     keys.iter().copied().find(|key| {
         tail.strip_prefix(&format!(".env.{key}"))
             .is_some_and(|rest| {
                 let rest = rest.trim_start();
-                (rest.starts_with("||") && !rest.starts_with("||="))
-                    || rest.starts_with([';', ')', ',', ']', '}'])
+                if *key == "TZ" {
+                    rest.starts_with("?? \"system\"}")
+                } else {
+                    (rest.starts_with("||") && !rest.starts_with("||="))
+                        || rest.starts_with([';', ')', ',', ']', '}'])
+                }
             })
     })
 }
@@ -457,4 +506,33 @@ fn process_environment_audit_accepts_only_the_exact_declared_plain_read() {
         approved_environment_read(".env.WEBAUTHN_FIXTURE || fallback", &[]),
         None
     );
+}
+
+#[test]
+fn timezone_diagnostic_audit_is_an_exact_per_registry_key_template_read() {
+    let keys = &["TZ"];
+    let admitted = ".env.TZ ?? \"system\"})`";
+    assert_eq!(approved_environment_read(admitted, keys), Some("TZ"));
+    assert_eq!(approved_environment_read(admitted, &[]), None);
+    assert_eq!(
+        approved_environment_read(admitted, &["WEBAUTHN_FIXTURE"]),
+        None
+    );
+    for tail in [
+        ".env.OTHER ?? \"system\"}",
+        ".env.TZ_OTHER ?? \"system\"}",
+        ".env[\"TZ\"] ?? \"system\"}",
+        "[\"env\"].TZ ?? \"system\"}",
+        ".env[key] ?? \"system\"}",
+        ".env.TZ() ?? \"system\"}",
+        ".env.TZ?.x ?? \"system\"}",
+        ".env.TZ ?? fallback}",
+        ".env.TZ ?? \"UTC\"}",
+        ".env.TZ ?? \"system\")",
+        ".env.TZ || \"system\"}",
+        ".env.TZ ??= \"system\"}",
+        ".env.TZ = forged",
+    ] {
+        assert_eq!(approved_environment_read(tail, keys), None, "{tail}");
+    }
 }
