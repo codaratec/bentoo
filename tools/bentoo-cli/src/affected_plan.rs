@@ -322,19 +322,26 @@ pub fn annotate(
 fn native_command(run: &str) -> Option<&'static str> {
     let normalized = run.replace("\r\n", "\n");
     let run = normalized.trim_matches([' ', '\t', '\n']);
+    if run.contains([
+        '\n', '\r', ';', '&', '|', '>', '<', '$', '`', '\\', '\'', '"',
+    ]) {
+        return None;
+    }
+    let words = run
+        .split([' ', '\t'])
+        .filter(|word| !word.is_empty())
+        .collect::<Vec<_>>();
+    if words.first() == Some(&"cargo") {
+        return crate::native_tests::cargo_contract(&words[1..]).map(|_| "rust-tests");
+    }
     let run = run
         .strip_prefix("tools/bentoo-cli/target/release/bentoo ")
         .or_else(|| run.strip_prefix("tools/bentoo-cli/target/release/bentoo.exe "))?;
-    if !run.contains([
-        '\n', '\r', ';', '&', '|', '>', '<', '$', '`', '\\', '\'', '"',
-    ]) {
-        return crate::check_runner::native_regression_command(
-            &run.split([' ', '\t'])
-                .filter(|s| !s.is_empty())
-                .collect::<Vec<_>>(),
-        );
-    }
-    None
+    crate::check_runner::native_regression_command(
+        &run.split([' ', '\t'])
+            .filter(|s| !s.is_empty())
+            .collect::<Vec<_>>(),
+    )
 }
 fn append_native(catalog: &Catalog, graph: &graph::Graph, rigs: &mut Vec<PlannedStep>) {
     for original in &catalog.steps {

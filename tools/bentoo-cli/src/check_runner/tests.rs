@@ -370,6 +370,108 @@ fn compiled_recipe_reader_uses_the_exact_builder_fingerprint() {
         env!("BENTOO_COMPILED_RECIPE")
     );
 }
+
+#[test]
+fn real_ci_original_cargo_ids_reach_execution_plan_without_composite_or_context_credit() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut catalog = crate::ci_catalog::load(&root).unwrap();
+    let original = "cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo model_keys -- --include-ignored --test-threads=1";
+    let cargo = catalog
+        .steps
+        .iter()
+        .filter(|step| !step.legacy_catalog && step.run.trim() == original)
+        .cloned()
+        .collect::<Vec<_>>();
+    assert_eq!(
+        cargo.len(),
+        2,
+        "actual native CI matrix lost the original Cargo command"
+    );
+    let composite = catalog
+        .steps
+        .iter()
+        .filter(|step| !step.legacy_catalog && step.name == "Native tool tests and lint")
+        .cloned()
+        .collect::<Vec<_>>();
+    assert_eq!(composite.len(), 2);
+    let mut requested = cargo.clone();
+    requested.extend(composite.iter().cloned());
+    for (suffix, env, condition, shell) in [
+        ("env", true, false, false),
+        ("condition", false, true, false),
+        ("shell", false, false, true),
+    ] {
+        let mut guarded = cargo[0].clone();
+        guarded.id.push_str(&format!("-unapproved-{suffix}"));
+        if env {
+            guarded
+                .env
+                .insert("RUSTFLAGS".into(), json!("--cfg unapproved"));
+        }
+        if condition {
+            guarded.condition = Some("runner.os == 'unreviewed'".into());
+        }
+        if shell {
+            guarded.shell = Some("pwsh".into());
+        }
+        catalog.steps.push(guarded.clone());
+        requested.push(guarded);
+    }
+    let planned = plan(
+        &root,
+        &catalog,
+        &Options {
+            git: git_program(),
+            selected: Some(
+                requested
+                    .iter()
+                    .map(|step| SelectionItem {
+                        step_id: step.id.clone(),
+                        why: "actual original Cargo CI reachability".into(),
+                        always: true,
+                        needs: step.needs.clone(),
+                    })
+                    .collect(),
+            ),
+            dry_run: true,
+            ..Options::default()
+        },
+    )
+    .unwrap();
+    for step in &cargo {
+        let item = planned
+            .items
+            .iter()
+            .find(|item| item.step.id == step.id)
+            .unwrap();
+        let invocation = item.invocation.as_ref().unwrap();
+        assert_eq!(invocation.kind, "native-cargo-test-contract");
+        assert_eq!(
+            invocation.args,
+            ["rust-tests", "--suite", "model-keys", "--json"]
+        );
+        if step.platform == here() {
+            assert!(item.blocked.is_empty(), "{:?}", item.blocked);
+        } else {
+            assert!(item.blocked.iter().any(|reason| reason.contains("runner")));
+        }
+    }
+    for step in &composite {
+        assert!(!planned.items.iter().any(|item| item.step.id == step.id));
+        assert!(planned
+            .diagnostics
+            .iter()
+            .any(|note| note.contains(&step.id)));
+    }
+    for suffix in ["env", "condition", "shell"] {
+        let item = planned
+            .items
+            .iter()
+            .find(|item| item.step.id.ends_with(&format!("-unapproved-{suffix}")))
+            .unwrap();
+        assert!(!item.blocked.is_empty(), "{suffix} guard was erased");
+    }
+}
 #[test]
 fn dry_run_is_explicitly_unexecuted_and_unknown_or_empty_selection_fails_closed() {
     let root = repository();

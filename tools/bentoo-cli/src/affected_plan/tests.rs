@@ -625,3 +625,90 @@ jobs:
         .iter()
         .all(|c| c.needs.iter().filter(|p| p.starts_with("build:")).count() == 8));
 }
+
+#[test]
+fn original_cargo_ci_steps_reach_supplemental_plan_with_all_context_retained() {
+    let (scratch, base) = Scratch::fixture();
+    scratch.write(
+        ".github/workflows/ci.yml",
+        r#"name: original-native-cargo
+jobs:
+  native-tools:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    env:
+      CARGO_BUILD_JOBS: '1'
+    steps:
+      - name: original Cargo model parser
+        shell: bash
+        run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo model_keys -- --include-ignored --test-threads=1
+      - name: original Cargo inventory
+        run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --test native_site_inventory -- --ignored --test-threads=1
+      - name: original guarded Cargo
+        if: runner.os == 'Windows'
+        env:
+          RUSTFLAGS: --cfg unapproved
+        run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo model_keys -- --include-ignored --test-threads=1
+      - name: unreviewed filter
+        run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo unreviewed -- --include-ignored --test-threads=1
+      - name: original composite lint
+        run: |
+          cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml
+          cargo clippy --locked --manifest-path tools/bentoo-cli/Cargo.toml --all-targets -- -Dwarnings
+      - name: inline environment
+        run: CARGO_BUILD_JOBS=1 cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml
+"#,
+    );
+    let plan = plan_for(&scratch.0, &base, None).unwrap();
+    let native = plan
+        .rigs
+        .iter()
+        .filter(|rig| rig.native_supplemental)
+        .collect::<Vec<_>>();
+    assert_eq!(native.len(), 6);
+    let source_count = TreeView::load(&scratch.0, None).unwrap().files.len();
+    for rig in &native {
+        assert!(!rig.step.legacy_catalog);
+        assert!(rig.source_keyed);
+        assert_eq!(rig.reads.len(), source_count);
+        assert_eq!(rig.step.env["CARGO_BUILD_JOBS"], "1");
+        assert!(!matches!(
+            rig.step.name.as_str(),
+            "unreviewed filter" | "original composite lint" | "inline environment"
+        ));
+    }
+    let guarded = native
+        .iter()
+        .filter(|rig| rig.step.name == "original guarded Cargo")
+        .collect::<Vec<_>>();
+    assert_eq!(guarded.len(), 2);
+    assert!(
+        guarded
+            .iter()
+            .all(|rig| rig.step.condition.is_some()
+                && rig.step.env["RUSTFLAGS"] == "--cfg unapproved")
+    );
+    assert!(native.iter().any(|rig| rig.step.platform == "windows"));
+    assert!(native.iter().any(|rig| rig.step.platform == "linux"));
+    let selected = select(
+        &plan,
+        &SelectionOptions {
+            mode: Mode::Full,
+            only: vec!["original Cargo model parser".into()],
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(selected.chosen.len(), 2);
+    for bad in [
+        "cargo test --manifest-path tools/bentoo-cli/Cargo.toml",
+        "cargo test --locked --manifest-path runtime/Cargo.toml --workspace",
+        "cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml; echo extra",
+        "cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml -- --skip expensive",
+        "cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml\ncargo fmt --check",
+    ] {
+        assert!(native_command(bad).is_none(), "{bad}");
+    }
+}

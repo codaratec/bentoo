@@ -338,7 +338,12 @@ pub fn plan(root: &Path, catalog: &Catalog, options: &Options) -> io::Result<Exe
             && words(&step.run)
                 .ok()
                 .and_then(|tokens| translate_tokens(step, &tokens))
-                .is_none_or(|i| i.kind != "native-regression-command")
+                .is_none_or(|i| {
+                    !matches!(
+                        i.kind.as_str(),
+                        "native-regression-command" | "native-cargo-test-contract"
+                    )
+                })
         {
             continue;
         }
