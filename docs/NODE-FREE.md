@@ -54,10 +54,11 @@ tools/bentoo-cli/target/release/bentoo convert --out local-converter
 | `check` | Current runtimes/catalogs, semantic typechecks, native shell/splice checks and inspection of the actual packed JS for one own WASM and no other app's dormant payload. |
 | `test-runtime` | Actual Wasmi ABI/history checks, 2,000 floating-point patterns, 250 view fixtures, eight app boundaries and all 32 packaged isolation negative controls. |
 | `test-scripts` | 115 unchanged default source rigs with 88,338 original checks, plus three explicit original CI convergence variants with 46,452 checks and authenticated complete seed/step/actor evidence. Real timezone matrices and independent failure controls remain available. |
-| `test-source-files` | Seventy-one complete original rigs, 5,541 checks, bounded actual file/directory snapshots, original per-module URLs/filenames, an explicitly admitted root CWD and authenticated read/context evidence. |
+| `test-source-files` | Seventy-three complete original rigs, 5,654 checks, bounded actual file/directory snapshots, original per-module URLs/filenames, an explicitly admitted root CWD and authenticated read/context evidence. |
 | `model-keys` | Rust TypeScript AST generation/check of the original slides property table; fresh review copies and retained explicit output writes. |
 | `display-table` | Pure Rust Unicode 17 identity refusal-table generation/check from pinned official data; kernel and desktop outputs, fresh review workspaces and retained explicit writes. |
-| `rust-tests --suite NAME` | Exact reviewed individual CLI-package Cargo test contracts over sealed native executable bodies. Workspace, doctest, composite-step and release credit remain excluded. |
+| `rust-tests --suite NAME` | 34 exact individual CLI-package Cargo test contracts over sealed native executable bodies, full inventories and per-test results. Whole-step and release credit remain excluded. |
+| `rust-gates --suite NAME` | Four finite suites: CLI format check, all-target Clippy, complete runtime workspace unit/rustdoc testing, and the exact five-command Cargo CI core. Physical tools, configuration, source and all reported runtime dependency artifacts are bound; other shell composites remain unadmitted. |
 | `home-web-release-plan` | Read-only original helper decisions, native command proposals and explicit outstanding key/output requirements. No release execution. |
 | `site-prepare` | Owned local site candidate, metadata-aware rsync replay and isolated Git difference; original release gates; no publication. |
 | `ci-catalog [--check]` | Native parsing of the historical workflows, matrices, composite actions, providers and tier registrations. Registration is recorded separately from execution. |
@@ -1023,7 +1024,7 @@ rigs, 833 legacy command lines and 111 JavaScript/unreviewed actions are distinc
 inventories. Linux and hosted CI were not executed locally. Overall completion
 and release eligibility remain false; no production release or deployment ran.
 
-## Frozen identity generation and exact CLI Cargo contracts — 2026-12-04
+## Frozen identity generation and exact CLI Cargo contracts — 2026-12-04 (migration 14)
 
 `display-table` ports both complete original display-table generators. Rust
 reads the pinned compressed [official Unicode 17 General_Category data](https://www.unicode.org/Public/17.0.0/ucd/extracted/DerivedGeneralCategory.txt)
@@ -1066,15 +1067,14 @@ executables. Execution retains libtest inventories, selected successful bodies,
 ignored/filtered semantics, exit status and bounded transcripts. Empty, missing,
 duplicate or mismatched execution evidence cannot stand in for a passing test.
 
-The initial policy contains 34 individual CLI-package Cargo command contracts;
-that is a policy count, not a claim that all 34 commands or complete CI steps
-have already executed. Workspace tests and their rustdoc tests, composite shell
-blocks, unreviewed environment/provider variants and complete sweep/release
-orchestration remain unadmitted. The static audit lists `display-table` and
-`rust-tests` as available tools while retaining `complete: false`; it does not
-inflate the mapped JavaScript-rig inventory with these tools. Final optimized
-and sealed-run execution results are recorded separately after their actual
-verification.
+The `rust-tests` policy contains 34 individual CLI-package Cargo command
+contracts; that is a policy count, not a claim that all 34 commands or complete
+CI steps have executed. This individual-test executor excludes workspace,
+rustdoc and whole-composite credit. The finite runtime and CI-core equivalents
+are supplied separately by `rust-gates`, described below. Other shell blocks,
+unreviewed environment/provider variants and complete sweep/release
+orchestration remain unadmitted. The static audit retains `complete: false`;
+available native tools do not inflate the mapped JavaScript-rig inventory.
 
 The recommended `cli` ordinary contract and its CI Cargo invocation explicitly
 use two test threads. The exact old plain Cargo invocation remains separately
@@ -1104,7 +1104,7 @@ Unknown filesystem operations remain sticky failures. Complete original
 source bodies and all assertions are retained. Timed edits, dynamic Function
 and hex/real-BufferSource-dependent rigs remain unadmitted.
 
-Verification of code `286a0799` on Windows / Rust 1.95.0 passed fmt, strict
+Historical verification of migration-14 code `286a0799` on Windows / Rust 1.95.0 passed fmt, strict
 all-target Clippy and the optimized CLI build. The actual public executor
 compiled twenty native images in a fresh owned target directory: nineteen
 test executables and their supporting CLI. The complete ordinary `cli`
@@ -1152,3 +1152,156 @@ orchestration are still migration work. Local Unix and hosted CI execution
 were not claimed; Unix nested Cargo dispatch stays explicitly blocked. Overall
 completion and release eligibility remain false. No production signing key,
 release publication or production deployment was used.
+
+## Complete native Cargo gates and original source rigs — 2026-12-04 (migration 15)
+
+`rust-gates` admits four exact suites. Use the built native executable directly:
+
+```sh
+tools/bentoo-cli/target/release/bentoo rust-gates --suite cli-fmt --json
+tools/bentoo-cli/target/release/bentoo rust-gates --suite cli-clippy --json
+tools/bentoo-cli/target/release/bentoo rust-gates --suite runtime --json
+tools/bentoo-cli/target/release/bentoo rust-gates --suite ci-core --json
+```
+
+On Windows use `bentoo.exe`. The selected native Rust toolchain must include
+rustfmt and Clippy. These suites use the actual resolved `cargo-fmt`, rustfmt,
+`cargo-clippy`, Clippy driver and rustdoc in the physical compiler's sysroot.
+Their file identities, executable hashes and compiler-compatible versions are
+retained and rechecked. An ambient executable with a matching command name
+cannot replace the selected tool. Reviewed Cargo build/profile values are
+preserved and hashed. Unsupported compiler/environment overrides and
+formatter/linter configuration files are refused; missing configuration paths,
+including inherited formatter locations, remain part of the checked inputs.
+The checks do not silently clear configuration or repair source files.
+
+`ci-core` preserves this entire ordered CI sequence:
+
+```sh
+cargo fmt --manifest-path tools/bentoo-cli/Cargo.toml --check
+cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml -- --test-threads=2
+cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml release_artifacts -- --include-ignored
+cargo clippy --locked --manifest-path tools/bentoo-cli/Cargo.toml --all-targets -- -Dwarnings
+cargo test --locked --manifest-path runtime/Cargo.toml --workspace
+```
+
+Only the complete reviewed block receives that composite mapping. Finding a
+recognized command inside another shell block cannot approve the other lines.
+The original Node-denial assertion runs in its own preceding CI step and is
+not credited as a Cargo phase. `cli-fmt` and `cli-clippy` preserve their original
+standalone commands; Clippy must cover all metadata targets and retain the
+warnings-as-errors requirement. The existing 34 `rust-tests` policies remain
+separate: `cli` uses two test threads, and `cli-default` keeps the original
+unspecified harness parallelism. No test assertion or deadline is relaxed.
+
+The `runtime` suite executes the complete original Cargo workspace operation,
+including rustdoc. It checks the ten reviewed workspace/member manifests and
+independent Cargo metadata for the core library and eight app libraries. Each
+unit and doctest target must remain enabled. Rust source and documentation are
+actual sealed inputs; an empty scan of code comments cannot stand in for a
+doc-test run.
+
+Runtime preparation uses a fresh owned target directory and records every
+Cargo-reported compiler-artifact filename, including registry dependency
+libraries and build-script images. The complete initial path/hash map must
+match after the real Cargo run. Nine unit executables retain their complete
+all/ignored inventories and per-name result accounting. A private copied
+native CLI delegates each actual rustdoc invocation to the sealed physical
+tool. Its context binds the owned workspace, copied image, nonce file,
+identities, source, tool and initial artifact map. Actual rustdoc CWD stays
+the runtime workspace; each unique test-run directory identifies its member.
+Every `--extern` must resolve to a sealed artifact. Unknown arguments, missing
+or repeated phases, and changed files fail closed.
+
+The parent checks all nine real rustdoc delegations and their successful exit
+status, then replays their captured arguments for actual all/ignored test
+inventories. Full Cargo output must account for every unit and doc-test phase.
+Zero documentation examples are valid only with the corresponding actual
+rustdoc invocation and complete empty inventory. Unit-suite credit still
+requires executed tests. The original compiler-artifact map is rechecked before
+and after delegation and inventory replay; changed library bytes cannot become
+a new accepted baseline. Standalone gate reports retain the original commands,
+actual arguments, hashes and bounded logs in the owned run workspace.
+
+When `native-check` runs these gates, its staged checkout is temporary. The
+retained outer execution transcript contains the inline phase reports,
+inventories, counts and digests; the inner test/gate workspaces are removed
+with that checkout. The separately verified direct runtime run retains its
+owned workspace, nine actual delegation audits and compiler-artifact maps.
+For this local verification, an explicit capture also preserved 229 nested
+core diagnostic files before cleanup, checking source-before/source-after/copy
+SHA-256 values and the outer core-log digest. This capture is local verification
+evidence; automatic nested-diagnostic archival is not a `native-check` feature.
+
+The two additional complete original SourceFS rigs are `type-chrome` (54
+assertions) and `spaces-mentions` (59), bringing the total to 73 / 5,654. Their
+explicit lexical counter bridges preserve the original function/assertion
+bodies and failure variables. The prior 71 approval tuples, fingerprints and
+5,541-assertion baseline stay unchanged. No general Node environment, timer or
+dynamic-Function capability was added.
+
+Verification of code `591e89b9` on local Windows / Rust 1.95.0 passed
+strict all-target Clippy and the optimized CLI build. The actual runtime suite
+passed 106 unit tests across all nine images and all nine actual rustdoc phases;
+the current libraries contain zero documentation examples. Complete initial and
+final artifact maps, dependency-library hashes, private delegation contexts and
+both rustdoc inventory replays passed. An initial trial exposed Cargo's distinct
+workspace CWD and member test-run directory; the corrected exact contract was
+verified by this successful replay.
+
+The complete five-phase `ci-core` block also passed inside the staged Windows
+JobObject. Its ordinary CLI phase passed 744 tests with 68 declared ignored
+across all nineteen test executables; the release-artifact phase passed eleven
+tests, including the real offline WebCrypto checks with ephemeral fixture keys.
+Clippy accounted for twenty target-artifact records. The runtime phase again
+passed 106 unit tests and nine actual rustdoc phases with zero examples. These
+are measured phase results; the 34 individual policy names are not extra tests.
+
+All eight apps and the converter rebuilt and passed semantic, shell/splice and
+independent-WASM checks. The real offline browser checks for eight apps and the
+converter passed; runtime ABI/isolation checks passed 9,727 assertions and CI
+registration passed 2,912. All eight local HTTP responses were 200 and matched
+both disk and the browser-tested HTML baseline byte for byte. Four launcher
+assets matched their authored bytes.
+
+The extended staged run selected 25 commands because `--only` terms use substring
+matching. Twenty-four commands and all eighteen providers passed; the extra
+`home-build` profile failed. A subsequent direct run of its exact six ignored
+tests passed, including real frame/save/offline and owned rebuild/check, but
+does not explain or erase the staged failure. The original run retained equal
+source hashes, zero diagnostics, 25 complete memory observations and no reruns.
+Its 209 complete original source/timezone/variant cases passed 142,299 unchanged
+assertions, including all 73 / 5,654 SourceFS cases. This run is not an
+all-passing native check; the initial home-build failure's cause remains unknown.
+
+Code `52db1ff1` adds bounded failure diagnostics and two independent diagnostic
+controls, with no home-build, product or original-assertion change. Strict
+all-target Clippy and the optimized CLI build passed again. The two new controls
+passed separately from the sealed fresh test image; this is not a new full
+ordinary-CLI total. The 744-test ordinary phase above remains evidence for
+`591e89b9`.
+
+An isolated staged followup at `52db1ff1` selected the exact home-build step by
+name: one selected command and all ten providers passed. Its complete suite
+passed all six original ignored tests across one executable, with the original
+commands, flags and assertions. Actual/staged source hashes matched,
+diagnostics were empty, and the successful command had a complete memory
+observation with no retry. Selected-check status is green, while the explicitly
+partial report keeps overall completion and release eligibility false. This
+successful followup does not overwrite the original 24/25 result or establish
+the initial failure's cause.
+
+The strict migration audit still exits 1 with completion false: 192 available
+native equivalents, 614 historical rigs, 833 legacy command lines and 111
+JavaScript/unreviewed actions
+are separate inventories. The denial fixture recorded no attempted Node/npm/npx
+execution in this local run.
+
+Nested `rust-tests` and `rust-gates` execution through `native-check` remains
+Windows-only under owned nested JobObjects. Unix selected operations stay
+visible and blocked, with the nested compiler provider refused. Standalone
+tools remain available without claiming complete nested cleanup under an
+external SIGKILL. These local results do not claim Linux or hosted CI execution.
+The strict migration audit, full sweep/release eligibility and full editor
+migration remain incomplete. No production signing key, release publication or
+production deployment was used.

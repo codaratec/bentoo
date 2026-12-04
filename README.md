@@ -137,6 +137,24 @@ tools/bentoo-cli/target/release/bentoo serve --port 4174
 
 On Windows use `bentoo.exe`; the browser check needs Chrome/Chromium. See
 [native build instructions and remaining migration work](docs/NODE-FREE.md).
+The selected Rust toolchain also supplies rustfmt and Clippy. Run the finite
+native Rust gates directly after building the CLI:
+
+```sh
+tools/bentoo-cli/target/release/bentoo rust-tests --suite cli --json
+tools/bentoo-cli/target/release/bentoo rust-gates --suite ci-core --json
+```
+
+`rust-tests` retains 34 individual CLI-package Cargo contracts. `rust-gates`
+adds four reviewed suites (`cli-fmt`, `cli-clippy`, `runtime`, `ci-core`); the
+core suite preserves the complete five-command Cargo CI sequence, including
+all nine runtime libraries' unit and actual rustdoc phases. Physical tools,
+configuration, source and compiler-artifact evidence are checked throughout.
+Nested Cargo dispatch through `native-check` remains Windows-only; unsupported
+Unix ownership stays visibly blocked. The original Node-denial guard remains
+a separate CI assertion. These gates do not approve a release or establish
+that the entire Node migration is complete.
+
 Historical Node-based regression and release orchestration remains unfinished
 migration work. `bentoo node-audit --strict` reports that state explicitly.
 Releases are cut locally by the

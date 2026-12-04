@@ -18907,3 +18907,44 @@ builds, including the two new full original type/model rigs.
 Coordination: Root integrates native execution and measured proofs; separate
 worktrees own Unicode generation, finite Cargo policy/environment and original
 source-file capability adapters. Eight applications retain independent WASM.
+
+## 2026-12-04 — Finite whole Cargo gates include actual workspace rustdoc
+
+Add four explicit `rust-gates` suites: `cli-fmt`, `cli-clippy`, `runtime` and
+`ci-core`. The core contract is the complete original five-Cargo-command CI
+sequence, including the two-thread ordinary CLI profile, full release-artifact
+profile, all-target warnings-as-errors Clippy and runtime workspace tests.
+Move the unchanged Node-denial assertion to a preceding CI step; do not grant
+it Cargo credit or extract a passing line from an unreviewed composite. Keep
+the 34 individual CLI `rust-tests` contracts separate.
+
+Bind actual Cargo/rustc, physical formatter/linter/rustdoc plugins and drivers,
+their versions/file identities and finite environment/configuration inputs.
+Refuse unsupported inherited formatter/linter configuration rather than ignore
+it or rewrite source. Native-check nested Cargo gates remain Windows-only;
+Unix selected operations stay blocked until nested descendants have a proven
+cleanup owner. Standalone availability is not that ownership proof.
+
+The runtime contract approves the ten current Cargo manifests and independently
+requires all nine libraries' executable and doctest metadata targets. Seal all
+actual compiler-artifact outputs, including dependency libraries, before the
+full Cargo run and retain the same path/hash map through actual rustdoc
+delegation and inventory replays. A private native proxy checks its nonce,
+copied image and OS identities, then records the actual arguments, workspace
+CWD, member run directory and physical rustdoc exit. Require nine real doc
+phases even when there are no examples; neither source-comment counting nor a
+unit-only invocation proves workspace equivalence. Preserve actual source/doc
+inputs, original assertions and per-test all/ignored inventories. No fresh
+baseline may hide changed libs.
+
+The two additional complete SourceFS entries retain their original bodies and
+explicit per-name lexical counter bridges. Keep the prior 71 approval tuples
+and 5,541-assertion baseline exact; the measured new counts are 54 and 59,
+giving 73 complete rigs / 5,654 assertions. Unknown capabilities stay failures.
+Overall Node removal, full editor migration, sweep/release eligibility and
+publication orchestration remain unfinished; these local tool proofs do not
+authorize a production release.
+
+Coordination: Root owns shared execution/CI integration and final measured
+reports; separate worktrees own physical gate-tool receipts, complete runtime
+unit/rustdoc evidence, SourceFS counter bridges and this documentation.
