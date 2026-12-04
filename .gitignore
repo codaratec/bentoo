@@ -48,6 +48,8 @@ release-key.json
 
 # make-og.mjs intermediate (the SVG rasterised into site-src/og.png)
 scripts/.cache/
+# Retained native service fixtures, including throwaway private local keys.
+/.cache/
 
 *.xcuserdatad/
 
