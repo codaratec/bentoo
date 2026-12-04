@@ -175,7 +175,7 @@ pub(super) const MIGRATION14: &[Rig] = &[
         extension: "ts",
         pin: "515778b3f44649f3f7704109429aad91da1692870b48ffd51dd51dd9c2f9a472",
         terminal: false,
-        minimum: 2,
+        minimum: 1678,
         reads: &[
             "kernel/src/ui/panel.ts",
             "kernel/src/ui/panel.css",

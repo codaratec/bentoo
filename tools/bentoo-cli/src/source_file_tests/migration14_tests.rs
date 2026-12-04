@@ -44,6 +44,10 @@ fn migration14_original_entries_keep_whole_sources_and_no_new_capabilities() {
         assert_eq!(rig.extension, "ts");
         assert_eq!(rig.pin.len(), 64);
         assert!(rig.minimum > 1);
+        assert_eq!(
+            rig.minimum,
+            if rig.name == "type-micro" { 66 } else { 1678 }
+        );
         assert!(!rig.modules.is_empty());
         assert_eq!(
             ambient_keys(rig),
@@ -83,6 +87,7 @@ fn migration14_original_entries_keep_whole_sources_and_no_new_capabilities() {
             assert!(source.trim_end().ends_with(final_exit_suffix(rig)));
         }
     }
+    assert_eq!(all().map(|r| r.minimum).sum::<usize>(), 5541);
     // These whole original bodies require capabilities we do not pretend to
     // emulate: Store.runEdit really starts a timer, and i18n evaluates Function.
     assert!(!all().any(|r| matches!(r.name, "spaces-undo" | "type-i18n")));
