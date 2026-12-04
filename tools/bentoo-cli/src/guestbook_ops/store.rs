@@ -23,6 +23,14 @@ pub(super) struct Store {
     lock: PinnedLock,
     pub initial_names: BTreeSet<String>,
 }
+pub(super) struct WriteRequest<'a> {
+    pub root: &'a Path,
+    pub name: &'a str,
+    pub bytes: &'a [u8],
+    pub prior: Option<&'a [u8]>,
+    pub backup: Option<&'a Path>,
+    pub protected_key: &'a Path,
+}
 fn create(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let mut options = OpenOptions::new();
     options.write(true).create_new(true);
@@ -203,14 +211,17 @@ impl Store {
     }
     pub fn write(
         &self,
-        root: &Path,
-        name: &str,
-        bytes: &[u8],
-        prior: Option<&[u8]>,
-        backup: &Option<PathBuf>,
-        key: &Path,
+        request: WriteRequest<'_>,
         before_commit: &mut dyn FnMut() -> io::Result<()>,
     ) -> io::Result<Value> {
+        let WriteRequest {
+            root,
+            name,
+            bytes,
+            prior,
+            backup,
+            protected_key,
+        } = request;
         self.check()?;
         let marker = self.directory.path().join(PENDING);
         let intent = serde_json::to_vec(
@@ -219,7 +230,7 @@ impl Store {
         create(&marker, &intent)?;
         sync(&self.directory)?;
         let (marker_held, marker_id) = native_file_ops::file_identity(&marker)?;
-        let protected = [key.to_owned()];
+        let protected = [protected_key.to_owned()];
         let mut callback = || {
             self.check()?;
             marker_held.check()?;
@@ -234,7 +245,7 @@ impl Store {
             bytes,
             prior,
             &protected,
-            backup.as_deref(),
+            backup,
             &mut callback,
         )?;
         self.check()?;

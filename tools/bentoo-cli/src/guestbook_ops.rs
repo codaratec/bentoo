@@ -68,10 +68,11 @@ struct Failure {
     message: String,
 }
 type Result<T> = std::result::Result<T, Failure>;
+type BeforeCommit<'a> = dyn FnMut(&Path) -> io::Result<()> + 'a;
 
 #[derive(Default)]
 struct Hooks<'a> {
-    before_commit: Option<&'a mut dyn FnMut(&Path) -> io::Result<()>>,
+    before_commit: Option<&'a mut BeforeCommit<'a>>,
 }
 
 fn execute(root: &Path, options: &options::Options, hooks: &mut Hooks<'_>) -> Result<Report> {
@@ -168,12 +169,14 @@ fn execute(root: &Path, options: &options::Options, hooks: &mut Hooks<'_>) -> Re
                 Ok(())
             };
             let written = store.write(
-                root,
-                &leaf,
-                &response.body,
-                previous.map(|(bytes, _)| bytes.as_slice()),
-                &options.backup,
-                &key.path,
+                store::WriteRequest {
+                    root,
+                    name: &leaf,
+                    bytes: &response.body,
+                    prior: previous.map(|(bytes, _)| bytes.as_slice()),
+                    backup: options.backup.as_deref(),
+                    protected_key: &key.path,
+                },
                 &mut callback,
             );
             let evidence = match written {
