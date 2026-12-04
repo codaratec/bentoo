@@ -1,4 +1,6 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
+// Native port of server/directory/lever.mjs devvars and logkeys.mjs minting.
+// The original directory tooling's license is in server/directory/LICENSE.
 //! Local TEST credentials only: the complete `lever.mjs devvars` branch.
 //! No directory requests, default key discovery, drill execution or publication.
 mod keys;

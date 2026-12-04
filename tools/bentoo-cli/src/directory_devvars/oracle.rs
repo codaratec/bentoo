@@ -1,4 +1,7 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original directory program: server/directory/lever.mjs and logkeys.mjs;
+// see server/directory/LICENSE. The unchanged scripts/test-directory-lever.ts
+// assertions retain that original file's separate MIT license.
 //! Complete original lever devvars program and the seven original DV assertions.
 //! Only Node fs/url boundaries are finite in-memory adapters. Chrome performs
 //! the original WebCrypto minting; Rust independently derives both output files

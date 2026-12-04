@@ -1,4 +1,6 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original devvars write/refusal contract: server/directory/lever.mjs.
+// See server/directory/LICENSE.
 use super::*;
 use crate::private_file::NewPrivateFile;
 use std::fs;

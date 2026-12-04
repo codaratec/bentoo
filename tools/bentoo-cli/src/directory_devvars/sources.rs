@@ -1,4 +1,6 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
+// Authority guards for the port of server/directory/lever.mjs and logkeys.mjs.
+// See server/directory/LICENSE.
 use super::*;
 use crate::home_signing::InputSnapshot;
 use sha2::{Digest, Sha256};
@@ -24,6 +26,10 @@ pub(super) fn capture(root: &Path) -> io::Result<InputSnapshot> {
         (
             "server/directory/src/rosterlog.js",
             "0065368f0a95cb8e28834783ddef265049b9dae8fe8326217b94c39ff8080d27",
+        ),
+        (
+            "kernel/src/statements.ts",
+            "224f29ec843cb88b80501d00cd52e0c6bb6c5068aee3284b6ea033d49361a6e1",
         ),
     ] {
         let source = snapshot
