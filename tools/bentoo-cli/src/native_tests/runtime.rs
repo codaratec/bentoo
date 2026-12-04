@@ -488,7 +488,7 @@ fn normalized_block(text: &str) -> io::Result<String> {
 }
 
 /// Executes the original full Cargo workspace operation. `workspace` is an
-/// already-owned CLI preparation directory; `target` must be its missing direct
+/// already-owned rust-gates run directory; `target` must be its missing direct
 /// child. Runtime gets a fresh target rather than changing sealed CLI artifacts.
 pub(super) fn run(
     root: &Path,
@@ -501,6 +501,7 @@ pub(super) fn run(
 ) -> io::Result<Value> {
     let root = root.canonicalize()?;
     let workspace = workspace.canonicalize()?;
+    owned_workspace(&root, &workspace)?;
     if target.parent() != Some(workspace.as_path()) || fs::symlink_metadata(target).is_ok() {
         return Err(invalid(
             "runtime target must be a fresh owned workspace child",
@@ -798,4 +799,17 @@ pub(super) fn run(
 
 pub(super) fn proxy_dispatch(args: &[String]) -> io::Result<Option<i32>> {
     proxy::dispatch(args)
+}
+
+fn owned_workspace(root: &Path, workspace: &Path) -> io::Result<()> {
+    if workspace.parent() != Some(root.join("tools/bentoo-cli/.cache/rust-gates").as_path())
+        || !workspace
+            .file_name()
+            .is_some_and(|name| name.to_string_lossy().starts_with("run-"))
+    {
+        return Err(invalid(
+            "runtime requires an owned rust-gates run workspace",
+        ));
+    }
+    Ok(())
 }
