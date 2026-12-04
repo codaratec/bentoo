@@ -1066,8 +1066,8 @@ executables. Execution retains libtest inventories, selected successful bodies,
 ignored/filtered semantics, exit status and bounded transcripts. Empty, missing,
 duplicate or mismatched execution evidence cannot stand in for a passing test.
 
-The initial policy contains 33 individual CLI-package Cargo command contracts;
-that is a policy count, not a claim that all 33 commands or complete CI steps
+The initial policy contains 34 individual CLI-package Cargo command contracts;
+that is a policy count, not a claim that all 34 commands or complete CI steps
 have already executed. Workspace tests and their rustdoc tests, composite shell
 blocks, unreviewed environment/provider variants and complete sweep/release
 orchestration remain unadmitted. The static audit lists `display-table` and
@@ -1075,6 +1075,14 @@ orchestration remain unadmitted. The static audit lists `display-table` and
 inflate the mapped JavaScript-rig inventory with these tools. Final optimized
 and sealed-run execution results are recorded separately after their actual
 verification.
+
+The recommended `cli` ordinary contract and its CI Cargo invocation explicitly
+use two test threads. The exact old plain Cargo invocation remains separately
+available as `cli-default`; no command is silently translated to another
+parallelism. A local full-default run exposed one unchanged cancellation timing
+assertion under heavy parallel load. The assertion and its three-second bound
+are retained. Reports include both the original Cargo argv and the actual
+libtest argv, alongside complete inventories and per-test accounting.
 
 Native-check dispatch of `rust-tests` is currently admitted only on Windows,
 where nested JobObjects retain ownership of all compiler/test descendants.

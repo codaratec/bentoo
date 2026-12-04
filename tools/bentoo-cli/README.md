@@ -199,6 +199,8 @@ pass reuse is disabled. Timeout/cancellation clean up the native process tree.
 `rust-tests --list` lists the reviewed individual CLI-package Cargo test
 contracts. `rust-tests --prepare --json` prepares fresh sealed native test
 executables; `rust-tests --suite cli --json` selects the ordinary CLI contract.
+The recommended `cli` contract explicitly uses two test threads; `cli-default`
+retains the original plain Cargo command and default concurrency.
 `--fresh` requests fresh preparation instead of the verified preparation cache.
 Execution checks each selected libtest inventory, successful test body and final
 summary against the exact contract, with bounded output and actual tool/source
