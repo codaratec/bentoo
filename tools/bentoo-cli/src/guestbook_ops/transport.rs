@@ -23,10 +23,20 @@ impl Client {
             .connect_timeout(Duration::from_secs(10))
             .timeout(Duration::from_secs(30))
             .redirect(redirect::Policy::custom(move |attempt| {
-                if attempt.previous().len() >= 20 {
+                let path = attempt.url().path();
+                let archive_route = path
+                    .strip_prefix("/guestbook-admin/")
+                    .is_some_and(|action| super::store::local_name(action).is_ok());
+                if attempt.previous().len() > 20 {
                     attempt.error("guestbook redirect limit exceeded")
                 } else if attempt.url().origin() != origin {
                     attempt.error("cross-origin guestbook redirect refused")
+                } else if attempt.url().query().is_some()
+                    || !(path == "/guestbook-admin/status" || archive_route)
+                {
+                    attempt.error(
+                        "redirect outside the reviewed guestbook status/archive routes refused",
+                    )
                 } else {
                     attempt.follow()
                 }
