@@ -95,7 +95,10 @@ pub fn run(args: &[String], root: &Path) -> io::Result<u8> {
     while at < args.len() {
         if args[at] == "--root" {
             at += 1;
-            let Some(value) = args.get(at).filter(|value| !value.is_empty() && !value.starts_with("--")) else {
+            let Some(value) = args
+                .get(at)
+                .filter(|value| !value.is_empty() && !value.starts_with("--"))
+            else {
                 println!("directory-devvars --root needs a path");
                 return Ok(2);
             };

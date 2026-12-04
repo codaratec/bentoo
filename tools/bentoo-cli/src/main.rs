@@ -21,6 +21,7 @@ mod directory_devvars;
 mod display_table;
 mod frontend;
 mod guestbook;
+mod guestbook_ops;
 mod history;
 mod history_backfill;
 pub mod home_hosting;
@@ -266,6 +267,7 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo id-pages --facts FILE --out DIRECTORY | --preview DIRECTORY\n",
             "bentoo qr-page [--out PATH] [--check] [--json]\n",
             "bentoo guestbook-build [--workspace NAME] [--host URL] [--json]\n",
+            "bentoo guestbook-archive-pull --base ORIGIN --admin-key FILE --out DIRECTORY [--backup-dir DIRECTORY] [--json]\n",
             "bentoo directory-devvars --out FILE --key FILE\n",
             "bentoo deck-assets-build [--workspace NAME] [--kind all|gallery|404|announcement] [--json]\n",
             "bentoo derive-pins --shell PATH [--out PATH] [--historic]\n",
@@ -330,6 +332,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if guestbook::handles(&args[0]) {
         return guestbook::run(&args, &default_root()?);
+    }
+    if guestbook_ops::handles(&args[0]) {
+        return guestbook_ops::run(&args, &default_root()?);
     }
     if deck_assets::handles(&args[0]) {
         return deck_assets::run(&args, &default_root()?);

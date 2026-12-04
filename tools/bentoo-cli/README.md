@@ -278,6 +278,32 @@ and hashes rather than credentials. Unix permissions/Windows ACLs protect the
 owner files. Existing production guestbooks and release signing keys are not
 inputs. This builds locally; publication and daemon orchestration remain work.
 
+`directory-devvars --out FILE --key FILE` generates fresh local directory TEST
+configuration and the matching drill key using Rust P-256, Ed25519 and OS
+randomness. Both paths are explicit; their existing parent directories must be
+direct, and neither file may exist. Plain relative output paths use the process
+working directory; `--root` only selects the pinned source checkout. Dot path
+components and linked ancestors are refused. Windows creates protected
+current-user secret files and rolls back their held objects; Linux uses 0600
+and identity-checked cleanup, without hostile same-UID rename isolation.
+Both owners remain held until both files finish successfully. This ports only
+the lever's `devvars` branch and log-key minting helper, not the incident lever,
+drill, log-key CLI or Worker server. The port retains the directory service's
+AGPL-3.0-only notice; the package records both component licenses.
+
+`guestbook-archive-pull --base ORIGIN --admin-key FILE --out DIRECTORY [--backup-dir
+DIRECTORY] [--json]` mirrors the daemon's single status archive list. It never
+discovers a working key or defaults to a production origin. The original
+initial-name snapshot, repeated downloads for duplicate new keys, binary bodies
+and per-archive HTTP-error continuation are preserved. An HTTP skip still allows
+the original successful process exit; JSON reports
+`allAvailableMirrored: false`. Existing names are skipped without checking their
+bytes (`existingBytesVerified: false`). Unsafe filenames, unknown shapes,
+credential redirects outside the origin/archive namespace and bounded byte
+limits are refused. Writes retain old/new evidence; an uncertain write leaves
+a marker that blocks a later pull until explicit review. This command does not
+reseed, write daemon state or publish a guestbook.
+
 `site-host --tree DIRECTORY [--json]` stages `_headers`, `_redirects`,
 `wrangler.toml` and `.assetsignore` from the original authored host templates.
 It preserves the original routing, charset/MIME rules, rule limits and UTF-16

@@ -3,7 +3,7 @@ name = "bentoo-cli"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.90"
-license = "MIT"
+license = "MIT AND AGPL-3.0-only"
 default-run = "bentoo"
 
 [dependencies]

@@ -64,11 +64,17 @@ impl NewPrivateFile {
         self.written = length;
         Ok(())
     }
-    /// Finish this file only. A two-file caller still owns its transaction.
-    pub(crate) fn commit(self) -> io::Result<()> {
+    /// Sync and verify while preserving ownership for an explicit rollback.
+    pub(crate) fn finish(&self) -> io::Result<()> {
         self.file.sync_all()?;
         self.directory.check()?;
         platform::verify(&self.file)
+    }
+    /// Finish one file and release its handle. Multi-file callers should finish
+    /// all owners successfully before dropping any of them.
+    #[cfg(test)]
+    pub(crate) fn commit(self) -> io::Result<()> {
+        self.finish()
     }
     /// Explicit cleanup, never an implicit Drop that could conceal IO errors.
     pub(crate) fn rollback(self) -> io::Result<()> {

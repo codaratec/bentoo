@@ -50,7 +50,7 @@ fn migration17_retains_complete_source_graphs_and_all_actual_fixture_reads() {
             rig.minimum,
             match rig.name {
                 "webext-release" => 43,
-                "webext-serve" => 37,
+                "webext-serve" => 69,
                 "devices" => 430,
                 _ => unreachable!(),
             }

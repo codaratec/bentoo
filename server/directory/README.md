@@ -670,8 +670,23 @@ anything. Start a local directory with TEST keys first (from
 `server/directory`):
 
 ```sh
-node lever.mjs devvars --out .dev.vars --key <scratch path>/drill-key.jwk   # fresh test keys; refuses to overwrite either file
-npx wrangler dev --port 8787 --ip 127.0.0.1                                  # reads .dev.vars (git ignores it)
+bentoo directory-devvars --root ../.. --out .dev.vars --key <absolute scratch path>/drill-key.jwk
+```
+
+This configuration generator is native Rust and refuses to overwrite either
+file. Output paths are relative to the process working directory; `--root` only
+selects the source checkout used to verify the original contract. Both parent
+directories must already exist. Use plain relative paths or absolute paths;
+dot components and linked ancestors are refused by the bounded file writer.
+Windows creates both secret files with a protected current-user ACL. Linux
+uses 0600; its cleanup does not promise isolation from a hostile same-UID
+directory rename. The two files are not a cross-file atomic transaction.
+
+Worker development and the incident drill still need migration. Their retained
+legacy commands below are reference behavior, not a Node-free workflow:
+
+```sh
+npx wrangler dev --port 8787 --ip 127.0.0.1  # reads .dev.vars (git ignores it)
 node lever.mjs --drill --directory http://127.0.0.1:8787 --key <scratch path>/drill-key.jwk
 ```
 

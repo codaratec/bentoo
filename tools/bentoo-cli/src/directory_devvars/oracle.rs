@@ -314,8 +314,7 @@ fn directory_devvars_complete_original_program_and_seven_original_assertions() {
     assert_eq!(missing["result"]["logs"][0], USAGE);
     let refused=crate::home_web_build::bounded_worker(&mut page,&script(&source,"try{await DirectoryDevvarsOracle.rejectUnknown()}catch{};__homeSend({ok:true,denied});"));
     assert!(refused
-        .err()
-        .expect("caught unknown original IO must remain denied")
+        .expect_err("caught unknown original IO must remain denied")
         .to_string()
         .contains("undeclared capability"));
     for mutation in [
@@ -325,15 +324,14 @@ fn directory_devvars_complete_original_program_and_seven_original_assertions() {
     ] {
         let tail = format!("const key=await crypto.subtle.generateKey({{name:'ECDSA',namedCurve:'P-256'}},true,['sign','verify']);const actual=await __dvNativeExport('jwk',key.privateKey);{mutation};try{{__dvNodeP256Jwk(key.privateKey,actual)}}catch{{}};__homeSend({{ok:true,denied}});");
         let error = crate::home_web_build::bounded_worker(&mut page, &script(&source, &tail))
-            .err()
-            .expect("undeclared native-export shape must remain denied");
+            .expect_err("undeclared native-export shape must remain denied");
         assert!(
             error.to_string().contains("undeclared capability"),
             "export-shape denial must be authenticated/sticky"
         );
     }
     let mutated = format!("throw Error('unexpected imported initializer fixture');\n{source}");
-    let error=crate::home_web_build::bounded_worker(&mut page,&script(&mutated,"const result=await DirectoryDevvarsOracle.execute();__homeSend({ok:true,denied,result});")).err().expect("unexpected exception cannot earn refusal credit");
+    let error=crate::home_web_build::bounded_worker(&mut page,&script(&mutated,"const result=await DirectoryDevvarsOracle.execute();__homeSend({ok:true,denied,result});")).expect_err("unexpected exception cannot earn refusal credit");
     assert!(error
         .to_string()
         .contains("unexpected imported initializer fixture"));

@@ -82,6 +82,9 @@ fn archive_complete_original_program_and_native_http_agree() {
         json!({"initial":{"keep.bento.html":[1]},"status":response(200,br#"{"unrelated":"metadata"}"#.to_vec()),"archives":{}}),
         json!({"initial":{},"status":response(401,format!("server reflects {TOKEN}").into_bytes()),"archives":{}}),
     ];
+    let pattern =
+        regex::Regex::new(r"archive pull: (\d+) new · (\d+) on daemon · (\d+) total on disk")
+            .unwrap();
     for case in cases {
         let f = Fixture::new();
         fs::create_dir(&f.out).unwrap();
@@ -149,10 +152,6 @@ fn archive_complete_original_program_and_native_http_agree() {
                 .unwrap()["text"]
                 .as_str()
                 .unwrap();
-            let pattern = regex::Regex::new(
-                r"archive pull: (\d+) new · (\d+) on daemon · (\d+) total on disk",
-            )
-            .unwrap();
             let parsed = pattern.captures(summary).unwrap();
             assert_eq!(
                 (

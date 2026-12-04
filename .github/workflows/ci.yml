@@ -111,6 +111,10 @@ jobs:
         run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo display_table -- --include-ignored --test-threads=1
       - name: Native home release helper decisions
         run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo home_release -- --include-ignored --test-threads=1
+      - name: Native directory test configuration and complete original branch
+        run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo directory_devvars -- --include-ignored --test-threads=1
+      - name: Native guestbook archive HTTP filesystem and complete original program
+        run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo guestbook_ops -- --include-ignored --test-threads=1
       - name: Build every app and converter from clean sources
         run: |
           tools/bentoo-cli/target/release/bentoo model-keys --check

@@ -50,7 +50,7 @@ pub(super) const MIGRATION17: &[Rig] = &[
         extension: "ts",
         pin: "c92023ddb930ee492297e60129091db4d11f31ae5f4d8a314c3f8c353a19a119",
         terminal: true,
-        minimum: 37,
+        minimum: 69,
         reads: &[
             "home/fixtures/gate1/history.json",
             "home/fixtures/gate1/test-public-key.json",
