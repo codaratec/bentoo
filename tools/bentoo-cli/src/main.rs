@@ -16,6 +16,7 @@ mod deck_assets;
 mod deck_check;
 mod deploy;
 mod deps;
+mod display_table;
 mod frontend;
 mod guestbook;
 mod history;
@@ -30,6 +31,7 @@ mod id_pages;
 mod model_keys;
 pub mod native_file_ops;
 mod native_gates;
+mod native_tests;
 mod node_audit;
 mod pack;
 pub mod pins_browser;
@@ -208,6 +210,7 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo tools\n",
             "bentoo node-audit [--strict] [--json]\n",
             "bentoo test-runtime [--all | --app NAME]\n",
+            "bentoo rust-tests --list | --prepare [--fresh] | --suite NAME [--fresh] [--json]\n",
             "bentoo test-scripts [--all | --test NAME | --list] [--timezone ZONE ...]\n",
             "  reviewed convergence: --test sync --seeds 300; --test sync-spaces|sync-type --seeds 250 --steps 80 --actors 4\n",
             "bentoo test-source-files [--all | --test NAME | --list]\n",
@@ -216,6 +219,7 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo native-check/native-sweep [--affected BASE | --full | --release APP] [--only TERMS] [--dry-run]\n",
             "bentoo schema [--check] [--out DIRECTORY]\n",
             "bentoo model-keys [--check | --workspace NAME | --out FILE] [--json]\n",
+            "bentoo display-table [--target all|kernel|desktop] [--check | --workspace NAME | --out FILE] [--json]\n",
             "bentoo home-web-release-plan --site DIRECTORY [--published DIRECTORY] [--key FILE] [--home-web] [--json]\n",
             "bentoo site-assets --shell PATH --out DIRECTORY\n",
             "bentoo site-host --tree DIRECTORY [--json]\n",
@@ -309,6 +313,12 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if model_keys::handles(&args[0]) {
         return model_keys::run(&args, &default_root()?);
+    }
+    if display_table::handles(&args[0]) {
+        return display_table::run(&args, &default_root()?);
+    }
+    if native_tests::handles(&args[0]) {
+        return native_tests::run(&args, &default_root()?);
     }
     if home_release::handles(&args[0]) {
         return home_release::run(&args, &default_root()?);

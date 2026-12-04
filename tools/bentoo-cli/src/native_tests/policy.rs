@@ -64,6 +64,8 @@ const CONTRACTS: &[Contract] = &[
         "--bin", "bentoo", "source_file_tests", "--", "--include-ignored"),
     contract!("model-keys", TargetScope::CliBin, Some("model_keys"), Include, false, Some(1);
         "--bin", "bentoo", "model_keys", "--", "--include-ignored", "--test-threads=1"),
+    contract!("display-table", TargetScope::CliBin, Some("display_table"), Include, false, Some(1);
+        "--bin", "bentoo", "display_table", "--", "--include-ignored", "--test-threads=1"),
     contract!("home-release", TargetScope::CliBin, Some("home_release"), Include, false, Some(1);
         "--bin", "bentoo", "home_release", "--", "--include-ignored", "--test-threads=1"),
     contract!("ci-tier-parity", TargetScope::CliAll, Some("ci_tier_parity"), Include, false, None;
@@ -433,7 +435,7 @@ mod tests {
 
     #[test]
     fn finite_cargo_contracts_are_unique_and_exact() {
-        assert_eq!(contracts().len(), 32);
+        assert_eq!(contracts().len(), 33);
         let mut ids = BTreeSet::new();
         let mut commands = BTreeSet::new();
         for contract in contracts() {

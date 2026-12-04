@@ -41,6 +41,47 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
+/// Native Rust test execution uses the same bounded process-tree supervisor.
+/// Its parent check already owns the slot; nested compilers must not reacquire
+/// that lease and deadlock a one-slot run.
+pub(crate) struct NativeChild {
+    pub status: Status,
+    pub code: Option<i32>,
+    pub ms: u64,
+    pub stdout: Vec<u8>,
+    pub stderr: Vec<u8>,
+}
+pub(crate) fn test_source_seal(root: &Path) -> io::Result<String> {
+    let git = std::env::var_os("BENTOO_GIT").map_or_else(|| PathBuf::from("git"), PathBuf::from);
+    let source = evidence::snapshot(root, &git)?;
+    digest(&source.files)
+}
+pub(crate) fn test_child(
+    program: &Path,
+    args: &[String],
+    cwd: &Path,
+    env: &BTreeMap<String, String>,
+    log: &Path,
+    timeout_ms: u64,
+    cancel: &AtomicBool,
+) -> io::Result<NativeChild> {
+    let outcome = process::execute(program, args, cwd, env, log, timeout_ms, cancel)?;
+    let bytes = crate::home_web_serve::read_verified_file(log, 32 << 20)?
+        .ok_or_else(|| invalid("native test process log disappeared"))?;
+    let delimiter = b"\n[native stderr]\n";
+    let split = bytes
+        .windows(delimiter.len())
+        .position(|w| w == delimiter)
+        .ok_or_else(|| invalid("native test process log lacks stream boundary"))?;
+    Ok(NativeChild {
+        status: outcome.status,
+        code: outcome.code,
+        ms: outcome.ms,
+        stdout: bytes[..split].to_vec(),
+        stderr: bytes[split + delimiter.len()..].to_vec(),
+    })
+}
+
 pub(super) fn invalid(message: impl std::fmt::Display) -> io::Error {
     io::Error::other(message.to_string())
 }
@@ -378,6 +419,38 @@ pub fn plan(root: &Path, catalog: &Catalog, options: &Options) -> io::Result<Exe
         {
             needs.push("native-tools".into());
         }
+        if invocation
+            .as_ref()
+            .is_some_and(|i| i.args.first().is_some_and(|a| a == "rust-tests"))
+        {
+            needs.push("rust-tests:cli".into());
+            needs.push("native-tools".into());
+            // SourceFS and code generators must see the reviewed committed
+            // inputs before a host-specific WASM rebuild. Other contracts
+            // conservatively retain the original CI job's built app inputs.
+            if !matches!(
+                invocation
+                    .as_ref()
+                    .and_then(|i| i.args.get(2))
+                    .map(String::as_str),
+                Some(
+                    "source-files"
+                        | "model-keys"
+                        | "display-table"
+                        | "site-host"
+                        | "site-inventory"
+                        | "workflow-commands"
+                )
+            ) {
+                needs.extend(
+                    crate::runtime::APPS
+                        .iter()
+                        .map(|app| format!("build:{app}")),
+                );
+            }
+            needs.sort();
+            needs.dedup();
+        }
         for name in &needs {
             match contracts.provider(name) {
                 Ok(Some(proof)) => {
@@ -581,6 +654,9 @@ fn translate(step: &Step, mode: Mode) -> (Option<Invocation>, Vec<String>) {
     (invocation, blocked)
 }
 pub(crate) fn native_regression_command(args: &[&str]) -> Option<&'static str> {
+    if crate::native_tests::native_args(args) {
+        return Some("rust-tests");
+    }
     if crate::script_tests::native_invocation(args) {
         return Some("test-scripts");
     }
@@ -611,6 +687,13 @@ pub(crate) fn native_regression_command(args: &[&str]) -> Option<&'static str> {
     }
 }
 fn translate_tokens(step: &Step, tokens: &[String]) -> Option<Invocation> {
+    if tokens.first().is_some_and(|s| s == "cargo") && step.wd == "." {
+        let args = tokens[1..].iter().map(String::as_str).collect::<Vec<_>>();
+        if let Some(id) = crate::native_tests::cargo_contract(&args) {
+            return Some(Invocation{args:vec!["rust-tests".into(),"--suite".into(),id.into(),"--json".into()],kind:"native-cargo-test-contract".into(),proof:"exact whole Cargo argv; fresh source/tool/config-bound artifact JSON; complete libtest inventories and per-test result accounting".into()});
+        }
+        return None;
+    }
     if let Some(candidate) = lifecycle::candidate(step, tokens) {
         return Some(candidate.invocation);
     }
@@ -702,6 +785,9 @@ fn translate_tokens(step: &Step, tokens: &[String]) -> Option<Invocation> {
     })
 }
 fn provider_invocation(name: &str) -> Option<Invocation> {
+    if name == "rust-tests:cli" {
+        return Some(Invocation{args:vec!["rust-tests".into(),"--prepare".into(),"--json".into()],kind:"native-rust-test-provider".into(),proof:"fresh Cargo target workspace, complete source and configuration seal, compiler artifact hashes; no cache glob or pass reuse".into()});
+    }
     if name == "native-tools" {
         return Some(Invocation {
             args: vec!["tools".into()],
@@ -903,7 +989,11 @@ pub fn run(root: &Path, plan: &ExecutionPlan, options: &Options) -> io::Result<R
                 options.timeout_ms,
                 &options.cancellation,
                 &slot_pool,
-                slots::Kind::Shared,
+                if name == "rust-tests:cli" {
+                    slots::Kind::Exclusive
+                } else {
+                    slots::Kind::Shared
+                },
                 None,
             )?;
             ProviderResult {

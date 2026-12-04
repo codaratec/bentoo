@@ -231,6 +231,24 @@ fn model_keys_mapping_keeps_the_complete_check_only_contract() {
 }
 
 #[test]
+fn exact_whole_cargo_tests_keep_target_scope_and_refuse_composite_credit() {
+    let st=step("cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo model_keys -- --include-ignored --test-threads=1");
+    let (mapped, blocked) = translate(&st, Mode::Affected);
+    assert!(blocked.is_empty());
+    assert_eq!(
+        mapped.unwrap().args,
+        ["rust-tests", "--suite", "model-keys", "--json"]
+    );
+    for run in ["cargo test --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo model_keys", "cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo model_keys -- --ignored", "cargo test --locked --manifest-path runtime/Cargo.toml --workspace", "cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml\ncargo clippy --locked --manifest-path tools/bentoo-cli/Cargo.toml", "cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --test native_site_host -- --include-ignored && node other.ts"]{assert!(translate(&step(run),Mode::Affected).0.is_none(),"{run}");}
+    let mut modified = st;
+    modified
+        .env
+        .insert("RUSTFLAGS".into(), json!("--cfg skipped"));
+    assert!(!translate(&modified, Mode::Full).1.is_empty());
+    assert!(provider_invocation("rust-tests:cli").is_some());
+}
+
+#[test]
 fn source_file_commands_keep_original_path_providers_and_variant_guards() {
     for (run, wd, name) in [
         (

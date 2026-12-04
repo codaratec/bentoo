@@ -1066,8 +1066,8 @@ executables. Execution retains libtest inventories, selected successful bodies,
 ignored/filtered semantics, exit status and bounded transcripts. Empty, missing,
 duplicate or mismatched execution evidence cannot stand in for a passing test.
 
-The initial policy contains 32 individual CLI-package Cargo command contracts;
-that is a policy count, not a claim that all 32 commands or complete CI steps
+The initial policy contains 33 individual CLI-package Cargo command contracts;
+that is a policy count, not a claim that all 33 commands or complete CI steps
 have already executed. Workspace tests and their rustdoc tests, composite shell
 blocks, unreviewed environment/provider variants and complete sweep/release
 orchestration remain unadmitted. The static audit lists `display-table` and
