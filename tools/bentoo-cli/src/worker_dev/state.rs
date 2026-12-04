@@ -47,6 +47,7 @@ pub struct State {
     generations: HeldDirectory,
     lock: PinnedLock,
     snapshot: crate::home_signing::InputSnapshot,
+    private_ids: BTreeMap<PathBuf, FileIdentity>,
     variables: BTreeMap<String, String>,
     service: String,
     namespace: String,
@@ -291,7 +292,8 @@ impl State {
         let lock_id = direct_file(&path.join(LOCK))?;
         let lock = native_file_ops::open_pinned_lock(&path.join(LOCK), &lock_id)?;
         let mut snapshot = crate::home_signing::InputSnapshot::new();
-        direct_file(&path.join(OWNER))?;
+        let owner_id = direct_file(&path.join(OWNER))?;
+        let mut private_ids = BTreeMap::from([(path.join(OWNER), owner_id)]);
         let owner: Owner =
             serde_json::from_slice(&snapshot.read(&path.join(OWNER), MAX_VARIABLES)?)
                 .map_err(|_| invalid("invalid local Worker ownership record"))?;
@@ -336,6 +338,7 @@ impl State {
             {
                 return Err(invalid("local Worker private file identity/bytes changed"));
             }
+            private_ids.insert(file, record.identity.clone());
         }
         if let Some(path) = &options.vars {
             let (_, sha) = explicit(path)?;
@@ -361,6 +364,7 @@ impl State {
             generations,
             lock,
             snapshot,
+            private_ids,
             variables,
             service: options.service.clone(),
             namespace: owner.namespace,
@@ -431,6 +435,7 @@ impl State {
                 "local Worker combined variables exceed byte budget",
             ));
         }
+        parse_variables(&raw)?;
         write_private(&path.join(VARS), &raw)?;
         let mut files = BTreeMap::new();
         for name in if options.service == "directory" {
@@ -492,12 +497,11 @@ impl State {
         self.generations.check()?;
         self.lock.check()?;
         layout(self.path(), &self.service)?;
-        for name in if self.service == "directory" {
-            vec![OWNER, LOCK, VARS, "dev.vars", "lever-key.jwk"]
-        } else {
-            vec![OWNER, LOCK, VARS]
-        } {
-            direct_file(&self.path().join(name))?;
+        direct_file(&self.path().join(LOCK))?;
+        for (path, expected) in &self.private_ids {
+            if direct_file(path)? != *expected {
+                return Err(invalid("local Worker immutable file OS identity changed"));
+            }
         }
         self.snapshot.verify()
     }
