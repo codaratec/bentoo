@@ -143,3 +143,26 @@ fn actual_rustdoc_names_counts_and_ignored_cases_are_not_inferred_from_comments(
     assert!(normalized_block("").is_err());
     assert_eq!(blocks(&format!("{zero}{zero}")).unwrap().len(), 2);
 }
+
+#[test]
+fn libraries_cannot_be_mutated_or_rebaselined_between_cargo_and_rustdoc_phases() {
+    let stage =
+        crate::deck_assets::owned_stage(&std::env::temp_dir().canonicalize().unwrap()).unwrap();
+    let path = stage.path.join("libruntime.rlib");
+    fs::write(&path, b"original library bytes").unwrap();
+    let initial = BTreeMap::from([(path.clone(), hash(b"original library bytes"))]);
+    verify_artifacts(&initial).unwrap();
+    same_artifacts(&initial, &initial).unwrap();
+    fs::write(&path, b"changed library bytes").unwrap();
+    assert!(verify_artifacts(&initial).is_err());
+    let rebaselined = BTreeMap::from([(path.clone(), hash(b"changed library bytes"))]);
+    assert!(same_artifacts(&initial, &rebaselined).is_err());
+    fs::write(&path, b"original library bytes").unwrap();
+    let mut enlarged = initial.clone();
+    let extra = stage.path.join("extra.rlib");
+    fs::write(&extra, b"extra library bytes").unwrap();
+    enlarged.insert(extra, hash(b"extra library bytes"));
+    assert!(same_artifacts(&initial, &enlarged).is_err());
+    assert!(same_artifacts(&initial, &BTreeMap::new()).is_err());
+    same_artifacts(&initial, &initial).unwrap();
+}

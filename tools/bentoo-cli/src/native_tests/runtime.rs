@@ -237,6 +237,29 @@ struct Frames {
     files: BTreeMap<PathBuf, String>,
     body: String,
 }
+
+fn verify_artifacts(files: &BTreeMap<PathBuf, String>) -> io::Result<()> {
+    for (path, digest) in files {
+        if hash(read(path, 256 << 20)?) != *digest {
+            return Err(invalid(
+                "runtime artifact changed from its initial compilation seal",
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn same_artifacts(
+    initial: &BTreeMap<PathBuf, String>,
+    actual: &BTreeMap<PathBuf, String>,
+) -> io::Result<()> {
+    if initial != actual {
+        return Err(invalid(
+            "runtime Cargo changed its complete initial artifact path/hash inventory",
+        ));
+    }
+    verify_artifacts(initial)
+}
 fn frames(bytes: &[u8], targets: &[Target], target_dir: &Path) -> io::Result<Frames> {
     let text = std::str::from_utf8(bytes).map_err(invalid)?;
     let mut complete = false;
@@ -656,7 +679,7 @@ pub(super) fn run(
         &target,
         compiler,
         tools,
-        (&targets, &source),
+        (&targets, &source, &initial.files),
     )?;
     env.extend(proxy.environment());
     let actual_args = vec![
@@ -671,6 +694,7 @@ pub(super) fn run(
         "--format=pretty".into(),
         "--color=never".into(),
     ];
+    verify_artifacts(&initial.files)?;
     let actual = child(
         &compiler.cargo,
         &actual_args,
@@ -680,6 +704,7 @@ pub(super) fn run(
         cancel,
     )?;
     let after = frames(&actual.stdout, &targets, &target)?;
+    same_artifacts(&initial.files, &after.files)?;
     for (old, new) in initial.units.iter().zip(&after.units) {
         if serde_json::to_value(old)? != serde_json::to_value(new)? {
             return Err(invalid("runtime Cargo ran a different unit artifact"));
@@ -713,6 +738,7 @@ pub(super) fn run(
                 .to_string(),
         );
         listing_args.extend(["--test-args".into(), "--list".into()]);
+        verify_artifacts(&initial.files)?;
         let list = child(
             tools.path(gate_tools::Tool::Rustdoc)?,
             &listing_args,
@@ -722,6 +748,7 @@ pub(super) fn run(
             cancel,
         )?;
         listing_args.extend(["--test-args".into(), "--ignored".into()]);
+        verify_artifacts(&initial.files)?;
         let ignored = child(
             tools.path(gate_tools::Tool::Rustdoc)?,
             &listing_args,
@@ -780,13 +807,7 @@ pub(super) fn run(
             "runtime workspace executed zero units or left unaccounted output",
         ));
     }
-    for (path, digest) in &after.files {
-        if hash(read(path, 256 << 20)?) != *digest {
-            return Err(invalid(
-                "runtime artifact changed after complete Cargo test",
-            ));
-        }
-    }
+    verify_artifacts(&initial.files)?;
     verify()?;
     proxy.verify()?;
     let report = json!({"kind":"native-runtime-workspace/1","original_cargo_args":ORIGINAL,"actual_cargo_args":actual_args,"root":root,"workspace":workspace,"target":target,"scope":scope,"source_sha256":source,"recipe":env!("BENTOO_COMPILED_RECIPE"),"environment":environment.proof(),"tools":tools.proof(),"manifests":manifest_proof,"targets":targets,"unit_tests":units,"doctests":documents,"unit_passed":passed,"doctest_passed":document_passed,"actual_rustdoc_phases":9,"complete":true,"release_eligible":false});
