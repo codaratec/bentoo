@@ -266,6 +266,19 @@ impl Proxy {
 }
 
 fn check_context(context: &Context) -> io::Result<()> {
+    ownership(context)?;
+    crate::deck_assets::check_recipe(&context.root)?;
+    check_objects(context)?;
+    validate_targets(&context.root, &context.targets)?;
+    for target in &context.targets {
+        if hash(read(&target.source, 16 << 20)?) != target.source_sha256 {
+            return Err(invalid("runtime doctest source changed"));
+        }
+    }
+    Ok(())
+}
+
+fn ownership(context: &Context) -> io::Result<()> {
     if context.format != 1
         || context.recipe != env!("BENTOO_COMPILED_RECIPE")
         || context.scope.parent() != Some(context.workspace.as_path())
@@ -283,7 +296,10 @@ fn check_context(context: &Context) -> io::Result<()> {
         return Err(invalid("unsupported runtime rustdoc context ownership"));
     }
     owned_workspace(&context.root, &context.workspace)?;
-    crate::deck_assets::check_recipe(&context.root)?;
+    Ok(())
+}
+
+fn check_objects(context: &Context) -> io::Result<()> {
     let hold = crate::native_file_ops::hold_directory(&context.scope)?;
     if crate::deck_assets::handle_identity(hold.handle())? != context.scope_id
         || file_id(&context.proxy)? != context.proxy_id
@@ -293,12 +309,6 @@ fn check_context(context: &Context) -> io::Result<()> {
         || hash(read(&context.rustdoc, 256 << 20)?) != context.rustdoc_sha256
     {
         return Err(invalid("runtime rustdoc context object identity changed"));
-    }
-    validate_targets(&context.root, &context.targets)?;
-    for target in &context.targets {
-        if hash(read(&target.source, 16 << 20)?) != target.source_sha256 {
-            return Err(invalid("runtime doctest source changed"));
-        }
     }
     hold.check()
 }
@@ -328,6 +338,7 @@ fn classify(context: &Context, args: &[String], cwd: &Path) -> io::Result<Option
     }
     let mut source = None;
     let mut name = None;
+    let mut crate_types = BTreeSet::new();
     let mut test = false;
     let mut at = 0;
     while at < args.len() {
@@ -373,7 +384,11 @@ fn classify(context: &Context, args: &[String], cwd: &Path) -> io::Result<Option
                     }
                 }
                 "--edition" if value == "2021" => {}
-                "--crate-type" if matches!(value, "rlib" | "cdylib") => {}
+                "--crate-type" if matches!(value, "rlib" | "cdylib") => {
+                    if !crate_types.insert(value.to_owned()) {
+                        return Err(invalid("duplicate rustdoc crate type"));
+                    }
+                }
                 "--color" if matches!(value, "auto" | "always" | "never") => {}
                 "--error-format" if matches!(value, "human" | "json" | "short") => {}
                 "--cap-lints" if matches!(value, "allow" | "warn" | "deny" | "forbid") => {}
@@ -448,12 +463,16 @@ fn classify(context: &Context, args: &[String], cwd: &Path) -> io::Result<Option
             && Some(&target.name) == name.as_ref()
             && target.directory == cwd
     });
-    if !test || target.is_none() {
+    let target = target.filter(|_| test).ok_or_else(|| {
+        invalid("rustdoc invocation does not identify a reviewed workspace doctest target")
+    })?;
+    let approved: BTreeSet<_> = target.kinds.iter().cloned().collect();
+    if crate_types.is_empty() || !crate_types.is_subset(&approved) {
         return Err(invalid(
-            "rustdoc invocation does not identify a reviewed workspace doctest target",
+            "rustdoc crate type differs from its reviewed library",
         ));
     }
-    Ok(target.map(|target| target.name.clone()))
+    Ok(Some(target.name.clone()))
 }
 
 /// Root calls this BEFORE ordinary CLI dispatch, with argv excluding executable.
@@ -585,4 +604,165 @@ fn cargo_environment() -> io::Result<BTreeMap<String, String>> {
         }
     }
     Ok(values)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn context() -> (crate::deck_assets::Stage, Context) {
+        let (stage, value) = super::super::tests::fixture();
+        let root = stage.path.clone();
+        let targets = metadata(&serde_json::to_vec(&value).unwrap(), &root).unwrap();
+        let workspace = root.join("tools/bentoo-cli/.cache/rust-gates/run-fixture");
+        let scope = workspace.join("runtime-fixture");
+        let target = workspace.join("runtime-target");
+        let sysroot = root.join("toolchain");
+        fs::create_dir_all(&scope).unwrap();
+        fs::create_dir(&target).unwrap();
+        fs::create_dir_all(sysroot.join("bin")).unwrap();
+        let proxy = scope.join(if cfg!(windows) {
+            "rustdoc-proxy.exe"
+        } else {
+            "rustdoc-proxy"
+        });
+        let rustdoc = sysroot.join("bin").join(if cfg!(windows) {
+            "rustdoc.exe"
+        } else {
+            "rustdoc"
+        });
+        let nonce = scope.join("nonce");
+        fs::write(&proxy, b"MZprivate proxy fixture").unwrap();
+        fs::write(&rustdoc, b"MZprivate rustdoc fixture").unwrap();
+        fs::write(&nonce, b"private nonce fixture").unwrap();
+        let (_, scope_id) = crate::deck_assets::directory_identity(&scope).unwrap();
+        let result = Context {
+            format: 1,
+            root,
+            workspace,
+            scope,
+            scope_id,
+            target,
+            recipe: env!("BENTOO_COMPILED_RECIPE").into(),
+            source_sha256: "fixture".into(),
+            proxy_sha256: hash(read(&proxy, 1024).unwrap()),
+            proxy_id: file_id(&proxy).unwrap(),
+            proxy,
+            nonce_sha256: hash(read(&nonce, 1024).unwrap()),
+            nonce_id: file_id(&nonce).unwrap(),
+            nonce,
+            rustdoc_sha256: hash(read(&rustdoc, 1024).unwrap()),
+            rustdoc,
+            sysroot,
+            targets,
+        };
+        (stage, result)
+    }
+    #[test]
+    fn rustdoc_classifier_preserves_only_actual_workspace_source_crate_and_cwd() {
+        let (_stage, context) = context();
+        let target = context
+            .targets
+            .iter()
+            .find(|target| target.package == "bentoo-runtime-core")
+            .unwrap();
+        let args = vec![
+            "--edition=2021".into(),
+            "--crate-type".into(),
+            "rlib".into(),
+            "--crate-name".into(),
+            target.name.clone(),
+            "--test".into(),
+            host_path(&target.source).display().to_string(),
+            "--test-run-directory".into(),
+            host_path(&target.directory).display().to_string(),
+        ];
+        assert_eq!(
+            classify(&context, &args, &target.directory).unwrap(),
+            Some(target.name.clone())
+        );
+        for probe in ["-vV", "-V", "--version"] {
+            assert_eq!(
+                classify(&context, &[probe.into()], &target.directory).unwrap(),
+                None
+            );
+        }
+        let mut cases = Vec::new();
+        let mut changed = args.clone();
+        changed.retain(|value| value != "--test");
+        cases.push(changed);
+        let mut changed = args.clone();
+        changed[4] = "foreign_crate".into();
+        cases.push(changed);
+        let mut changed = args.clone();
+        changed[6] = host_path(
+            &context
+                .targets
+                .iter()
+                .find(|other| other.name != target.name)
+                .unwrap()
+                .source,
+        )
+        .display()
+        .to_string();
+        cases.push(changed);
+        let mut changed = args.clone();
+        changed[2] = "cdylib".into();
+        cases.push(changed);
+        for extra in [
+            vec!["--test"],
+            vec!["--test-args", "--ignored"],
+            vec!["--test-args", "filter"],
+            vec!["--cfg", "feature=\"skip\""],
+            vec!["--out-dir", "outside"],
+            vec!["-Zunstable-options"],
+            vec!["--extern", "unreviewed=outside"],
+        ] {
+            let mut changed = args.clone();
+            changed.extend(extra.into_iter().map(str::to_owned));
+            cases.push(changed);
+        }
+        for changed in cases {
+            assert!(
+                classify(&context, &changed, &target.directory).is_err(),
+                "{changed:?}"
+            );
+        }
+        assert!(classify(&context, &args, &context.root).is_err());
+    }
+    #[test]
+    fn copied_proxy_context_pins_directory_nonce_and_images_before_delegation() {
+        let (_stage, mut context) = context();
+        ownership(&context).unwrap();
+        check_objects(&context).unwrap();
+        let original = context.nonce_id.clone();
+        context.nonce_id = context.proxy_id.clone();
+        assert!(check_objects(&context).is_err());
+        context.nonce_id = original;
+        let original = context.nonce_sha256.clone();
+        context.nonce_sha256 = "0".repeat(64);
+        assert!(check_objects(&context).is_err());
+        context.nonce_sha256 = original;
+        let original = context.proxy_sha256.clone();
+        context.proxy_sha256 = "0".repeat(64);
+        assert!(check_objects(&context).is_err());
+        context.proxy_sha256 = original;
+        let original = context.rustdoc_sha256.clone();
+        context.rustdoc_sha256 = "0".repeat(64);
+        assert!(check_objects(&context).is_err());
+        context.rustdoc_sha256 = original;
+        let original = context.nonce.clone();
+        context.nonce = context.root.join("unrelated.json");
+        assert!(ownership(&context).is_err());
+        context.nonce = original;
+        let original = context.workspace.clone();
+        context.workspace = context
+            .root
+            .join("tools/bentoo-cli/.cache/rust-tests/build-fixture");
+        assert!(ownership(&context).is_err());
+        context.workspace = original;
+        check_objects(&context).unwrap();
+        let mut value = serde_json::to_value(&context).unwrap();
+        value["unreviewed_capability"] = json!(true);
+        assert!(serde_json::from_value::<Context>(value).is_err());
+    }
 }
