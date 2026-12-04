@@ -552,10 +552,12 @@ mod tests {
             .as_array()
             .unwrap()
             .iter()
-            .any(
-                |v| v.as_str().is_some_and(|s| s.contains("Worker development")
-                    && s.contains("directory drill/log-key operations")
-                    && !s.contains("native watch"))
-            ));
+            .any(|v| v
+                .as_str()
+                .is_some_and(|s| s.contains("other Worker profiles and options")
+                    && s.contains("directory drill")
+                    && s.contains("complete guestbook daemon regression")
+                    && s.contains("publication orchestration")
+                    && !s.contains("native watch"))));
     }
 }
