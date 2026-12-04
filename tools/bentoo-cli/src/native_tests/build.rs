@@ -373,96 +373,13 @@ fn package(metadata: &[u8], root: &Path) -> io::Result<Value> {
     Ok(package.clone())
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn cargo_json_requires_every_metadata_target_and_actual_local_images() {
-        let stage =
-            crate::deck_assets::owned_stage(&std::env::temp_dir().canonicalize().unwrap()).unwrap();
-        let root = stage.path.join("root");
-        let work = stage.path.join("build");
-        for dir in [
-            root.join("tools/bentoo-cli/src"),
-            root.join("tools/bentoo-cli/tests"),
-            work.join("target"),
-        ] {
-            fs::create_dir_all(dir).unwrap();
-        }
-        let manifest = root.join("tools/bentoo-cli/Cargo.toml");
-        fs::write(&manifest, "[package]\nname='bentoo-cli'\nversion='0.1.0'\n").unwrap();
-        let mut targets = vec![];
-        let mut frames = vec![];
-        for (name, kind, test, source) in [
-            ("bentoo", "bin", true, "src/main.rs"),
-            ("fixture", "test", true, "tests/fixture.rs"),
-            ("bentoo", "bin", false, "src/main.rs"),
-        ] {
-            let source = root.join("tools/bentoo-cli").join(source);
-            fs::write(&source, "// fixture").unwrap();
-            let exe = work.join("target").join(format!("{name}-{test}.exe"));
-            fs::write(&exe, b"MZfixture image").unwrap();
-            let target = json!({"name":name,"kind":[kind],"src_path":source,"test":true});
-            if test {
-                targets.push(target.clone());
-            }
-            frames.push(json!({"reason":"compiler-artifact","package_id":"local","manifest_path":manifest,"executable":exe,"target":target,"profile":{"test":test}}));
-        }
-        let package =
-            json!({"id":"local","name":"bentoo-cli","manifest_path":manifest,"targets":targets});
-        let encode = |frames: &[Value]| {
-            let mut s = frames
-                .iter()
-                .map(|e| serde_json::to_string(e).unwrap())
-                .collect::<Vec<_>>()
-                .join("\n");
-            s.push_str("\n{\"reason\":\"build-finished\",\"success\":true}\n");
-            s
-        };
-        let complete = encode(&frames);
-        let registry = parse_cargo(complete.as_bytes(), &root, &work, &package).unwrap();
-        assert_eq!(registry.len(), 3);
-        validate_registry(&root, &work, &package, &registry).unwrap();
-        for index in 0..registry.len() {
-            let mut truncated = registry.clone();
-            truncated.remove(index);
-            assert!(validate_registry(&root, &work, &package, &truncated).is_err());
-        }
-        let mut repeated = registry.clone();
-        repeated.push(registry[0].clone());
-        assert!(validate_registry(&root, &work, &package, &repeated).is_err());
-        for index in 0..frames.len() {
-            let mut missing = frames.clone();
-            missing.remove(index);
-            assert!(parse_cargo(encode(&missing).as_bytes(), &root, &work, &package).is_err());
-        }
-        let mut duplicate = frames.clone();
-        duplicate.push(frames[0].clone());
-        assert!(parse_cargo(encode(&duplicate).as_bytes(), &root, &work, &package).is_err());
-        let mut escaped = frames;
-        escaped[0]["executable"] = json!(std::env::current_exe().unwrap());
-        assert!(parse_cargo(encode(&escaped).as_bytes(), &root, &work, &package).is_err());
-        assert!(parse_cargo(
-            b"{\"reason\":\"build-finished\",\"success\":true}\n",
-            &root,
-            &work,
-            &package
-        )
-        .is_err());
-        assert!(parse_cargo(b"not-json", &root, &work, &package).is_err());
-        let metadata = json!({"packages":[package]});
-        assert!(super::package(&serde_json::to_vec(&metadata).unwrap(), &root).is_ok());
-        let mut library = metadata;
-        library["packages"][0]["targets"][0]["kind"] = json!(["lib"]);
-        assert!(super::package(&serde_json::to_vec(&library).unwrap(), &root).is_err());
-    }
-}
 pub(super) fn prepare(root: &Path, fresh: bool, cancel: &AtomicBool) -> io::Result<Prepared> {
     crate::deck_assets::direct(root)?;
     crate::deck_assets::check_recipe(root)?;
     let source = crate::check_runner::test_source_seal(root)?;
     let parent = root.join("tools/bentoo-cli/.cache/rust-tests");
     let directory = crate::artifact_output::ensure_directory(&parent)?;
+    let parent = directory.path().to_path_buf();
     let probes = crate::deck_assets::owned_stage(directory.path())?;
     let compiler = Compiler::capture(root, &probes.path, cancel)?;
     let environment =
@@ -619,4 +536,89 @@ pub(super) fn prepare(root: &Path, fresh: bool, cancel: &AtomicBool) -> io::Resu
     };
     prepared.verify()?;
     Ok(prepared)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn cargo_json_requires_every_metadata_target_and_actual_local_images() {
+        let stage =
+            crate::deck_assets::owned_stage(&std::env::temp_dir().canonicalize().unwrap()).unwrap();
+        let root = stage.path.join("root");
+        let work = stage.path.join("build");
+        for dir in [
+            root.join("tools/bentoo-cli/src"),
+            root.join("tools/bentoo-cli/tests"),
+            work.join("target"),
+        ] {
+            fs::create_dir_all(dir).unwrap();
+        }
+        let manifest = root.join("tools/bentoo-cli/Cargo.toml");
+        fs::write(&manifest, "[package]\nname='bentoo-cli'\nversion='0.1.0'\n").unwrap();
+        let mut targets = vec![];
+        let mut frames = vec![];
+        for (name, kind, test, source) in [
+            ("bentoo", "bin", true, "src/main.rs"),
+            ("fixture", "test", true, "tests/fixture.rs"),
+            ("bentoo", "bin", false, "src/main.rs"),
+        ] {
+            let source = root.join("tools/bentoo-cli").join(source);
+            fs::write(&source, "// fixture").unwrap();
+            let exe = work.join("target").join(format!("{name}-{test}.exe"));
+            fs::write(&exe, b"MZfixture image").unwrap();
+            let target = json!({"name":name,"kind":[kind],"src_path":source,"test":true});
+            if test {
+                targets.push(target.clone());
+            }
+            frames.push(json!({"reason":"compiler-artifact","package_id":"local","manifest_path":manifest,"executable":exe,"target":target,"profile":{"test":test}}));
+        }
+        let package =
+            json!({"id":"local","name":"bentoo-cli","manifest_path":manifest,"targets":targets});
+        let encode = |frames: &[Value]| {
+            let mut s = frames
+                .iter()
+                .map(|e| serde_json::to_string(e).unwrap())
+                .collect::<Vec<_>>()
+                .join("\n");
+            s.push_str("\n{\"reason\":\"build-finished\",\"success\":true}\n");
+            s
+        };
+        let complete = encode(&frames);
+        let registry = parse_cargo(complete.as_bytes(), &root, &work, &package).unwrap();
+        assert_eq!(registry.len(), 3);
+        validate_registry(&root, &work, &package, &registry).unwrap();
+        for index in 0..registry.len() {
+            let mut truncated = registry.clone();
+            truncated.remove(index);
+            assert!(validate_registry(&root, &work, &package, &truncated).is_err());
+        }
+        let mut repeated = registry.clone();
+        repeated.push(registry[0].clone());
+        assert!(validate_registry(&root, &work, &package, &repeated).is_err());
+        for index in 0..frames.len() {
+            let mut missing = frames.clone();
+            missing.remove(index);
+            assert!(parse_cargo(encode(&missing).as_bytes(), &root, &work, &package).is_err());
+        }
+        let mut duplicate = frames.clone();
+        duplicate.push(frames[0].clone());
+        assert!(parse_cargo(encode(&duplicate).as_bytes(), &root, &work, &package).is_err());
+        let mut escaped = frames;
+        escaped[0]["executable"] = json!(std::env::current_exe().unwrap());
+        assert!(parse_cargo(encode(&escaped).as_bytes(), &root, &work, &package).is_err());
+        assert!(parse_cargo(
+            b"{\"reason\":\"build-finished\",\"success\":true}\n",
+            &root,
+            &work,
+            &package
+        )
+        .is_err());
+        assert!(parse_cargo(b"not-json", &root, &work, &package).is_err());
+        let metadata = json!({"packages":[package]});
+        assert!(super::package(&serde_json::to_vec(&metadata).unwrap(), &root).is_ok());
+        let mut library = metadata;
+        library["packages"][0]["targets"][0]["kind"] = json!(["lib"]);
+        assert!(super::package(&serde_json::to_vec(&library).unwrap(), &root).is_err());
+    }
 }
