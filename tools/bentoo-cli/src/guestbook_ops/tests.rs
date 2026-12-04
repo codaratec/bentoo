@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 use super::*;
+#[path = "oracle.rs"]
+mod oracle;
 use std::{
     fs,
     io::{Read, Write},
