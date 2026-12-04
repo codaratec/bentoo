@@ -38,6 +38,11 @@ mod migration15;
 #[cfg(test)]
 #[path = "migration15_tests.rs"]
 mod migration15_tests;
+#[path = "migration16.rs"]
+mod migration16;
+#[cfg(test)]
+#[path = "migration16_tests.rs"]
+mod migration16_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -47,6 +52,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration13::MIGRATION13.iter())
         .chain(migration14::MIGRATION14.iter())
         .chain(migration15::MIGRATION15.iter())
+        .chain(migration16::MIGRATION16.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -65,10 +71,23 @@ pub(super) fn named_counter_profile(rig: &Rig) -> Option<crate::script_tests::Na
 }
 pub(super) fn counter_contract(rig: &Rig) -> &'static str {
     match rig.name {
+        "bentoo-brand" | "rust-runtime" => "nodeAssertions",
         "type-chrome" => "checks/bad",
         "spaces-mentions" => "ran/failed",
         _ => "checks/failures",
     }
+}
+pub(super) fn strict_assertions(rig: &Rig) -> bool {
+    matches!(rig.name, "bentoo-brand" | "rust-runtime")
+}
+pub(super) fn source_adjustment(rig: &Rig) -> Option<serde_json::Value> {
+    (rig.name == "body-seal").then(||serde_json::json!({
+        "kind":"reviewed-branding-expectations",
+        "baseline_normalized_sha256":"e182762a3b0ae06127dbb13fa1d395618d61a0e8b8cb8c4dd733548298fd1b95",
+        "changed_filename_expectations":2,
+        "retained_checks":38,
+        "detail":"Bento_Test[...].bento.html -> bentoo_Test[...].bento.html; other source bytes/assertions unchanged"
+    }))
 }
 pub(super) fn default_fs_namespace(rig: &Rig) -> bool {
     rig.name == "spaces-model"

@@ -59,8 +59,8 @@ ok(!isEncryptionActive(), 'isEncryptionActive() stays false: there is no passwor
   ok(!body.includes('ZZSECRETBODYZZ') && !body.includes(TITLE), 'neither the body nor the title is in it')
   ok(!previewAllowed(body), 'no preview: the envelope vetoes it')
   ok(!previewAllowed('{"plain":true}'), "no preview even for a plain body while sealed (previewAllowed's default is isBodySealed)")
-  ok(suggestedFileName(doc) === 'Bento_Test.bento.html', 'the filename is neutral (the app name)')
-  ok(suggestedFileName(doc, 'copy') === 'Bento_Test-copy.bento.html', 'and with a suffix')
+  ok(suggestedFileName(doc) === 'bentoo_Test.bento.html', 'the filename is neutral (the app name)')
+  ok(suggestedFileName(doc, 'copy') === 'bentoo_Test-copy.bento.html', 'and with a suffix')
 
   // guarded, so a broken seal reports every row rather than crashing the rig
   const back = env ? await openIdentitySealed(env, kdoc) : null
