@@ -83,9 +83,17 @@ pub fn run(args: &[String], default_root: &Path) -> io::Result<u8> {
     let outcome = match parsed {
         options::Parsed::Keygen(path) => crypto::keygen(&path, &inputs)?,
         options::Parsed::Operate(options) => {
+            use std::io::Write;
             let key = crypto::read(&options.key, &mut inputs)?;
             let mut channel = http::Channel::new(&options.directory, key, inputs)?;
-            engine::operate(&options, &mut channel)?
+            let mut stdout = io::stdout().lock();
+            let outcome = engine::operate_streaming(&options, &mut channel, &mut |line| {
+                writeln!(stdout, "{line}")?;
+                stdout.flush()
+            })?;
+            // Cursor/output lines have already been flushed at their original
+            // point in the loop, so interruption retains the resume cursor.
+            return Ok(outcome.code);
         }
     };
     for line in outcome.logs {

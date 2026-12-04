@@ -187,6 +187,48 @@ fn lever_exact_original_maximum_page_guard() {
 }
 
 #[test]
+fn lever_resume_cursor_is_emitted_before_requesting_the_next_page() {
+    use std::{cell::RefCell, rc::Rc};
+    struct Streaming {
+        mock: Mock,
+        visible: Rc<RefCell<Vec<String>>>,
+    }
+    impl Channel for Streaming {
+        fn now(&mut self) -> io::Result<f64> {
+            Ok(300.0)
+        }
+        fn send(&mut self, c: Command) -> io::Result<Reply> {
+            if self.mock.requests.len() == 2 {
+                assert!(
+                    self.visible
+                        .borrow()
+                        .iter()
+                        .any(|line| line == "cursor continued"),
+                    "resume evidence must be visible before the next HTTP operation"
+                )
+            }
+            self.mock.send(c)
+        }
+    }
+    let visible = Rc::new(RefCell::new(vec![]));
+    let mut channel = Streaming {
+        mock: Mock::new(vec![
+            (200, json!({"next":null})),
+            (200, json!({"next":"continued"})),
+            (200, json!({"next":null})),
+        ]),
+        visible: Rc::clone(&visible),
+    };
+    let mut emit = |line: &str| {
+        visible.borrow_mut().push(line.to_string());
+        Ok(())
+    };
+    let out = engine::operate_streaming(&parsed("run", true), &mut channel, &mut emit).unwrap();
+    assert_eq!(out.code, 0);
+    assert_eq!(out.logs, *visible.borrow());
+}
+
+#[test]
 fn lever_iso_epoch_page_and_json_coercion_boundaries() {
     for (raw, expected) in [
         ("1767225600000", 1767225600000.0),

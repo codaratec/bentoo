@@ -46,16 +46,18 @@ pub(super) trait Channel {
     fn now(&mut self) -> io::Result<f64>;
     fn send(&mut self, command: Command) -> io::Result<Reply>;
 }
-struct State {
+struct State<'a> {
     logs: Vec<String>,
     bytes: usize,
+    emit: &'a mut dyn FnMut(&str) -> io::Result<()>,
 }
-impl State {
+impl State<'_> {
     fn say(&mut self, s: String) -> io::Result<()> {
         self.bytes += s.len();
         if self.bytes > 32 * 1024 * 1024 {
             return Err(invalid("lever output exceeds32MiB"));
         }
+        (self.emit)(&s)?;
         self.logs.push(s);
         Ok(())
     }
@@ -80,7 +82,7 @@ fn error(body: &Value) -> io::Result<String> {
 fn sweep(
     options: &options::Options,
     channel: &mut dyn Channel,
-    state: &mut State,
+    state: &mut State<'_>,
     op: &str,
     t1: f64,
     mut cursor: String,
@@ -142,10 +144,19 @@ fn sweep(
     }
     unreachable!()
 }
+#[cfg(test)]
 pub(super) fn operate(o: &options::Options, channel: &mut dyn Channel) -> io::Result<Outcome> {
+    operate_streaming(o, channel, &mut |_| Ok(()))
+}
+pub(super) fn operate_streaming(
+    o: &options::Options,
+    channel: &mut dyn Channel,
+    emit: &mut dyn FnMut(&str) -> io::Result<()>,
+) -> io::Result<Outcome> {
     let mut state = State {
         logs: vec![],
         bytes: 0,
+        emit,
     };
     if o.op == "run" || !o.apply {
         let end = match o.t1 {
