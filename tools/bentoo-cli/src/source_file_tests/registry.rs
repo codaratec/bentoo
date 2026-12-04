@@ -51,6 +51,11 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
 pub(super) fn default_fs_namespace(rig: &Rig) -> bool {
     rig.name == "spaces-model"
 }
+pub(super) fn utf8_buffer(rig: &Rig) -> bool {
+    // The complete pinned model rig calls Buffer.byteLength(svg) exactly once.
+    // Reuse the already reviewed read-only UTF-8 bridge; no general Node API.
+    rig.name == "spaces-model"
+}
 pub(super) fn css_hooks(rig: &Rig) -> bool {
     matches!(
         rig.name,

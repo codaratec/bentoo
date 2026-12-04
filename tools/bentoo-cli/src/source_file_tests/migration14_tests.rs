@@ -8,6 +8,7 @@ fn all_previous_sixty_nine_office_approval_contracts_remain_byte_exact() {
     assert_eq!(old.iter().map(|r| r.minimum).sum::<usize>(), 3797);
     let mut text = String::new();
     for rig in old {
+        assert!(!utf8_buffer(rig));
         writeln!(
             text,
             "{}\n{}\n{}\n{}\n{}",
@@ -57,10 +58,16 @@ fn migration14_original_entries_keep_whole_sources_and_no_new_capabilities() {
         assert!(!cwd_context(rig));
         assert!(declared_missing(rig).is_empty());
         assert_eq!(default_fs_namespace(rig), rig.name == "spaces-model");
+        assert_eq!(utf8_buffer(rig), rig.name == "spaces-model");
         if rig.name == "type-micro" {
             assert_eq!(rig.reads.len(), 3);
+            assert_eq!(rig.minimum, 66);
         }
         if rig.name == "spaces-model" {
+            let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+            let source = std::fs::read_to_string(root.join(super::super::entry_path(rig))).unwrap();
+            assert_eq!(source.matches("Buffer.").count(), 1);
+            assert!(source.contains("Buffer.byteLength(svg) < 2048"));
             assert_eq!(directory_rules(rig).len(), 1);
             assert_eq!(directory_rules(rig)[0].path, "spaces/src");
             assert!(directory_rules(rig)[0].recursive);
