@@ -5,7 +5,7 @@ mod oracle;
 use std::{
     fs,
     io::{Read, Write},
-    net::TcpListener,
+    net::{TcpListener, TcpStream},
     path::PathBuf,
     sync::{
         atomic::{AtomicBool, Ordering},
@@ -91,7 +91,7 @@ impl Server {
         let thread_stop = Arc::clone(&stop);
         let records = Arc::clone(&requests);
         let worker = thread::spawn(move || {
-            while !thread_stop.load(Ordering::Acquire) {
+            'accept: while !thread_stop.load(Ordering::Acquire) {
                 let (mut socket, _) = match listener.accept() {
                     Ok(value) => value,
                     Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
@@ -109,8 +109,15 @@ impl Server {
                 let mut bytes = Vec::new();
                 let mut byte = [0];
                 while !bytes.ends_with(b"\r\n\r\n") {
-                    if socket.read(&mut byte).unwrap_or(0) == 0 {
-                        break;
+                    match socket.read(&mut byte) {
+                        Ok(0) if bytes.is_empty() => continue 'accept,
+                        Ok(0) => panic!(
+                            "nonempty partial HTTP request ended before its header terminator"
+                        ),
+                        Ok(_) => {}
+                        Err(error) => panic!(
+                            "HTTP fixture read failed within its unchanged 3s deadline: {error}"
+                        ),
                     }
                     bytes.push(byte[0]);
                     assert!(bytes.len() <= 16 << 10);
@@ -160,6 +167,22 @@ impl Drop for Server {
             let _ = worker.join();
         }
     }
+}
+#[test]
+fn archive_fixture_empty_eof_connection_does_not_consume_an_http_request() {
+    let server = Server::new(|_| Reply::body(200, b"{}".to_vec()));
+    let empty =
+        TcpStream::connect((server.base.host_str().unwrap(), server.base.port().unwrap())).unwrap();
+    drop(empty);
+    let auth = reqwest::header::HeaderValue::from_static("Bearer owned-fixture");
+    let client = transport::Client::new(&server.base, auth).unwrap();
+    let response = client.get("status", 100, true).unwrap();
+    assert_eq!(response.status, 200);
+    assert_eq!(response.body, b"{}");
+    let requests = server.records();
+    assert_eq!(requests.len(), 1);
+    assert_eq!(requests[0].method, "GET");
+    assert_eq!(requests[0].target, "/guestbook-admin/status");
 }
 fn succeeded(result: Result<Report>) -> Report {
     match result {

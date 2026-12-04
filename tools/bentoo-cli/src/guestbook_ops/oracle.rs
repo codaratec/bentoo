@@ -206,7 +206,8 @@ fn archive_complete_original_program_and_native_http_agree() {
         let trusted = script(&fixture.root, &positive).unwrap();
         let marker = "let legacyExit=0,legacyError=null;"; assert_eq!(trusted.matches(marker).count(),1);
         let controlled = trusted.replacen(marker, &format!("{probe}\n{marker}"),1);
-        assert!(crate::home_web_build::bounded_worker(&mut page,&controlled).is_err(),"caught oracle capability violation must remain independently failed");
+        let refusal = crate::home_web_build::bounded_worker(&mut page,&controlled).expect_err("caught oracle capability violation must remain independently failed");
+        assert!(refusal.to_string().contains("undeclared capability"), "unexpected negative-control failure: {refusal}");
     }
     println!("complete original archive program: five whole scenarios, ordered duplicate writes, binary bytes, BOM/null/missing metadata, HTTP failure and missing-key paths verified");
 }
