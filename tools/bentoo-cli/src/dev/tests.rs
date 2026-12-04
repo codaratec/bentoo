@@ -207,6 +207,56 @@ fn native_dev_client_only_offers_explicit_refresh_and_is_transient() {
 }
 
 #[test]
+fn native_dev_output_preflight_preserves_linked_directories_and_hardlink_sentinels() {
+    let fixture = Fixture::new();
+    let outside = fixture.stage.path.join("outside-output");
+    fs::create_dir(&outside).unwrap();
+    let sentinel = outside.join("sentinel");
+    fs::write(&sentinel, b"external sentinel").unwrap();
+    let output = fixture.stage.path.join("dash/dist-single");
+    #[cfg(windows)]
+    std::os::windows::fs::symlink_dir(&outside, &output).unwrap();
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(&outside, &output).unwrap();
+    assert!(build::output_preflight(&fixture.stage.path, "dash").is_err());
+    assert_eq!(fs::read(&sentinel).unwrap(), b"external sentinel");
+    #[cfg(windows)]
+    fs::remove_dir(&output).unwrap();
+    #[cfg(unix)]
+    fs::remove_file(&output).unwrap();
+    fs::create_dir(&output).unwrap();
+    for name in [
+        "Bento_Dash.bento.html",
+        "bentoo_dash.bento.html",
+        "native-build.json",
+    ] {
+        let alias = output.join(name);
+        fs::hard_link(&sentinel, &alias).unwrap();
+        assert!(build::output_preflight(&fixture.stage.path, "dash").is_err());
+        assert_eq!(fs::read(&sentinel).unwrap(), b"external sentinel");
+        assert_eq!(fs::read(&alias).unwrap(), b"external sentinel");
+        fs::remove_file(alias).unwrap();
+    }
+    let held = build::output_preflight(&fixture.stage.path, "dash").unwrap();
+    held.check().unwrap();
+}
+
+#[test]
+fn native_dev_output_preflight_refuses_existing_staged_names_and_nonregular_leaves() {
+    let fixture = Fixture::new();
+    let output = fixture.stage.path.join("dash/dist-single");
+    fs::create_dir(&output).unwrap();
+    let staged = output.join("bentoo_dash.bento.native-12345.tmp");
+    fs::write(&staged, b"retained unknown prior stage").unwrap();
+    assert!(build::output_preflight(&fixture.stage.path, "dash").is_err());
+    assert_eq!(fs::read(&staged).unwrap(), b"retained unknown prior stage");
+    fs::remove_file(staged).unwrap();
+    fs::create_dir(output.join("native-build.json")).unwrap();
+    assert!(build::output_preflight(&fixture.stage.path, "dash").is_err());
+    assert!(output.join("native-build.json").is_dir());
+}
+
+#[test]
 fn native_dev_http_routes_host_and_generation_bytes_are_bounded() {
     let fixture = Fixture::new();
     let state = shared();
