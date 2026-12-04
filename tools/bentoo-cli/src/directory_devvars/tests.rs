@@ -114,7 +114,7 @@ fn directory_devvars_real_crypto_shape_and_freshness() {
         "LOG_KEY_JWK",
         "VRF_KEY",
     ] {
-        assert_ne!(fields[field], other[field], "freshness: {field}");
+        assert!(fields[field] != other[field], "freshness: {field}");
     }
     assert!(first.vars.ends_with(b"\n"));
     assert!(!first.key.ends_with(b"\n"));
@@ -159,8 +159,14 @@ fn directory_devvars_original_no_overwrite_contract() {
         options.key.display(),
         options.out.display()
     )));
-    assert_eq!(fs::read(&options.key).unwrap(), before_key);
-    assert_eq!(fs::read(&options.out).unwrap(), before_vars);
+    assert!(
+        fs::read(&options.key).unwrap() == before_key,
+        "existing key bytes changed"
+    );
+    assert!(
+        fs::read(&options.out).unwrap() == before_vars,
+        "existing vars bytes changed"
+    );
     for (out, key) in [
         (options.out.clone(), owned.path.join("fresh-key")),
         (owned.path.join("fresh-vars"), options.key.clone()),
