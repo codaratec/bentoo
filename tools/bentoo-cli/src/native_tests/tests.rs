@@ -46,8 +46,14 @@ fn harness_arguments_preserve_ignored_exact_filter_and_parallelism() {
         ]
     );
     let ordinary = policy::by_id("cli").unwrap();
-    assert_eq!(harness_args(ordinary), ["--test-threads=2","--format=pretty", "--color=never"]);
-    assert_eq!(harness_args(policy::by_id("cli-default").unwrap()), ["--format=pretty", "--color=never"]);
+    assert_eq!(
+        harness_args(ordinary),
+        ["--test-threads=2", "--format=pretty", "--color=never"]
+    );
+    assert_eq!(
+        harness_args(policy::by_id("cli-default").unwrap()),
+        ["--format=pretty", "--color=never"]
+    );
 }
 #[test]
 fn sealed_executable_replacement_alias_and_non_native_data_refuse() {

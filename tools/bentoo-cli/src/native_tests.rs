@@ -352,7 +352,11 @@ fn execute(prepared: &Prepared, contract: &Contract, cancel: &AtomicBool) -> io:
     let mut report = RunReport {
         command: "rust-tests",
         suite: contract.id.into(),
-        original_cargo_args: contract.original_args.iter().map(|s|s.to_string()).collect(),
+        original_cargo_args: contract
+            .original_args
+            .iter()
+            .map(|s| s.to_string())
+            .collect(),
         test_arguments: harness_args(contract),
         source_sha256: receipt.source_sha256.clone(),
         recipe: receipt.recipe.clone(),
