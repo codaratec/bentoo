@@ -57,7 +57,11 @@ macro_rules! contract {
 // Inline env, Edge shell setup, rsync prerequisites, and fmt/clippy blocks must
 // receive their own full-step contract rather than being partially extracted.
 const CONTRACTS: &[Contract] = &[
-    contract!("cli", TargetScope::All, None, Default, false, None;),
+    contract!("cli", TargetScope::All, None, Default, false, Some(2);
+        "--", "--test-threads=2"),
+    // Preserve the original plain Cargo invocation and its harness default as
+    // a separate available contract; it does not inherit the bounded variant.
+    contract!("cli-default", TargetScope::All, None, Default, false, None;),
     contract!("release-artifacts", TargetScope::All, Some("release_artifacts"), Include, false, None;
         "release_artifacts", "--", "--include-ignored"),
     contract!("source-files", TargetScope::Bin, Some("source_file_tests"), Include, false, None;
@@ -435,7 +439,7 @@ mod tests {
 
     #[test]
     fn finite_cargo_contracts_are_unique_and_exact() {
-        assert_eq!(contracts().len(), 33);
+        assert_eq!(contracts().len(), 34);
         let mut ids = BTreeSet::new();
         let mut commands = BTreeSet::new();
         for contract in contracts() {
@@ -451,11 +455,11 @@ mod tests {
                 let mut changed = contract.original_args.to_vec();
                 changed.remove(index);
                 // Removing the filter from check-runner/workflow-commands is
-                // exactly the separately approved ordinary whole-CLI command.
+                // exactly the separately approved default whole-CLI command.
                 // It cannot retain the old contract's narrower identity.
                 if let Some(other) = from_cargo_args(&changed) {
                     assert_ne!(other.id, contract.id);
-                    assert_eq!(other.id, "cli");
+                    assert_eq!(other.id, "cli-default");
                     assert_eq!(other.original_args, changed.as_slice());
                 }
                 let mut changed = contract.original_args.to_vec();
@@ -487,6 +491,22 @@ mod tests {
             "--workspace"
         ])
         .is_none());
+    }
+
+    #[test]
+    fn ordinary_bounded_threads_and_original_default_remain_distinct_contracts() {
+        let bounded = by_id("cli").unwrap();
+        let original = by_id("cli-default").unwrap();
+        assert_eq!(bounded.scope, TargetScope::All);
+        assert_eq!(bounded.ignored, IgnoredMode::Default);
+        assert_eq!(bounded.threads, Some(2));
+        assert_eq!(&bounded.original_args[4..], ["--", "--test-threads=2"]);
+        assert_eq!(original.scope, TargetScope::All);
+        assert_eq!(original.ignored, IgnoredMode::Default);
+        assert_eq!(original.threads, None);
+        assert_eq!(original.original_args.len(), 4);
+        assert_eq!(from_cargo_args(original.original_args), Some(original));
+        assert_eq!(from_cargo_args(bounded.original_args), Some(bounded));
     }
 
     #[test]
@@ -524,8 +544,11 @@ mod tests {
                 expected.push("--exact");
             }
             if let Some(threads) = contract.threads {
-                assert_eq!(threads, 1);
-                expected.push("--test-threads=1");
+                expected.push(match threads {
+                    1 => "--test-threads=1",
+                    2 => "--test-threads=2",
+                    _ => panic!("unreviewed harness concurrency"),
+                });
             }
             assert_eq!(harness, expected, "{}", contract.id);
         }
