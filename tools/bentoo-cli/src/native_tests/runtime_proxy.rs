@@ -30,6 +30,7 @@ struct Context {
     rustdoc_sha256: String,
     sysroot: PathBuf,
     targets: Vec<Target>,
+    artifacts: BTreeMap<PathBuf, String>,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -89,7 +90,7 @@ impl Proxy {
         target: &Path,
         compiler: &Compiler,
         tools: &gate_tools::GateTools,
-        sources: (&[Target], &str),
+        sources: (&[Target], &str, &BTreeMap<PathBuf, String>),
     ) -> io::Result<Self> {
         let current = std::env::current_exe()?.canonicalize()?;
         let bytes = read(&current, 256 << 20)?;
@@ -141,6 +142,7 @@ impl Proxy {
             rustdoc_sha256: receipt.sha256.clone(),
             sysroot: compiler.sysroot.clone(),
             targets: sources.0.into(),
+            artifacts: sources.2.clone(),
         };
         let context_path = scope.join("context.json");
         let raw = serde_json::to_vec(&context)?;
@@ -296,6 +298,17 @@ fn ownership(context: &Context) -> io::Result<()> {
         return Err(invalid("unsupported runtime rustdoc context ownership"));
     }
     owned_workspace(&context.root, &context.workspace)?;
+    if context.artifacts.is_empty()
+        || context.artifacts.len() > 256
+        || context
+            .artifacts
+            .keys()
+            .any(|path| !path.starts_with(&context.target))
+    {
+        return Err(invalid(
+            "rustdoc context artifact inventory escaped its reviewed target",
+        ));
+    }
     Ok(())
 }
 
@@ -310,6 +323,7 @@ fn check_objects(context: &Context) -> io::Result<()> {
     {
         return Err(invalid("runtime rustdoc context object identity changed"));
     }
+    verify_artifacts(&context.artifacts)?;
     hold.check()
 }
 
@@ -634,6 +648,8 @@ mod tests {
         fs::write(&proxy, b"MZprivate proxy fixture").unwrap();
         fs::write(&rustdoc, b"MZprivate rustdoc fixture").unwrap();
         fs::write(&nonce, b"private nonce fixture").unwrap();
+        let artifact = target.join("libfixture.rlib");
+        fs::write(&artifact, b"private library fixture").unwrap();
         let (_, scope_id) = crate::deck_assets::directory_identity(&scope).unwrap();
         let result = Context {
             format: 1,
@@ -654,6 +670,7 @@ mod tests {
             rustdoc,
             sysroot,
             targets,
+            artifacts: BTreeMap::from([(artifact, hash(b"private library fixture"))]),
         };
         (stage, result)
     }
@@ -750,6 +767,10 @@ mod tests {
         context.rustdoc_sha256 = "0".repeat(64);
         assert!(check_objects(&context).is_err());
         context.rustdoc_sha256 = original;
+        let artifact = context.artifacts.keys().next().unwrap().clone();
+        fs::write(&artifact, b"changed library fixture").unwrap();
+        assert!(check_objects(&context).is_err());
+        fs::write(&artifact, b"private library fixture").unwrap();
         let original = context.nonce.clone();
         context.nonce = context.root.join("unrelated.json");
         assert!(ownership(&context).is_err());
