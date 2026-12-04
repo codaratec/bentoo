@@ -1,0 +1,44 @@
+{
+  "schema": "bentoo/native-worker-tools/1",
+  "version": "1.20261202.1",
+  "runtime_date": "2026-12-02",
+  "upstream_commit": "2358d16361402f5f378d05940fdda4a46e5e8df7",
+  "documentation": "https://github.com/cloudflare/workerd/blob/2358d16361402f5f378d05940fdda4a46e5e8df7/README.md",
+  "packages": [
+    {
+      "platform": "windows-x86_64", "os": "win32", "cpu": "x64", "admitted": true,
+      "name": "@cloudflare/workerd-windows-64", "executable": "bin/workerd.exe",
+      "url": "https://registry.npmjs.org/@cloudflare/workerd-windows-64/-/workerd-windows-64-1.20261202.1.tgz",
+      "integrity": "sha512-JWBUFhTq9KIphPnNZ6xyYzLnMFaGbchsGv8gm+FsZUWXec8HiQaa6faBMD2dFAcvQCC4C7R9WMR1mMbHKnb2Ww==",
+      "unpacked_size": 114118771
+    },
+    {
+      "platform": "linux-x86_64", "os": "linux", "cpu": "x64", "admitted": true,
+      "name": "@cloudflare/workerd-linux-64", "executable": "bin/workerd",
+      "url": "https://registry.npmjs.org/@cloudflare/workerd-linux-64/-/workerd-linux-64-1.20261202.1.tgz",
+      "integrity": "sha512-PnvYSOhlC5+W8pLdQ3IgrjSDFv7pPo4/CNyrsg5/a92BzSajyQYLocPfI6mE56upI8OQ7iJNNOo+1HTViDIOlw==",
+      "unpacked_size": 157886885
+    },
+    {
+      "platform": "linux-aarch64", "os": "linux", "cpu": "arm64", "admitted": true,
+      "name": "@cloudflare/workerd-linux-arm64", "executable": "bin/workerd",
+      "url": "https://registry.npmjs.org/@cloudflare/workerd-linux-arm64/-/workerd-linux-arm64-1.20261202.1.tgz",
+      "integrity": "sha512-S01OarnviccFaM074C+LNFCTvnOVuX9OvLi5ZbXUWHuPod68JR2AEbAriA+y8djH6/3BUiviDdn1a8B3lJ18VA==",
+      "unpacked_size": 159222610
+    },
+    {
+      "platform": "macos-x86_64", "os": "darwin", "cpu": "x64", "admitted": false,
+      "name": "@cloudflare/workerd-darwin-64", "executable": "bin/workerd",
+      "url": "https://registry.npmjs.org/@cloudflare/workerd-darwin-64/-/workerd-darwin-64-1.20261202.1.tgz",
+      "integrity": "sha512-6Ta0RgZnKgZIFwe1wgWcXxCk/XGeQDRrwSSFkvOzv69dHBuBhTI9aw8fMa6qOqZYqjQw5xTz8d0iPcFfdSxA0g==",
+      "unpacked_size": 159269279
+    },
+    {
+      "platform": "macos-aarch64", "os": "darwin", "cpu": "arm64", "admitted": false,
+      "name": "@cloudflare/workerd-darwin-arm64", "executable": "bin/workerd",
+      "url": "https://registry.npmjs.org/@cloudflare/workerd-darwin-arm64/-/workerd-darwin-arm64-1.20261202.1.tgz",
+      "integrity": "sha512-x+C2raMjNyxutLO7dcqRoXa8FMbZJInnEXK4/xLoDxD8CKFOkmM4ZOf3rpct4oml55b28iVd1nXxEmDNNo6zUA==",
+      "unpacked_size": 152844884
+    }
+  ]
+}
