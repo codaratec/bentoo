@@ -77,6 +77,7 @@ pub(super) fn counter_contract(rig: &Rig) -> &'static str {
         _ => "checks/failures",
     }
 }
+#[cfg(test)]
 pub(super) fn strict_assertions(rig: &Rig) -> bool {
     matches!(rig.name, "bentoo-brand" | "rust-runtime")
 }
