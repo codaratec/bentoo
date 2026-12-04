@@ -122,7 +122,7 @@ pub(super) fn directory_rules(rig: &Rig) -> &'static [super::directories::Rule] 
         }],
         "spaces-model" => &[Rule {
             path: "spaces/src",
-            recursive: false,
+            recursive: true,
             extensions: &["ts", "css"],
         }],
         "slides-schema" => &[

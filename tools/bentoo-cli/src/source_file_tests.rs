@@ -7,6 +7,8 @@ mod css_hooks;
 mod directories;
 #[path = "source_file_tests/migration14_caps.rs"]
 mod migration14_caps;
+#[path = "source_file_tests/migration14_paths.rs"]
+mod migration14_paths;
 mod registry;
 mod snapshot;
 #[cfg(test)]
@@ -569,7 +571,10 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
     write(
         &stage.path,
         "capabilities/core.mjs",
-        &migration14_caps::core(capability.adapter(cfg!(windows))?, default_namespace),
+        &migration14_caps::core(
+            migration14_paths::core(capability.adapter(cfg!(windows))?, snapshot, rig)?,
+            default_namespace,
+        ),
         &mut allowed,
     )?;
     if cwd {
