@@ -302,6 +302,28 @@ fn directory_devvars_errors_and_source_changes_remove_owned_orphan() {
 }
 
 #[test]
+fn directory_devvars_both_finish_failures_keep_rollback_ownership() {
+    let files = keys::Material::fresh().unwrap().files().unwrap();
+    for fail_key in [false, true] {
+        let owned = fixture();
+        let options = options_in(&owned.path);
+        let sentinel = owned.path.join("existing-sentinel");
+        fs::write(&sentinel, b"not owned by devvars").unwrap();
+        let failed = if fail_key { &options.key } else { &options.out };
+        let result = output::write_pair_finish_fault(&options, &files, failed);
+        assert!(result.is_err(), "both finish stages must propagate failure");
+        assert!(result
+            .err()
+            .unwrap()
+            .to_string()
+            .contains("injected devvars finish failure"));
+        assert!(!options.key.exists(), "owned drill key must be rolled back");
+        assert!(!options.out.exists(), "owned vars must be rolled back");
+        assert_eq!(fs::read(&sentinel).unwrap(), b"not owned by devvars");
+    }
+}
+
+#[test]
 fn directory_devvars_rejects_changed_complete_authority() {
     sources::capture(&root()).unwrap().verify().unwrap();
     let owned = fixture();
