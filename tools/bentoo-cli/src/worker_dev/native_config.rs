@@ -28,7 +28,26 @@ fn invalid(message: &str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message)
 }
 fn quote(text: &str) -> io::Result<String> {
-    serde_json::to_string(text).map_err(io::Error::other)
+    if text.len() > 128 * 1024 {
+        return Err(invalid(
+            "native Worker configuration literal exceeds its byte limit",
+        ));
+    }
+    // The native schema lexer consumes C literals, not JSON: KJ's
+    // parse::escapeSequence accepts exactly TWO hex digits after \x and has
+    // no \u escape. Keep Unicode as its original UTF-8 and encode C0/DEL
+    // with \xNN, including NUL, without swallowing a following hex digit.
+    let mut quoted = String::from("\"");
+    for c in text.chars() {
+        match c {
+            '"' => quoted.push_str("\\\""),
+            '\\' => quoted.push_str("\\\\"),
+            '\0'..='\u{1f}' | '\u{7f}' => quoted.push_str(&format!("\\x{:02x}", c as u8)),
+            c => quoted.push(c),
+        }
+    }
+    quoted.push('"');
+    Ok(quoted)
 }
 fn fields(value: &Value, expected: &[&str]) -> bool {
     value.as_object().is_some_and(|object| {
@@ -472,9 +491,11 @@ mod tests {
         let rendered = render(&contract, &stage.path).unwrap();
         assert!(rendered.contains(&format!("(name=\"FIXTURE\",text={})", quote(text).unwrap())));
         assert_eq!(
-            serde_json::from_str::<String>(&quote(text).unwrap()).unwrap(),
-            text
+            quote("\"\\\n\t\0é😀").unwrap(),
+            "\"\\\"\\\\\\x0a\\x09\\x00é😀\""
         );
+        assert_eq!(quote("\0f").unwrap(), "\"\\x00f\"");
+        assert!(quote(&"x".repeat(128 * 1024 + 1)).is_err());
         let _ = required_directories(&contract, &stage.path).unwrap();
         assert_eq!(std::fs::read_dir(&stage.path).unwrap().count(), before);
         assert!(!stage.path.join("kv").exists() && !stage.path.join("cache").exists());
