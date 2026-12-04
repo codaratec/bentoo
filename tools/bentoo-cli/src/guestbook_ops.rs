@@ -57,7 +57,7 @@ impl Report {
             local_write_uncertain: false,
             error: None,
             sources,
-            limits: json!({"statusBytes":1<<20,"archiveBytes":BODY_LIMIT,"batchBytes":BATCH_LIMIT,"keys":KEY_LIMIT,"requestSeconds":30,"redirects":20,"retainedWriter":"16MiB/object;128 generations;512MiB/history"}),
+            limits: json!({"statusBytes":1<<20,"archiveBytes":BODY_LIMIT,"batchBytes":BATCH_LIMIT,"keys":KEY_LIMIT,"requestSeconds":30,"redirects":20,"redirectScope":"same-origin status/archive GET only; no owner/seed/roll/kill","filenameAdmission":"portable single ASCII leaf; no URL/path controls","jsonAdmission":"object; archives absent/null/string array; bounded representable JSON","retainedWriter":"16MiB/object;128 generations;512MiB/history"}),
             pagination: "single-status-list;original-source-has-no-pagination",
             release_eligible: false,
         }
