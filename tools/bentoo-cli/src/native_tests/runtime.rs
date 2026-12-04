@@ -287,6 +287,30 @@ fn frames(bytes: &[u8], targets: &[Target], target_dir: &Path) -> io::Result<Fra
             }
             Some("compiler-message" | "build-script-executed") => {}
             Some("compiler-artifact") => {
+                // rustdoc consumes registry dependencies too. Their real Cargo
+                // filenames must be sealed before narrowing unit selection to
+                // the nine workspace metadata targets.
+                let outputs = frame["filenames"]
+                    .as_array()
+                    .filter(|outputs| !outputs.is_empty())
+                    .ok_or_else(|| invalid("runtime artifact filenames missing or empty"))?;
+                for output in outputs {
+                    let path = PathBuf::from(
+                        output
+                            .as_str()
+                            .ok_or_else(|| invalid("runtime artifact path missing"))?,
+                    )
+                    .canonicalize()?;
+                    if !path.starts_with(target_dir) || files.len() >= 256 {
+                        return Err(invalid(
+                            "runtime artifact escaped fresh target or exceeded file budget",
+                        ));
+                    }
+                    let digest = hash(read(&path, 256 << 20)?);
+                    if files.insert(path, digest).is_some() {
+                        return Err(invalid("repeated runtime Cargo artifact filename"));
+                    }
+                }
                 let Some(target) = targets
                     .iter()
                     .find(|target| frame["package_id"] == target.id)
@@ -307,26 +331,6 @@ fn frames(bytes: &[u8], targets: &[Target], target_dir: &Path) -> io::Result<Fra
                     return Err(invalid(
                         "runtime compiler artifact target differs from metadata",
                     ));
-                }
-                let outputs = frame["filenames"]
-                    .as_array()
-                    .ok_or_else(|| invalid("runtime artifact filenames missing"))?;
-                for output in outputs {
-                    let path = PathBuf::from(
-                        output
-                            .as_str()
-                            .ok_or_else(|| invalid("runtime artifact path missing"))?,
-                    )
-                    .canonicalize()?;
-                    if !path.starts_with(target_dir) || files.len() >= 256 {
-                        return Err(invalid(
-                            "runtime artifact escaped fresh target or exceeded file budget",
-                        ));
-                    }
-                    let digest = hash(read(&path, 256 << 20)?);
-                    if files.insert(path, digest).is_some() {
-                        return Err(invalid("repeated runtime Cargo artifact filename"));
-                    }
                 }
                 if let Some(path) = frame["executable"].as_str() {
                     if frame["profile"]["test"] != true || !names.insert(target.name.clone()) {

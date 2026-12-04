@@ -80,6 +80,9 @@ fn workspace_cargo_frames_cannot_omit_or_duplicate_a_unit_image() {
         fs::write(&path, b"MZnative unit fixture").unwrap();
         events.push(json!({"reason":"compiler-artifact","package_id":target.id,"target":{"name":target.name,"kind":target.kinds,"src_path":target.source},"filenames":[path],"executable":path,"profile":{"test":true}}));
     }
+    let dependency = directory.join("libserde_json.rlib");
+    fs::write(&dependency, b"registry dependency library fixture").unwrap();
+    events.push(json!({"reason":"compiler-artifact","package_id":"registry+https://github.com/rust-lang/crates.io-index#serde_json@1.0.0","target":{"name":"serde_json","kind":["lib"]},"filenames":[dependency],"executable":null,"profile":{"test":false}}));
     let encode = |events: &[Value]| {
         let mut text = events
             .iter()
@@ -89,13 +92,17 @@ fn workspace_cargo_frames_cannot_omit_or_duplicate_a_unit_image() {
         text.push_str("\n{\"reason\":\"build-finished\",\"success\":true}\n");
         text
     };
+    let sealed = frames(encode(&events).as_bytes(), &targets, &directory).unwrap();
+    assert_eq!(sealed.units.len(), 9);
     assert_eq!(
-        frames(encode(&events).as_bytes(), &targets, &directory)
-            .unwrap()
-            .units
-            .len(),
-        9
+        sealed.files[&dependency],
+        hash(b"registry dependency library fixture")
     );
+    fs::write(&dependency, b"tampered registry dependency").unwrap();
+    assert!(verify_artifacts(&sealed.files).is_err());
+    let rebaselined = frames(encode(&events).as_bytes(), &targets, &directory).unwrap();
+    assert!(same_artifacts(&sealed.files, &rebaselined.files).is_err());
+    fs::write(&dependency, b"registry dependency library fixture").unwrap();
     for index in 0..9 {
         let mut changed = events.clone();
         changed.remove(index);
