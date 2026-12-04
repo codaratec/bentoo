@@ -2,6 +2,8 @@
 //! Local TEST credentials only: the complete `lever.mjs devvars` branch.
 //! No directory requests, default key discovery, drill execution or publication.
 mod keys;
+#[cfg(test)]
+mod oracle;
 mod output;
 mod sources;
 #[cfg(test)]
