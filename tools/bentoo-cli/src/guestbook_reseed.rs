@@ -160,13 +160,7 @@ fn execute(root: &Path, options: &options::Options, hooks: &mut Hooks<'_>) -> Re
                 return Ok(());
             }
         };
-        let reshelled = match document::splice_original(fresh, &doc) {
-            Ok(value) => value,
-            Err(_) => {
-                report.skipped("original guestbook splice failed; no seed was sent");
-                return Ok(());
-            }
-        };
+        let reshelled = document::splice_original(fresh, &doc)?;
         // This explicit safety boundary must never silently correct the legacy
         // String.replace dollar semantics, or PUT a changed identity/document.
         document::verify_preserved(fresh, &reshelled, &doc)?;
