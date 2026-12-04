@@ -182,9 +182,9 @@ fn stdout(out: &crate::check_runner::NativeChild) -> io::Result<&str> {
 fn selected(contract: &Contract, binary: &Binary) -> bool {
     binary.test
         && match contract.scope {
-            TargetScope::CliAll => true,
-            TargetScope::CliBin => binary.kind == "bin" && binary.name == "bentoo",
-            TargetScope::CliIntegration(name) => binary.kind == "test" && binary.name == name,
+            TargetScope::All => true,
+            TargetScope::Bin => binary.kind == "bin" && binary.name == "bentoo",
+            TargetScope::Integration(name) => binary.kind == "test" && binary.name == name,
         }
 }
 fn harness_args(contract: &Contract) -> Vec<String> {
