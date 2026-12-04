@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Complete original entries and native-esbuild graphs reviewed at 7f882427.
-// Trial lower bounds are source-reviewed; freeze measured complete counts after Root execution.
+// Full original release/devices counts measured by Root: 43 / 430.
+// Serve remains a source-reviewed trial lower bound until a complete run passes.
 use super::Rig;
 pub(super) const MIGRATION17: &[Rig] = &[
     Rig {
@@ -226,7 +227,7 @@ pub(super) const MIGRATION17: &[Rig] = &[
         extension: "ts",
         pin: "71329caf98cc27461d718caa7ec65d47de5ef654489f49d5039adc068f3c4eb5",
         terminal: true,
-        minimum: 57,
+        minimum: 430,
         reads: &["kernel/fixtures/device-v1.json"],
         modules: &[
             (

@@ -26,6 +26,8 @@ fn byte_profiles_require_exact_whole_entries_and_one_closed_ast_site() {
         changed.terminal = !rig.terminal;
         assert!(Contract::capture(&changed, &snapshot, &"a".repeat(64)).is_err());
         let profile = Profile::for_name(name).unwrap();
+        assert_eq!(profile.uint8_view, name == "webext-serve");
+        assert_eq!(contract.evidence()["uint8_view"], profile.uint8_view);
         let source = snapshot.text(profile.byte_source).unwrap();
         assert_eq!(audit_source(source, profile.encoding).unwrap(), 1);
         assert!(audit_source(
@@ -174,10 +176,51 @@ fn chrome_closed_signature_bytes_encode_actual_non_ascii_and_reject_caught_unkno
         );
         let (result, verdict) = worker_fixture(&tools, &browser, profile, &body);
         assert!(verdict.is_ok(), "{result:#}: {verdict:?}");
+        if profile.uint8_view {
+            let expected = [
+                vec![0u8, 1, 127, 128, 255, 9, 10],
+                vec![1, 127, 128, 255],
+                vec![127, 128],
+                vec![],
+            ]
+            .iter()
+            .map(|bytes| {
+                json!([
+                    general_purpose::STANDARD.encode(bytes),
+                    general_purpose::URL_SAFE_NO_PAD.encode(bytes)
+                ])
+            })
+            .collect::<Vec<_>>();
+            let body = format!(
+                r#"let checks=0,failures=0;const expected={};const backing=Uint8Array.from([0,1,127,128,255,9,10]);const part=new Uint8Array(backing.buffer,1,4);const views=[backing,part,part.subarray(1,3),new Uint8Array(backing.buffer,backing.length,0)];const copies=views.map(view=>Buffer.from(view));backing.fill(42);for(let at=0;at<copies.length;at++){{if(copies[at].toString('base64')!==expected[at][0]||copies[at].toString('base64url')!==expected[at][1])failures++;checks++;}}"#,
+                json!(expected)
+            );
+            let (result, verdict) = worker_fixture(&tools, &browser, profile, &body);
+            assert!(
+                verdict.is_ok(),
+                "actual visible/subview/mutation copy: {result:#}: {verdict:?}"
+            );
+        }
         let prefix="let checks=2,failures=0;const ab=new Uint8Array([0,255,128]).buffer;Buffer.from(ab).toString('base64');";
+        if !profile.uint8_view {
+            let body = format!("{prefix}try{{Buffer.from(new Uint8Array(ab))}}catch{{}}");
+            let (result, verdict) = worker_fixture(&tools, &browser, profile, &body);
+            assert!(
+                verdict.is_err(),
+                "ArrayBuffer-only profile accepted Uint8Array: {result:#}"
+            );
+        }
         for mutation in [
             "Buffer.from('text')",
-            "Buffer.from(new Uint8Array(ab))",
+            "Buffer.from('')",
+            "Buffer.from(new String('text'))",
+            "Buffer.from(new Int8Array(ab))",
+            "Buffer.from(new Uint8ClampedArray(ab))",
+            "Buffer.from(new Uint16Array(2))",
+            "Buffer.from(new DataView(ab))",
+            "Buffer.from([0,255,128])",
+            "Buffer.from(new Proxy(new Uint8Array(ab),{}))",
+            "Buffer.from(new Uint8Array(ab),'utf8')",
             "Buffer.from(new Proxy(ab,{}))",
             "Buffer.from(ab,0)",
             "Buffer.from()",
@@ -202,6 +245,7 @@ fn chrome_closed_signature_bytes_encode_actual_non_ascii_and_reject_caught_unkno
             "Object.isExtensible(Buffer.from(ab))",
             "Object.preventExtensions(Buffer.from(ab))",
             "Buffer.from(new ArrayBuffer(8*1024*1024+1))",
+            "Buffer.from(new Uint8Array(8*1024*1024+1))",
         ] {
             let body = format!("{prefix}try{{{mutation}}}catch{{}}");
             let (result, verdict) = worker_fixture(&tools, &browser, profile, &body);
