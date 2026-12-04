@@ -60,6 +60,14 @@ use std::{env, io, path::PathBuf, process::ExitCode};
 
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
+    match native_tests::rustdoc_proxy_dispatch(&args) {
+        Ok(Some(code)) => std::process::exit(code),
+        Ok(None) => {}
+        Err(error) => {
+            eprintln!("bentoo: {error}");
+            return ExitCode::from(1);
+        }
+    }
     if args.first().is_some_and(|arg| arg == "deck-check") {
         return match default_root() {
             Ok(root) => ExitCode::from(deck_check::run(&args, &root)),
@@ -211,6 +219,7 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo node-audit [--strict] [--json]\n",
             "bentoo test-runtime [--all | --app NAME]\n",
             "bentoo rust-tests --list | --prepare [--fresh] | --suite NAME [--fresh] [--json]\n",
+            "bentoo rust-gates --suite cli-fmt|cli-clippy|runtime|ci-core [--json]\n",
             "bentoo test-scripts [--all | --test NAME | --list] [--timezone ZONE ...]\n",
             "  reviewed convergence: --test sync --seeds 300; --test sync-spaces|sync-type --seeds 250 --steps 80 --actors 4\n",
             "bentoo test-source-files [--all | --test NAME | --list]\n",

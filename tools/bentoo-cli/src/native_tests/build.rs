@@ -49,7 +49,7 @@ fn probe(
     Ok(stdout(&result)?.trim().to_owned())
 }
 impl Compiler {
-    fn capture(root: &Path, stage: &Path, cancel: &AtomicBool) -> io::Result<Self> {
+    pub(super) fn capture(root: &Path, stage: &Path, cancel: &AtomicBool) -> io::Result<Self> {
         let rustup = find("rustup")?;
         let before = native(&rustup)?;
         let cargo = PathBuf::from(probe(
@@ -311,7 +311,7 @@ fn validate_registry(
     }
     Ok(())
 }
-fn metadata_args(root: &Path) -> Vec<String> {
+pub(super) fn metadata_args(root: &Path) -> Vec<String> {
     vec![
         "metadata".into(),
         "--no-deps".into(),
@@ -323,7 +323,7 @@ fn metadata_args(root: &Path) -> Vec<String> {
             .to_string(),
     ]
 }
-fn package(metadata: &[u8], root: &Path) -> io::Result<Value> {
+pub(super) fn package(metadata: &[u8], root: &Path) -> io::Result<Value> {
     let m: Value = serde_json::from_slice(metadata).map_err(invalid)?;
     let manifest = root.join("tools/bentoo-cli/Cargo.toml").canonicalize()?;
     let manifest_text = String::from_utf8(read(&manifest, 1 << 20)?).map_err(invalid)?;

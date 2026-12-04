@@ -1,0 +1,103 @@
+// SPDX-License-Identifier: MIT
+//! Two source-pinned counter names, over the existing completion protocol.
+use super::*;
+#[derive(Clone, Copy)]
+pub(crate) enum NamedSourceCounters {
+    TypeChrome,
+    SpacesMentions,
+}
+pub(crate) fn source_entry_with_named_counters(
+    source: &str,
+    profile: NamedSourceCounters,
+    terminal_token: Option<&str>,
+) -> io::Result<String> {
+    let (pin, checks, failures, terminal) = match profile {
+        NamedSourceCounters::TypeChrome => (
+            "3cfaf3dd2fd3b49f5dbc589c536f16c6ad518508c82ee434341f980f1c991930",
+            "checks",
+            "bad",
+            false,
+        ),
+        NamedSourceCounters::SpacesMentions => (
+            "1488cd30dcfb9eca8e9e76ae30b173efe098feae97fabe6eda06b7e1320841f9",
+            "ran",
+            "failed",
+            true,
+        ),
+    };
+    if format!(
+        "{:x}",
+        Sha256::digest(source.replace("\r\n", "\n").as_bytes())
+    ) != pin
+    {
+        return Err(invalid(
+            "named source counters require the complete reviewed original body",
+        ));
+    }
+    if terminal != terminal_token.is_some()
+        || terminal_token
+            .is_some_and(|s| s.len() != 64 || !s.bytes().all(|b| b.is_ascii_hexdigit()))
+    {
+        return Err(invalid(
+            "named counter profile has the wrong terminal registration",
+        ));
+    }
+    let body = source
+        .strip_prefix("#!")
+        .and_then(|_| source.split_once('\n').map(|(_, rest)| rest))
+        .unwrap_or(source);
+    if let Some(token) = terminal_token {
+        let token = serde_json::to_string(token).map_err(invalid)?;
+        Ok(format!("__bentooSetTerminalCapture({token}, () => ({{checks:{checks}, failures:{failures}}}));\n{body}\n;__bentooTerminalFallthrough();\n"))
+    } else {
+        Ok(format!(
+            "{body}\n;__bentooDone({{checks:{checks}, failures:{failures}}});\n"
+        ))
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn named_counter_profiles_keep_original_bodies_and_do_not_accept_changed_or_crossed_sources() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let token = "a".repeat(64);
+        for (file, profile, terminal) in [
+            (
+                "scripts/test-type-chrome.ts",
+                NamedSourceCounters::TypeChrome,
+                None,
+            ),
+            (
+                "scripts/test-spaces-mentions.ts",
+                NamedSourceCounters::SpacesMentions,
+                Some(token.as_str()),
+            ),
+        ] {
+            let source = fs::read_to_string(root.join(file)).unwrap();
+            let wrapped = source_entry_with_named_counters(&source, profile, terminal).unwrap();
+            let body = source
+                .strip_prefix("#!")
+                .and_then(|_| source.split_once('\n').map(|(_, r)| r))
+                .unwrap_or(&source);
+            assert!(wrapped.contains(body));
+            assert_eq!(wrapped.matches(body).count(), 1);
+            assert!(source_entry_with_named_counters(
+                &(source.clone() + "\n// changed"),
+                profile,
+                terminal
+            )
+            .is_err());
+            assert!(source_entry_with_named_counters(
+                &source,
+                profile,
+                if terminal.is_some() {
+                    None
+                } else {
+                    Some(token.as_str())
+                }
+            )
+            .is_err());
+        }
+    }
+}

@@ -2,7 +2,10 @@
 //! Exact Cargo/libtest contracts over fresh, sealed native test executables.
 mod build;
 mod environment;
+mod gate_tools;
+mod gates;
 mod policy;
+mod runtime;
 #[cfg(test)]
 mod tests;
 use policy::{Contract, IgnoredMode, TargetScope};
@@ -469,15 +472,25 @@ fn execute(prepared: &Prepared, contract: &Contract, cancel: &AtomicBool) -> io:
     Ok(report)
 }
 pub fn handles(command: &str) -> bool {
-    command == "rust-tests"
+    matches!(command, "rust-tests" | "rust-gates")
 }
 pub fn native_args(args: &[&str]) -> bool {
     matches!(args,["rust-tests","--suite",id] | ["rust-tests","--suite",id,"--json"] if policy::by_id(id).is_some())
+        || gates::native_args(args)
+}
+pub fn gate_recipe(run: &str) -> Option<&'static str> {
+    gates::recipe(run)
+}
+pub(crate) fn rustdoc_proxy_dispatch(args: &[String]) -> io::Result<Option<i32>> {
+    runtime::proxy_dispatch(args)
 }
 pub fn cargo_contract(args: &[&str]) -> Option<&'static str> {
     policy::from_cargo_args(args).map(|c| c.id)
 }
 pub fn run(args: &[String], default_root: &Path) -> io::Result<()> {
+    if args.first().is_some_and(|a| a == "rust-gates") {
+        return gates::run(args, default_root);
+    }
     let (mut root, mut suite, mut prepare, mut fresh, mut machine, mut list) =
         (default_root.to_path_buf(), None, false, false, false, false);
     let mut at = 1;

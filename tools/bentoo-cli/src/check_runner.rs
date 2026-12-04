@@ -335,13 +335,18 @@ pub fn plan(root: &Path, catalog: &Catalog, options: &Options) -> io::Result<Exe
             continue;
         }
         if !step.legacy_catalog
-            && words(&step.run)
-                .ok()
-                .and_then(|tokens| translate_tokens(step, &tokens))
+            && gate_invocation(step)
+                .or_else(|| {
+                    words(&step.run)
+                        .ok()
+                        .and_then(|tokens| translate_tokens(step, &tokens))
+                })
                 .is_none_or(|i| {
                     !matches!(
                         i.kind.as_str(),
-                        "native-regression-command" | "native-cargo-test-contract"
+                        "native-regression-command"
+                            | "native-cargo-test-contract"
+                            | "native-cargo-gate-contract"
                     )
                 })
         {
@@ -360,9 +365,12 @@ pub fn plan(root: &Path, catalog: &Catalog, options: &Options) -> io::Result<Exe
         seen.insert(step.id.clone());
         let (mut invocation, mut blocked) = translate(step, options.mode);
         if !cfg!(windows)
-            && invocation
-                .as_ref()
-                .is_some_and(|native| native.args.first().is_some_and(|arg| arg == "rust-tests"))
+            && invocation.as_ref().is_some_and(|native| {
+                native
+                    .args
+                    .first()
+                    .is_some_and(|arg| matches!(arg.as_str(), "rust-tests" | "rust-gates"))
+            })
         {
             // Each nested Unix supervisor creates another process group. An
             // outer SIGKILL cannot run the CLI's Drop or kill those groups.
@@ -464,6 +472,14 @@ pub fn plan(root: &Path, catalog: &Catalog, options: &Options) -> io::Result<Exe
                         .map(|app| format!("build:{app}")),
                 );
             }
+            needs.sort();
+            needs.dedup();
+        }
+        if invocation
+            .as_ref()
+            .is_some_and(|i| i.args.first().is_some_and(|a| a == "rust-gates"))
+        {
+            needs.push("native-tools".into());
             needs.sort();
             needs.dedup();
         }
@@ -650,7 +666,9 @@ fn translate(step: &Step, mode: Mode) -> (Option<Invocation>, Vec<String>) {
             ));
         }
     }
-    let invocation = if let Some(matrix) = timezones::translate(step) {
+    let invocation = if let Some(gate) = gate_invocation(step) {
+        Some(gate)
+    } else if let Some(matrix) = timezones::translate(step) {
         Some(matrix)
     } else if let Some(variant) = source_variants::translate(step) {
         Some(variant)
@@ -671,7 +689,11 @@ fn translate(step: &Step, mode: Mode) -> (Option<Invocation>, Vec<String>) {
 }
 pub(crate) fn native_regression_command(args: &[&str]) -> Option<&'static str> {
     if crate::native_tests::native_args(args) {
-        return Some("rust-tests");
+        return Some(if args.first() == Some(&"rust-gates") {
+            "rust-gates"
+        } else {
+            "rust-tests"
+        });
     }
     if crate::script_tests::native_invocation(args) {
         return Some("test-scripts");
@@ -701,6 +723,13 @@ pub(crate) fn native_regression_command(args: &[&str]) -> Option<&'static str> {
         }
         _ => None,
     }
+}
+fn gate_invocation(step: &Step) -> Option<Invocation> {
+    if step.wd != "." {
+        return None;
+    }
+    let suite = crate::native_tests::gate_recipe(&step.run)?;
+    Some(Invocation{args:vec!["rust-gates".into(),"--suite".into(),suite.into(),"--json".into()],kind:"native-cargo-gate-contract".into(),proof:"complete finite Cargo gate sequence; sealed physical formatter/linter/rustdoc; all workspace unit and doc-test phases required".into()})
 }
 fn translate_tokens(step: &Step, tokens: &[String]) -> Option<Invocation> {
     if tokens.first().is_some_and(|s| s == "cargo") && step.wd == "." {
@@ -1436,6 +1465,7 @@ fn run_item(
         if rerun { "-rerun-alone" } else { "" }
     ));
     let kind = if rerun
+        || invocation.args.first().is_some_and(|a| a == "rust-gates")
         || item.memory_mb > options.memory_mb
         || options.mode != Mode::Affected && item.step.tier.alone
     {
