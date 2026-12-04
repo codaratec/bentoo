@@ -73,6 +73,21 @@ fn reseed_original_splice_preserves_full_document_and_rejects_dollar_damage() {
         document::response_text(b"\xef\xbb\xbftext\xff"),
         "text\u{fffd}"
     );
+    for malformed in [
+        Value::Null,
+        json!({"collab":{"room":7}}),
+        json!({"guestbookEpoch":{"toString":"not callable"}}),
+        json!({"guestbookEpoch":[{"toString":null}]}),
+    ] {
+        assert!(!document::diagnostic_fields_admitted(&malformed));
+    }
+    for admitted in [
+        json!({"collab":{"room":null},"guestbookEpoch":{}}),
+        json!({"collab":7,"guestbookEpoch":[null,1,{"valueOf":false}]}),
+        json!("primitive legacy document"),
+    ] {
+        assert!(document::diagnostic_fields_admitted(&admitted));
+    }
     assert!(document::gate(&root(), &fresh.replace("bento-doc", "different-doc")).is_err());
 }
 #[test]

@@ -137,6 +137,15 @@ fn reseed_complete_original_program_helpers_and_native_http_agree() {
     let mut malformed = base_case.clone();
     malformed["current"] = response(200, b"malformed current deck".to_vec());
     cases.push((malformed, Outcome::Skipped));
+    for invalid_doc in [
+        Value::Null,
+        json!({"collab":{"room":18}}),
+        json!({"guestbookEpoch":{"toString":"not callable"}}),
+    ] {
+        let mut malformed = base_case.clone();
+        malformed["current"] = response(200, shell(&invalid_doc, "old").into_bytes());
+        cases.push((malformed, Outcome::Skipped));
+    }
     let mut empty = base_case.clone();
     empty["key"] = json!("\u{feff} \r\n");
     cases.push((empty, Outcome::Skipped));
@@ -313,5 +322,5 @@ fn reseed_complete_original_program_helpers_and_native_http_agree() {
         .unwrap()
         .contains("explicit unexpected reseed oracle exception"));
     assert_eq!(unexpected["calls"], json!([]));
-    println!("complete original reseed entry/full helpers: 12 matching whole scenarios + 2 explicit dollar safety boundaries + 8 sticky capability controls + private-exit/unexpected-exception controls; real Chrome WebCrypto SHA256");
+    println!("complete original reseed entry/full helpers: 15 matching whole scenarios + 2 explicit dollar safety boundaries + 8 sticky capability controls + private-exit/unexpected-exception controls; real Chrome WebCrypto SHA256");
 }

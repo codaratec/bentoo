@@ -102,6 +102,34 @@ pub(super) fn verify_preserved(fresh: &str, reshelled: &str, doc: &Value) -> io:
     }
     Ok(())
 }
+/// The original log evaluates doc.collab?.room?.split('/').pop() and template
+/// coercion of guestbookEpoch before dry/PUT. Withholding that sensitive log
+/// must preserve its real TypeError -> warning/no-PUT branches.
+pub(super) fn diagnostic_fields_admitted(doc: &Value) -> bool {
+    fn string_coerces(value: &Value) -> bool {
+        match value {
+            Value::Object(object) => !object.contains_key("toString"),
+            Value::Array(values) => values.iter().all(string_coerces),
+            _ => true,
+        }
+    }
+    if doc.is_null() {
+        return false;
+    }
+    let Some(object) = doc.as_object() else {
+        return true;
+    };
+    if let Some(room) = object
+        .get("collab")
+        .and_then(Value::as_object)
+        .and_then(|collab| collab.get("room"))
+    {
+        if !room.is_null() && !room.is_string() {
+            return false;
+        }
+    }
+    object.get("guestbookEpoch").is_none_or(string_coerces)
+}
 pub(super) fn gate(root: &Path, html: &str) -> io::Result<()> {
     crate::shell_gate::check_authorities(root)
         .map_err(|_| invalid("shell-gate authority changed"))?;

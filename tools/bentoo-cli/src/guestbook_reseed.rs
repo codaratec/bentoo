@@ -161,6 +161,12 @@ fn execute(root: &Path, options: &options::Options, hooks: &mut Hooks<'_>) -> Re
             }
         };
         let reshelled = document::splice_original(fresh, &doc)?;
+        if !document::diagnostic_fields_admitted(&doc) {
+            report.skipped(
+                "daemon document diagnostic fields fail the original re-seed flow; no seed sent",
+            );
+            return Ok(());
+        }
         // This explicit safety boundary must never silently correct the legacy
         // String.replace dollar semantics, or PUT a changed identity/document.
         document::verify_preserved(fresh, &reshelled, &doc)?;
