@@ -13,6 +13,8 @@ mod migration14_paths;
 mod migration16_assertions;
 #[path = "source_file_tests/migration17_bytes.rs"]
 mod migration17_bytes;
+#[path = "source_file_tests/migration18_observer.rs"]
+mod migration18_observer;
 mod registry;
 mod snapshot;
 #[cfg(test)]
@@ -578,6 +580,10 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         Capability::new(snapshot.table_with_directories(&allowed_reads, missing, rules)?)?;
     let assertions = migration16_assertions::Contract::capture(rig, source, &capability.key)?;
     let signature_bytes = migration17_bytes::Contract::capture(rig, snapshot, &capability.key)?;
+    let const_helper = migration18_observer::Contract::capture(rig, source, &capability.key)?;
+    if let Some(helper) = &const_helper {
+        capability.bootstrap.push_str(&helper.bootstrap);
+    }
     if let Some(bytes) = &signature_bytes {
         capability.bootstrap.push_str(&bytes.bootstrap);
     }
@@ -643,7 +649,19 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         }
     }
     let observed_helper = registry::observed_helper(rig);
-    let entry_source = if let Some(assertions) = &assertions {
+    let entry_source = if let Some(helper) = &const_helper {
+        if assertions.is_some()
+            || signature_bytes.is_some()
+            || observed_helper.is_some()
+            || css.is_some()
+            || registry::named_counter_profile(rig).is_some()
+        {
+            return Err(invalid(
+                "source const-helper has no combined capability profile",
+            ));
+        }
+        helper.entry(source, token.as_deref())?
+    } else if let Some(assertions) = &assertions {
         if observed_helper.is_some() || css.is_some() || token.is_some() {
             return Err(invalid(
                 "assertion profile has no combined helper/CSS/terminal contract",
@@ -700,7 +718,10 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
     let error = verdict
         .and_then(|_| {
             let reads_only;
-            let audit_result = if let Some(contract) = &assertions {
+            let audit_result = if let Some(contract) = &const_helper {
+                reads_only = contract.validate(&result)?;
+                &reads_only
+            } else if let Some(contract) = &assertions {
                 reads_only = contract.validate(&result)?;
                 &reads_only
             } else if let Some(contract) = &signature_bytes {
@@ -728,7 +749,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         .map(|e| e.to_string());
     let canonical_stage = stage.path.canonicalize()?;
     Ok(
-        json!({"test":rig.name,"source":source_name,"source_sha256":snapshot.files[&source_name].sha256,"normalized_approval_sha256":rig.pin,"source_adjustment":registry::source_adjustment(rig),"original_assertions":result["results"][0]["checks"],"timezone":"UTC","terminal_success_exit":rig.terminal,"counter_contract":registry::counter_contract(rig),"assertion_profile":assertions.as_ref().map(|c|json!({"id":c.name(),"source_call_sites":c.call_sites})),"signature_bytes":signature_bytes.as_ref().map(migration17_bytes::Contract::evidence),"utf8_buffer":utf8_buffer,"inputs":snapshot.files,"directory_inputs":snapshot.directories,"declared_missing_inputs":missing,"transformed_inputs":allowed.iter().map(|(p,h)|(p.strip_prefix(&canonical_stage).unwrap_or(p).to_string_lossy().into_owned(),h)).collect::<BTreeMap<_,_>>(),"result":result,"error":error}),
+        json!({"test":rig.name,"source":source_name,"source_sha256":snapshot.files[&source_name].sha256,"normalized_approval_sha256":rig.pin,"source_adjustment":registry::source_adjustment(rig),"original_assertions":result["results"][0]["checks"],"timezone":"UTC","terminal_success_exit":rig.terminal,"counter_contract":registry::counter_contract(rig),"assertion_profile":assertions.as_ref().map(|c|json!({"id":c.name(),"source_call_sites":c.call_sites})),"signature_bytes":signature_bytes.as_ref().map(migration17_bytes::Contract::evidence),"source_helper_observer":const_helper.as_ref().map(migration18_observer::Contract::evidence),"utf8_buffer":utf8_buffer,"inputs":snapshot.files,"directory_inputs":snapshot.directories,"declared_missing_inputs":missing,"transformed_inputs":allowed.iter().map(|(p,h)|(p.strip_prefix(&canonical_stage).unwrap_or(p).to_string_lossy().into_owned(),h)).collect::<BTreeMap<_,_>>(),"result":result,"error":error}),
     )
 }
 pub fn run(args: &[String], default_root: &Path) -> io::Result<()> {

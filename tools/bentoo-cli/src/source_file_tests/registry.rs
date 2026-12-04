@@ -48,6 +48,11 @@ mod migration17;
 #[cfg(test)]
 #[path = "migration17_tests.rs"]
 mod migration17_tests;
+#[path = "migration18.rs"]
+mod migration18;
+#[cfg(test)]
+#[path = "migration18_tests.rs"]
+mod migration18_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -59,9 +64,11 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration15::MIGRATION15.iter())
         .chain(migration16::MIGRATION16.iter())
         .chain(migration17::MIGRATION17.iter())
+        .chain(migration18::MIGRATION18.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
+        "doc-layout" | "tokenize" | "codediff" => "process.exit(FAILS.length ? 1 : 0)",
         "type-micro" => "process.exit(failures ? 1 : 0);",
         "spaces-mentions" => "process.exit(failed ? 1 : 0)",
         _ => "process.exit(failures ? 1 : 0)",
@@ -77,6 +84,9 @@ pub(super) fn named_counter_profile(rig: &Rig) -> Option<crate::script_tests::Na
 }
 pub(super) fn counter_contract(rig: &Rig) -> &'static str {
     match rig.name {
+        "doc-layout" => "observed ok/FAILS.length",
+        "tokenize" | "codediff" => "observed check/FAILS.length",
+        "locale-resolve" => "observed ok/failed",
         "bentoo-brand" | "rust-runtime" => "nodeAssertions",
         "type-chrome" => "checks/bad",
         "spaces-mentions" => "ran/failed",
