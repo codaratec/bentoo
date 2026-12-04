@@ -57,6 +57,15 @@ fn migration14_original_entries_keep_whole_sources_and_no_new_capabilities() {
         assert!(!cwd_context(rig));
         assert!(declared_missing(rig).is_empty());
         assert_eq!(default_fs_namespace(rig), rig.name == "spaces-model");
+        if rig.name == "type-micro" {
+            assert_eq!(rig.reads.len(), 3);
+        }
+        if rig.name == "spaces-model" {
+            assert_eq!(directory_rules(rig).len(), 1);
+            assert_eq!(directory_rules(rig)[0].path, "spaces/src");
+            assert!(directory_rules(rig)[0].recursive);
+            assert_eq!(directory_rules(rig)[0].extensions, &["ts", "css"]);
+        }
         if rig.name != "spaces-model" {
             assert!(directory_rules(rig).is_empty());
         }

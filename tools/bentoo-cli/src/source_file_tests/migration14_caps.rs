@@ -103,7 +103,11 @@ mod tests {
                 },
             )
             .unwrap();
-            assert!(verdict.is_ok(), "{result:#}\n{verdict:?}");
+            assert_eq!(
+                verdict.is_ok(),
+                action.is_none(),
+                "{action:?}: {result:#}\n{verdict:?}"
+            );
             let audit = validate_audits(&result, &snapshot, &["fixture.txt"], &[]);
             assert_eq!(audit.is_ok(), action.is_none(), "{action:?}: {result:#}");
             assert!(!serde_json::to_string(&result)
