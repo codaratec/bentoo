@@ -85,8 +85,24 @@ pub fn generate(root: &Path, options: &Options) -> io::Result<Outcome> {
 /// `args` contains only arguments following `directory-devvars`. Original
 /// success/refusal messages go to stdout; unexpected failures are returned.
 pub fn run(args: &[String], root: &Path) -> io::Result<u8> {
-    let result = match options(args) {
-        Ok(options) => generate(root, &options)?,
+    let mut selected_root = root.to_path_buf();
+    let mut rest = Vec::new();
+    let mut at = 0;
+    while at < args.len() {
+        if args[at] == "--root" {
+            at += 1;
+            let Some(value) = args.get(at).filter(|value| !value.is_empty() && !value.starts_with("--")) else {
+                println!("directory-devvars --root needs a path");
+                return Ok(2);
+            };
+            selected_root = PathBuf::from(value);
+        } else {
+            rest.push(args[at].clone());
+        }
+        at += 1;
+    }
+    let result = match options(&rest) {
+        Ok(options) => generate(&crate::canonical_root(selected_root)?, &options)?,
         Err(refused) => refused,
     };
     println!("{}", result.message);

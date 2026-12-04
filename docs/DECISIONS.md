@@ -18978,3 +18978,40 @@ Keep historical CI inventories and global migration completion separate.
 Coordination: Root owns CLI/CI integration and native workflow documentation;
 independent worktrees own development watch, static entry inventory and the
 next complete original SourceFS rigs. No signing or publication is authorized.
+
+## 2026-12-04 — Native directory test configuration and guestbook archive operations
+
+Move the directory lever's local `devvars` branch and the guestbook archive
+puller to explicit Rust CLI commands. Their scope is not the complete lever,
+directory drill, Worker development server, reseed writer or publication
+supervisor. Retain the original programs as pinned migration oracles. Production
+keys and production network writes are not part of this work.
+
+Directory configuration mints independent fresh P-256 directory/drill keys,
+an Ed25519 log key, a valid P-256 VRF scalar and a random challenge. Use pinned
+`ed25519-dalek` with the existing OS randomness; never substitute test-shaped
+bytes for a cryptographic public key. Require both output paths explicitly and
+refuse existing objects. New secret files use a shared native creation helper:
+Windows sets a protected current-user DACL at CREATE_NEW and can roll back the
+exact held file object. Linux uses 0600 descriptor-relative creation and an
+identity check before cleanup; this does not certify isolation from a hostile
+same-UID rename or a cross-file atomic transaction.
+
+Guestbook archive pulls require an explicit origin, admin-key file and output
+directory. Preserve the original request order, initial on-disk snapshot,
+duplicate-new-key behavior and per-archive HTTP-error continuation. Report
+whether every available archive was mirrored separately from the original
+successful process exit after a skipped HTTP response. Reject unsafe paths,
+unexpected JSON and cross-origin credential redirects. This is a bounded
+archive operation, not permission to reseed or deploy a live guestbook.
+
+Additional original SourceFS rigs may receive only their reviewed, closed
+ArrayBuffer-to-base64 capability. Keep the existing 76 approval tuples/order
+and 5,754-assertion baseline fixed. The complete authenticated audit is retained;
+any projection for the existing file validator must first validate the exact
+new encoding events and must never discard an unknown operation.
+
+Coordination: Root owns shared private-file primitives, CLI integration and
+measured verification. Independent worktrees own directory configuration,
+archive operations and the next complete original SourceFS rigs. Full Node
+removal, full editor migration and release eligibility remain unfinished.

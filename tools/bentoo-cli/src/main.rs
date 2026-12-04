@@ -17,6 +17,7 @@ mod deck_check;
 mod deploy;
 mod deps;
 mod dev;
+mod directory_devvars;
 mod display_table;
 mod frontend;
 mod guestbook;
@@ -36,6 +37,7 @@ mod native_tests;
 mod node_audit;
 mod pack;
 pub mod pins_browser;
+mod private_file;
 mod qr_page;
 #[path = "../recipe_hash.rs"]
 mod recipe_hash;
@@ -61,6 +63,18 @@ use std::{env, io, path::PathBuf, process::ExitCode};
 
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
+    if args
+        .first()
+        .is_some_and(|arg| directory_devvars::handles(arg))
+    {
+        return match default_root().and_then(|root| directory_devvars::run(&args[1..], &root)) {
+            Ok(code) => ExitCode::from(code),
+            Err(error) => {
+                eprintln!("bentoo: {error}");
+                ExitCode::from(1)
+            }
+        };
+    }
     match native_tests::rustdoc_proxy_dispatch(&args) {
         Ok(Some(code)) => std::process::exit(code),
         Ok(None) => {}
@@ -252,6 +266,7 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo id-pages --facts FILE --out DIRECTORY | --preview DIRECTORY\n",
             "bentoo qr-page [--out PATH] [--check] [--json]\n",
             "bentoo guestbook-build [--workspace NAME] [--host URL] [--json]\n",
+            "bentoo directory-devvars --out FILE --key FILE\n",
             "bentoo deck-assets-build [--workspace NAME] [--kind all|gallery|404|announcement] [--json]\n",
             "bentoo derive-pins --shell PATH [--out PATH] [--historic]\n",
             "bentoo pins-check --file PATH --pins PATH\n",
