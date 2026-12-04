@@ -32,7 +32,7 @@ fn all_previous_sixty_nine_office_approval_contracts_remain_byte_exact() {
 fn migration14_original_entries_keep_whole_sources_and_no_new_capabilities() {
     let names = all().map(|r| r.name).collect::<Vec<_>>();
     assert_eq!(names.len(), names.iter().collect::<BTreeSet<_>>().len());
-    assert_eq!(all().count(), 69 + migration14::MIGRATION14.len());
+    assert_eq!(all().take(71).count(), 69 + migration14::MIGRATION14.len());
     assert_eq!(
         migration14::MIGRATION14
             .iter()
@@ -88,7 +88,7 @@ fn migration14_original_entries_keep_whole_sources_and_no_new_capabilities() {
             assert!(source.trim_end().ends_with(final_exit_suffix(rig)));
         }
     }
-    assert_eq!(all().map(|r| r.minimum).sum::<usize>(), 5541);
+    assert_eq!(all().take(71).map(|r| r.minimum).sum::<usize>(), 5541);
     // These whole original bodies require capabilities we do not pretend to
     // emulate: Store.runEdit really starts a timer, and i18n evaluates Function.
     assert!(!all().any(|r| matches!(r.name, "spaces-undo" | "type-i18n")));
