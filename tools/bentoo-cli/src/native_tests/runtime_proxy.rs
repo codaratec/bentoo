@@ -343,6 +343,11 @@ fn classify(context: &Context, args: &[String], cwd: &Path) -> io::Result<Option
     if matches!(args, [arg] if matches!(arg.as_str(), "-vV" | "--version" | "-V")) {
         return Ok(None);
     }
+    if cwd != context.root.join("runtime").canonicalize()? {
+        return Err(invalid(
+            "rustdoc compiler cwd differs from the reviewed runtime workspace",
+        ));
+    }
     if args.len() > 256
         || args
             .iter()
@@ -353,6 +358,7 @@ fn classify(context: &Context, args: &[String], cwd: &Path) -> io::Result<Option
     let mut source = None;
     let mut name = None;
     let mut crate_types = BTreeSet::new();
+    let mut run_directory = None;
     let mut test = false;
     let mut at = 0;
     while at < args.len() {
@@ -406,7 +412,11 @@ fn classify(context: &Context, args: &[String], cwd: &Path) -> io::Result<Option
                 "--color" if matches!(value, "auto" | "always" | "never") => {}
                 "--error-format" if matches!(value, "human" | "json" | "short") => {}
                 "--cap-lints" if matches!(value, "allow" | "warn" | "deny" | "forbid") => {}
-                "--test-run-directory" if canonical(cwd, value)? == cwd => {}
+                "--test-run-directory" => {
+                    if run_directory.replace(canonical(cwd, value)?).is_some() {
+                        return Err(invalid("duplicate rustdoc test-run-directory"));
+                    }
+                }
                 "--test-args"
                     if matches!(
                         value,
@@ -475,7 +485,7 @@ fn classify(context: &Context, args: &[String], cwd: &Path) -> io::Result<Option
     let target = context.targets.iter().find(|target| {
         Some(&target.source) == source.as_ref()
             && Some(&target.name) == name.as_ref()
-            && target.directory == cwd
+            && Some(&target.directory) == run_directory.as_ref()
     });
     let target = target.filter(|_| test).ok_or_else(|| {
         invalid("rustdoc invocation does not identify a reviewed workspace doctest target")
@@ -682,6 +692,7 @@ mod tests {
             .iter()
             .find(|target| target.package == "bentoo-runtime-core")
             .unwrap();
+        let cwd = context.root.join("runtime").canonicalize().unwrap();
         let args = vec![
             "--edition=2021".into(),
             "--crate-type".into(),
@@ -689,23 +700,28 @@ mod tests {
             "--crate-name".into(),
             target.name.clone(),
             "--test".into(),
-            host_path(&target.source).display().to_string(),
+            host_path(target.source.strip_prefix(&cwd).unwrap())
+                .display()
+                .to_string(),
             "--test-run-directory".into(),
             host_path(&target.directory).display().to_string(),
         ];
         assert_eq!(
-            classify(&context, &args, &target.directory).unwrap(),
+            classify(&context, &args, &cwd).unwrap(),
             Some(target.name.clone())
         );
         for probe in ["-vV", "-V", "--version"] {
-            assert_eq!(
-                classify(&context, &[probe.into()], &target.directory).unwrap(),
-                None
-            );
+            assert_eq!(classify(&context, &[probe.into()], &cwd).unwrap(), None);
         }
         let mut cases = Vec::new();
         let mut changed = args.clone();
         changed.retain(|value| value != "--test");
+        cases.push(changed);
+        let mut changed = args.clone();
+        changed.truncate(7);
+        cases.push(changed);
+        let mut changed = args.clone();
+        changed[8] = host_path(&cwd).display().to_string();
         cases.push(changed);
         let mut changed = args.clone();
         changed[4] = "foreign_crate".into();
@@ -727,6 +743,7 @@ mod tests {
         cases.push(changed);
         for extra in [
             vec!["--test"],
+            vec!["--test-run-directory", "core"],
             vec!["--test-args", "--ignored"],
             vec!["--test-args", "filter"],
             vec!["--cfg", "feature=\"skip\""],
@@ -739,12 +756,10 @@ mod tests {
             cases.push(changed);
         }
         for changed in cases {
-            assert!(
-                classify(&context, &changed, &target.directory).is_err(),
-                "{changed:?}"
-            );
+            assert!(classify(&context, &changed, &cwd).is_err(), "{changed:?}");
         }
         assert!(classify(&context, &args, &context.root).is_err());
+        assert!(classify(&context, &args, &target.directory).is_err());
     }
     #[test]
     fn copied_proxy_context_pins_directory_nonce_and_images_before_delegation() {
