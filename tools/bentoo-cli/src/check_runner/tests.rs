@@ -239,7 +239,7 @@ fn exact_whole_cargo_tests_keep_target_scope_and_refuse_composite_credit() {
         mapped.unwrap().args,
         ["rust-tests", "--suite", "model-keys", "--json"]
     );
-    for run in ["cargo test --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo model_keys", "cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo model_keys -- --ignored", "cargo test --locked --manifest-path runtime/Cargo.toml --workspace", "cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml\ncargo clippy --locked --manifest-path tools/bentoo-cli/Cargo.toml", "cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --test native_site_host -- --include-ignored && node other.ts"]{assert!(translate(&step(run),Mode::Affected).0.is_none(),"{run}");}
+    for run in ["cargo test --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo model_keys", "cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo model_keys -- --ignored", "cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml\ncargo clippy --locked --manifest-path tools/bentoo-cli/Cargo.toml", "cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --test native_site_host -- --include-ignored && node other.ts"]{assert!(translate(&step(run),Mode::Affected).0.is_none(),"{run}");}
     let mut modified = st;
     modified
         .env
@@ -397,8 +397,29 @@ fn real_ci_original_cargo_ids_reach_execution_plan_without_composite_or_context_
         .cloned()
         .collect::<Vec<_>>();
     assert_eq!(composite.len(), 2);
+    let complete_gate = ci_core_gate_lines().join("\n");
+    for gate in &composite {
+        assert_eq!(
+            gate.run.replace("\r\n", "\n").trim(),
+            complete_gate,
+            "the actual native CI gate must retain every original phase in order"
+        );
+    }
+    let node_guards = catalog
+        .steps
+        .iter()
+        .filter(|step| !step.legacy_catalog && step.name == "Assert the Node denial fixture")
+        .cloned()
+        .collect::<Vec<_>>();
+    assert_eq!(
+        node_guards.len(),
+        2,
+        "the Node denial assertion remains a distinct unsupported shell step"
+    );
+    assert!(node_guards.iter().all(|guard|guard.run.trim()=="if node --version; then echo \"the Node denial fixture did not take effect\"; exit 1; fi"));
     let mut requested = cargo.clone();
     requested.extend(composite.iter().cloned());
+    requested.extend(node_guards.iter().cloned());
     for (suffix, env, condition, shell) in [
         ("env", true, false, false),
         ("condition", false, true, false),
@@ -467,11 +488,40 @@ fn real_ci_original_cargo_ids_reach_execution_plan_without_composite_or_context_
         }
     }
     for step in &composite {
-        assert!(!planned.items.iter().any(|item| item.step.id == step.id));
+        let item = planned
+            .items
+            .iter()
+            .find(|item| item.step.id == step.id)
+            .unwrap();
+        let invocation = item.invocation.as_ref().unwrap();
+        assert_eq!(invocation.kind, "native-cargo-gate-contract");
+        assert_eq!(
+            invocation.args,
+            ["rust-gates", "--suite", "ci-core", "--json"]
+        );
+        assert!(item.needs.iter().any(|provider| provider == "native-tools"));
+        if step.platform == here() && cfg!(windows) {
+            assert!(item.blocked.is_empty(), "{:?}", item.blocked);
+        }
+        if step.platform != here() {
+            assert!(item.blocked.iter().any(|reason| reason.contains("runner")));
+        }
+        if !cfg!(windows) {
+            assert!(item
+                .blocked
+                .iter()
+                .any(|reason| reason.contains("Unix nested Cargo/test process groups")));
+        }
+    }
+    for guard in &node_guards {
+        assert!(
+            !planned.items.iter().any(|item| item.step.id == guard.id),
+            "a Node trap check cannot receive native Cargo gate credit"
+        );
         assert!(planned
             .diagnostics
             .iter()
-            .any(|note| note.contains(&step.id)));
+            .any(|note| note.contains(&guard.id)));
     }
     for (suffix, expected_reason) in [
         ("env", "environment variant RUSTFLAGS"),
@@ -490,6 +540,131 @@ fn real_ci_original_cargo_ids_reach_execution_plan_without_composite_or_context_
             "{suffix} guard was erased: {:?}",
             item.blocked
         );
+    }
+}
+
+fn ci_core_gate_lines() -> [&'static str; 5] {
+    [
+        "cargo fmt --manifest-path tools/bentoo-cli/Cargo.toml --check",
+        "cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml -- --test-threads=2",
+        "cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml release_artifacts -- --include-ignored",
+        "cargo clippy --locked --manifest-path tools/bentoo-cli/Cargo.toml --all-targets -- -Dwarnings",
+        "cargo test --locked --manifest-path runtime/Cargo.toml --workspace",
+    ]
+}
+
+#[test]
+fn whole_native_cargo_gates_have_four_finite_suites_and_preserve_every_context_guard() {
+    let lines = ci_core_gate_lines();
+    let complete = lines.join("\n");
+    for (run, suite) in [
+        (complete.as_str(), "ci-core"),
+        (lines[0], "cli-fmt"),
+        (lines[3], "cli-clippy"),
+        (lines[4], "runtime"),
+    ] {
+        let original = step(run);
+        let (invocation, blocked) = translate(&original, Mode::Affected);
+        assert!(blocked.is_empty(), "{run}: {blocked:?}");
+        let invocation = invocation.unwrap();
+        assert_eq!(invocation.kind, "native-cargo-gate-contract");
+        assert_eq!(invocation.args, ["rust-gates", "--suite", suite, "--json"]);
+        assert_eq!(
+            native_regression_command(&["rust-gates", "--suite", suite, "--json"]),
+            Some("rust-gates")
+        );
+        for (mut variant, reason) in [
+            (
+                {
+                    let mut st = original.clone();
+                    st.env.insert("RUSTFLAGS".into(), json!("--cfg extra"));
+                    st
+                },
+                "environment variant RUSTFLAGS",
+            ),
+            (
+                {
+                    let mut st = original.clone();
+                    st.condition = Some("always()".into());
+                    st
+                },
+                "conditional execution",
+            ),
+            (
+                {
+                    let mut st = original.clone();
+                    st.shell = Some("pwsh".into());
+                    st
+                },
+                "shell wrapper",
+            ),
+            (
+                {
+                    let mut st = original.clone();
+                    st.platform = if here() == "windows" {
+                        "linux"
+                    } else {
+                        "windows"
+                    }
+                    .into();
+                    st
+                },
+                "runner",
+            ),
+        ] {
+            // These contexts must remain visible even though the command body
+            // itself has a reviewed whole-gate translation.
+            variant.legacy_catalog = false;
+            let (mapped, blocked) = translate(&variant, Mode::Affected);
+            assert!(mapped.is_some());
+            assert!(
+                blocked.iter().any(|message| message.contains(reason)),
+                "{suite}: {reason}: {blocked:?}"
+            );
+        }
+        let mut wrong_directory = original;
+        wrong_directory.wd = "tools/bentoo-cli".into();
+        assert!(translate(&wrong_directory, Mode::Affected).0.is_none());
+    }
+    for omitted in 0..lines.len() {
+        let partial = lines
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| *i != omitted)
+            .map(|(_, line)| *line)
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(
+            translate(&step(&partial), Mode::Affected).0.is_none(),
+            "missing phase {omitted} received whole-gate credit"
+        );
+    }
+    let mut reversed = lines;
+    reversed.swap(1, 2);
+    for mutant in [
+        reversed.join("\n"),
+        format!("{complete}\nnode --version"),
+        format!("if node --version; then exit 1; fi\n{complete}"),
+        format!("{complete}\ntrue"),
+        complete.replace("--test-threads=2", "--test-threads=1"),
+        complete.replace("--include-ignored", "--ignored"),
+        complete.replace("--all-targets", "--bin bentoo"),
+        complete.replace("--workspace", "--lib"),
+        complete.replace("cargo fmt", "CARGO_BUILD_JOBS=1 cargo fmt"),
+        complete.replace("\ncargo", "; cargo"),
+    ] {
+        assert!(
+            translate(&step(&mutant), Mode::Affected).0.is_none(),
+            "unreviewed gate mutation: {mutant}"
+        );
+    }
+    for args in [
+        vec!["rust-gates", "--suite", "unknown", "--json"],
+        vec!["rust-gates", "--suite", "ci-core", "--json", "--json"],
+        vec!["rust-gates", "--suite", "ci-core", "--skip", "runtime"],
+        vec!["rust-gates", "--suite", "ci-core", "--root", "elsewhere"],
+    ] {
+        assert!(native_regression_command(&args).is_none(), "{args:?}");
     }
 }
 

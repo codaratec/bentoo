@@ -704,11 +704,173 @@ jobs:
     assert_eq!(selected.chosen.len(), 2);
     for bad in [
         "cargo test --manifest-path tools/bentoo-cli/Cargo.toml",
-        "cargo test --locked --manifest-path runtime/Cargo.toml --workspace",
         "cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml; echo extra",
         "cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml -- --skip expensive",
         "cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml\ncargo fmt --check",
     ] {
         assert!(native_command(bad).is_none(), "{bad}");
     }
+}
+
+#[test]
+fn actual_ci_full_cargo_gate_classifier_keeps_five_phases_and_excludes_node_guard() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let catalog = crate::ci_catalog::load(&root).unwrap();
+    let lines=[
+        "cargo fmt --manifest-path tools/bentoo-cli/Cargo.toml --check",
+        "cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml -- --test-threads=2",
+        "cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml release_artifacts -- --include-ignored",
+        "cargo clippy --locked --manifest-path tools/bentoo-cli/Cargo.toml --all-targets -- -Dwarnings",
+        "cargo test --locked --manifest-path runtime/Cargo.toml --workspace",
+    ];
+    let complete = lines.join("\n");
+    let cores = catalog
+        .steps
+        .iter()
+        .filter(|step| !step.legacy_catalog && step.name == "Native tool tests and lint")
+        .collect::<Vec<_>>();
+    assert_eq!(cores.len(), 2);
+    for core in cores {
+        assert_eq!(core.run.replace("\r\n", "\n").trim(), complete);
+        assert_eq!(native_command(&core.run), Some("rust-gates"));
+    }
+    let guards = catalog
+        .steps
+        .iter()
+        .filter(|step| !step.legacy_catalog && step.name == "Assert the Node denial fixture")
+        .collect::<Vec<_>>();
+    assert_eq!(guards.len(), 2);
+    for guard in guards {
+        assert!(
+            native_command(&guard.run).is_none(),
+            "a shell-based Node denial assertion is not a native Cargo proof"
+        );
+    }
+    for standalone in [lines[0], lines[3], lines[4]] {
+        assert_eq!(native_command(standalone), Some("rust-gates"));
+    }
+    for (args, kind) in [
+        ("test-scripts --all", "test-scripts"),
+        ("test-runtime --all", "test-runtime"),
+        ("ci-catalog --check", "ci-catalog"),
+        ("schema --check", "schema"),
+    ] {
+        assert_eq!(
+            native_command(&format!("tools/bentoo-cli/target/release/bentoo {args}")),
+            Some(kind)
+        );
+    }
+    for omitted in 0..lines.len() {
+        let partial = lines
+            .iter()
+            .enumerate()
+            .filter(|(index, _)| *index != omitted)
+            .map(|(_, line)| *line)
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(
+            native_command(&partial).is_none(),
+            "omitting original phase {omitted} cannot retain whole-core credit"
+        );
+    }
+    for mutant in [
+        format!("{complete}\nnode --version"),
+        format!("if node --version; then exit 1; fi\n{complete}"),
+        format!("{complete}\ntrue"),
+        complete.replace("--test-threads=2", "--test-threads=1"),
+        complete.replace("--all-targets", "--bin bentoo"),
+        complete.replace("cargo fmt", "CARGO_BUILD_JOBS=1 cargo fmt"),
+    ] {
+        assert!(native_command(&mutant).is_none(), "{mutant}");
+    }
+}
+
+#[test]
+fn whole_cargo_gate_supplemental_scope_binds_every_source_and_retains_guard_context() {
+    let (scratch, base) = Scratch::fixture();
+    let body=[
+        "cargo fmt --manifest-path tools/bentoo-cli/Cargo.toml --check",
+        "cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml -- --test-threads=2",
+        "cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml release_artifacts -- --include-ignored",
+        "cargo clippy --locked --manifest-path tools/bentoo-cli/Cargo.toml --all-targets -- -Dwarnings",
+        "cargo test --locked --manifest-path runtime/Cargo.toml --workspace",
+    ].iter().map(|line|format!("          {line}\n")).collect::<String>();
+    scratch.write(
+        ".github/workflows/ci.yml",
+        &format!(
+            r#"name: complete-native-core
+jobs:
+  native-tools:
+    runs-on: ${{{{ matrix.os }}}}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    env:
+      CARGO_BUILD_JOBS: '1'
+    steps:
+      - name: whole five-phase core
+        shell: bash
+        run: |
+{body}      - name: guarded full core
+        if: runner.os == 'Windows'
+        shell: pwsh
+        working-directory: tools/bentoo-cli
+        env:
+          RUSTFLAGS: --cfg unapproved
+        run: |
+{body}      - name: unreviewed extended core
+        run: |
+{body}          echo extra
+      - name: Node denial shell guard
+        run: if node --version; then echo 'fixture failed'; exit 1; fi
+"#
+        ),
+    );
+    let plan = plan_for(&scratch.0, &base, None).unwrap();
+    let native = plan
+        .rigs
+        .iter()
+        .filter(|rig| rig.native_supplemental)
+        .collect::<Vec<_>>();
+    assert_eq!(native.len(), 4);
+    let source_count = TreeView::load(&scratch.0, None).unwrap().files.len();
+    for rig in &native {
+        assert!(rig.source_keyed);
+        assert_eq!(rig.reads.len(), source_count);
+        assert_eq!(rig.own_reads, rig.reads);
+        assert!(rig.reads.values().all(|distance| *distance == 1));
+        assert!(rig.builds.is_empty());
+        assert_eq!(rig.distance, Some(0));
+        assert!(matches!(
+            rig.step.name.as_str(),
+            "whole five-phase core" | "guarded full core"
+        ));
+    }
+    let guarded = native
+        .iter()
+        .filter(|rig| rig.step.name == "guarded full core")
+        .collect::<Vec<_>>();
+    assert_eq!(guarded.len(), 2);
+    for rig in guarded {
+        assert_eq!(rig.step.shell.as_deref(), Some("pwsh"));
+        assert_eq!(
+            rig.step.condition.as_deref(),
+            Some("runner.os == 'Windows'")
+        );
+        assert_eq!(rig.step.wd, "tools/bentoo-cli");
+        assert_eq!(rig.step.env["RUSTFLAGS"], "--cfg unapproved");
+        assert_eq!(rig.step.env["CARGO_BUILD_JOBS"], "1");
+    }
+    let selected = select(
+        &plan,
+        &SelectionOptions {
+            mode: Mode::Full,
+            only: vec!["whole five-phase core".into()],
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(selected.chosen.len(), 2);
+    assert!(native.iter().any(|rig| rig.step.platform == "linux"));
+    assert!(native.iter().any(|rig| rig.step.platform == "windows"));
 }
