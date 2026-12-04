@@ -100,6 +100,9 @@ impl Server {
                     }
                     Err(_) => break,
                 };
+                // Windows may inherit the listener's nonblocking mode. The
+                // fixture polls accept only; header reads have a real deadline.
+                socket.set_nonblocking(false).unwrap();
                 socket
                     .set_read_timeout(Some(Duration::from_secs(3)))
                     .unwrap();
@@ -195,6 +198,27 @@ fn failed(result: Result<Report>) -> Failure {
         Ok(_) => panic!("archive fixture unexpectedly passed"),
         Err(error) => error,
     }
+}
+
+#[test]
+fn archive_fixture_waits_for_delayed_headers_within_the_original_deadline() {
+    let server = Server::new(|_| Reply::body(200, b"{}".to_vec()));
+    let mut socket =
+        TcpStream::connect((server.base.host_str().unwrap(), server.base.port().unwrap())).unwrap();
+    socket
+        .set_read_timeout(Some(Duration::from_secs(3)))
+        .unwrap();
+    // Give accept time to observe a connection before the first HTTP byte.
+    thread::sleep(Duration::from_millis(30));
+    write!(socket,"GET /guestbook-admin/status HTTP/1.1\r\nHost: owned-fixture\r\nAuthorization: Bearer {TOKEN}\r\nConnection: close\r\n\r\n").unwrap();
+    let mut response = Vec::new();
+    socket.read_to_end(&mut response).unwrap();
+    assert!(response.starts_with(b"HTTP/1.1 200 Fixture\r\n"));
+    assert!(response.ends_with(b"\r\n\r\n{}"));
+    let requests = server.records();
+    assert_eq!(requests.len(), 1);
+    assert_eq!(requests[0].target, "/guestbook-admin/status");
+    assert_eq!(requests[0].authorization, format!("Bearer {TOKEN}"));
 }
 
 #[test]
