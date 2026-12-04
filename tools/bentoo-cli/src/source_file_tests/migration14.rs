@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Complete original entry bodies and actual native esbuild graphs reviewed at 2204dc26.
-// type-micro: Root actual complete original run froze 66 assertions.
-// spaces-model remains a nonvacuous trial until its complete native run.
+// Root actual complete original runs froze type-micro 66 / spaces-model 1678.
 use super::Rig;
 pub(super) const MIGRATION14: &[Rig] = &[
     Rig {

@@ -68,6 +68,7 @@ fn migration14_original_entries_keep_whole_sources_and_no_new_capabilities() {
             assert_eq!(rig.minimum, 66);
         }
         if rig.name == "spaces-model" {
+            assert_eq!(rig.minimum, 1678);
             let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
             let source = std::fs::read_to_string(root.join(super::super::entry_path(rig))).unwrap();
             assert_eq!(source.matches("Buffer.").count(), 1);
