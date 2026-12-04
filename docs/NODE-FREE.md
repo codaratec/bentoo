@@ -56,6 +56,8 @@ tools/bentoo-cli/target/release/bentoo convert --out local-converter
 | `test-scripts` | 115 unchanged default source rigs with 88,338 original checks, plus three explicit original CI convergence variants with 46,452 checks and authenticated complete seed/step/actor evidence. Real timezone matrices and independent failure controls remain available. |
 | `test-source-files` | Sixty-nine complete original rigs, 3,797 checks, bounded actual file/directory snapshots, original per-module URLs/filenames, an explicitly admitted root CWD and authenticated read/context evidence. |
 | `model-keys` | Rust TypeScript AST generation/check of the original slides property table; fresh review copies and retained explicit output writes. |
+| `display-table` | Pure Rust Unicode 17 identity refusal-table generation/check from pinned official data; kernel and desktop outputs, fresh review workspaces and retained explicit writes. |
+| `rust-tests --suite NAME` | Exact reviewed individual CLI-package Cargo test contracts over sealed native executable bodies. Workspace, doctest, composite-step and release credit remain excluded. |
 | `home-web-release-plan` | Read-only original helper decisions, native command proposals and explicit outstanding key/output requirements. No release execution. |
 | `site-prepare` | Owned local site candidate, metadata-aware rsync replay and isolated Git difference; original release gates; no publication. |
 | `ci-catalog [--check]` | Native parsing of the historical workflows, matrices, composite actions, providers and tier registrations. Registration is recorded separately from execution. |
@@ -1020,3 +1022,56 @@ reports incomplete migration: 188 available mapped equivalents, 614 historical
 rigs, 833 legacy command lines and 111 JavaScript/unreviewed actions are distinct
 inventories. Linux and hosted CI were not executed locally. Overall completion
 and release eligibility remain false; no production release or deployment ran.
+
+## Frozen identity generation and exact CLI Cargo contracts — 2026-12-04
+
+`display-table` ports both complete original display-table generators. Rust
+reads the pinned compressed [official Unicode 17 General_Category data](https://www.unicode.org/Public/17.0.0/ucd/extracted/DerivedGeneralCategory.txt)
+with its Unicode license, validates all thirty categories as a complete,
+nonoverlapping partition of all 1,114,112 code points, and applies the original
+control/private/unassigned/separator/format/Hangul rules. The ZWNJ/ZWJ exception
+and surrogate exclusion remain exact. The result is the frozen 746 inclusive
+ranges. Neither the current generated TypeScript nor the desktop generated Rust
+is used as the generation algorithm.
+
+The command defaults to read-only `--check` of both targets. It refuses source
+recipe drift, changed official data/license, malformed category partitions or
+an identity fixture that disagrees with the frozen Unicode policy. A fresh
+`--workspace NAME` provides both candidate files and their input/output hashes;
+explicit `--target kernel|desktop --out FILE` updates one requested artifact
+through the existing single-link retained writer. Source and fixture inputs
+are rechecked and protected from output aliasing. Generated source checkout
+attributes retain LF bytes on Windows. There is no runtime download, browser
+or platform Unicode dependency in this generator, and no identity-policy or
+signed-format change.
+
+The independent oracle parses the actual raw official data separately in
+JavaScript and tests the browser's actual native Unicode property expression
+for every code point and every category's complete partition. Only after that
+matches may the original runtime guard see version `17.0`. An older or newer
+incompatible browser returns Unsupported and receives no original-generator
+equivalence credit. Both unchanged original programs then produce the exact
+native output bytes. Original runtime-version refusals, changed category
+expectations, caught forbidden IO and unexpected exceptions have separate
+controls. On the local Windows machine, all eight display-table tests passed,
+including both original builders and the complete actual Unicode classification
+check. This does not claim Linux or hosted CI execution.
+
+`rust-tests` is a bounded executor for the finite set of reviewed individual
+CLI-package Cargo commands, rather than a general Cargo or shell interpreter.
+Use `--list` for available policy names, `--prepare --json` to prepare sealed
+test executables, and `--suite NAME --json` to run one exact policy. Preparation
+binds the actual sources, native compiler/toolchain, environment and produced
+executables. Execution retains libtest inventories, selected successful bodies,
+ignored/filtered semantics, exit status and bounded transcripts. Empty, missing,
+duplicate or mismatched execution evidence cannot stand in for a passing test.
+
+The initial policy contains 32 individual CLI-package Cargo command contracts;
+that is a policy count, not a claim that all 32 commands or complete CI steps
+have already executed. Workspace tests and their rustdoc tests, composite shell
+blocks, unreviewed environment/provider variants and complete sweep/release
+orchestration remain unadmitted. The static audit lists `display-table` and
+`rust-tests` as available tools while retaining `complete: false`; it does not
+inflate the mapped JavaScript-rig inventory with these tools. Final optimized
+and sealed-run execution results are recorded separately after their actual
+verification.
