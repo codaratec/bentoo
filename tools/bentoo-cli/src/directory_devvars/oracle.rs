@@ -45,8 +45,9 @@ export const api=Object.freeze({
  rejectUnknown:()=>readFile('/not-owned','utf8')
 });
 "#;
-const URL: &str =
-    "export function pathToFileURL(){return __dvDeny('unexpected original CLI URL boundary')}\n";
+// logkeys.mjs performs this comparison even when imported as a library. Its
+// original top-level await and entrypoint guard remain in the ESM bundle.
+const URL: &str = "export function pathToFileURL(path){if(path!=='')return __dvDeny('unexpected original CLI URL boundary');return Object.freeze({href:'file:///owned/not-an-original-cli'})}\n";
 
 fn entry(root: &Path) -> String {
     let source = fs::read_to_string(root.join("scripts/test-directory-lever.ts"))
@@ -110,8 +111,7 @@ fn bundle(root: &Path, stage: &Path) -> String {
             "entry.ts",
             "--bundle",
             "--platform=browser",
-            "--format=iife",
-            "--global-name=DirectoryDevvarsOracle",
+            "--format=esm",
             "--target=es2022",
             "--tsconfig=empty.json",
             "--alias:node:fs/promises=./fs-seam.mjs",
@@ -187,12 +187,14 @@ fn script(bundle: &str, tail: &str) -> String {
         r#"
 const denied=[],recordDenied=Array.prototype.push.bind(denied);
 const __dvDeny=name=>{{recordDenied(String(name));throw Error('devvars oracle undeclared capability: '+name)}};
-const process=Object.freeze({{argv:Object.freeze([])}});
+Object.defineProperty(self,'__dvDeny',{{value:__dvDeny,writable:false,configurable:false}});
+Object.defineProperty(self,'process',{{value:Object.freeze({{argv:Object.freeze([])}}),writable:false,configurable:false}});
 for(const name of ['fetch','importScripts','setTimeout','setInterval','requestAnimationFrame','requestIdleCallback'])Object.defineProperty(self,name,{{value:()=>__dvDeny(name)}});
 for(const name of ['Worker','WebSocket','XMLHttpRequest','EventSource','WebTransport','BroadcastChannel','MessageChannel'])Object.defineProperty(self,name,{{value:class{{constructor(){{__dvDeny(name)}}}}}});
-{bundle}
+const DirectoryDevvarsOracle=await import(URL.createObjectURL(new Blob([{}],{{type:'text/javascript'}})));
 {tail}
-"#
+"#,
+        json!(bundle)
     )
 }
 
@@ -293,7 +295,7 @@ fn directory_devvars_complete_original_program_and_seven_original_assertions() {
         refused.is_err(),
         "caught unknown original IO must remain denied"
     );
-    let mutated = source.replace("DirectoryDevvarsOracle", "UnexpectedDevvarsOracle");
+    let mutated = format!("throw Error('unexpected imported initializer fixture');\n{source}");
     assert!(crate::home_web_build::bounded_worker(&mut page,&script(&mutated,"const result=await DirectoryDevvarsOracle.execute();__homeSend({ok:true,denied,result});")).is_err(),"unexpected exception cannot earn refusal credit");
     println!("directory-devvars: 7 unchanged original DV assertions, complete two-file byte parity, native Ed25519/P-256/VRF, missing-args and sticky finite-IO controls passed");
 }
