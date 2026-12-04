@@ -141,6 +141,37 @@ fn guestbook_archive_scope() -> Value {
         "release_eligible":false
     })
 }
+fn operational_tools(mut report: Value) -> Value {
+    report["native_tooling"]
+        .as_array_mut()
+        .unwrap()
+        .extend([json!("directory-lever"), json!("guestbook-reseed")]);
+    report["native_tooling_boundaries"]["directory-lever"] = json!({
+        "original":"server/directory/lever.mjs",
+        "admitted_scope":"keygen and documented open/run/close CLI operations; original dry default, plan-before-run, resume cursor, pagination and exit codes 0/1/2/3",
+        "production_engine":"Rust P-256/SHA-256/P1363 with OS nonces; native bounded HTTP",
+        "keygen":"explicit new private file only; existing keys are never overwritten",
+        "date_admission":"unsigned epoch milliseconds or supported valid Gregorian ISO with explicit timezone/date-only; non-ISO, local-time and invalid-calendar forms refused",
+        "response_admission":"ordinary serde_json values only; valid JSON with non-finite numbers or lone UTF-16 surrogates is explicitly refused, never reported as the original malformed-JSON fallback",
+        "transport_boundary":"explicit HTTP(S) endpoint without credentials/query/fragment, no redirects or retries, 30-second request and 1MiB response limits",
+        "original_regression_scope":"normal lever CLI and keygen; not the complete directory server or drill rig",
+        "execution_status":"not executed by the static inventory",
+        "drill_credit":false,"worker_development_credit":false,"live_operation_credit":false,"historical_test_count_credit":false,"historical_sweep_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["guestbook-reseed"] = json!({
+        "original":"scripts/reseed-guestbook.mjs",
+        "admitted_scope":"complete explicit-input public GET, appHash idempotence, full-document re-shell, dry and authenticated seed PUT flow",
+        "production_engine":"Rust; GET carries no admin credential; PUT restricted to the same origin seed route and method-preserving redirects",
+        "inputs":"explicit origin, admin-key file and fresh shell; no production/key discovery",
+        "legacy_exit_zero":"operational skips are best-effort exit zero; outcome, operationComplete, putAttempted and seedAcknowledged distinguish skip/unknown from success",
+        "identity_admission":"full document, docId, room, walls, epoch and unknown fields preserved; original dollar replacement damage is refused before PUT",
+        "execution_status":"not executed by the static inventory",
+        "daemon_credit":false,"roll_credit":false,"publication_credit":false,"live_operation_credit":false,"historical_test_count_credit":false,"historical_sweep_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    let areas = report["remaining_areas"].as_array_mut().unwrap();
+    *areas.last_mut().unwrap() = json!("remaining host/server and Worker development, directory drill/log-key operations, guestbook daemon and publication orchestration");
+    report
+}
 pub fn inventory(root: &Path) -> io::Result<Value> {
     let mut paths = vec![];
     files(&root.join(".github"), &mut paths)?;
@@ -173,9 +204,9 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.extend(crate::source_file_tests::available_sources());
     native.push("scripts/test-ci-registered.ts".into());
     let entrypoints = entrypoints::inventory(root)?;
-    Ok(
+    Ok(operational_tools(
         json!({"format":1,"goal":"no Node in build, test, CI or release workflows","complete":false,"ci_scan_clear":remaining==0&&actions.is_empty(),"scope":"static CI inventory, not a transitive execution proof; full historical runner and release orchestration are still pending","workflow_files":paths.len(),"legacy_command_lines":remaining,"javascript_or_unreviewed_actions":actions.len(),"registered_legacy_test_rigs":rigs.len(),"native_equivalent_count":native.len(),"native_equivalents_available":native,"entrypoints":entrypoints,"native_tooling":["dev","rust-gates","display-table","rust-tests","site-prepare","model-keys","home-web-release-plan","deck-check","signin-serve","home-hosting-check","id-hosting-check","affected-plan","native-check","native-sweep","schema","site-assets","site-host","site-inventory","site-verify","webext-id","sign-signin-served","history-backfill","home-web-build","home-web-serve","sign-home-status","sign-home-web-served","webext-pack","id-pages","qr-page","guestbook-build","deck-assets-build","test-source-files","build-checked","shell-gate","directory-devvars","guestbook-archive-pull"],"native_tooling_boundaries":{"display-table":{"originals":["scripts/gen-display-table.ts","home/desktop/agent/gen-display-table.mjs"],"unicode":"17.0","default_mode":"read-only check","production_engine":"Rust with pinned complete official Unicode data","original_browser_oracle":"requires actual native category agreement for every Unicode code point"},"rust-tests":{"admitted_scope":"exact individual CLI-package Cargo test command contracts","workspace_test_credit":false,"doctest_credit":false,"composite_step_credit":false,"release_eligible":false},"rust-gates":rust_gate_scope(),"directory-devvars":directory_devvars_scope(),"guestbook-archive-pull":guestbook_archive_scope()},"commands":commands,"actions":actions,"legacy_test_rigs":rigs,"remaining_areas":["unported historical regression steps and strict/environment variants, nested-mutant lease propagation and complete sweep/release orchestration","other unadmitted Cargo, workspace, doctest and compound-step variants","complete site publication orchestration","remaining host/server and Worker development, directory operations beyond local devvars, guestbook daemon and other operational workflows"]}),
-    )
+    ))
 }
 pub fn run(args: &[String]) -> io::Result<()> {
     let (mut root, mut strict, mut machine) = (crate::default_root()?, false, false);
@@ -425,11 +456,48 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len();
-        assert_eq!(expected, 198);
+        assert_eq!(expected, 202);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));
+        assert!(!sources.contains(&json!("scripts/reseed-guestbook.mjs")));
         assert!(!sources.contains(&json!("server/directory/lever.mjs")));
+        for command in ["directory-lever", "guestbook-reseed"] {
+            assert_eq!(
+                report["native_tooling"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .filter(|item| item.as_str() == Some(command))
+                    .count(),
+                1
+            );
+            let scope = &report["native_tooling_boundaries"][command];
+            assert_eq!(
+                scope["execution_status"],
+                "not executed by the static inventory"
+            );
+            for field in [
+                "live_operation_credit",
+                "historical_test_count_credit",
+                "historical_sweep_credit",
+                "sweep_eligible",
+                "release_eligible",
+            ] {
+                assert_eq!(scope[field], false, "{command}: {field}");
+            }
+        }
+        let lever = &report["native_tooling_boundaries"]["directory-lever"];
+        assert_eq!(lever["drill_credit"], false);
+        assert_eq!(lever["worker_development_credit"], false);
+        assert!(lever["response_admission"]
+            .as_str()
+            .unwrap()
+            .contains("lone UTF-16 surrogates"));
+        let reseed = &report["native_tooling_boundaries"]["guestbook-reseed"];
+        for field in ["daemon_credit", "roll_credit", "publication_credit"] {
+            assert_eq!(reseed[field], false, "{field}");
+        }
         assert_eq!(report["complete"], false);
         let strict = run(&[
             "node-audit".into(),
@@ -446,7 +514,7 @@ mod tests {
             .iter()
             .any(
                 |v| v.as_str().is_some_and(|s| s.contains("Worker development")
-                    && s.contains("beyond local devvars")
+                    && s.contains("directory drill/log-key operations")
                     && !s.contains("native watch"))
             ));
     }

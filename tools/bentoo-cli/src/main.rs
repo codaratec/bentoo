@@ -18,10 +18,12 @@ mod deploy;
 mod deps;
 mod dev;
 mod directory_devvars;
+mod directory_lever;
 mod display_table;
 mod frontend;
 mod guestbook;
 mod guestbook_ops;
+mod guestbook_reseed;
 mod history;
 mod history_backfill;
 pub mod home_hosting;
@@ -64,6 +66,18 @@ use std::{env, io, path::PathBuf, process::ExitCode};
 
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
+    if args
+        .first()
+        .is_some_and(|arg| directory_lever::handles(arg))
+    {
+        return match default_root().and_then(|root| directory_lever::run(&args[1..], &root)) {
+            Ok(code) => ExitCode::from(code),
+            Err(error) => {
+                eprintln!("bentoo: {error}");
+                ExitCode::from(1)
+            }
+        };
+    }
     if args
         .first()
         .is_some_and(|arg| directory_devvars::handles(arg))
@@ -269,6 +283,8 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo guestbook-build [--workspace NAME] [--host URL] [--json]\n",
             "bentoo guestbook-archive-pull --base ORIGIN --admin-key FILE --out DIRECTORY [--backup-dir DIRECTORY] [--json]\n",
             "bentoo directory-devvars --out FILE --key FILE\n",
+            "bentoo directory-lever keygen --out FILE | --directory URL --key FILE --id ID open|run|close --t0 TIME [--t1 TIME] [--page N] [--cursor C] [--apply]\n",
+            "bentoo guestbook-reseed --base ORIGIN --admin-key FILE --shell FILE [--dry] [--json]\n",
             "bentoo deck-assets-build [--workspace NAME] [--kind all|gallery|404|announcement] [--json]\n",
             "bentoo derive-pins --shell PATH [--out PATH] [--historic]\n",
             "bentoo pins-check --file PATH --pins PATH\n",
@@ -335,6 +351,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if guestbook_ops::handles(&args[0]) {
         return guestbook_ops::run(&args, &default_root()?);
+    }
+    if guestbook_reseed::handles(&args[0]) {
+        return guestbook_reseed::run(&args, &default_root()?);
     }
     if deck_assets::handles(&args[0]) {
         return deck_assets::run(&args, &default_root()?);
