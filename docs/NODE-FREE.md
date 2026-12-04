@@ -54,7 +54,7 @@ tools/bentoo-cli/target/release/bentoo convert --out local-converter
 | `check` | Current runtimes/catalogs, semantic typechecks, native shell/splice checks and inspection of the actual packed JS for one own WASM and no other app's dormant payload. |
 | `test-runtime` | Actual Wasmi ABI/history checks, 2,000 floating-point patterns, 250 view fixtures, eight app boundaries and all 32 packaged isolation negative controls. |
 | `test-scripts` | 115 unchanged default source rigs with 88,338 original checks, plus three explicit original CI convergence variants with 46,452 checks and authenticated complete seed/step/actor evidence. Real timezone matrices and independent failure controls remain available. |
-| `test-source-files` | Sixty-nine complete original rigs, 3,797 checks, bounded actual file/directory snapshots, original per-module URLs/filenames, an explicitly admitted root CWD and authenticated read/context evidence. |
+| `test-source-files` | Seventy-one complete original rigs, 5,541 checks, bounded actual file/directory snapshots, original per-module URLs/filenames, an explicitly admitted root CWD and authenticated read/context evidence. |
 | `model-keys` | Rust TypeScript AST generation/check of the original slides property table; fresh review copies and retained explicit output writes. |
 | `display-table` | Pure Rust Unicode 17 identity refusal-table generation/check from pinned official data; kernel and desktop outputs, fresh review workspaces and retained explicit writes. |
 | `rust-tests --suite NAME` | Exact reviewed individual CLI-package Cargo test contracts over sealed native executable bodies. Workspace, doctest, composite-step and release credit remain excluded. |
@@ -1075,3 +1075,23 @@ orchestration remain unadmitted. The static audit lists `display-table` and
 inflate the mapped JavaScript-rig inventory with these tools. Final optimized
 and sealed-run execution results are recorded separately after their actual
 verification.
+
+Native-check dispatch of `rust-tests` is currently admitted only on Windows,
+where nested JobObjects retain ownership of all compiler/test descendants.
+Unix plans keep these selected operations visible but blocked, and refuse
+their compiler provider: an outer process-group SIGKILL cannot clean another
+group created by an inner supervisor. Direct standalone `rust-tests` remains
+available; this is not a claim of local Unix execution or complete cleanup
+under an external SIGKILL. No process-tree observation is used as a substitute
+for ownership, and no original CI test is skipped or credited by this boundary.
+
+The additional unchanged original file rigs are `type-micro` (66 assertions)
+and `spaces-model` (1,678), bringing the total to 71 / 5,541. The prior 69
+approval tuples, module/read pins and 3,797-assertion baseline remain exact.
+The new entries alone normalize proven captured-directory path components;
+the type rig has only three explicit file-URL pathname aliases, not a generic
+Node filesystem ABI. The model rig recursively snapshots actual `.ts`/`.css`
+inputs and reuses the existing UTF-8 byte bridge for its SVG byte-length check.
+Unknown filesystem operations remain sticky failures. Complete original
+source bodies and all assertions are retained. Timed edits, dynamic Function
+and hex/real-BufferSource-dependent rigs remain unadmitted.

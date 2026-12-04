@@ -50,7 +50,7 @@ Its read-only byte capability admits UTF-8 and ASCII base64url, bounded to
 8 MiB; byteLength remains UTF-8 only. Mutation, reflection, other encodings
 and unreviewed byte APIs fail independently even if the script catches them.
 
-`test-source-files --all` runs 69 unchanged source-file rigs (3,797 checks).
+`test-source-files --all` runs 71 unchanged source-file rigs (5,541 checks).
 Rust snapshots only reviewed Git-visible files; native esbuild supplies each
 module's original file URL before bundling. The worker exposes finite UTF-8
 reads and declared missing paths, with separately authenticated read/hash/order
@@ -205,6 +205,9 @@ summary against the exact contract, with bounded output and actual tool/source
 evidence. This covers selected CLI-package commands. Workspace tests, rustdoc
 tests, composite shell steps and the full historical sweep remain separate;
 availability or a passing selected command cannot grant release eligibility.
+The nested native-check dispatch is Windows-only until Unix descendant-group
+cleanup has a proven ownership boundary. Unix plans explicitly block these
+steps and their preparation provider; the standalone CLI remains available.
 
 Child/provider reports include observed process-tree resident-memory peaks.
 Windows starts roots suspended and assigns their owned job before resuming,
