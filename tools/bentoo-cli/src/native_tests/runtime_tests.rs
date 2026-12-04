@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 use super::*;
 
-fn fixture() -> (crate::deck_assets::Stage, Value) {
+pub(super) fn fixture() -> (crate::deck_assets::Stage, Value) {
     let stage =
         crate::deck_assets::owned_stage(&std::env::temp_dir().canonicalize().unwrap()).unwrap();
     let root = &stage.path;
