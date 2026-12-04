@@ -92,13 +92,27 @@ export const rejectUnknown=api.rejectUnknown;
 }
 
 fn bundle(root: &Path, stage: &Path) -> String {
+    bundle_original_lever(root, stage, &entry(root), FS, URL)
+}
+pub(crate) fn node_jwk_host_adapter() -> &'static str {
+    node_host::ADAPTER
+}
+/// Only test-owned finite boundaries vary; the complete original graph and all
+/// archive/SWC/metadata/input checks remain exactly the shared authority.
+pub(crate) fn bundle_original_lever(
+    root: &Path,
+    stage: &Path,
+    entry_source: &str,
+    fs_source: &str,
+    url_source: &str,
+) -> String {
     let graph = graph::Graph::capture(root).unwrap();
     graph.copy(stage).unwrap();
     let mut own = BTreeMap::new();
     for (name, body) in [
-        ("fs-seam.mjs", FS.to_string()),
-        ("url-seam.mjs", URL.to_string()),
-        ("entry.ts", entry(root)),
+        ("fs-seam.mjs", fs_source.to_string()),
+        ("url-seam.mjs", url_source.to_string()),
+        ("entry.ts", entry_source.to_string()),
         ("empty.json", "{\"compilerOptions\":{}}".into()),
     ] {
         fs::write(stage.join(name), &body).unwrap();
@@ -161,6 +175,26 @@ fn bundle(root: &Path, stage: &Path) -> String {
         tools.esbuild_sha256
     );
     fs::read_to_string(stage.join("original.js")).unwrap()
+}
+
+#[test]
+fn devvars_original_default_boundary_bytes_remain_exact() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .unwrap();
+    assert_eq!(
+        hash(FS),
+        "430801c67f2ebec5c117ddb8acb8790942a7bffbf3617da3e5baa9d17d4d4b23"
+    );
+    assert_eq!(
+        hash(URL),
+        "5d923d94254be14abb83b561ab8b2cd3a315bdd3b7bac595b18c9e8b9fad3d87"
+    );
+    assert_eq!(
+        hash(entry(&root)),
+        "6079de4c7c8a63c95795bd639879ddb89fba141af3e4b0aca1453129535a5ead"
+    );
 }
 
 fn driver(browser: &crate::browser::Browser, stage: &Path) -> crate::browser::Page {
