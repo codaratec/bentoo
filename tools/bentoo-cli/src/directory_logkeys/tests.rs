@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use super::*;
+#[path = "oracle.rs"]
+mod oracle;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use p256::{
     elliptic_curve::{sec1::ToEncodedPoint, zeroize::Zeroizing},
