@@ -45,6 +45,54 @@ fn reseed_authorities_and_payload_fingerprints_are_exact() {
         document::app_hash(&shell(&doc(), "new"))
     );
 }
+
+#[test]
+fn reseed_missing_or_changed_authority_is_a_hard_refusal_before_input_or_http() {
+    for changed in [false, true] {
+        let stage =
+            crate::deck_assets::owned_stage(&std::env::temp_dir().canonicalize().unwrap()).unwrap();
+        if changed {
+            let authority = "scripts/reseed-guestbook.mjs";
+            let target = stage.path.join(authority);
+            fs::create_dir_all(target.parent().unwrap()).unwrap();
+            let mut bytes = fs::read(root().join(authority)).unwrap();
+            bytes.extend_from_slice(b"\n// owned authority drift fixture\n");
+            fs::write(target, bytes).unwrap();
+        }
+        // No credential or shell bytes exist. Even a regression past source
+        // admission encounters a directory, never a secret or HTTP operation.
+        let unread = stage.path.join("not-an-input-file");
+        fs::create_dir(&unread).unwrap();
+        let options = options::Options {
+            root: stage.path.clone(),
+            base: reqwest::Url::parse("http://127.0.0.1:0/").unwrap(),
+            key: unread.clone(),
+            shell: unread.clone(),
+            dry: false,
+            json: true,
+        };
+        let Err(failure) = execute(&stage.path, &options, &mut Hooks::default()) else {
+            panic!("authority refusal must use the hard Err/CLI exit-1 path, never a best-effort exit-0 skip");
+        };
+        assert_eq!(failure.report.outcome, Outcome::Refused);
+        assert!(!failure.report.operation_complete);
+        assert!(!failure.report.put_attempted);
+        assert!(!failure.report.seed_acknowledged);
+        assert!(!failure.report.release_eligible);
+        assert_eq!(failure.report.get_status, None);
+        assert_eq!(failure.report.put_status, None);
+        assert_eq!(failure.report.current_bytes, 0);
+        assert_eq!(failure.report.reshelled_bytes, 0);
+        assert_eq!(failure.report.response_bytes, 0);
+        assert_eq!(failure.report.warning, None);
+        assert!(failure.report.sources.is_empty());
+        assert_eq!(
+            failure.message,
+            "guestbook reseed original authorities are missing or changed"
+        );
+        assert_eq!(fs::read_dir(unread).unwrap().count(), 0);
+    }
+}
 #[test]
 fn reseed_original_splice_preserves_full_document_and_rejects_dollar_damage() {
     let fresh = shell(&json!({"format":"bento/slides","docId":"starter"}), "new");
