@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
+// Native controls for server/directory/lever.mjs devvars; see its LICENSE.
 use super::*;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use p256::{
@@ -332,6 +333,7 @@ fn directory_devvars_rejects_changed_complete_authority() {
         "server/directory/logkeys.mjs",
         "server/directory/src/vrf.js",
         "server/directory/src/rosterlog.js",
+        "kernel/src/statements.ts",
     ] {
         let path = owned.path.join(name);
         fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -344,6 +346,25 @@ fn directory_devvars_rejects_changed_complete_authority() {
     fs::write(path, source).unwrap();
     assert!(snapshot.verify().is_err());
     assert!(sources::capture(&owned.path).is_err());
+    fs::copy(
+        root().join("server/directory/lever.mjs"),
+        owned.path.join("server/directory/lever.mjs"),
+    )
+    .unwrap();
+    let snapshot = sources::capture(&owned.path).unwrap();
+    let path = owned.path.join("kernel/src/statements.ts");
+    let source = fs::read_to_string(&path).unwrap();
+    let changed = source.replace(
+        "return btoa(s).replace",
+        "return btoa(s + 'unreviewed').replace",
+    );
+    assert!(source != changed, "actual original b64uEnc boundary");
+    fs::write(path, changed).unwrap();
+    assert!(snapshot.verify().is_err());
+    assert!(
+        sources::capture(&owned.path).is_err(),
+        "changed imported base64 encoder must be refused before minting/writing"
+    );
 }
 
 #[test]

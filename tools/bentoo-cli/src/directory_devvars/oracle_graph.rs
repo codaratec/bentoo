@@ -1,4 +1,6 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
+// Closed source graph for the original AGPL directory tooling, not the apps.
+// See server/directory/LICENSE.
 //! Test-only closed original module graph; never a generic JavaScript runner.
 use super::*;
 use std::{
