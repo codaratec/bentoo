@@ -18877,3 +18877,33 @@ CI phase before rebuilding app payloads: another Rust compiler/host can produce
 different valid bytes. Keep fresh-runtime ABI, Rust differential and browser
 checks after the build. Preserve the reviewed byte pins; neither unbounded
 derived-module approval nor a silent compiler downgrade closes this boundary.
+
+## 2026-12-04 — Native Unicode generation and exact Cargo test contracts
+
+Generate display tables in Rust from the pinned official Unicode 17 category
+data and frozen identity fixture. Preserve the complete original generated
+kernel and desktop bytes. Browser Unicode properties are only an independent
+oracle: verify the complete classification before executing either original
+generator, and refuse a different Unicode authority instead of silently
+changing a shipped identity policy.
+
+Admit only complete reviewed CLI-package Cargo commands to the native check
+planner. Fresh Cargo JSON must cover every metadata test target plus the
+supporting CLI image. Both preparation-cache reuse and execution bind current
+source, physical compiler, finite configuration/environment and actual image
+hashes. List all tests and declared ignored tests separately, then account for
+every selected libtest result. Zero matching targets do not grant suite credit.
+Do not extract a passing line from a composite CI step or omit workspace
+rustdoc tests. A local passing subset is not a release certificate.
+
+Windows native-check may nest this executor under owned JobObjects. Unix
+dispatch remains explicitly blocked until nested process groups have a proven
+cleanup owner; an RSS process observation or a SIGTERM grace period does not
+prove cleanup after the outer supervisor's SIGKILL. Keep direct standalone
+Rust testing and the original CI gates available without disguising that
+platform boundary. Preserve exact SourceFS inputs before host-specific WASM
+builds, including the two new full original type/model rigs.
+
+Coordination: Root integrates native execution and measured proofs; separate
+worktrees own Unicode generation, finite Cargo policy/environment and original
+source-file capability adapters. Eight applications retain independent WASM.
