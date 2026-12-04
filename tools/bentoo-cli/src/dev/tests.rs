@@ -143,6 +143,17 @@ fn native_dev_watch_uses_content_directory_and_selected_runtime_inputs() {
     )
     .unwrap();
     assert_ne!(generator, watch::capture(root, "dash").unwrap());
+    let dependency = watch::capture(root, "dash").unwrap();
+    fs::create_dir(root.join("scripts/lib")).unwrap();
+    fs::write(
+        root.join("scripts/lib/app-artifacts.mjs"),
+        "changed recipe helper",
+    )
+    .unwrap();
+    let helper = watch::capture(root, "dash").unwrap();
+    assert_ne!(dependency, helper);
+    fs::write(root.join(".npmrc"), "ignore-scripts=false").unwrap();
+    assert_ne!(helper, watch::capture(root, "dash").unwrap());
 }
 
 #[test]
