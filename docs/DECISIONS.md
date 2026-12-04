@@ -19084,3 +19084,49 @@ and measured verification. Independent worktrees own the lever, reseed and
 four complete historical rigs. Native Worker development, remaining historical
 coverage, full editor migration and sweep/release/publication orchestration
 remain unfinished. Each app continues to carry its own separate WASM.
+
+## 2026-12-04 — Native local Worker profiles and complete relay SourceFS rigs
+
+Run the original directory, relay and guestbook source graphs with the fixed
+standalone native workerd SDK and fixed native Go compiler, without Wrangler,
+npm hooks or Node wrappers. Keep source/module bytes and compiler receipts
+explicit, reject package/Node imports, and place the network guard before
+module initialization. Preserve original compatibility dates, DO class keys
+and SQLite layout, KV, R2, cron and Cache API through the SDK's actual built-in
+services. Cap'n Proto configuration admits only those three reviewed contracts.
+Use its native C string syntax with exact two-digit control escapes; JSON
+Unicode escapes are not valid native schema strings.
+
+Restrict listeners and actual native outbound networks to literal loopback
+addresses. This native service restriction also covers redirects; a JavaScript
+initial-URL check alone is insufficient. Use explicit new private state,
+throwaway credentials and OS ownership leases; reject foreign/partial state
+instead of adopting or repairing it. Keep frozen previous generations for
+failed-start rollback and remember failed source fingerprints to avoid repeated
+restart attempts. Runtime messages stay in private generation logs.
+
+Bootstrap only an independently SRI-verified official platform archive with
+exact bounded regular members and package identity. Explicit offline archive
+import validates before cache writes. A preexisting damaged cache is refused,
+including when installation is allowed. An archive's Node engine metadata does
+not require executing Node. Do not substitute the npm wrapper package.
+
+Port the complete normal logkeys CLI to Rust using fresh OS randomness,
+retaining its Ed25519 signed-note key identifier, compressed P-256 VRF key,
+exact JSON/public output and exit codes. Keep the unchanged complete original
+CLI as a real Chrome crypto oracle. Operational tools receive no historical
+rig or release credit.
+
+The next three SourceFS programs retain original relay-auth, relay-broadcast
+and relay-blob-errors entries and their complete shared original harness and
+Worker source. Observe the original exported assertion helper after its body,
+without reordering module execution or changing original assertions. Freeze
+measured counts at 49/100/9. All 86 whole rigs pass 6,589 assertions; the prior
+83 ordered approval tuples and 6,431 assertions stay fixed. Preserve complete
+authenticated initialization/final events and actual helper-call evidence.
+
+The native CI contract registry appends three whole ignored-inclusive suites
+after the previous 39 entries, retaining all earlier command contracts and
+legacy gates. Local native availability and actual local execution are separate
+claims. Complete Node removal, full editor migration, other Worker profiles,
+directory drill, historical sweep and release/publication remain unfinished.

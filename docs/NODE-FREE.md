@@ -1607,3 +1607,63 @@ drill/log-key operations, guestbook daemon, full editor migration and complete
 sweep/release/publication orchestration remain unfinished. This is local
 Windows verification, not hosted Linux/CI or production execution. No production
 credential, production network write, signing release or publication was used.
+
+## Native Worker development and original relay proofs — migration 19
+
+The native worker-dev command now supplies local directory, sync and guestbook
+profiles. Rust owns argument parsing, native runtime installation, source graph
+inspection, native compilation, configuration, private state, supervision,
+rebuilds and failed-start restoration. The original Worker JavaScript/TypeScript
+business code remains unchanged and executes inside standalone native workerd;
+this is Node removal for these profiles, not a claim that their business logic
+or the complete editors have become Rust.
+
+The pinned standalone SDK archive is independently SRI-checked, restricted to
+exact bounded regular members and checked again against the installed image.
+It never invokes the npm wrapper or package hooks. Explicit offline archive
+import is available; a bad existing cache is refused instead of repaired.
+All nine bootstrap tests passed, including the actual official platform
+archive, no-download controls, offline-import controls and tamper rejection.
+The original first cold bootstrap test completed successfully in 428.59s;
+that slow successful run is not a proven download failure or timeout.
+
+Each service uses the complete original relative module graph and compatibility
+date, with strict native compiler input/output receipts. The actual native
+built-ins provide SQLite Durable Objects, KV, R2, cron and Cache API according
+to that service's contract. Original namespace keys and storage layout remain
+explicit. The active native schema configuration is limited to 64 KiB after
+escaping, with real C syntax for control characters and preserved Unicode.
+No generic Wrangler, production bindings or legacy Miniflare-state adoption
+is claimed.
+
+State requires an explicitly selected new namespace, private credentials and
+an OS ownership lease. Subsequent runs reopen the same identity; foreign,
+partial, linked or changed ownership objects are refused. Local directory
+mail goes to private logs. All listeners and actual native outbound networks
+are limited to literal loopback addresses. Source rebuild failures keep the
+live process; failed startup restores its frozen previous generation and
+does not repeatedly retry unchanged failed source.
+
+The complete normal directory-logkeys CLI also runs in Rust, preserving
+Ed25519 signed-note verifier identity, compressed P-256 VRF key, exact private
+JSON/public output, defaults and exit codes zero through two. The whole
+unchanged original CLI executes in actual Chrome with genuine cryptography;
+all five tests passed, including complete file/output comparisons. These
+operational tools do not increase the historical-rig count.
+
+All 59 SourceFS capability and registry tests passed. The complete 86 original
+rigs passed 6,589 assertions. New relay-auth, relay-broadcast and
+relay-blob-errors counts are exactly 49, 100 and 9; all earlier 83 approval
+tuples, ordering and 6,431 assertions remain unchanged. Independent verification
+checks complete retained report bytes, original module hashes, actual helper
+calls, closed authenticated initial/final events and original failure counts.
+The native CI registry now appends three ignored-inclusive suites after the
+unchanged 39 earlier contracts, for 42 total.
+
+The first real service suite preserved eleven passing unit checks but refused
+startup because native KJ rejected Rust's Windows verbatim path prefix in the
+configuration argument. The launch boundary now removes only that prefix from
+the already checked direct object. This failure and the initial test fixture
+compile error remain retained. A native Go control also proved that disabling
+inline-script support can fold original split strings into closing tags;
+the compiler explicitly keeps safe escaping enabled and checks final output.

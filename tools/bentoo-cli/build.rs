@@ -7,6 +7,7 @@ fn main() {
         "Cargo.toml",
         "Cargo.lock",
         "native-tools.lock.json",
+        "worker-tools.lock.json",
         "browser-assets.d.ts",
         "build.rs",
         "recipe_hash.rs",

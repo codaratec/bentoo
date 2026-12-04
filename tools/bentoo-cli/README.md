@@ -457,7 +457,54 @@ placeholder, and the eight branded `dist-single` HTML files are reachable.
 Application aliases are `/type/`, `/dash/`, `/slides/`, `/spaces/`, `/draw/`,
 `/form/`, `/mail/` and `/talk/`. Missing builds return 503 and are reported as
 unavailable by `/api/apps`. Repository sources and user documents have no route.
-Symbolic links at asset paths are refused. Every response disables caching and
+The three reviewed local Workers run without Node or Wrangler:
+
+~~~sh
+bentoo worker-dev --root /path/to/bentoo --service sync --state /existing/parent/new-sync-state --port 8787
+bentoo worker-dev --root /path/to/bentoo --service directory --state /existing/parent/new-directory-state --port 8788
+bentoo worker-dev --root /path/to/bentoo --service guestbook --state /existing/parent/new-guestbook-state --port 8789
+~~~
+
+Each service runs its actual original source using the pinned native workerd
+runtime and Go compiler. SQLite Durable Objects, KV, R2, cron and Cache API
+use real built-in native services where required by its original configuration.
+This is a local development replacement for these three profiles; it does not
+publish a Worker, adopt old Miniflare storage, or implement generic Wrangler.
+The eight editor applications keep their independent WASM files.
+
+The state path must be new on first use, with an existing direct parent.
+Subsequent runs reuse that exact owned namespace and private variables.
+The process holds an OS lease; simultaneous owners, foreign or partial state,
+links and modified ownership records are refused. Local directory keys and
+guestbook ADMIN_KEY are generated freshly and retained privately. No production
+key is discovered. Directory mail is logged only to private runtime logs.
+
+Use an explicit JSON string map with --vars FILE for local SHELL_URL,
+SYNC_HOST or ORIGIN_FALLBACK values. URL variables and actual native outbound
+network access are restricted to literal loopback IPs; listeners also refuse
+non-loopback addresses. The escaped native configuration is limited to 64 KiB.
+Do not point development profiles at production endpoints.
+
+Watch mode is enabled by default. Changed relative source modules rebuild with
+exact input receipts. Build failures keep the current process; a candidate
+that fails startup restores the previous frozen generation. --no-watch disables
+watching; --prepare-only writes a verified generation without starting it;
+--duration-ms N bounds its serving lifetime. Runtime diagnostics are retained
+inside the private generation directory.
+
+--no-download verifies existing native dependencies without downloading or
+repairing them. To install the official runtime from a locally supplied archive,
+combine it with --runtime-archive FILE.tgz. This verifies the same fixed SRI,
+package identity and exact regular members before writing the owned cache.
+An existing damaged cache is refused. It never executes npm package hooks.
+The native compiler must already be prepared for a completely offline run.
+
+The directory-logkeys keygen command accepts --out FILE and optional --name
+NAME. It implements the original log-key CLI with fresh Ed25519/P-256
+credentials, creates a private new file, never overwrites an existing key,
+and prints only public values. These commands add no historical or release credit.
+
+The launcher refuses symbolic links at asset paths. Every response disables caching and
 MIME sniffing. GET and HEAD are supported; writes receive 405.
 
 The launcher modules and generated application builds are inputs to `serve`.

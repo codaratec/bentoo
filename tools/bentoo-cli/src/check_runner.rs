@@ -13,6 +13,7 @@ pub mod lifecycle;
 pub mod memory;
 #[path = "check_runner/process.rs"]
 mod process;
+pub(crate) use process::Group as OwnedProcessGroup;
 #[path = "check_runner/slots.rs"]
 pub mod slots;
 #[path = "check_runner/source_variants.rs"]

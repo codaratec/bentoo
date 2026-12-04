@@ -59,7 +59,7 @@ fn random() -> io::Result<[u8; 32]> {
         .map_err(|_| invalid("OS entropy unavailable for local Worker profile"))?;
     Ok(bytes)
 }
-fn private_directory(path: &Path) -> io::Result<HeldDirectory> {
+pub(super) fn private_directory(path: &Path) -> io::Result<HeldDirectory> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::DirBuilderExt;

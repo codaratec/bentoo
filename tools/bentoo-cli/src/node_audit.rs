@@ -142,10 +142,12 @@ fn guestbook_archive_scope() -> Value {
     })
 }
 fn operational_tools(mut report: Value) -> Value {
-    report["native_tooling"]
-        .as_array_mut()
-        .unwrap()
-        .extend([json!("directory-lever"), json!("guestbook-reseed")]);
+    report["native_tooling"].as_array_mut().unwrap().extend([
+        json!("directory-lever"),
+        json!("guestbook-reseed"),
+        json!("directory-logkeys"),
+        json!("worker-dev"),
+    ]);
     report["native_tooling_boundaries"]["directory-lever"] = json!({
         "original":"server/directory/lever.mjs",
         "admitted_scope":"keygen and documented open/run/close CLI operations; original dry default, plan-before-run, resume cursor, pagination and exit codes 0/1/2/3",
@@ -168,8 +170,28 @@ fn operational_tools(mut report: Value) -> Value {
         "execution_status":"not executed by the static inventory",
         "daemon_credit":false,"roll_credit":false,"publication_credit":false,"live_operation_credit":false,"historical_test_count_credit":false,"historical_sweep_credit":false,"sweep_eligible":false,"release_eligible":false
     });
+    report["native_tooling_boundaries"]["directory-logkeys"] = json!({
+        "original":"server/directory/logkeys.mjs",
+        "admitted_scope":"complete normal keygen CLI with original defaults and exit codes 0/1/2",
+        "key_policy":"fresh OS randomness; explicit CREATE_NEW private file, no overwrites or key discovery",
+        "original_browser_oracle":"unchanged whole CLI including import.meta guard, original Ed25519 and P-256 VRF generation",
+        "execution_status":"not executed by the static inventory",
+        "drill_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["worker-dev"] = json!({
+        "admitted_services":["directory","sync","guestbook"],
+        "production_engine":"SRI-pinned standalone native workerd; fixed native Go compiler, no Node wrappers",
+        "storage":"real built-in SQLite Durable Objects, KV, R2, cron and Cache API as each original configuration requires",
+        "network":"listener and actual native outbound service restricted to literal loopback addresses",
+        "state":"explicit fresh owned namespace, private variables and OS lease; retained across process restart, no legacy-state adoption",
+        "source":"actual original relative module closure with exact input receipts; no Node or package imports",
+        "watch":"validated source rebuild; build failure retains old code, startup failure restores frozen previous generation",
+        "runtime_archive":"explicit read-only official archive import verifies SRI and exact members before install",
+        "execution_status":"not executed by the static inventory",
+        "generic_wrangler_credit":false,"production_deployment_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
     let areas = report["remaining_areas"].as_array_mut().unwrap();
-    *areas.last_mut().unwrap() = json!("remaining host/server and Worker development, directory drill/log-key operations, guestbook daemon and publication orchestration");
+    *areas.last_mut().unwrap() = json!("remaining host/server development, other Worker profiles and options, directory drill, complete guestbook daemon regression and publication orchestration");
     report
 }
 pub fn inventory(root: &Path) -> io::Result<Value> {
@@ -456,12 +478,30 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len();
-        assert_eq!(expected, 202);
+        assert_eq!(expected, 205);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));
         assert!(!sources.contains(&json!("scripts/reseed-guestbook.mjs")));
         assert!(!sources.contains(&json!("server/directory/lever.mjs")));
+        for command in ["directory-logkeys", "worker-dev"] {
+            assert_eq!(
+                report["native_tooling"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .filter(|v| v.as_str() == Some(command))
+                    .count(),
+                1
+            );
+            for field in [
+                "historical_test_count_credit",
+                "sweep_eligible",
+                "release_eligible",
+            ] {
+                assert_eq!(report["native_tooling_boundaries"][command][field], false);
+            }
+        }
         for command in ["directory-lever", "guestbook-reseed"] {
             assert_eq!(
                 report["native_tooling"]
