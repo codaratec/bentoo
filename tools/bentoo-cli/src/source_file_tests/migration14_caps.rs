@@ -21,6 +21,72 @@ pub(super) fn fs_exports(default_namespace: bool) -> &'static str {
 mod tests {
     use super::*;
     #[test]
+    #[ignore = "requires native esbuild and Chrome; scoped reuse of the existing UTF-8 byte bridge and caught unsupported encoding"]
+    fn spaces_model_reuses_the_existing_byte_bridge_without_enabling_other_rigs() {
+        let root = crate::default_root().unwrap();
+        let tools = deps::prepare(&root).unwrap();
+        let browser = Browser::launch().unwrap();
+        let model = registry::all()
+            .find(|rig| rig.name == "spaces-model")
+            .unwrap();
+        let micro = registry::all()
+            .find(|rig| rig.name == "type-micro")
+            .unwrap();
+        let text = "Aé😀\u{feff}";
+        // Rust UTF-8 bytes independently distinguish code units/code points.
+        let body = format!(
+            "if(Buffer.byteLength({})!=={})failures++;",
+            json!(text),
+            text.len()
+        );
+        for (enabled, action, success) in [
+            (registry::utf8_buffer(model), body.as_str(), true),
+            (registry::utf8_buffer(micro), body.as_str(), false),
+            (
+                registry::utf8_buffer(model),
+                "try{Buffer.byteLength('é','latin1')}catch{}",
+                false,
+            ),
+            (
+                registry::utf8_buffer(model),
+                "try{Buffer.alloc(4)}catch{}",
+                false,
+            ),
+        ] {
+            let stage = frontend::Stage::new().unwrap();
+            let capability = Capability::new(json!({})).unwrap();
+            let mut allowed = BTreeMap::new();
+            let source = script_tests::source_entry(
+                &format!("let checks=1,failures=0;{action}"),
+                true,
+                None,
+            )
+            .unwrap();
+            let entry = write(&stage.path, "entry.mjs", &source, &mut allowed).unwrap();
+            let bundled = bundle(&tools.esbuild, &stage.path, &entry, &allowed).unwrap();
+            let (result, verdict) = script_tests::execute_worker_with_terminal_audit(
+                &browser,
+                &stage.path,
+                &bundled,
+                1,
+                enabled,
+                "UTC",
+                script_tests::WorkerAudit {
+                    terminal_token: None,
+                    trusted_bootstrap: &capability.bootstrap,
+                    audit_token: Some(&capability.key),
+                },
+            )
+            .unwrap();
+            assert_eq!(
+                verdict.is_ok(),
+                success,
+                "enabled={enabled}: {action}: {result:#}\n{verdict:?}"
+            );
+            assert_eq!(result["fileAudits"], json!([]));
+        }
+    }
+    #[test]
     fn default_namespace_does_not_change_any_previous_core_or_export_shape() {
         let text = "original reviewed core".to_string();
         assert_eq!(core(text.clone(), false), text);

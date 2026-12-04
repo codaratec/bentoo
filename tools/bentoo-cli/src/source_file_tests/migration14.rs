@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Complete original entry bodies and actual native esbuild graphs reviewed at 2204dc26.
-// Trial minimums are nonvacuous only; freeze complete original counts after native execution.
+// type-micro: Root actual complete original run froze 66 assertions.
+// spaces-model remains a nonvacuous trial until its complete native run.
 use super::Rig;
 pub(super) const MIGRATION14: &[Rig] = &[
     Rig {
@@ -8,7 +9,7 @@ pub(super) const MIGRATION14: &[Rig] = &[
         extension: "ts",
         pin: "fe9e2c7966c67a331fc8e3820e2397cbac3b710aca039d329a72e72b4a0b7b7f",
         terminal: true,
-        minimum: 2,
+        minimum: 66,
         reads: &[
             "type/src/styles.css",
             "type/src/print.ts",
