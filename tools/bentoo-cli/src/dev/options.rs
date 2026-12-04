@@ -56,6 +56,16 @@ impl Options {
                 "dev requires a loopback IP address and port 0 or 1024 through 65535",
             ));
         }
+        for name in [
+            "BENTO_TEST_SEAL",
+            "ESBUILD_BINARY_PATH",
+            "NODE_OPTIONS",
+            "NODE_PATH",
+        ] {
+            if std::env::var_os(name).is_some() {
+                return Err(invalid(format!("native dev refuses ambient {name}; it uses the fixed unsealed native build and lock-pinned compiler")));
+            }
+        }
         let root = if root.is_absolute() {
             root
         } else {

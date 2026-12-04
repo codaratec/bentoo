@@ -675,6 +675,24 @@ fn actual_dev_cli_rejects_unsupported_arguments_without_starting_a_build() {
         assert!(String::from_utf8_lossy(&output.stderr).starts_with("bentoo: "));
         assert!(!String::from_utf8_lossy(&output.stdout).contains("building native generation"));
     }
+    for name in [
+        "BENTO_TEST_SEAL",
+        "ESBUILD_BINARY_PATH",
+        "NODE_OPTIONS",
+        "NODE_PATH",
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_bentoo"))
+            .args(["dev", "--app", "form", "--root"])
+            .arg(root())
+            .env(name, "1")
+            .output()
+            .unwrap();
+        assert!(!output.status.success(), "ignored ambient {name}");
+        assert!(
+            String::from_utf8_lossy(&output.stderr).contains(&format!("refuses ambient {name}"))
+        );
+        assert!(!String::from_utf8_lossy(&output.stdout).contains("building native generation"));
+    }
 }
 
 #[test]
