@@ -228,3 +228,39 @@ fn lever_real_loopback_dry_and_non_json_failure_never_apply() {
         .starts_with("lvr.plan."));
     assert_eq!(result.logs, ["plan: 403 "]);
 }
+
+#[test]
+fn lever_valid_but_unrepresentable_json_is_not_malformed_json_fallback() {
+    for raw in [
+        r#"{"counts":{"visited":1e400},"next":null}"#,
+        r#"{"counts":{"visited":"\ud800"},"next":null}"#,
+    ] {
+        let (_owned, path, inputs, key) = fixture();
+        let server = FixtureServer::new(&key, vec![(200, raw.into())]);
+        let mut channel = http::Channel::new(&server.base, key, inputs).unwrap();
+        let error = engine::operate(
+            &operation(&server.base, &path, "run", false, ""),
+            &mut channel,
+        )
+        .err()
+        .expect("valid unsupported JSON must not become an empty page");
+        assert!(error
+            .to_string()
+            .contains("outside the admitted Rust response representation"));
+        assert_eq!(server.requests.lock().unwrap().len(), 1);
+    }
+    // Even when the first value-conversion error was an overflowing number,
+    // later malformed syntax must retain the original r.json() catch behavior.
+    for malformed in [
+        r#"{"counts":{"visited":1e400,},"next":null}"#,
+        r#"{"next":"\ud800",}"#,
+        r#"{"next":"\uD80X"}"#,
+        "not JSON",
+    ] {
+        assert_eq!(http::decode_json(malformed.as_bytes()).unwrap(), json!({}));
+    }
+    assert_eq!(
+        http::decode_json(br#"{"next":"\ud83d\ude00"}"#).unwrap(),
+        json!({"next":"😀"})
+    );
+}

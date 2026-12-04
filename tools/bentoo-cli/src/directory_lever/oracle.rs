@@ -31,7 +31,7 @@ export async function execute(input){
    if(url!=='http://127.0.0.1:8787/v1/lever'||options?.method!=='POST'||options.headers?.['content-type']!=='application/json'||Object.keys(options.headers).join(',')!=='content-type'||Object.keys(options).sort().join(',')!=='body,headers,method')return __dvDeny('unexpected lever HTTP boundary');
    const request=JSON.parse(options.body);if(Object.keys(request).join(',')!=='cmd,sig'||typeof request.cmd!=='string'||typeof request.sig!=='string'||!await verifyStatementSig(pub,request.sig,request.cmd))return __dvDeny('original signed command');
    requests.push(request);const reply=input.replies[at++];if(!reply)return __dvDeny('unexpected original extra request');
-   return {status:reply.status,json:async()=>{if(reply.invalidJSON)throw Error('fixture invalid JSON');return structuredClone(reply.body)}};
+   return {status:reply.status,json:async()=>{if(reply.invalidJSON)throw Error('fixture invalid JSON');if(typeof reply.rawBody==='string')return JSON.parse(reply.rawBody);return structuredClone(reply.body)}};
  }};
  const result=await main(input.args,io);
  return {result,said,requests,...api.result()};
@@ -182,6 +182,11 @@ fn fixtures() -> Vec<(&'static str, Vec<String>, Vec<Value>)> {
             vec![json!({"status":200,"invalidJSON":true})],
         ),
         (
+            "malformed-after-unrepresentable-prefix",
+            args("run", false),
+            vec![json!({"status":200,"rawBody":r#"{"counts":{"visited":1e400,},"next":null}"#})],
+        ),
+        (
             "missing-next",
             args("run", true),
             vec![reply(200, json!({"counts":{"visited":9}}))],
@@ -237,6 +242,8 @@ impl engine::Channel for Replay<'_> {
             status: r["status"].as_u64().unwrap() as u16,
             body: if r["invalidJSON"] == true {
                 json!({})
+            } else if let Some(raw) = r["rawBody"].as_str() {
+                http::decode_json(raw.as_bytes())?
             } else {
                 r["body"].clone()
             },
@@ -428,6 +435,34 @@ fn lever_complete_original_cli_and_native_operator_match() {
             URL_SAFE_NO_PAD.encode(public)
         )
     );
+    // These are valid JavaScript JSON and explicitly NOT parity/admission
+    // cases: Chrome can represent Infinity and lone UTF-16 code units; the
+    // production Rust value model refuses them with an unsupported-domain error.
+    for raw in [
+        r#"{"counts":{"visited":1e400},"next":null}"#,
+        r#"{"counts":{"visited":"\ud800"},"next":null}"#,
+    ] {
+        let input = json!({"args":args("run",false),"replies":[{"status":200,"rawBody":raw}],"key":jwk,"now":1767398400000u64});
+        let actual = crate::home_web_build::bounded_worker(
+            &mut page,
+            &script(
+                &bundle,
+                &input,
+                "const result=await original.execute(input);__homeSend({ok:true,denied,result});",
+            ),
+        )
+        .unwrap();
+        assert_eq!(
+            actual["result"]["result"]["code"], 0,
+            "complete original accepts this valid JS JSON"
+        );
+        let error = http::decode_json(raw.as_bytes())
+            .err()
+            .expect("native domain must be explicitly refused");
+        assert!(error
+            .to_string()
+            .contains("outside the admitted Rust response representation"));
+    }
     let unexpected = json!({"args":args("run",false),"replies":[reply(200,Value::Null)],"key":jwk,"now":1767398400000u64});
     let result = crate::home_web_build::bounded_worker(
         &mut page,
