@@ -1079,8 +1079,8 @@ verification.
 The recommended `cli` ordinary contract and its CI Cargo invocation explicitly
 use two test threads. The exact old plain Cargo invocation remains separately
 available as `cli-default`; no command is silently translated to another
-parallelism. A local full-default run exposed one unchanged cancellation timing
-assertion under heavy parallel load. The assertion and its three-second bound
+parallelism. A local full-default run exposed one unchanged slot-acquisition
+observation assertion under heavy parallel load. Its three-second bound
 are retained. Reports include both the original Cargo argv and the actual
 libtest argv, alongside complete inventories and per-test accounting.
 
@@ -1103,3 +1103,52 @@ inputs and reuses the existing UTF-8 byte bridge for its SVG byte-length check.
 Unknown filesystem operations remain sticky failures. Complete original
 source bodies and all assertions are retained. Timed edits, dynamic Function
 and hex/real-BufferSource-dependent rigs remain unadmitted.
+
+Verification of code `286a0799` on Windows / Rust 1.95.0 passed fmt, strict
+all-target Clippy and the optimized CLI build. The actual public executor
+compiled twenty native images in a fresh owned target directory: nineteen
+test executables and their supporting CLI. The complete ordinary `cli`
+contract passed 724 tests with two threads; 67 tests remained ignored in that
+ordinary profile. Selected tool/browser profiles were verified separately:
+`site-host` passed ten tests, `check-runner` passed forty-nine across all
+nineteen executables with eighteen correctly accounted nonmatching targets,
+`source-files` passed all thirty-four controls, and `display-table` passed
+eight. Both complete original Unicode builders and every code point/category
+classification passed the real browser oracle. A valid-JSON truncated target
+registry and an added executable hard link were both refused before running
+tests, and their exact prior cache state was restored.
+
+The original full-default ordinary attempt recorded 431 passes and one
+slot-observation timing failure in the CLI binary. That failure is retained,
+not relabelled as a pass. The explicit two-thread contract subsequently passed
+the unchanged assertion and every ordinary test. Initial Windows toolchain
+arguments also exposed a linker failure with verbatim path spellings; compiler,
+manifest, target and runtime environment arguments now use ordinary spellings
+of the same canonical objects, with identity checks retained. Failed child
+logs remain in their owned workspaces, and only complete successful runs
+receive a final complete report.
+
+All eight apps and the converter rebuilt and passed semantic, shell/splice and
+independent-WASM checks. Their HTML bytes matched the real offline Chrome
+fixtures exactly: DOCX chooser/review/import and conversion, rendered text,
+tables and pictures, XLSX edit/export with original chart/image/comments/VML/
+table bytes, opaque XLSM retention, undo/redo and standalone save/reopen passed.
+The eight fresh-browser defaults were English. Runtime ABI/isolation checks
+passed 9,727 assertions and CI registration passed 2,912. Every local HTTP200
+body matched disk and the browser-tested baseline; four launcher assets matched
+their authored bytes. No product payload changed in this tooling migration.
+
+The sealed run passed eighteen providers and eighteen selected commands,
+including fresh native Cargo preparation plus the original model-property
+Cargo command and native site-host profile. Actual and staged source hashes
+matched, diagnostics were empty, and eighteen successful jobs produced complete
+fresh memory observations. Its 207 original source/timezone/variant cases
+executed 142,186 unchanged assertions, including all 71 / 5,541 SourceFS cases.
+Node/npm/npx denial logs stayed absent. The strict audit still exits 1: 190
+available mapped equivalents, 614 historical rigs, 833 legacy command lines
+and 111 JavaScript/unreviewed actions remain distinct inventories. Browser
+TypeScript editor logic, remaining historical tests and full release/site
+orchestration are still migration work. Local Unix and hosted CI execution
+were not claimed; Unix nested Cargo dispatch stays explicitly blocked. Overall
+completion and release eligibility remain false. No production signing key,
+release publication or production deployment was used.

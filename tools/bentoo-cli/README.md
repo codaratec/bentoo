@@ -211,6 +211,16 @@ The nested native-check dispatch is Windows-only until Unix descendant-group
 cleanup has a proven ownership boundary. Unix plans explicitly block these
 steps and their preparation provider; the standalone CLI remains available.
 
+The Windows verification at code `286a0799` passed the complete ordinary
+two-thread contract: 724 tests across nineteen test executables. It also
+passed the source-file controls and all 71 original rigs / 5,541 assertions,
+the Unicode generator's complete original/browser oracle, and real rejection
+of missing cached targets and aliased images. The sealed run passed eighteen
+providers and eighteen selected commands with equal source hashes and no
+diagnostics. These measured subsets retain `complete: false`; see
+[the verification record](../../docs/NODE-FREE.md) for the original default
+timing failure, exact profile boundaries and remaining migration work.
+
 Child/provider reports include observed process-tree resident-memory peaks.
 Windows starts roots suspended and assigns their owned job before resuming,
 so early children join the same ownership boundary. Successful verified jobs
