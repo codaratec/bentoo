@@ -53,6 +53,11 @@ mod migration18;
 #[cfg(test)]
 #[path = "migration18_tests.rs"]
 mod migration18_tests;
+#[path = "migration19.rs"]
+mod migration19;
+#[cfg(test)]
+#[path = "migration19_tests.rs"]
+mod migration19_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -65,9 +70,13 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration16::MIGRATION16.iter())
         .chain(migration17::MIGRATION17.iter())
         .chain(migration18::MIGRATION18.iter())
+        .chain(migration19::MIGRATION19.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
+        "relay-auth" => "finish('test-relay-auth')",
+        "relay-broadcast" => "finish('test-relay-broadcast')",
+        "relay-blob-errors" => "finish('relay blob errors')",
         "doc-layout" | "tokenize" | "codediff" => "process.exit(FAILS.length ? 1 : 0)",
         "type-micro" => "process.exit(failures ? 1 : 0);",
         "spaces-mentions" => "process.exit(failed ? 1 : 0)",
@@ -84,6 +93,7 @@ pub(super) fn named_counter_profile(rig: &Rig) -> Option<crate::script_tests::Na
 }
 pub(super) fn counter_contract(rig: &Rig) -> &'static str {
     match rig.name {
+        "relay-auth" | "relay-broadcast" | "relay-blob-errors" => "observed exported ok/tally",
         "doc-layout" => "observed ok/FAILS.length",
         "tokenize" | "codediff" => "observed check/FAILS.length",
         "locale-resolve" => "observed ok/failed",
