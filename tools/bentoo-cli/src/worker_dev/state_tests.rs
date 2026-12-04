@@ -264,6 +264,20 @@ fn worker_dynamic_storage_is_allowed_but_links_and_private_record_tampering_fail
     assert!(selected.state.join(VARS).exists());
 }
 #[test]
+fn worker_live_state_rejects_same_bytes_in_a_replaced_private_file() {
+    let fixture = stage();
+    let selected = options(fixture.path.join("profile"), "sync");
+    let state = State::open(&selected).unwrap();
+    let path = state.path().join(VARS);
+    let bytes = fs::read(&path).unwrap();
+    let retained = fixture.path.join("retained-original-vars.json");
+    fs::rename(&path, &retained).unwrap();
+    write_private(&path, &bytes).unwrap();
+    assert!(state.check().is_err());
+    assert!(fs::read(&retained).unwrap() == bytes);
+    assert!(fs::read(&path).unwrap() == bytes);
+}
+#[test]
 fn worker_explicit_variables_are_bounded_local_and_frozen_without_external_discovery() {
     let fixture = stage();
     let input = fixture.path.join("explicit.json");
