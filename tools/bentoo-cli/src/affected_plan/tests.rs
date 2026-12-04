@@ -289,6 +289,14 @@ fn native_app_rust_and_shared_builder_inputs_trigger_independent_builds() {
     s.write("tools/bentoo-cli/src/recipe.rs", "// new recipe\n");
     let p = plan_for(&s.0, &base, None).unwrap();
     assert_eq!(p.want_builds.len(), 8);
+    s.git(&["restore", "tools/bentoo-cli/src/recipe.rs"]);
+    s.write("tools/bentoo-cli/worker-tools.lock.json", "{}\n");
+    let p = plan_for(&s.0, &base, None).unwrap();
+    assert_eq!(p.want_builds.len(), 8);
+    assert!(p
+        .builds
+        .values()
+        .all(|inputs| inputs.contains_key("tools/bentoo-cli/worker-tools.lock.json")));
 }
 #[test]
 fn base_is_explicit_or_origin_merge_base_never_an_unrelated_guess() {

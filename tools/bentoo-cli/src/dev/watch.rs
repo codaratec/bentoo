@@ -68,6 +68,7 @@ fn parent_chain(root: &Path, relative: &Path) -> io::Result<()> {
     }
     Ok(())
 }
+
 struct Capture<'a> {
     root: &'a Path,
     records: BTreeMap<String, String>,
@@ -240,6 +241,7 @@ pub(super) fn capture(root: &Path, app: &str) -> io::Result<Snapshot> {
         "tools/bentoo-cli/Cargo.toml".into(),
         "tools/bentoo-cli/Cargo.lock".into(),
         "tools/bentoo-cli/native-tools.lock.json".into(),
+        "tools/bentoo-cli/worker-tools.lock.json".into(),
         "tools/bentoo-cli/browser-assets.d.ts".into(),
         "tools/bentoo-cli/build.rs".into(),
         "tools/bentoo-cli/recipe_hash.rs".into(),
@@ -361,4 +363,23 @@ pub(super) fn run_with(
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn worker_tool_lock_content_changes_invalidate_the_dev_snapshot() {
+        let stage =
+            crate::deck_assets::owned_stage(&std::env::temp_dir().canonicalize().unwrap()).unwrap();
+        fs::create_dir_all(stage.path.join("tools/bentoo-cli")).unwrap();
+        let absent = capture(&stage.path, "dash").unwrap();
+        let lock = stage.path.join("tools/bentoo-cli/worker-tools.lock.json");
+        fs::write(&lock, b"old").unwrap();
+        let original = capture(&stage.path, "dash").unwrap();
+        assert_ne!(absent, original);
+        fs::write(&lock, b"new").unwrap();
+        assert_ne!(original, capture(&stage.path, "dash").unwrap());
+    }
 }

@@ -92,6 +92,7 @@ impl Fixture {
             "build.rs",
             "recipe_hash.rs",
             "native-tools.lock.json",
+            "worker-tools.lock.json",
             "browser-assets.d.ts",
         ] {
             let relative = format!("tools/bentoo-cli/{name}");

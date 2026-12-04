@@ -394,6 +394,7 @@ pub fn build_inputs(graph: &Graph, app: &str, native: bool) -> ReadMap {
                     "build.rs",
                     "recipe_hash.rs",
                     "native-tools.lock.json",
+                    "worker-tools.lock.json",
                     "browser-assets.d.ts",
                 ]
                 .iter()
@@ -448,6 +449,16 @@ pub fn apps() -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn worker_tool_lock_is_a_native_builder_input_for_every_app() {
+        let lock = "tools/bentoo-cli/worker-tools.lock.json";
+        let view = TreeView::new(BTreeMap::from([(lock.into(), b"{}".to_vec())]), None).unwrap();
+        let graph = Graph::build(&view).unwrap();
+        for app in APPS {
+            assert_eq!(build_inputs(&graph, app, true).get(lock), Some(&1));
+            assert!(!build_inputs(&graph, app, false).contains_key(lock));
+        }
+    }
     #[test]
     fn global_literal_failure_resumes_like_js_and_counts_utf16_units() {
         assert_eq!(literal_matches("'x', 'home/ios'"), vec![", "]);
