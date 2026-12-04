@@ -264,3 +264,19 @@ fn lever_valid_but_unrepresentable_json_is_not_malformed_json_fallback() {
         json!({"next":"😀"})
     );
 }
+
+#[test]
+fn lever_json_depth_bound_never_becomes_a_malformed_response() {
+    let valid = format!("{}0{}", "[".repeat(140), "]".repeat(140));
+    // The pinned syntax-only visitor is iterative and actually admits this;
+    // the production Value depth limit remains an explicit admission boundary.
+    assert!(serde_json::from_str::<serde::de::IgnoredAny>(&valid).is_ok());
+    for raw in [valid, format!("{}0,{}", "[".repeat(140), "]".repeat(140))] {
+        let error = http::decode_json(raw.as_bytes())
+            .err()
+            .expect("depth exhaustion must be unsupported, even with later malformed syntax");
+        assert!(error
+            .to_string()
+            .contains("JSON depth is outside the admitted"));
+    }
+}
