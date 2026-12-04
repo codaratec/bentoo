@@ -31,7 +31,21 @@ tools/bentoo-cli/target/release/bentoo serve --port 4174
 
 On Windows the executable is `bentoo.exe`. Open `http://127.0.0.1:4174/`.
 `--app dash` builds/checks a single app; `--root PATH` selects a checkout.
-Rebuild and refresh to see edits. `serve` reads current built files and does
+For a single app's edit/build loop, use:
+
+```sh
+tools/bentoo-cli/target/release/bentoo dev --app slides --port 5199
+```
+
+The Rust watcher rebuilds that app after source changes, using the same native
+build, semantic checks and independent-WASM packaging as `build`. A successful
+new version offers an explicit full refresh in the browser. Refresh discards the
+currently open page's unsaved edits; save before choosing it. Build failures keep
+the last successful page available and report the error. This mode does not
+provide Vite's CSS hot replacement. Its client/status UI is transient and excluded
+from saved standalone documents. Each server runs one selected app.
+
+`serve` reads current built files and does
 not invoke any compiler. The standalone executable can serve existing builds
 on a machine without Rust installed.
 
@@ -51,13 +65,14 @@ tools/bentoo-cli/target/release/bentoo convert --out local-converter
 | `i18n [--check]` | Data-only locale/source parsing, key/placeholder/locale checks and the existing packed catalog encodings. No JavaScript evaluation. |
 | `typecheck` | Microsoft native TypeScript compiler, pinned to 7.0.2. Strict semantic checks remain enabled. Asset declarations describe the native bundler's imports. |
 | `build` | Fresh isolated sources, native esbuild 0.28.1, audited Reveal/Moveable transforms, inline assets, Rust Zopfli packing and shell/splice checks. Both branded and historical filenames are written. |
+| `dev --app NAME` | Rust source watcher, owned native build child, last-successful in-memory preview and explicit refresh prompt. Loopback only; no Vite/Node server. |
 | `check` | Current runtimes/catalogs, semantic typechecks, native shell/splice checks and inspection of the actual packed JS for one own WASM and no other app's dormant payload. |
 | `test-runtime` | Actual Wasmi ABI/history checks, 2,000 floating-point patterns, 250 view fixtures, eight app boundaries and all 32 packaged isolation negative controls. |
 | `test-scripts` | 115 unchanged default source rigs with 88,338 original checks, plus three explicit original CI convergence variants with 46,452 checks and authenticated complete seed/step/actor evidence. Real timezone matrices and independent failure controls remain available. |
 | `test-source-files` | Seventy-three complete original rigs, 5,654 checks, bounded actual file/directory snapshots, original per-module URLs/filenames, an explicitly admitted root CWD and authenticated read/context evidence. |
 | `model-keys` | Rust TypeScript AST generation/check of the original slides property table; fresh review copies and retained explicit output writes. |
 | `display-table` | Pure Rust Unicode 17 identity refusal-table generation/check from pinned official data; kernel and desktop outputs, fresh review workspaces and retained explicit writes. |
-| `rust-tests --suite NAME` | 34 exact individual CLI-package Cargo test contracts over sealed native executable bodies, full inventories and per-test results. Whole-step and release credit remain excluded. |
+| `rust-tests --suite NAME` | 35 exact individual CLI-package Cargo test contracts over sealed native executable bodies, full inventories and per-test results. Includes the native development browser contract; whole-step and release credit remain excluded. |
 | `rust-gates --suite NAME` | Four finite suites: CLI format check, all-target Clippy, complete runtime workspace unit/rustdoc testing, and the exact five-command Cargo CI core. Physical tools, configuration, source and all reported runtime dependency artifacts are bound; other shell composites remain unadmitted. |
 | `home-web-release-plan` | Read-only original helper decisions, native command proposals and explicit outstanding key/output requirements. No release execution. |
 | `site-prepare` | Owned local site candidate, metadata-aware rsync replay and isolated Git difference; original release gates; no publication. |

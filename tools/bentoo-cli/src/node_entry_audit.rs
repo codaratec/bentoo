@@ -196,7 +196,7 @@ impl Collector<'_> {
             body["body_classification"] = body["classification"].clone();
             body["classification"] = json!("node-bound");
             body["package_script_host"] =
-                json!("npm-compatible script host requires Node; body classified separately");
+                json!("npm run requires Node; the declared body is classified separately and may have a direct native alternative");
         }
         body["file"] = json!(file);
         body["location"] = json!(location);

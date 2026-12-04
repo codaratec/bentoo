@@ -121,12 +121,17 @@ of every tool can see it.
 
 ## 5. Verification bar (before any PR is opened)
 
-- `node_modules/.bin/tsc -b` clean in the affected app
-- `npm run build:single` succeeds (the single-file build IS the product)
-- `node scripts/test-sync.ts` if anything under `sync/` changed
+- `bentoo typecheck --app NAME` clean in the affected app
+- `bentoo build --app NAME` succeeds (the single-file build IS the product)
+- `bentoo test-scripts --test sync --seeds 300` for slides sync changes;
+  use the corresponding `sync-spaces` or `sync-type` original rig for those apps
 - user-visible changes exercised in a real browser (dev server), not assumed
 - i18n: new strings present in all catalogs (`x-pseudo` audit catches strays)
 - no edits under generated dirs (`site/`, `dist-single/`)
+
+Build the native CLI first as described in `docs/NODE-FREE.md`. Unported
+historical checks remain required migration work; do not replace them with an
+unrelated native pass or execute Node to make a local check green.
 
 ## 6. Picking up work without colliding
 

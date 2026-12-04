@@ -45,13 +45,14 @@ URLs stay compatible with files already in use. New code may use the
 3. **Never regenerate a document's `docId`.** It's the document's identity for
    recovery, sync, and future merge.
 4. **After any change to `slides/src/sync/crdt.ts`, run
-   `node scripts/test-sync.ts`.** The convergence rig has caught 15+ ordering
+   `bentoo test-scripts --test sync --seeds 300`.** This executes the original
+   convergence rig without Node. The rig has caught 15+ ordering
    bugs; a green typecheck means nothing for CRDT correctness.
 5. **A password-protected deck never carries a plaintext preview of page one.**
    Saves write a static first-page render into the shell for file-manager
    thumbnails (`kernel/src/save.ts`, `slides/src/preview.ts`); `bento/enc` decks
    are vetoed and any existing preview is stripped. Run
-   `node scripts/test-preview.ts` after touching that path.
+   `bentoo test-scripts --test preview` after touching that path.
 6. **New UI strings go into ALL i18n catalogs.** English-string-as-key; never
    call `t()` in module-level consts. **Never take the locale list from prose —
    including this file.** It is `LOCALES` in that app's `scripts/build-*-i18n.mjs`,
@@ -187,23 +188,30 @@ clean in CI — add yours there if you find a shape that does not.
 ## Commands
 
 ```sh
-cd slides
-npm install
-npm run dev            # dev server (see .claude/launch.json for ports)
-npm run build:single   # → dist-single/Bento_Slides.bento.html (the product)
-node_modules/.bin/tsc -b            # typecheck
-node ../scripts/test-sync.ts        # CRDT convergence rig (SEEDS/STEPS/ACTORS env)
-node ../scripts/test-preview.ts     # first-page preview rig (encryption veto, output safety)
-node ../scripts/shell-gate.mjs dist-single/Bento_Slides.bento.html   # splice conformance
+rustup target add wasm32-unknown-unknown
+cargo build --release --locked --manifest-path tools/bentoo-cli/Cargo.toml
+# Add tools/bentoo-cli/target/release to PATH (bentoo.exe on Windows).
+bentoo dev --app slides --port 5199  # watch + successful-build refresh prompt
+bentoo build --app slides           # self-contained HTML product
+bentoo typecheck --app slides
+bentoo test-scripts --test sync --seeds 300
+bentoo test-scripts --test preview
+bentoo shell-gate slides/dist-single/bentoo_slides.bento.html
 ```
 
 Checks, from the repo root:
 
 ```sh
-node scripts/check.mjs --affected            # the quick check: what your diff reaches, ~1 min (what CI's `validate` runs)
-node scripts/check.mjs --affected --dry-run  # its plan: what runs, and what it leaves to the sweep
-node scripts/sweep.mjs --release slides <commit>  # the release check (what changed since the last slides tag, every tier); release.mjs needs it green
+bentoo native-check --affected HEAD^1 --dry-run
+bentoo native-check --affected HEAD^1
+bentoo native-sweep --release slides --dry-run
+bentoo node-audit --strict --json
 ```
+
+Native plans keep unported commands visible and blocked. A selected native pass
+does not certify the complete historical sweep or authorize release. Legacy
+JavaScript rigs and workflow definitions remain as migration oracles; do not run
+Node/npm or delete their assertions. See `docs/NODE-FREE.md` for current coverage.
 
 Test tiers are in `scripts/lib/test-tiers.mjs`, each with a reason. A slow rig
 moves to the full tier there; it is never skipped, weakened or deleted.
@@ -215,9 +223,9 @@ the real shell, the real fonts — and tells you what the runtime would otherwis
 swallow, then hands you pictures:
 
 ```sh
-node scripts/bento-check.mjs deck.bento.html                # findings, by slide, with element ids
-node scripts/bento-check.mjs doc.json --png out/            # a document JSON in the built shell, + one PNG per slide
-node scripts/bento-check.mjs doc.json --json --fail-on warning   # machine-readable, strict exit code
+bentoo deck-check deck.bento.html
+bentoo deck-check doc.json --png out/
+bentoo deck-check doc.json --json --fail-on warning
 ```
 
 The loop: write the document JSON (compact where the shell accepts it) → `bento
@@ -227,7 +235,7 @@ never run, unknown keys the gate dropped) → look at `contact.png`, one image o
 every slide, or a single `page-NN.png` when a finding points at it → fix →
 run again. Exit 0 means no finding at or above `--fail-on` (default `error`).
 Needs Chrome (`BENTO_CHROME` to point at a binary) and the built shell
-(`cd slides && npm run build:single`, or `--shell path`).
+(`bentoo build --app slides`, or `--shell path`).
 
 ## The document schema
 

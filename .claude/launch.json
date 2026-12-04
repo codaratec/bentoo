@@ -3,18 +3,17 @@
   "configurations": [
     {
       "name": "dash-dev",
-      "cwd": "dash",
-      "runtimeExecutable": "npm",
+      "cwd": ".",
+      "runtimeExecutable": "tools/bentoo-cli/target/release/bentoo",
       "comment": "LOOPBACK ONLY, see spaces-dev.",
       "runtimeArgs": [
-        "run",
         "dev",
-        "--",
+        "--app",
+        "dash",
         "--host",
         "127.0.0.1",
         "--port",
-        "5188",
-        "--strictPort"
+        "5188"
       ],
       "port": 5188
     },
@@ -35,18 +34,17 @@
     },
     {
       "name": "spaces-dev",
-      "comment": "LOOPBACK ONLY. Vite already defaults to loopback, but the flag is written out so every entry in this file states its interface — the one entry that stayed silent is the one that kept binding the wildcard.",
-      "cwd": "spaces",
-      "runtimeExecutable": "npm",
+      "comment": "LOOPBACK ONLY. Build the native CLI first. Successful rebuilds offer an explicit full refresh; the open document is retained until then.",
+      "cwd": ".",
+      "runtimeExecutable": "tools/bentoo-cli/target/release/bentoo",
       "runtimeArgs": [
-        "run",
         "dev",
-        "--",
+        "--app",
+        "spaces",
         "--host",
         "127.0.0.1",
         "--port",
-        "5196",
-        "--strictPort"
+        "5196"
       ],
       "port": 5196
     },
@@ -68,17 +66,16 @@
     {
       "name": "slides-dev",
       "comment": "LOOPBACK ONLY, see spaces-dev.",
-      "cwd": "slides",
-      "runtimeExecutable": "npm",
+      "cwd": ".",
+      "runtimeExecutable": "tools/bentoo-cli/target/release/bentoo",
       "runtimeArgs": [
-        "run",
         "dev",
-        "--",
+        "--app",
+        "slides",
         "--host",
         "127.0.0.1",
         "--port",
-        "5199",
-        "--strictPort"
+        "5199"
       ],
       "port": 5199
     },
@@ -160,13 +157,15 @@
     },
     {
       "name": "serve-working2",
-      "comment": "LOOPBACK ONLY, same secrets as serve-working. `serve -l 5193` listens on the WILDCARD (measured: `*:5193`) while logging 'Accepting connections at http://localhost:5193' — the line reads as loopback and is not, so the misconfiguration is invisible. The tcp://host:port form is the only way to pin the interface.",
-      "runtimeExecutable": "npx",
+      "comment": "LOOPBACK ONLY, same local directory and confidentiality constraints as serve-working. Uses the existing Python server recipe without an npm download.",
+      "runtimeExecutable": "python3",
       "runtimeArgs": [
-        "--yes",
-        "serve",
-        "-l",
-        "tcp://127.0.0.1:5193",
+        "-m",
+        "http.server",
+        "5193",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
         "working"
       ],
       "port": 5193
@@ -174,17 +173,16 @@
     {
       "name": "type-dev",
       "comment": "LOOPBACK ONLY, see spaces-dev.",
-      "cwd": "type",
-      "runtimeExecutable": "npm",
+      "cwd": ".",
+      "runtimeExecutable": "tools/bentoo-cli/target/release/bentoo",
       "runtimeArgs": [
-        "run",
         "dev",
-        "--",
+        "--app",
+        "type",
         "--host",
         "127.0.0.1",
         "--port",
-        "5191",
-        "--strictPort"
+        "5191"
       ],
       "port": 5191
     },
@@ -217,6 +215,38 @@
         "type/dist-single"
       ],
       "port": 5189
+    },
+    {
+      "name": "draw-dev",
+      "comment": "LOOPBACK ONLY. Native Rust watcher; save before choosing full refresh.",
+      "cwd": ".",
+      "runtimeExecutable": "tools/bentoo-cli/target/release/bentoo",
+      "runtimeArgs": ["dev", "--app", "draw", "--host", "127.0.0.1", "--port", "5184"],
+      "port": 5184
+    },
+    {
+      "name": "form-dev",
+      "comment": "LOOPBACK ONLY. Native Rust watcher; save before choosing full refresh.",
+      "cwd": ".",
+      "runtimeExecutable": "tools/bentoo-cli/target/release/bentoo",
+      "runtimeArgs": ["dev", "--app", "form", "--host", "127.0.0.1", "--port", "5185"],
+      "port": 5185
+    },
+    {
+      "name": "mail-dev",
+      "comment": "LOOPBACK ONLY. Native Rust watcher; save before choosing full refresh.",
+      "cwd": ".",
+      "runtimeExecutable": "tools/bentoo-cli/target/release/bentoo",
+      "runtimeArgs": ["dev", "--app", "mail", "--host", "127.0.0.1", "--port", "5186"],
+      "port": 5186
+    },
+    {
+      "name": "talk-dev",
+      "comment": "LOOPBACK ONLY. Native Rust watcher; save before choosing full refresh.",
+      "cwd": ".",
+      "runtimeExecutable": "tools/bentoo-cli/target/release/bentoo",
+      "runtimeArgs": ["dev", "--app", "talk", "--host", "127.0.0.1", "--port", "5187"],
+      "port": 5187
     }
   ]
 }

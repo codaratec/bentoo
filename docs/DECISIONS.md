@@ -18948,3 +18948,33 @@ authorize a production release.
 Coordination: Root owns shared execution/CI integration and final measured
 reports; separate worktrees own physical gate-tool receipts, complete runtime
 unit/rustdoc evidence, SourceFS counter bridges and this documentation.
+
+## 2026-12-04 — Native development watch keeps the open document until refresh
+
+Use `bentoo dev --app NAME` for a single app's native edit/build/preview loop.
+The Rust watcher owns a fixed native CLI build child and publishes a verified,
+completed generation in memory. Source additions and deletions matter alongside
+content changes. Builds are serialized and edits during a build request another
+pass. Failure retains the last successful preview and reports bounded errors.
+Each app keeps its own WASM; development mode does not merge runtime modules.
+
+The browser offers an explicit full refresh after a successful new generation.
+It never assumes that the open editor has no unsaved changes. This deliberately
+does not claim Vite's CSS hot replacement or preservation of an editor's undo
+stack across refresh. Development client/UI nodes use the existing transient
+save contract and must not enter a saved standalone document. No plaintext
+snapshot of a protected document is written to storage for refresh support.
+The production shell, preview server and home three-origin server retain their
+existing contracts.
+
+Extend `node-audit` with a separate bounded static entry inventory: package
+scripts/locks, launch configurations, container declarations and server/tool
+source markers. Literal command declarations are evidence of configuration,
+not physical tool execution or transitive independence. Unsupported command
+contexts stay unreviewed. Retained original rigs can be marked as having a
+native equivalent without being deleted or counted as another executed suite.
+Keep historical CI inventories and global migration completion separate.
+
+Coordination: Root owns CLI/CI integration and native workflow documentation;
+independent worktrees own development watch, static entry inventory and the
+next complete original SourceFS rigs. No signing or publication is authorized.
