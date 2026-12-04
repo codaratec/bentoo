@@ -70,7 +70,9 @@ fn case(fresh: &str, current: &str) -> Value {
     json!({"base":"https://owned-fixture.invalid/","shell":fresh,"shellPresent":true,"key":format!("\u{feff}\u{00a0}{TOKEN}\r\n"),"keyPresent":true,"dry":false,"current":response(200,current.as_bytes().to_vec()),"seed":response(200,b"{\"seeded\":true}".to_vec())})
 }
 fn eval(page: &mut crate::browser::Page, value: &Value) -> Value {
-    crate::home_web_build::bounded_worker(page, &script(&root(), value).unwrap()).unwrap()
+    crate::home_web_build::bounded_worker(page, &script(&root(), value).unwrap()).unwrap_or_else(|error| {
+        panic!("complete reseed oracle failed (dry={}, shellPresent={}, keyPresent={}, GET={}, PUT={}): {error}",value["dry"],value["shellPresent"],value["keyPresent"],value["current"]["status"],value["seed"]["status"])
+    })
 }
 fn native_calls(server: &Server) -> Value {
     json!(server.calls().iter().map(|r| json!({"method":r.method,"target":r.target,"authorization":r.headers.get("authorization"),"contentType":r.headers.get("content-type"),"cacheControl":r.headers.get("cache-control"),"body":if r.method=="PUT"{Some(r.body.clone())}else{None}})).collect::<Vec<_>>())
