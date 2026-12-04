@@ -94,9 +94,13 @@ struct Hooks<'a> {
 }
 
 fn execute(root: &Path, options: &options::Options, hooks: &mut Hooks<'_>) -> Result<Report> {
-    let sources = source::Authorities::capture(root).map_err(|_| Failure {
-        report: Box::new(Report::new(options.dry, vec![])),
-        message: "guestbook reseed original authorities are missing or changed",
+    let sources = source::Authorities::capture(root).map_err(|_| {
+        let mut report = Report::new(options.dry, vec![]);
+        report.outcome = Outcome::Refused;
+        Failure {
+            report: Box::new(report),
+            message: "guestbook reseed original authorities are missing or changed",
+        }
     })?;
     let mut report = Report::new(options.dry, sources.receipts());
     // Metadata/identity admission happens before either explicit input is read.
