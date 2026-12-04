@@ -9,6 +9,8 @@
 use super::*;
 #[path = "oracle_graph.rs"]
 mod graph;
+#[path = "oracle_node_host.rs"]
+mod node_host;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use p256::{
     elliptic_curve::{sec1::ToEncodedPoint, zeroize::Zeroizing},
@@ -194,9 +196,11 @@ Object.defineProperty(self,'__dvDeny',{{value:__dvDeny,writable:false,configurab
 Object.defineProperty(self,'process',{{value:Object.freeze({{argv:Object.freeze([])}}),writable:false,configurable:false}});
 for(const name of ['fetch','importScripts','setTimeout','setInterval','requestAnimationFrame','requestIdleCallback'])Object.defineProperty(self,name,{{value:()=>__dvDeny(name)}});
 for(const name of ['Worker','WebSocket','XMLHttpRequest','EventSource','WebTransport','BroadcastChannel','MessageChannel'])Object.defineProperty(self,name,{{value:class{{constructor(){{__dvDeny(name)}}}}}});
+{}
 const DirectoryDevvarsOracle=await import(URL.createObjectURL(new Blob([{}],{{type:'text/javascript'}})));
 {tail}
 "#,
+        node_host::ADAPTER,
         json!(bundle)
     )
 }
@@ -276,7 +280,22 @@ fn directory_devvars_complete_original_program_and_seven_original_assertions() {
     let browser =
         crate::browser::Browser::launch_with_proxy(&"127.0.0.1:9".parse().unwrap()).unwrap();
     let mut page = driver(&browser, &stage.path);
-    let result=crate::home_web_build::bounded_worker(&mut page,&script(&source,"const result=await DirectoryDevvarsOracle.execute();__homeSend({ok:true,denied,result});")).unwrap();
+    let result=crate::home_web_build::bounded_worker(&mut page,&script(&source,"const result=await DirectoryDevvarsOracle.execute();__homeSend({ok:true,denied,result,host:__dvHostEvidence});")).unwrap();
+    let host = result["host"]
+        .as_array()
+        .filter(|v| !v.is_empty())
+        .expect("actual original P-256 exports");
+    for export in host {
+        assert_eq!(
+            export["sameValues"], true,
+            "host adaptation preserves every genuine crypto member"
+        );
+        assert_eq!(export["nodeOrder"], "key_ops,ext,kty,x,y,crv,d");
+        assert_ne!(
+            export["browserOrder"], export["nodeOrder"],
+            "actual Chrome/Node host dictionary-order difference"
+        );
+    }
     let result = &result["result"];
     let rows = result["rows"].as_array().unwrap();
     assert_eq!(rows.len(), 7);
@@ -294,11 +313,29 @@ fn directory_devvars_complete_original_program_and_seven_original_assertions() {
     assert_eq!(missing["result"]["code"], 2);
     assert_eq!(missing["result"]["logs"][0], USAGE);
     let refused=crate::home_web_build::bounded_worker(&mut page,&script(&source,"try{await DirectoryDevvarsOracle.rejectUnknown()}catch{};__homeSend({ok:true,denied});"));
-    assert!(
-        refused.is_err(),
-        "caught unknown original IO must remain denied"
-    );
+    assert!(refused
+        .err()
+        .expect("caught unknown original IO must remain denied")
+        .to_string()
+        .contains("undeclared capability"));
+    for mutation in [
+        "actual.extra='unreviewed'",
+        "actual.ext=false",
+        "actual.key_ops=['verify']",
+    ] {
+        let tail = format!("const key=await crypto.subtle.generateKey({{name:'ECDSA',namedCurve:'P-256'}},true,['sign','verify']);const actual=await __dvNativeExport('jwk',key.privateKey);{mutation};try{{__dvNodeP256Jwk(key.privateKey,actual)}}catch{{}};__homeSend({{ok:true,denied}});");
+        let error = crate::home_web_build::bounded_worker(&mut page, &script(&source, &tail))
+            .err()
+            .expect("undeclared native-export shape must remain denied");
+        assert!(
+            error.to_string().contains("undeclared capability"),
+            "export-shape denial must be authenticated/sticky"
+        );
+    }
     let mutated = format!("throw Error('unexpected imported initializer fixture');\n{source}");
-    assert!(crate::home_web_build::bounded_worker(&mut page,&script(&mutated,"const result=await DirectoryDevvarsOracle.execute();__homeSend({ok:true,denied,result});")).is_err(),"unexpected exception cannot earn refusal credit");
-    println!("directory-devvars: 7 unchanged original DV assertions, complete two-file byte parity, native Ed25519/P-256/VRF, missing-args and sticky finite-IO controls passed");
+    let error=crate::home_web_build::bounded_worker(&mut page,&script(&mutated,"const result=await DirectoryDevvarsOracle.execute();__homeSend({ok:true,denied,result});")).err().expect("unexpected exception cannot earn refusal credit");
+    assert!(error
+        .to_string()
+        .contains("unexpected imported initializer fixture"));
+    println!("directory-devvars: 7 unchanged original DV assertions, complete two-file byte parity with Node v24.11.1 JWK-order-only host adapter, genuine Ed25519/P-256/VRF, missing-args and sticky finite-IO/export-shape controls passed");
 }
