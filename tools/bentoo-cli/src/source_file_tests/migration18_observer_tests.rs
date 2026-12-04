@@ -184,7 +184,7 @@ fn fixture(
         ""
     };
     let source = format!(
-        "{binding}const {}=({params})=>{{if(!{cond}){{{fail}}}};{calls}{extra}{exit}",
+        "{binding}const {}=({params})=>{{if(!{cond}){{{fail}}}}};{calls}{extra}{exit}",
         profile.helper
     );
     let (start, end, calls) = structural_audit(&source, profile).unwrap();
