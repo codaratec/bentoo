@@ -5,7 +5,11 @@
 mod crypto;
 mod engine;
 mod http;
+#[cfg(test)]
+mod http_tests;
 mod options;
+#[cfg(test)]
+mod oracle;
 #[cfg(test)]
 mod tests;
 mod values;
