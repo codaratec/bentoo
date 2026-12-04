@@ -550,6 +550,7 @@ pub fn plan_for(root: &Path, reference: &str, head: Option<&str>) -> io::Result<
                 "build.rs",
                 "recipe_hash.rs",
                 "native-tools.lock.json",
+                "worker-tools.lock.json",
                 "browser-assets.d.ts",
             ]
             .iter()
