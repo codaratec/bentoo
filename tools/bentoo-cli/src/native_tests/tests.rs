@@ -107,6 +107,29 @@ fn package_environment_carries_original_cargo_package_and_target_roots() {
     assert_eq!(env["CARGO_PKG_VERSION_MINOR"], "1");
     assert_eq!(
         env["CARGO_TARGET_TMPDIR"],
-        receipt.workspace.join("target/tmp").display().to_string()
+        host_path(&receipt.workspace.join("target/tmp"))
+            .display()
+            .to_string()
+    );
+}
+#[test]
+fn compiler_spelling_keeps_native_objects_and_only_removes_windows_transport_prefixes() {
+    let executable = std::env::current_exe().unwrap().canonicalize().unwrap();
+    assert_eq!(host_path(&executable).canonicalize().unwrap(), executable);
+    #[cfg(windows)]
+    {
+        assert_eq!(
+            host_path(Path::new(r"\\?\D:\a\test.exe")),
+            PathBuf::from(r"D:\a\test.exe")
+        );
+        assert_eq!(
+            host_path(Path::new(r"\\?\UNC\server\share\test.exe")),
+            PathBuf::from(r"\\server\share\test.exe")
+        );
+    }
+    #[cfg(not(windows))]
+    assert_eq!(
+        host_path(Path::new("/tmp/test")),
+        PathBuf::from("/tmp/test")
     );
 }

@@ -23,6 +23,21 @@ fn invalid(message: impl std::fmt::Display) -> io::Error {
 fn hash(bytes: impl AsRef<[u8]>) -> String {
     format!("{:x}", Sha256::digest(bytes.as_ref()))
 }
+// Keep canonical paths for identity proofs. Native Windows compiler/linker
+// arguments use the ordinary spelling of the very same verified objects.
+fn host_path(path: &Path) -> PathBuf {
+    #[cfg(windows)]
+    {
+        let text = path.to_string_lossy();
+        if let Some(rest) = text.strip_prefix(r"\\?\UNC\") {
+            return PathBuf::from(format!(r"\\{rest}"));
+        }
+        if let Some(rest) = text.strip_prefix(r"\\?\") {
+            return PathBuf::from(rest);
+        }
+    }
+    path.to_path_buf()
+}
 fn read(path: &Path, limit: u64) -> io::Result<Vec<u8>> {
     crate::home_web_serve::read_verified_file(path, limit)?
         .ok_or_else(|| invalid(format!("native test input missing: {}", path.display())))
@@ -164,8 +179,17 @@ fn child(
     log: &Path,
     cancel: &AtomicBool,
 ) -> io::Result<crate::check_runner::NativeChild> {
+    let executable = host_path(program);
+    let cwd = host_path(root);
+    if executable.canonicalize()? != program.canonicalize()?
+        || cwd.canonicalize()? != root.canonicalize()?
+    {
+        return Err(invalid(
+            "native compiler path spelling changed filesystem identity",
+        ));
+    }
     let out =
-        crate::check_runner::test_child(program, args, root, env, log, 45 * 60 * 1000, cancel)?;
+        crate::check_runner::test_child(&executable, args, &cwd, env, log, 45 * 60 * 1000, cancel)?;
     if out.status != crate::check_runner::Status::Passed || out.code != Some(0) {
         return Err(invalid(format!(
             "native test child did not pass ({:?}, {:?}); inspect {}",
@@ -211,19 +235,21 @@ fn package_env(receipt: &Receipt) -> io::Result<BTreeMap<String, String>> {
     let mut env = BTreeMap::new();
     env.insert(
         "CARGO_MANIFEST_DIR".into(),
-        receipt.root.join("tools/bentoo-cli").display().to_string(),
+        host_path(&receipt.root.join("tools/bentoo-cli"))
+            .display()
+            .to_string(),
     );
     env.insert(
         "CARGO_MANIFEST_PATH".into(),
-        receipt
-            .root
-            .join("tools/bentoo-cli/Cargo.toml")
+        host_path(&receipt.root.join("tools/bentoo-cli/Cargo.toml"))
             .display()
             .to_string(),
     );
     env.insert(
         "CARGO_TARGET_TMPDIR".into(),
-        receipt.workspace.join("target/tmp").display().to_string(),
+        host_path(&receipt.workspace.join("target/tmp"))
+            .display()
+            .to_string(),
     );
     for (key, field) in [
         ("CARGO_PKG_NAME", "name"),
@@ -272,9 +298,9 @@ fn package_env(receipt: &Receipt) -> io::Result<BTreeMap<String, String>> {
         "LD_LIBRARY_PATH"
     };
     let mut paths = vec![
-        receipt.workspace.join("target/debug/deps"),
-        receipt.workspace.join("target/debug"),
-        receipt.compiler.sysroot.join("lib"),
+        host_path(&receipt.workspace.join("target/debug/deps")),
+        host_path(&receipt.workspace.join("target/debug")),
+        host_path(&receipt.compiler.sysroot.join("lib")),
     ];
     if let Some(existing) = std::env::var_os(key) {
         paths.extend(std::env::split_paths(&existing));

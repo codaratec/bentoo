@@ -318,7 +318,7 @@ fn metadata_args(root: &Path) -> Vec<String> {
         "--format-version=1".into(),
         "--locked".into(),
         "--manifest-path".into(),
-        root.join("tools/bentoo-cli/Cargo.toml")
+        host_path(&root.join("tools/bentoo-cli/Cargo.toml"))
             .display()
             .to_string(),
     ]
@@ -450,11 +450,14 @@ pub(super) fn prepare(root: &Path, fresh: bool, cancel: &AtomicBool) -> io::Resu
     let mut env = BTreeMap::new();
     env.insert(
         "CARGO_TARGET_DIR".into(),
-        workspace.join("target").display().to_string(),
+        host_path(&workspace.join("target")).display().to_string(),
     );
     // Cargo itself must use the compiler whose bytes/version we sealed, even
     // if another rustc shim appears earlier on the inherited PATH later.
-    env.insert("RUSTC".into(), compiler.rustc.display().to_string());
+    env.insert(
+        "RUSTC".into(),
+        host_path(&compiler.rustc).display().to_string(),
+    );
     // A fresh target directory means Cargo's mtime cache cannot bless an old
     // executable. Reuse is only through our source/tool/config/hash receipt.
     let metadata = child(
@@ -472,7 +475,7 @@ pub(super) fn prepare(root: &Path, fresh: bool, cancel: &AtomicBool) -> io::Resu
         "--locked".into(),
         "--message-format=json".into(),
         "--manifest-path".into(),
-        root.join("tools/bentoo-cli/Cargo.toml")
+        host_path(&root.join("tools/bentoo-cli/Cargo.toml"))
             .display()
             .to_string(),
         "--jobs=1".into(),
