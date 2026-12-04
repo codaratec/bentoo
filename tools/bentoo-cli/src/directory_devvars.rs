@@ -11,7 +11,7 @@ mod sources;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
-pub(crate) use oracle::{bundle_original_lever, node_jwk_host_adapter};
+pub(crate) use oracle::{bundle_original_lever, bundle_original_logkeys, node_jwk_host_adapter};
 
 use std::{
     io,
