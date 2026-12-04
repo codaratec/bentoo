@@ -69,6 +69,17 @@ review copy; `model-keys --out slides/src/modelkeys.generated.ts` updates the
 source table through the retained artifact writer. No JavaScript engine runs
 in this generator.
 
+`display-table --check` derives the identity display-name refusal ranges directly
+from the complete pinned official Unicode 17.0 data in Rust. It checks the
+frozen identity fixture and both generated kernel/desktop tables without
+changing them. `--workspace NAME` creates a fresh owned review directory;
+`--target kernel|desktop --out FILE` writes one explicitly selected output through
+the retained single-link artifact writer. The ordinary generator requires no
+Node, browser, platform Unicode library or network. Its independent browser
+oracle first checks all native Unicode category classifications against the
+official data before running both complete original generators; incompatible
+browser Unicode versions receive no equivalence credit.
+
 `home-web-release-plan --site DIRECTORY --home-web --frame-origin URL --json`
 evaluates the original release helper's options, output containment, histories,
 public directory keys and held served-list gates. Optional keys must be supplied
@@ -184,6 +195,16 @@ clone. Commands use exact native mappings; shell compounds, unsupported
 arguments/conditions/environment variants/providers stay blocked. Reports bind
 actual copied source/artifacts, tool recipe, executable, environment and logs;
 pass reuse is disabled. Timeout/cancellation clean up the native process tree.
+
+`rust-tests --list` lists the reviewed individual CLI-package Cargo test
+contracts. `rust-tests --prepare --json` prepares fresh sealed native test
+executables; `rust-tests --suite cli --json` selects the ordinary CLI contract.
+`--fresh` requests fresh preparation instead of the verified preparation cache.
+Execution checks each selected libtest inventory, successful test body and final
+summary against the exact contract, with bounded output and actual tool/source
+evidence. This covers selected CLI-package commands. Workspace tests, rustdoc
+tests, composite shell steps and the full historical sweep remain separate;
+availability or a passing selected command cannot grant release eligibility.
 
 Child/provider reports include observed process-tree resident-memory peaks.
 Windows starts roots suspended and assigns their owned job before resuming,

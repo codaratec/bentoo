@@ -112,7 +112,7 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.extend(crate::source_file_tests::available_sources());
     native.push("scripts/test-ci-registered.ts".into());
     Ok(
-        json!({"format":1,"goal":"no Node in build, test, CI or release workflows","complete":false,"ci_scan_clear":remaining==0&&actions.is_empty(),"scope":"static CI inventory, not a transitive execution proof; full historical runner and release orchestration are still pending","workflow_files":paths.len(),"legacy_command_lines":remaining,"javascript_or_unreviewed_actions":actions.len(),"registered_legacy_test_rigs":rigs.len(),"native_equivalent_count":native.len(),"native_equivalents_available":native,"native_tooling":["site-prepare","model-keys","home-web-release-plan","deck-check","signin-serve","home-hosting-check","id-hosting-check","affected-plan","native-check","native-sweep","schema","site-assets","site-host","site-inventory","site-verify","webext-id","sign-signin-served","history-backfill","home-web-build","home-web-serve","sign-home-status","sign-home-web-served","webext-pack","id-pages","qr-page","guestbook-build","deck-assets-build","test-source-files","build-checked","shell-gate"],"commands":commands,"actions":actions,"legacy_test_rigs":rigs,"remaining_areas":["unported historical regression steps and strict/environment variants, nested-mutant lease propagation and complete sweep/release orchestration","complete site publication orchestration","remaining host/server, native watch/worker development and guestbook daemon workflows"]}),
+        json!({"format":1,"goal":"no Node in build, test, CI or release workflows","complete":false,"ci_scan_clear":remaining==0&&actions.is_empty(),"scope":"static CI inventory, not a transitive execution proof; full historical runner and release orchestration are still pending","workflow_files":paths.len(),"legacy_command_lines":remaining,"javascript_or_unreviewed_actions":actions.len(),"registered_legacy_test_rigs":rigs.len(),"native_equivalent_count":native.len(),"native_equivalents_available":native,"native_tooling":["display-table","rust-tests","site-prepare","model-keys","home-web-release-plan","deck-check","signin-serve","home-hosting-check","id-hosting-check","affected-plan","native-check","native-sweep","schema","site-assets","site-host","site-inventory","site-verify","webext-id","sign-signin-served","history-backfill","home-web-build","home-web-serve","sign-home-status","sign-home-web-served","webext-pack","id-pages","qr-page","guestbook-build","deck-assets-build","test-source-files","build-checked","shell-gate"],"native_tooling_boundaries":{"display-table":{"originals":["scripts/gen-display-table.ts","home/desktop/agent/gen-display-table.mjs"],"unicode":"17.0","default_mode":"read-only check","production_engine":"Rust with pinned complete official Unicode data","original_browser_oracle":"requires actual native category agreement for every Unicode code point"},"rust-tests":{"admitted_scope":"exact individual CLI-package Cargo test command contracts","workspace_test_credit":false,"doctest_credit":false,"composite_step_credit":false,"release_eligible":false}},"commands":commands,"actions":actions,"legacy_test_rigs":rigs,"remaining_areas":["unported historical regression steps and strict/environment variants, nested-mutant lease propagation and complete sweep/release orchestration","unadmitted Cargo workspace, doctest and composite-step contracts","complete site publication orchestration","remaining host/server, native watch/worker development and guestbook daemon workflows"]}),
     )
 }
 pub fn run(args: &[String]) -> io::Result<()> {
@@ -167,5 +167,49 @@ mod tests {
         assert_eq!(c.len(), 2);
         assert_eq!(c[0]["kind"], "native-denial-probe");
         assert_eq!(c[1]["kind"], "legacy-node-command");
+    }
+    #[test]
+    fn available_generator_and_cargo_tools_do_not_complete_the_migration() {
+        let stage =
+            crate::deck_assets::owned_stage(&std::env::temp_dir().canonicalize().unwrap()).unwrap();
+        fs::create_dir(stage.path.join(".github")).unwrap();
+        let report = inventory(&stage.path).unwrap();
+        assert_eq!(report["complete"], false);
+        let tools = report["native_tooling"].as_array().unwrap();
+        for command in ["display-table", "rust-tests"] {
+            assert_eq!(
+                tools
+                    .iter()
+                    .filter(|item| item.as_str() == Some(command))
+                    .count(),
+                1
+            );
+        }
+        let scope = &report["native_tooling_boundaries"]["rust-tests"];
+        for credit in [
+            "workspace_test_credit",
+            "doctest_credit",
+            "composite_step_credit",
+            "release_eligible",
+        ] {
+            assert_eq!(scope[credit], false);
+        }
+        assert_eq!(
+            report["native_tooling_boundaries"]["display-table"]["default_mode"],
+            "read-only check"
+        );
+        // Generators and Cargo execution are available tooling, not additional
+        // historical JavaScript test rigs. Keep the test inventory independent.
+        let expected = 4
+            + crate::script_tests::available_sources().len()
+            + crate::source_file_tests::available_sources().len();
+        assert_eq!(report["native_equivalent_count"], expected);
+        assert_eq!(
+            report["native_equivalents_available"]
+                .as_array()
+                .unwrap()
+                .len(),
+            expected
+        );
     }
 }
