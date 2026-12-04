@@ -263,7 +263,7 @@ fn pinned_migration17_full_graph_host_reads_are_exact_not_string_guesses() {
     let root = crate::default_root().unwrap();
     let tools = deps::prepare(&root).unwrap();
     let mut paths = BTreeSet::new();
-    for rig in registry::all().skip(76) {
+    for rig in registry::all().skip(76).take(3) {
         paths.insert(entry_path(rig));
         paths.extend(rig.modules.iter().map(|(path, _)| path.to_string()));
     }

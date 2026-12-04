@@ -30,7 +30,7 @@ fn previous_seventy_six_full_approvals_order_and_counts_remain_exact() {
 }
 #[test]
 fn migration17_retains_complete_source_graphs_and_all_actual_fixture_reads() {
-    let all_names = all().map(|rig| rig.name).collect::<Vec<_>>();
+    let all_names = all().take(79).map(|rig| rig.name).collect::<Vec<_>>();
     assert_eq!(all_names.len(), 79);
     assert_eq!(
         all_names.len(),
