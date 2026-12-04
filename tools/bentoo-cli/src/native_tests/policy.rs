@@ -135,6 +135,10 @@ const CONTRACTS: &[Contract] = &[
         "--bin", "bentoo", "directory_devvars", "--", "--include-ignored", "--test-threads=1"),
     contract!("guestbook-archive", TargetScope::Bin, Some("guestbook_ops"), Include, false, Some(1);
         "--bin", "bentoo", "guestbook_ops", "--", "--include-ignored", "--test-threads=1"),
+    contract!("directory-lever", TargetScope::Bin, Some("directory_lever"), Include, false, Some(1);
+        "--bin", "bentoo", "directory_lever", "--", "--include-ignored", "--test-threads=1"),
+    contract!("guestbook-reseed", TargetScope::Bin, Some("guestbook_reseed"), Include, false, Some(1);
+        "--bin", "bentoo", "guestbook_reseed", "--", "--include-ignored", "--test-threads=1"),
 ];
 
 pub(super) fn contracts() -> &'static [Contract] {
@@ -445,7 +449,7 @@ mod tests {
 
     #[test]
     fn finite_cargo_contracts_are_unique_and_exact() {
-        assert_eq!(contracts().len(), 37);
+        assert_eq!(contracts().len(), 39);
         let mut ids = BTreeSet::new();
         let mut commands = BTreeSet::new();
         for contract in contracts() {
@@ -513,6 +517,68 @@ mod tests {
         assert_eq!(original.original_args.len(), 4);
         assert_eq!(from_cargo_args(original.original_args), Some(original));
         assert_eq!(from_cargo_args(bounded.original_args), Some(bounded));
+    }
+
+    #[test]
+    fn operator_ci_contracts_keep_complete_ignored_suites_and_one_thread_only() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let workflow = std::fs::read_to_string(root.join(".github/workflows/ci.yml")).unwrap();
+        for (id, filter) in [
+            ("directory-lever", "directory_lever"),
+            ("guestbook-reseed", "guestbook_reseed"),
+        ] {
+            let contract = by_id(id).unwrap();
+            assert_eq!(contract.scope, TargetScope::Bin);
+            assert_eq!(contract.filter, Some(filter));
+            assert_eq!(contract.ignored, IgnoredMode::Include);
+            assert!(!contract.exact);
+            assert_eq!(contract.threads, Some(1));
+            let expected = [
+                "test",
+                "--locked",
+                "--manifest-path",
+                MANIFEST,
+                "--bin",
+                "bentoo",
+                filter,
+                "--",
+                "--include-ignored",
+                "--test-threads=1",
+            ];
+            assert_eq!(contract.original_args, expected);
+            let line = format!("run: cargo {}", expected.join(" "));
+            assert_eq!(
+                workflow
+                    .lines()
+                    .filter(|value| value.trim() == line)
+                    .count(),
+                1,
+                "the actual CI must run the complete finite {id} contract"
+            );
+            for (old, replacement) in [
+                ("--include-ignored", "--ignored"),
+                ("--test-threads=1", "--test-threads=2"),
+                ("--bin", "--test"),
+                (filter, "UNREVIEWED_FILTER"),
+            ] {
+                let altered = expected.map(|arg| if arg == old { replacement } else { arg });
+                assert!(
+                    from_cargo_args(&altered).is_none(),
+                    "unapproved {id} variant"
+                );
+            }
+            let mut shell = expected.to_vec();
+            shell.extend(["&&", "node", "UNREVIEWED"]);
+            assert!(from_cargo_args(&shell).is_none());
+        }
+        assert_eq!(
+            by_id("directory-devvars").unwrap().filter,
+            Some("directory_devvars")
+        );
+        assert_eq!(
+            by_id("guestbook-archive").unwrap().filter,
+            Some("guestbook_ops")
+        );
     }
 
     #[test]
