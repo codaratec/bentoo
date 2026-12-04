@@ -290,7 +290,7 @@ fn compare(input: &Value, original: &Value, key: &SigningKey) {
             }
             out
         }
-        Err(out) => out,
+        Err(out) => *out,
         _ => panic!("unexpected native fixture branch"),
     };
     assert_eq!(out.code, original_code);
@@ -457,8 +457,7 @@ fn lever_complete_original_cli_and_native_operator_match() {
             "complete original accepts this valid JS JSON"
         );
         let error = http::decode_json(raw.as_bytes())
-            .err()
-            .expect("native domain must be explicitly refused");
+            .expect_err("native domain must be explicitly refused");
         assert!(error
             .to_string()
             .contains("outside the admitted Rust response representation"));
@@ -498,8 +497,7 @@ fn lever_complete_original_cli_and_native_operator_match() {
             "try{await original.forbidden()}catch{};__homeSend({ok:true,denied});",
         ),
     )
-    .err()
-    .expect("caught unknown IO stays denied");
+    .expect_err("caught unknown IO stays denied");
     assert!(denied.to_string().contains("undeclared capability"));
     println!("directory-lever: {} complete original normal-CLI cases, whole command/output/counts/status parity, original keygen bytes, genuine signatures and sticky unknown/null-JSON controls passed; no original drill/worker credit",cases.len());
 }

@@ -77,6 +77,7 @@ pub fn run(args: &[String], default_root: &Path) -> io::Result<u8> {
     let parsed = match options::parse(&args) {
         Ok(v) => v,
         Err(v) => {
+            let v = *v;
             for line in v.logs {
                 println!("{line}")
             }
