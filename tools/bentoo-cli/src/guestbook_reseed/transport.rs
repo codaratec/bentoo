@@ -27,6 +27,10 @@ fn client(base: &reqwest::Url, allowed_path: &'static str) -> io::Result<blockin
             let url = attempt.url();
             if attempt.previous().len() > 20 {
                 attempt.error("guestbook redirect limit exceeded")
+            } else if allowed_path == "/guestbook-admin/seed"
+                && !matches!(attempt.status().as_u16(), 307 | 308)
+            {
+                attempt.error("seed redirect must preserve PUT method and body")
             } else if url.origin() != origin
                 || !url.username().is_empty()
                 || url.password().is_some()
