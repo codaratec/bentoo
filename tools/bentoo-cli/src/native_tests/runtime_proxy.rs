@@ -272,17 +272,6 @@ fn check_context(context: &Context) -> io::Result<()> {
         || context.proxy.parent() != Some(context.scope.as_path())
         || context.nonce != context.scope.join("nonce")
         || context.target.parent() != Some(context.workspace.as_path())
-        || context.workspace.parent()
-            != Some(
-                context
-                    .root
-                    .join("tools/bentoo-cli/.cache/rust-tests")
-                    .as_path(),
-            )
-        || !context
-            .workspace
-            .file_name()
-            .is_some_and(|name| name.to_string_lossy().starts_with("build-"))
         || context.rustdoc.parent() != Some(context.sysroot.join("bin").as_path())
         || context.rustdoc.file_name()
             != Some(OsStr::new(if cfg!(windows) {
@@ -293,6 +282,7 @@ fn check_context(context: &Context) -> io::Result<()> {
     {
         return Err(invalid("unsupported runtime rustdoc context ownership"));
     }
+    owned_workspace(&context.root, &context.workspace)?;
     crate::deck_assets::check_recipe(&context.root)?;
     let hold = crate::native_file_ops::hold_directory(&context.scope)?;
     if crate::deck_assets::handle_identity(hold.handle())? != context.scope_id
