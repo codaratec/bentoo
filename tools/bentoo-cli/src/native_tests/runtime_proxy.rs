@@ -458,7 +458,7 @@ fn classify(context: &Context, args: &[String], cwd: &Path) -> io::Result<Option
                             | "bentoo_mail_runtime"
                             | "serde_json"
                             | "ryu_js"
-                    ) || !canonical(cwd, path)?.starts_with(&context.target)
+                    ) || !context.artifacts.contains_key(&canonical(cwd, path)?)
                     {
                         return Err(invalid("rustdoc extern escaped reviewed target"));
                     }
