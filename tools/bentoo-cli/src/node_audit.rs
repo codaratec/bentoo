@@ -80,6 +80,21 @@ fn inspect(
         }
     }
 }
+fn rust_gate_scope() -> Value {
+    json!({
+        "admitted_scope":"only exact reviewed individual or whole five-phase Rust gate recipes",
+        "suites":["cli-fmt","cli-clippy","runtime","ci-core"],
+        "execution_status":"not executed by the static inventory",
+        "ci_core":{"original_phase_count":5,"complete_recipe_required":true,"cli_test_threads":2,"clippy":"all-targets with -Dwarnings"},
+        "runtime_workspace":{"manifest":"runtime/Cargo.toml","workspace_argument_required":true,"required_actual_rustdoc_test_calls":9,"zero_example_doc_calls_must_execute":true},
+        "generic_cargo_credit":false,
+        "generic_shell_credit":false,
+        "other_workspace_variant_credit":false,
+        "other_compound_variant_credit":false,
+        "unix_nested_execution":"blocked pending inherited lease contract",
+        "release_eligible":false
+    })
+}
 pub fn inventory(root: &Path) -> io::Result<Value> {
     let mut paths = vec![];
     files(&root.join(".github"), &mut paths)?;
@@ -112,7 +127,7 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.extend(crate::source_file_tests::available_sources());
     native.push("scripts/test-ci-registered.ts".into());
     Ok(
-        json!({"format":1,"goal":"no Node in build, test, CI or release workflows","complete":false,"ci_scan_clear":remaining==0&&actions.is_empty(),"scope":"static CI inventory, not a transitive execution proof; full historical runner and release orchestration are still pending","workflow_files":paths.len(),"legacy_command_lines":remaining,"javascript_or_unreviewed_actions":actions.len(),"registered_legacy_test_rigs":rigs.len(),"native_equivalent_count":native.len(),"native_equivalents_available":native,"native_tooling":["display-table","rust-tests","site-prepare","model-keys","home-web-release-plan","deck-check","signin-serve","home-hosting-check","id-hosting-check","affected-plan","native-check","native-sweep","schema","site-assets","site-host","site-inventory","site-verify","webext-id","sign-signin-served","history-backfill","home-web-build","home-web-serve","sign-home-status","sign-home-web-served","webext-pack","id-pages","qr-page","guestbook-build","deck-assets-build","test-source-files","build-checked","shell-gate"],"native_tooling_boundaries":{"display-table":{"originals":["scripts/gen-display-table.ts","home/desktop/agent/gen-display-table.mjs"],"unicode":"17.0","default_mode":"read-only check","production_engine":"Rust with pinned complete official Unicode data","original_browser_oracle":"requires actual native category agreement for every Unicode code point"},"rust-tests":{"admitted_scope":"exact individual CLI-package Cargo test command contracts","workspace_test_credit":false,"doctest_credit":false,"composite_step_credit":false,"release_eligible":false}},"commands":commands,"actions":actions,"legacy_test_rigs":rigs,"remaining_areas":["unported historical regression steps and strict/environment variants, nested-mutant lease propagation and complete sweep/release orchestration","unadmitted Cargo workspace, doctest and composite-step contracts","complete site publication orchestration","remaining host/server, native watch/worker development and guestbook daemon workflows"]}),
+        json!({"format":1,"goal":"no Node in build, test, CI or release workflows","complete":false,"ci_scan_clear":remaining==0&&actions.is_empty(),"scope":"static CI inventory, not a transitive execution proof; full historical runner and release orchestration are still pending","workflow_files":paths.len(),"legacy_command_lines":remaining,"javascript_or_unreviewed_actions":actions.len(),"registered_legacy_test_rigs":rigs.len(),"native_equivalent_count":native.len(),"native_equivalents_available":native,"native_tooling":["rust-gates","display-table","rust-tests","site-prepare","model-keys","home-web-release-plan","deck-check","signin-serve","home-hosting-check","id-hosting-check","affected-plan","native-check","native-sweep","schema","site-assets","site-host","site-inventory","site-verify","webext-id","sign-signin-served","history-backfill","home-web-build","home-web-serve","sign-home-status","sign-home-web-served","webext-pack","id-pages","qr-page","guestbook-build","deck-assets-build","test-source-files","build-checked","shell-gate"],"native_tooling_boundaries":{"display-table":{"originals":["scripts/gen-display-table.ts","home/desktop/agent/gen-display-table.mjs"],"unicode":"17.0","default_mode":"read-only check","production_engine":"Rust with pinned complete official Unicode data","original_browser_oracle":"requires actual native category agreement for every Unicode code point"},"rust-tests":{"admitted_scope":"exact individual CLI-package Cargo test command contracts","workspace_test_credit":false,"doctest_credit":false,"composite_step_credit":false,"release_eligible":false},"rust-gates":rust_gate_scope()},"commands":commands,"actions":actions,"legacy_test_rigs":rigs,"remaining_areas":["unported historical regression steps and strict/environment variants, nested-mutant lease propagation and complete sweep/release orchestration","other unadmitted Cargo, workspace, doctest and compound-step variants","complete site publication orchestration","remaining host/server, native watch/worker development and guestbook daemon workflows"]}),
     )
 }
 pub fn run(args: &[String]) -> io::Result<()> {
@@ -210,6 +225,72 @@ mod tests {
                 .unwrap()
                 .len(),
             expected
+        );
+    }
+    #[test]
+    fn exact_rust_gate_availability_does_not_grant_generic_or_release_credit() {
+        let stage =
+            crate::deck_assets::owned_stage(&std::env::temp_dir().canonicalize().unwrap()).unwrap();
+        fs::create_dir(stage.path.join(".github")).unwrap();
+        let report = inventory(&stage.path).unwrap();
+        assert_eq!(report["complete"], false);
+        assert_eq!(
+            report["native_tooling"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|value| value.as_str() == Some("rust-gates"))
+                .count(),
+            1
+        );
+        let gate = &report["native_tooling_boundaries"]["rust-gates"];
+        assert_eq!(
+            gate["suites"],
+            json!(["cli-fmt", "cli-clippy", "runtime", "ci-core"])
+        );
+        assert_eq!(gate["ci_core"]["original_phase_count"], 5);
+        assert_eq!(gate["ci_core"]["complete_recipe_required"], true);
+        assert_eq!(gate["ci_core"]["cli_test_threads"], 2);
+        assert_eq!(
+            gate["runtime_workspace"]["required_actual_rustdoc_test_calls"],
+            9
+        );
+        assert_eq!(
+            gate["runtime_workspace"]["zero_example_doc_calls_must_execute"],
+            true
+        );
+        for field in [
+            "generic_cargo_credit",
+            "generic_shell_credit",
+            "other_workspace_variant_credit",
+            "other_compound_variant_credit",
+            "release_eligible",
+        ] {
+            assert_eq!(gate[field], false);
+        }
+        assert_eq!(
+            gate["unix_nested_execution"],
+            "blocked pending inherited lease contract"
+        );
+        assert!(report["remaining_areas"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|value| value.as_str()
+                == Some("other unadmitted Cargo, workspace, doctest and compound-step variants")));
+        // The original rust-tests tool remains CLI-only even though another
+        // finite command now covers the specific runtime workspace contract.
+        assert_eq!(
+            report["native_tooling_boundaries"]["rust-tests"]["workspace_test_credit"],
+            false
+        );
+        assert_eq!(
+            report["native_tooling_boundaries"]["rust-tests"]["doctest_credit"],
+            false
+        );
+        assert_eq!(
+            report["native_tooling_boundaries"]["rust-tests"]["composite_step_credit"],
+            false
         );
     }
 }
