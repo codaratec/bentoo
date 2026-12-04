@@ -19015,3 +19015,29 @@ Coordination: Root owns shared private-file primitives, CLI integration and
 measured verification. Independent worktrees own directory configuration,
 archive operations and the next complete original SourceFS rigs. Full Node
 removal, full editor migration and release eligibility remain unfinished.
+
+## 2026-12-04 — Preserve observed host differences in the native operator proofs
+
+The complete serve rig passes a Uint8Array signature, while the other two new
+rigs pass ArrayBuffers. Only the serve profile admits that real visible byte
+window and copies it. Strings and other views remain refused. Freeze measured
+counts at 43/69/430, keeping the prior 76 tuples/order and 5,754 assertions
+unchanged. Preserve the complete encoding audit and independently check its
+actual input bytes/output before projection.
+
+The directory original-program test uses genuine Chrome WebCrypto with one
+explicit host adaptation: preserve the Node v24.11.1 P-256 private JWK member
+insertion order over the exact same exported values. Bind that order to the
+official Node sources, reject an unreviewed export shape, and retain the
+original seven DV assertions and whole two-file comparisons. Production Rust
+keeps the original Node output order. The directory port retains its original
+AGPL-3.0-only notice; app HTML does not incorporate the operator module.
+
+A two-file operator keeps both new-file owners through both non-consuming
+finish checks before releasing either. Failure cleanup uses the owned handles
+where available. Windows loopback test listeners may poll nonblocking accept,
+but every accepted stream explicitly enters blocking mode before its unchanged
+three-second read/write timeout. Empty EOF is not an HTTP request; partial
+headers and timeouts remain failures. Real empty-connection and delayed-header
+controls cover both cases. Original failure evidence stays retained alongside
+the successful final runs, with no full sweep or release credit.

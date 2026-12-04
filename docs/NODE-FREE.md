@@ -88,6 +88,8 @@ tools/bentoo-cli/target/release/bentoo convert --out local-converter
 | `id-pages --facts FILE --out DIRECTORY` / `--preview DIRECTORY` | Native privacy/deletion text-page assembly, escaped supplied facts, original text/planned-label rules and placeholder refusal. Preview cannot write inside a `site` tree. |
 | `qr-page [--out PATH] [--check]` | Native compression, original pinned QR SVG sources and CSP/page assembly. `--check` exercises the actual projector before replacing output. Defaults to the ignored local cache. |
 | `guestbook-build [--workspace NAME]` | Native P256/PKCS8/P1363 credentials, the full nine-slide document, public/owner separation, immutable epochs and exact previous-public archives in an owned private cache workspace. |
+| `guestbook-archive-pull --base ORIGIN --admin-key FILE --out DIRECTORY` | Explicit authenticated single-list archive backup, original duplicate/skip/HTTP continuation semantics, real HTTP and retained local write evidence. Does not reseed or publish. |
+| `directory-devvars --out FILE --key FILE` | Fresh local test directory/drill/log/VRF credentials; no-overwrite private creation and owned failure cleanup. Does not run the incident lever, drill or Worker server. |
 | `deck-assets-build [--workspace NAME] [--kind all\|gallery\|404\|announcement]` | Local four-gallery, 404 and announcement templates with their original embedded media/fonts, complete source/input hashes and a fresh private cache workspace. Does not publish. |
 | `build-checked` | Source-contract-guarded CI build; validates existing generated inputs before output and never repairs them. |
 | `shell-gate` | Full original conformance gate, including uncompressed shells, three carriers, hostile pack/preview controls and mutable save-source guards. |
@@ -1408,3 +1410,97 @@ guestbook archive/reseed operations, directory operator helpers and complete
 sweep/release/publication orchestration. Production signing keys, release
 publication and production deployment were not used. Full Node removal and
 full editor migration remain unfinished.
+
+## Native directory configuration and archive backup — 2026-12-04 (migration 17)
+
+`directory-devvars` ports the complete original lever `devvars` branch, including
+fresh directory/drill P-256 keys, challenge bytes, the Ed25519 log key and a valid
+P-256 VRF scalar. It reads no existing credentials and requires both output
+paths. Both owners remain held through successful synchronization and checks;
+failure can explicitly clean up the created objects. Windows sets a protected
+current-user ACL at creation and removes an owned file through its handle.
+Linux uses 0600, descriptor-relative creation and identity-checked cleanup,
+without claiming isolation from a hostile same-UID rename. This is not a
+cross-file atomic transaction. The port preserves the source service's AGPL
+notice; the native CLI records both component licenses. Standalone app shells
+do not incorporate the directory operator module.
+
+The original seven DV assertions and complete lever/log-key dependency graph
+execute in Chrome with genuine WebCrypto. Rust independently reconstructs the
+two complete output files from those fixture secrets. One explicit test-host
+difference preserves Node v24.11.1's P-256 JWK member insertion order over the
+same actual Chrome-exported members. It changes no key bytes or field values;
+the adapter checks the exact field set and rejects unreviewed exports. The
+complete original assertions and both whole-file comparisons remain intact.
+Production uses Rust cryptography, not this test adapter or Node.
+
+`guestbook-archive-pull` ports the complete original one-status-list loop with
+an explicit origin, admin-key file and output directory. Existing names are
+skipped without validating their bytes. Duplicate new keys are downloaded and
+written again, as in the original. Individual archive HTTP failures continue
+with exit zero and `allAvailableMirrored: false`; fatal status, shape, transport
+or local write failures remain failures. JSON separately records operation
+completion and that existing bytes were not verified. Unsafe filenames,
+unrepresentable JSON, cross-origin/non-archive credential redirects and bounded
+byte limits are refused. New/old write evidence is retained, and a pending
+uncertainty marker prevents the next run from blessing partial output.
+
+Three additional complete original SourceFS rigs execute without body changes:
+`webext-release` (43 assertions), `webext-serve` (69), and `devices` (430).
+All 79 rigs passed 6,296 assertions; the prior 76 approval tuples, order and
+5,754-assertion baseline remain fixed. New profiles expose only copied
+ArrayBuffer bytes and base64/base64url; only the serve rig additionally accepts
+its actual Uint8Array visible window. Strings, other views and unknown
+operations remain refused. Every encoding records actual input bytes and
+output for independent Rust verification before a narrow audit projection.
+The original full authenticated audit is retained. All 47 source-file
+capability/registry tests passed, including actual Chrome negative controls.
+
+Early failures remain evidence: strict SDDL-text comparison rejected the first
+private-file tests; the directory oracle initially used an invalid IIFE for
+original top-level await, then exposed the genuine Node/Chrome JWK ordering
+difference. The first SourceFS run rejected the serve rig's Uint8Array, while
+the prior 76 rigs and the other two new rigs passed. Initial Clippy found five
+style/type issues. The first complete archive batch passed the original-program
+oracle but failed its test server on an empty TCP EOF connection. Corrections
+retain the original assertions and deadlines, add explicit negative controls,
+and distinguish an empty non-request from a partial or timed-out HTTP request.
+Original failure logs were not replaced or relabeled as successful runs.
+
+Both new complete operator test commands are present in the native CI job and
+the finite `rust-tests` registry now has 37 contracts. Available historical test
+equivalents rise to 198; operator tools do not count as extra historical rigs.
+Required legacy validate coverage, native Worker development, the remaining
+directory incident operations, guestbook reseed/daemon orchestration and full
+sweep/release/publication remain unfinished. Strict global completion remains
+false. No production key, production network operation or release was used.
+
+Final local Windows / Rust 1.95.0 verification at `4949195b` passed format,
+strict all-target Clippy, and a complete default Cargo run across twenty CLI
+test images: 793 passed, zero failed, 74 declared ignored. The first default
+run had stopped after its main image (499 passed, one failed, 64 ignored);
+the remaining nineteen images had not executed. Its raw WinSock 10035 error
+exposed accepted sockets inheriting the test listener's nonblocking mode.
+Explicit blocking accepted sockets retain the original three-second read/write
+timeouts. A real delayed-header regression covers that race. The corrected
+archive suite passed all ten tests including its complete original-program
+Chrome oracle; directory configuration passed all eight including its original
+seven-assertion program. These overlap the default inventory and are not added
+together as another aggregate test count. The full SourceFS evidence also has
+an independent checksum/approval-tuple review. All eight existing app HTML
+files match the previous baseline byte for byte; no new app build or hosted
+Linux/CI execution is claimed. Four native PE denial fixtures remained active.
+
+The optimized build completed in 6m43s. Its three added original rigs passed
+again at their frozen 43/69/430 minima. Actual optimized CLI entry tests used
+a different process working directory from `--root`: directory creation,
+exit-two no-overwrite refusal, unchanged existing bytes, authenticated loopback
+archive GET order, duplicate binary writes, HTTP 404 continuation, explicit
+incomplete-mirror reporting and the idempotent next run all passed. CI
+registration passed 2,912 catalog assertions; it did not execute the historical
+rig collection. Strict node-audit intentionally exited one and retained
+`complete: false` (833 legacy CI command lines, 111 JavaScript/unreviewed
+actions, 614 historical rigs and 198 available native equivalents). No
+Node/npm/npx invocation was recorded. Checksums and scope/failure records are
+retained in `tools/bentoo-cli/.cache/migration17-final-proof.json`; this is local
+verification, not a hosted CI, complete historical sweep or publication receipt.
