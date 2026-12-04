@@ -9,12 +9,35 @@ use serde_json::{json, Value};
 use site_host::*;
 use std::{
     fs,
-    io::Read,
+    io::{self, Read},
     path::{Path, PathBuf},
     process::{Command, Stdio},
+    sync::atomic::{AtomicU64, Ordering},
     thread,
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
+
+static NEXT_FIXTURE: AtomicU64 = AtomicU64::new(0);
+
+fn create_fixture_base(parent: &Path, nonce: u128, next: &AtomicU64) -> io::Result<PathBuf> {
+    for _ in 0..128 {
+        let sequence = next
+            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
+            .map_err(|_| io::Error::other("site host fixture counter exhausted"))?;
+        let base = parent.join(format!(
+            "bentoo-site-host-test-{}-{nonce}-{sequence}",
+            std::process::id()
+        ));
+        match fs::create_dir(&base) {
+            Ok(()) => return Ok(base),
+            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,
+            Err(error) => return Err(error),
+        }
+    }
+    Err(io::Error::other(
+        "site host fixture collision retry budget exhausted",
+    ))
+}
 
 struct Fixture {
     parent: PathBuf,
@@ -29,11 +52,7 @@ impl Fixture {
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let base = parent.join(format!(
-            "bentoo-site-host-test-{}-{nonce}",
-            std::process::id()
-        ));
-        fs::create_dir(&base).unwrap();
+        let base = create_fixture_base(&parent, nonce, &NEXT_FIXTURE).unwrap();
         let root = base.join("repo");
         let tree = base.join("tree");
         fs::create_dir_all(root.join("site-src/host")).unwrap();
@@ -74,6 +93,37 @@ impl Fixture {
             );
         }
     }
+}
+#[test]
+fn same_clock_fixture_creation_is_unique_and_preserves_existing_paths() {
+    let fixture = Fixture::new();
+    let counter = AtomicU64::new(0);
+    let occupied = fixture
+        .base
+        .join(format!("bentoo-site-host-test-{}-42-0", std::process::id()));
+    fs::create_dir(&occupied).unwrap();
+    fs::write(occupied.join("sentinel"), b"keep existing path").unwrap();
+    let paths = thread::scope(|scope| {
+        let handles = (0..8)
+            .map(|_| scope.spawn(|| create_fixture_base(&fixture.base, 42, &counter).unwrap()))
+            .collect::<Vec<_>>();
+        handles
+            .into_iter()
+            .map(|handle| handle.join().unwrap())
+            .collect::<Vec<_>>()
+    });
+    assert_eq!(
+        paths
+            .iter()
+            .collect::<std::collections::BTreeSet<_>>()
+            .len(),
+        8
+    );
+    assert!(paths.iter().all(|path| path != &occupied && path.is_dir()));
+    assert_eq!(
+        fs::read(occupied.join("sentinel")).unwrap(),
+        b"keep existing path"
+    );
 }
 impl Drop for Fixture {
     fn drop(&mut self) {
