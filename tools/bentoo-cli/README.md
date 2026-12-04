@@ -470,6 +470,8 @@ runtime and Go compiler. SQLite Durable Objects, KV, R2, cron and Cache API
 use real built-in native services where required by its original configuration.
 This is a local development replacement for these three profiles; it does not
 publish a Worker, adopt old Miniflare storage, or implement generic Wrangler.
+The admitted runtime platforms are Windows x64 and Linux x64/arm64; only
+Windows was exercised locally for this increment. macOS remains unsupported.
 The eight editor applications keep their independent WASM files.
 
 The state path must be new on first use, with an existing direct parent.

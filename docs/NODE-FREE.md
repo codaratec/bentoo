@@ -1667,3 +1667,56 @@ the already checked direct object. This failure and the initial test fixture
 compile error remain retained. A native Go control also proved that disabling
 inline-script support can fold original split strings into closing tags;
 the compiler explicitly keeps safe escaping enabled and checks final output.
+
+After that launch correction, all three actual original services passed
+their integration bodies: directory signed incidents and spent nonces survive
+restart; relay WebSocket operations and binary R2 objects survive restart;
+guestbook preserves exact Unicode/full-document bytes and KV metadata.
+Native network logs prove a local fallback's external redirect was denied.
+An independent service audit checks 36 source tuples, source equality to the
+earlier revision, compiler/runtime receipts, private-file protection and the
+native denial log without exposing private variables.
+
+The combined Worker run recorded fourteen passing bodies and one failed watch
+fixture: the fixture had attempted random generation at module top level,
+which workerd correctly refuses. The fixture now initializes its boot identity
+inside the existing request handler. Its separate focused rerun passed, with
+four real generations, good reload, syntax/compiler refusal while old code
+remains available, one failed-start restoration, unchanged failed-source
+suppression, recovery after another edit and cancellation/port closure.
+The failed combined run remains failed evidence; these are separate phases,
+not a claimed fifteen-pass single invocation. No assertion or deadline was
+weakened.
+
+At corrected code f5d552af, format and all-target Clippy with warnings denied
+passed. The complete twenty-image default CLI run passed 852 bodies with zero
+failures and 85 explicitly ignored bodies. Focused browser/native integration
+phases overlap default bodies and must not be added to that aggregate. The first
+default attempt retains its 559-pass/one-failure/75-ignored result: one stale
+inventory assertion still listed newly covered local operations as missing.
+Its correction continues to require other Worker profiles/options, directory
+drill, complete guestbook regression and publication as remaining work, and
+strict inventory still refuses overall completion.
+
+The optimized build completed in 9m11s. Its actual CLI entries, launched from
+a different working directory, passed logkeys exits 0/0/1/2, Unicode public
+names, private-output checks and no-overwrite protection. The optimized sync
+profile answered the original HTTP route, established a real WebSocket room,
+stored twelve binary bytes in real R2/SQLite, exited after eight seconds and
+then returned an actual connection refusal on its closed port. Guestbook and
+directory prepare-only entries also passed without disclosing private values.
+The earlier debug-entry evidence and PowerShell/path/port-probe fixture
+failures remain separate records.
+
+The three added whole original rigs passed again from the optimized CLI at
+49/100/9 assertions. CI registration passed 2,912 assertions, without claiming
+execution of the full historical catalog. Strict node-audit intentionally
+returned one: complete remains false, with 833 legacy command lines, 111
+JavaScript/unreviewed actions, 614 historical rigs and 205 available native
+equivalents. No denied Node/npm/npx execution was recorded.
+
+The final local checksum and phase evidence is retained in
+tools/bentoo-cli/.cache/migration19-final-proof.json. These are local Windows
+checks. Full historical sweep, hosted CI/Linux execution, complete business
+Rust migration and release/publication remain unfinished. No production
+credential, production operation or publication was used.
