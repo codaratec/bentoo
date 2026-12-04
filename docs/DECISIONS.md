@@ -19041,3 +19041,46 @@ three-second read/write timeout. Empty EOF is not an HTTP request; partial
 headers and timeouts remain failures. Real empty-connection and delayed-header
 controls cover both cases. Original failure evidence stays retained alongside
 the successful final runs, with no full sweep or release credit.
+
+## 2026-12-04 — Native incident lever and full-document guestbook reseed
+
+Port the remaining documented lever CLI (`keygen`, `open`, `run`, `close`) to
+Rust cryptography and bounded native HTTP. Preserve the original dry default,
+plan-before-run order, cursor resume, immediate cursor output, pagination guard
+and exits zero through three. Keep the existing local devvars command separate.
+Keys are explicit and new key files never overwrite existing objects. Admit
+only the reviewed epoch/ISO time grammar and ordinary Rust JSON values; refuse
+unrepresentable valid JavaScript JSON explicitly instead of granting the
+original malformed-JSON fallback. Keep the original AGPL notice.
+
+Port the complete explicit-input guestbook reseed flow: unauthenticated public
+GET, application-hash early exit, full existing document in the fresh shell,
+dry mode and same-origin authenticated seed PUT. Original operational skips
+remain best-effort exit zero, while separate outcome/completion/attempt/ack
+fields report actual progress. Carry identity, room, walls, epoch and unknown
+fields through the splice. Preserve diagnostic-coercion failure branches
+without logging document secrets. Refuse original dollar-replacement damage
+before any PUT; do not silently repair the original and claim identical bytes.
+
+Both original complete programs and their helpers remain pinned Chrome test
+oracles, including genuine cryptography, exact requests, output and failure
+branches. Production commands use Rust. Loopback tests use fresh owned keys
+and servers; production credentials, live directory/guestbook operations and
+publication are outside this verification. Static inventory availability is
+not execution or historical-rig credit. The two exact Cargo CI contracts keep
+their ignored browser proofs and single-thread execution.
+
+The next four complete SourceFS rigs use one narrowly observed const-arrow
+assertion helper. Preserve its original initializer body and all assertions;
+observe actual calls with private authenticated initial/final evidence, and
+require observed failures to equal the original failure counter. The observer
+does not add filesystem, timer, environment or encoding capabilities. The old
+79 approval tuples/order and 6,296 assertions remain fixed. Keep the document
+save source LF on Windows because the unchanged layout rig inspects literal
+newlines in the actual source; never normalize only the test's virtual read.
+
+Coordination: Root owns shared source line-ending policy, CLI/CI integration
+and measured verification. Independent worktrees own the lever, reseed and
+four complete historical rigs. Native Worker development, remaining historical
+coverage, full editor migration and sweep/release/publication orchestration
+remain unfinished. Each app continues to carry its own separate WASM.

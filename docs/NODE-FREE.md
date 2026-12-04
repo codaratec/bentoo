@@ -69,10 +69,10 @@ tools/bentoo-cli/target/release/bentoo convert --out local-converter
 | `check` | Current runtimes/catalogs, semantic typechecks, native shell/splice checks and inspection of the actual packed JS for one own WASM and no other app's dormant payload. |
 | `test-runtime` | Actual Wasmi ABI/history checks, 2,000 floating-point patterns, 250 view fixtures, eight app boundaries and all 32 packaged isolation negative controls. |
 | `test-scripts` | 115 unchanged default source rigs with 88,338 original checks, plus three explicit original CI convergence variants with 46,452 checks and authenticated complete seed/step/actor evidence. Real timezone matrices and independent failure controls remain available. |
-| `test-source-files` | Seventy-six complete source-based rigs, 5,754 checks, bounded actual file/directory snapshots, original per-module URLs/filenames, an explicitly admitted root CWD and authenticated read/context evidence. Two body-seal filename expectations follow the bentoo rename; the adjustment is reported explicitly. |
+| `test-source-files` | Eighty-three complete source-based rigs, bounded actual file/directory snapshots, original per-module URLs/filenames, an explicitly admitted root CWD and authenticated read/context evidence. Two body-seal filename expectations follow the bentoo rename; the adjustment is reported explicitly. Measured assertions are recorded below. |
 | `model-keys` | Rust TypeScript AST generation/check of the original slides property table; fresh review copies and retained explicit output writes. |
 | `display-table` | Pure Rust Unicode 17 identity refusal-table generation/check from pinned official data; kernel and desktop outputs, fresh review workspaces and retained explicit writes. |
-| `rust-tests --suite NAME` | 37 exact individual CLI-package Cargo test contracts over sealed native executable bodies, full inventories and per-test results. Includes native development, directory configuration and guestbook archive contracts; whole-step and release credit remain excluded. |
+| `rust-tests --suite NAME` | 39 exact individual CLI-package Cargo test contracts over sealed native executable bodies, full inventories and per-test results. Includes native development, directory configuration/lever and guestbook archive/reseed contracts; whole-step and release credit remain excluded. |
 | `rust-gates --suite NAME` | Four finite suites: CLI format check, all-target Clippy, complete runtime workspace unit/rustdoc testing, and the exact five-command Cargo CI core. Physical tools, configuration, source and all reported runtime dependency artifacts are bound; other shell composites remain unadmitted. |
 | `home-web-release-plan` | Read-only original helper decisions, native command proposals and explicit outstanding key/output requirements. No release execution. |
 | `site-prepare` | Owned local site candidate, metadata-aware rsync replay and isolated Git difference; original release gates; no publication. |
@@ -90,6 +90,8 @@ tools/bentoo-cli/target/release/bentoo convert --out local-converter
 | `guestbook-build [--workspace NAME]` | Native P256/PKCS8/P1363 credentials, the full nine-slide document, public/owner separation, immutable epochs and exact previous-public archives in an owned private cache workspace. |
 | `guestbook-archive-pull --base ORIGIN --admin-key FILE --out DIRECTORY` | Explicit authenticated single-list archive backup, original duplicate/skip/HTTP continuation semantics, real HTTP and retained local write evidence. Does not reseed or publish. |
 | `directory-devvars --out FILE --key FILE` | Fresh local test directory/drill/log/VRF credentials; no-overwrite private creation and owned failure cleanup. Does not run the incident lever, drill or Worker server. |
+| `directory-lever keygen --out FILE` / `directory-lever ... open\|run\|close` | Rust P-256 signing and native HTTP; original dry/plan/paging/resume/exit behavior with explicit keys, bounded transport and admitted ISO/JSON forms. No directory drill or Worker server. |
+| `guestbook-reseed --base ORIGIN --admin-key FILE --shell FILE` | Explicit public GET, application-hash idempotence, complete document re-shell, dry mode and authenticated seed PUT. Reports best-effort skips separately from completed seeds; no daemon/deployment orchestration. |
 | `deck-assets-build [--workspace NAME] [--kind all\|gallery\|404\|announcement]` | Local four-gallery, 404 and announcement templates with their original embedded media/fonts, complete source/input hashes and a fresh private cache workspace. Does not publish. |
 | `build-checked` | Source-contract-guarded CI build; validates existing generated inputs before output and never repairs them. |
 | `shell-gate` | Full original conformance gate, including uncompressed shells, three carriers, hostile pack/preview controls and mutable save-source guards. |
@@ -1504,3 +1506,104 @@ actions, 614 historical rigs and 198 available native equivalents). No
 Node/npm/npx invocation was recorded. Checksums and scope/failure records are
 retained in `tools/bentoo-cli/.cache/migration17-final-proof.json`; this is local
 verification, not a hosted CI, complete historical sweep or publication receipt.
+
+## Native incident operations and document re-shelling — 2026-12-04 (migration 18)
+
+`directory-lever` now supplies the documented keygen/open/run/close flow with
+Rust P-256/SHA-256/P1363 signing, fresh 18-byte nonces and bounded native HTTP.
+Dry mode, plan-before-run, resume cursors, immediately flushed cursor output,
+the original 100,001-request pagination guard and exits zero through three are
+preserved. Keys and directory URLs are explicit; keygen never overwrites an
+existing file. The admitted time grammar is unsigned epoch milliseconds or
+supported valid Gregorian ISO forms. Other `Date.parse` forms remain refused.
+Valid JSON with unrepresentable numbers/surrogates and depth-exhausted input
+is explicitly unsupported; it never receives malformed-JSON fallback credit.
+No directory drill or Worker-server equivalence is claimed.
+
+`guestbook-reseed` supplies the complete explicit public-GET/hash/splice/dry/
+authenticated-PUT flow. The whole document, identity, room, walls, epoch and
+unknown fields survive re-shelling. The GET carries no admin credential; a PUT
+can follow only same-origin, method-preserving redirects on the seed route.
+Original best-effort operational skips still exit zero; outcome and separate
+completion/attempt/ack fields distinguish those branches from an actual seed.
+Original diagnostic-coercion failures remain skips without disclosing document
+secrets. Dollar-replacement damage is refused before PUT. No production default,
+implicit credential discovery, daemon roll or publication is introduced.
+
+The complete pinned original programs and helpers execute as Chrome oracles,
+with genuine WebCrypto and independent native signature checks. Lever passed
+all thirteen tests, including real signed loopback POSTs, streaming resume and
+JSON representation/depth controls. Reseed passed all eleven tests, including its
+whole original-program oracle and actual HTTP redirect, idempotence, input
+mutation, document-preservation and refusal controls. The original lever oracle
+has eighteen matched ordinary scenarios plus two explicitly unadmitted JSON
+domains; reseed has fifteen matched scenarios plus two explicit dollar-safety
+differences. Unsupported inputs receive no equivalence credit.
+
+Four more unchanged whole SourceFS rigs passed their measured assertion counts:
+`doc-layout` 12, `tokenize` 95, `codediff` 16 and `locale-resolve` 12. All 83 rigs
+passed 6,431 assertions, and all 52 source-file capability/registry tests passed,
+including the actual Chrome negative controls. Independent verification retained
+the full authenticated report and checked source/module bytes, observed helper
+calls, closed event fields and original failure-counter agreement. The prior
+79 approval tuples/order and 6,296 assertions remain fixed. The actual save
+source is kept LF on Windows and equals its committed bytes; virtual reads are
+not normalized to make the original layout assertion pass.
+
+The two exact new Cargo commands are registered in native CI; the finite
+`rust-tests` registry now contains 39 contracts. The original required Node
+validate gates remain until their complete replacements are ready. Operator
+tools add no historical-rig count. Initial fixture compilation and module-syntax
+failures, and the first strict Clippy failure, remain retained with their later
+corrections; none is relabeled as a successful initial run.
+
+Independent production review also found an initial authority-admission error
+that exited one but labeled its report as a best-effort skip. The guard now
+reports `Refused`; a new test checks missing and changed sources before inputs
+or HTTP. The preceding full 820-pass run and interrupted optimized build remain
+separate evidence. The corrected eleven-test reseed suite, including its whole
+original-program oracle, passed again. Debug CLI entry fixtures also exercised
+seven independently verified signed lever POSTs and the reseed dry/PUT/current
+sequence. Debug evidence is not optimized-build credit.
+
+At corrected production code `1e4e8b33`, format and all-target Clippy with
+warnings denied passed, followed by all twenty default CLI test images:
+821 passed, zero failed and 77 declared ignored. The focused operator/SourceFS
+browser proofs are recorded separately and overlap ordinary default bodies;
+their totals must not be added as another default-suite aggregate. All eight
+existing standalone app HTML files match the earlier baseline byte for byte.
+This batch does not claim a new eight-app build or offline UI rerun.
+
+The corrected optimized build completed in 4m28s. Its actual CLI entries used
+different process working directories from `--root`: all original lever exit
+codes, no-overwrite keygen, seven signed loopback POSTs, independent .NET
+P-256/P1363 low-S verification, fresh nonces and a cursor visible before the
+next reply passed. Reseed made exactly GET/GET/PUT/GET for dry/apply/current,
+with no public-GET credential and the complete document preserved. An extra
+empty-root refusal fixture first stopped at the required executable-recipe
+check rather than the intended authority guard; that failure is retained.
+The corrected fixture first supplies the unchanged complete native recipe and
+then proves actual CLI exit one with `refused` and no HTTP/PUT status.
+
+The four new original rigs passed again from the optimized executable at their
+frozen 12/95/16/12 counts. The original preview rig passed all 28 assertions,
+including encryption veto and hostile output controls. CI registration passed
+2,912 assertions; this inventories the catalog, not execution of all historical
+rigs. Strict node-audit intentionally exited one with `complete: false`: 833
+legacy command lines, 111 JavaScript/unreviewed actions, 614 registered original
+rigs and 202 available native equivalents. No denied Node/npm/npx invocation
+was recorded. Local checksum and phase evidence is retained in
+`tools/bentoo-cli/.cache/migration18-final-proof.json`.
+
+A separate native workerd 1.20261202.1 probe used only an owned counter Worker:
+real SQLite values 1/2 persisted to 3 across a process restart without Node.
+This does not migrate any actual directory, relay or guestbook service; native
+configuration/supervision and those services' complete proofs still need work.
+The first storage-path probe failure remains retained without a claimed
+diagnosis. No workerd command is added to the available-tool inventory.
+
+Required remaining historical coverage, native Worker development, directory
+drill/log-key operations, guestbook daemon, full editor migration and complete
+sweep/release/publication orchestration remain unfinished. This is local
+Windows verification, not hosted Linux/CI or production execution. No production
+credential, production network write, signing release or publication was used.
