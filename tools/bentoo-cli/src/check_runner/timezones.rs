@@ -96,7 +96,9 @@ mod tests {
                 .split_whitespace()
                 .collect::<Vec<_>>();
             let actual = invocation.args[3..]
-                .chunks_exact(2)
+                .as_chunks::<2>()
+                .0
+                .iter()
                 .map(|pair| pair[1].as_str())
                 .collect::<Vec<_>>();
             assert_eq!(actual, zones);

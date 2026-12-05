@@ -6,6 +6,43 @@ pub(crate) enum NamedSourceCounters {
     TypeChrome,
     SpacesMentions,
 }
+/// The completion protocol over a reviewed rig's own counter names. The entry
+/// itself is already authenticated by the registry pin; the names must be plain
+/// identifiers, so they can only read the rig's lexical counters.
+pub(crate) fn source_entry_with_counter_names(
+    source: &str,
+    checks: &str,
+    failures: &str,
+    terminal_token: Option<&str>,
+) -> io::Result<String> {
+    let plain = |name: &str| {
+        !name.is_empty()
+            && name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+            && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+    };
+    if !plain(checks) || !plain(failures) || checks == failures {
+        return Err(invalid(
+            "reviewed counter names must be distinct plain identifiers",
+        ));
+    }
+    if terminal_token.is_some_and(|s| s.len() != 64 || !s.bytes().all(|b| b.is_ascii_hexdigit())) {
+        return Err(invalid(
+            "named counter profile has the wrong terminal registration",
+        ));
+    }
+    let body = source
+        .strip_prefix("#!")
+        .and_then(|_| source.split_once('\n').map(|(_, rest)| rest))
+        .unwrap_or(source);
+    if let Some(token) = terminal_token {
+        let token = serde_json::to_string(token).map_err(invalid)?;
+        Ok(format!("__bentooSetTerminalCapture({token}, () => ({{checks:{checks}, failures:{failures}}}));\n{body}\n;__bentooTerminalFallthrough();\n"))
+    } else {
+        Ok(format!(
+            "{body}\n;__bentooDone({{checks:{checks}, failures:{failures}}});\n"
+        ))
+    }
+}
 pub(crate) fn source_entry_with_named_counters(
     source: &str,
     profile: NamedSourceCounters,

@@ -307,6 +307,7 @@ fn control(
                 audit_token: None,
             },
             variant: Some(runtime),
+            event_loop: None,
         },
     )
     .unwrap();

@@ -8,7 +8,7 @@ fn terminal_approvals_bind_every_original_byte_and_exact_final_exit() {
         .iter()
         .filter(|rig| rig.terminal.is_some())
         .collect::<Vec<_>>();
-    assert_eq!(approved.len(), 35);
+    assert_eq!(approved.len(), 36);
     let seal = TESTS.iter().find(|rig| rig.name == "form-seal").unwrap();
     assert!(
         seal.buffer && seal.terminal.is_some(),

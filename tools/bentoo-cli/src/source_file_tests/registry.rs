@@ -58,6 +58,11 @@ mod migration19;
 #[cfg(test)]
 #[path = "migration19_tests.rs"]
 mod migration19_tests;
+#[path = "migration20.rs"]
+mod migration20;
+#[cfg(test)]
+#[path = "migration20_tests.rs"]
+mod migration20_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -71,6 +76,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration17::MIGRATION17.iter())
         .chain(migration18::MIGRATION18.iter())
         .chain(migration19::MIGRATION19.iter())
+        .chain(migration20::MIGRATION20.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -91,8 +97,16 @@ pub(super) fn named_counter_profile(rig: &Rig) -> Option<crate::script_tests::Na
         _ => None,
     }
 }
+/// Reviewed rigs whose own counters are not named `checks`/`failures`.
+pub(super) fn counter_names(rig: &Rig) -> Option<(&'static str, &'static str)> {
+    match rig.name {
+        "type-fields" | "type-move" => Some(("checks", "bad")),
+        _ => None,
+    }
+}
 pub(super) fn counter_contract(rig: &Rig) -> &'static str {
     match rig.name {
+        "type-fields" | "type-move" => "checks/bad",
         "relay-auth" | "relay-broadcast" | "relay-blob-errors" => "observed exported ok/tally",
         "doc-layout" => "observed ok/FAILS.length",
         "tokenize" | "codediff" => "observed check/FAILS.length",
@@ -124,6 +138,29 @@ pub(super) fn utf8_buffer(rig: &Rig) -> bool {
     // Reuse the already reviewed read-only UTF-8 bridge; no general Node API.
     rig.name == "spaces-model"
 }
+/// Reviewed Node event-loop profile: real timers and the original Node global
+/// shape, with a manual completion that waits for the timer queue to idle.
+pub(super) fn event_loop(rig: &Rig) -> Option<u64> {
+    match rig.name {
+        "dash-share-dirty" | "dash-entryparse" | "dash-datavalid" | "dash-entry"
+        | "dash-filterui" | "dash-menu" => Some(15_000),
+        _ => None,
+    }
+}
+/// Reviewed TypeScript resolve-hook registrations. The native bundler already
+/// resolves and transforms what the original hook did, so the registration is
+/// only acknowledged (audited against the pinned hook), never executed.
+pub(super) fn ts_hooks(rig: &Rig) -> bool {
+    matches!(
+        rig.name,
+        "slides-alpha-refs"
+            | "slides-save-revisions"
+            | "slides-share"
+            | "slides-sync-allowlist"
+            | "type-fields"
+            | "type-move"
+    )
+}
 pub(super) fn css_hooks(rig: &Rig) -> bool {
     matches!(
         rig.name,
@@ -137,6 +174,18 @@ pub(super) fn css_hooks(rig: &Rig) -> bool {
             | "dash-condfmtui"
             | "dash-names"
             | "dash-surface"
+            | "dash-share-dirty"
+            | "dash-autosave"
+            | "dash-entryparse"
+            | "dash-frontier"
+            | "dash-xshift"
+            | "dash-datavalid"
+            | "dash-entry"
+            | "dash-filterui"
+            | "dash-find"
+            | "dash-menu"
+            | "dash-dashboard"
+            | "dash-panelrhythm"
     )
 }
 pub(super) fn ambient_keys(rig: &Rig) -> &'static [&'static str] {
@@ -178,6 +227,12 @@ pub(super) fn directory_rules(rig: &Rig) -> &'static [super::directories::Rule] 
             path: "dash/src",
             recursive: false,
             extensions: &["css"],
+        }],
+        // The original rig lists the panel sources and reads each one.
+        "dash-panelrhythm" => &[Rule {
+            path: "dash/src",
+            recursive: false,
+            extensions: &["ts", "css"],
         }],
         "slides-sync-notice" => &[Rule {
             path: "slides/src/i18n",

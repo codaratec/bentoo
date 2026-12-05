@@ -29,7 +29,7 @@ ports three foundational rigs; the historical full collection remains separate.
 `node-audit --json` lists that remaining migration work; `--strict` fails while
 full regression/release orchestration remains unfinished.
 
-`test-scripts --all` runs 115 original TypeScript regression rigs (88,338
+`test-scripts --all` runs 116 original TypeScript regression rigs (88,356
 checks) in isolated Chrome module workers, bundled by native esbuild and
 driven by Rust CDP. `--list` names the supported rigs; `--test type-math` selects
 one. Assertions and fixtures come from the existing scripts unchanged. Worker
@@ -41,16 +41,19 @@ Direct calls reject inherited nondefault flags read by the selected original
 rigs, including STRICT, seed/step/actor overrides and trace branches. They
 cannot silently run the default variant under a caller's custom environment.
 The four timezone suites still use explicit --timezone and actual Chrome zones.
-Thirty-five reviewed terminal-exit rigs retain their complete original source and
+Thirty-six reviewed terminal-exit rigs retain their complete original source and
 final success exit. Whole-source pins, a private registration capability and a
 separate unwind acknowledgement prevent early or caught exits from passing.
+One reviewed rig (`savequeue`) runs with the Node event-loop profile: real
+timers, the Node 24 global shape, and a manual completion that waits for the
+timer queue to become idle. Network and other workers stay refused.
 The form seal rig now runs all 132 original checks, including its fixed v1
 envelope, frame construction and malformed/canonical encoding controls.
 Its read-only byte capability admits UTF-8 and ASCII base64url, bounded to
 8 MiB; byteLength remains UTF-8 only. Mutation, reflection, other encodings
 and unreviewed byte APIs fail independently even if the script catches them.
 
-`test-source-files --all` runs 71 unchanged source-file rigs (5,541 checks).
+`test-source-files --all` runs 104 unchanged source-file rigs (7,641 checks).
 Rust snapshots only reviewed Git-visible files; native esbuild supplies each
 module's original file URL before bundling. The worker exposes finite UTF-8
 reads and declared missing paths, with separately authenticated read/hash/order

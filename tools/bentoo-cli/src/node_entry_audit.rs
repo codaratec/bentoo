@@ -63,13 +63,10 @@ fn source_launcher(path: &str) -> bool {
     }
     let name = path.rsplit('/').next().unwrap_or(path);
     let extension = name.rsplit('.').next().unwrap_or("");
-    if !matches!(
+    matches!(
         extension,
         "mjs" | "cjs" | "js" | "ts" | "sh" | "ps1" | "cmd" | "bat"
-    ) {
-        return false;
-    }
-    true
+    )
 }
 fn candidate(path: &str) -> bool {
     let name = path.rsplit('/').next().unwrap_or(path);

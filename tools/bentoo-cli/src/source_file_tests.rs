@@ -21,6 +21,8 @@ mod registry;
 mod snapshot;
 #[cfg(test)]
 mod tests;
+#[path = "source_file_tests/migration20_hooks.rs"]
+mod ts_hooks;
 
 use crate::{browser::Browser, deps, frontend, script_tests};
 use registry::Rig;
@@ -47,6 +49,14 @@ pub fn available_sources() -> Vec<String> {
         .map(|rig| format!("scripts/test-{}.{}", rig.name, rig.extension))
         .collect()
 }
+/// The reviewed source-file rigs that run with the Node event-loop profile.
+#[cfg(test)]
+pub(crate) fn event_loop_profiles() -> Vec<(&'static str, Option<u64>)> {
+    registry::all()
+        .map(|rig| (rig.name, registry::event_loop(rig)))
+        .filter(|(_, idle_ms)| idle_ms.is_some())
+        .collect()
+}
 pub fn native_invocation(args: &[&str]) -> bool {
     matches!(args, ["--all"])
         || matches!(args,["--test",name] if registry::all().any(|rig|rig.name==*name))
@@ -65,6 +75,7 @@ fn manifest(rig: &Rig) -> Vec<String> {
         .chain(rig.reads.iter().map(|p| p.to_string()))
         .chain(registry::optional_reads(rig).iter().map(|p| p.to_string()))
         .chain(rig.modules.iter().map(|(p, _)| p.to_string()))
+        .chain((registry::ts_hooks(rig)).then(|| ts_hooks::HOOK.to_string()))
         .collect()
 }
 struct Capability {
@@ -228,6 +239,7 @@ fn bundle(
 ) -> io::Result<String> {
     bundle_configured(esbuild, stage, entry, allowed, None, None)
 }
+#[cfg(test)]
 fn bundle_configured(
     esbuild: &Path,
     stage: &Path,
@@ -235,6 +247,17 @@ fn bundle_configured(
     allowed: &BTreeMap<PathBuf, String>,
     css: Option<&css_hooks::Contract>,
     assertions: Option<&migration16_assertions::Contract>,
+) -> io::Result<String> {
+    bundle_with_hooks(esbuild, stage, entry, allowed, css, assertions, None)
+}
+fn bundle_with_hooks(
+    esbuild: &Path,
+    stage: &Path,
+    entry: &Path,
+    allowed: &BTreeMap<PathBuf, String>,
+    css: Option<&css_hooks::Contract>,
+    assertions: Option<&migration16_assertions::Contract>,
+    ts: Option<&ts_hooks::Contract>,
 ) -> io::Result<String> {
     let output = stage.join("bundle.js");
     let meta = stage.join("bundle-meta.json");
@@ -258,7 +281,10 @@ fn bundle_configured(
         ));
     }
     if css.is_some() {
-        command.arg("--loader:.css=empty").arg(format!(
+        command.arg("--loader:.css=empty");
+    }
+    if css.is_some() || ts.is_some() {
+        command.arg(format!(
             "--alias:node:module={}",
             stage.join("capabilities/module.mjs").display()
         ));
@@ -359,11 +385,21 @@ fn validate_audits_for(
 ) -> io::Result<()> {
     validate_audits_with_css(result, snapshot, contract, None)
 }
+#[cfg(test)]
 fn validate_audits_with_css(
     result: &Value,
     snapshot: &Snapshot,
     contract: &ReadContract<'_>,
     css: Option<&css_hooks::Contract>,
+) -> io::Result<()> {
+    validate_audits_all(result, snapshot, contract, css, None)
+}
+fn validate_audits_all(
+    result: &Value,
+    snapshot: &Snapshot,
+    contract: &ReadContract<'_>,
+    css: Option<&css_hooks::Contract>,
+    ts: Option<&ts_hooks::Contract>,
 ) -> io::Result<()> {
     let ReadContract {
         required,
@@ -381,7 +417,13 @@ fn validate_audits_with_css(
         && context.is_none()
         && !*context_required
         && observed_helper.is_none()
-        && css.is_none();
+        && css.is_none()
+        && ts.is_none();
+    if css.is_some() && ts.is_some() {
+        return Err(invalid(
+            "CSS-only and TypeScript resolve hooks have no combined contract",
+        ));
+    }
     if css.is_some() && observed_helper.is_some() {
         return Err(invalid(
             "CSS hooks and observed helpers have no combined contract",
@@ -397,7 +439,17 @@ fn validate_audits_with_css(
     let mut helper_consumed = false;
     let mut helper_finalized = false;
     let mut css_registered = false;
+    let mut ts_registered = false;
     for (at, event) in events.iter().enumerate() {
+        if event["op"] == "ts-hook-registered" {
+            let ts = ts.ok_or_else(|| invalid("unapproved TypeScript resolve-hook audit"))?;
+            if ts_registered {
+                return Err(invalid("repeated TypeScript resolve-hook registration"));
+            }
+            ts.audit(event, at)?;
+            ts_registered = true;
+            continue;
+        }
         if event["op"] == "css-hook-registered" {
             let css = css.ok_or_else(|| invalid("unapproved CSS-only hook audit"))?;
             if css_registered {
@@ -511,6 +563,11 @@ fn validate_audits_with_css(
         }
         seen.insert(path);
     }
+    if ts.is_some() && !ts_registered {
+        return Err(invalid(
+            "original rig did not register its reviewed TypeScript resolve hook",
+        ));
+    }
     if css.is_some() && !css_registered {
         return Err(invalid(
             "original rig did not register its reviewed CSS-only hook",
@@ -579,6 +636,12 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
     let default_namespace = registry::default_fs_namespace(rig);
     let utf8_buffer = registry::utf8_buffer(rig);
     let css = css_hooks::Contract::capture(snapshot, rig)?;
+    let ts = ts_hooks::Contract::capture(snapshot, rig)?;
+    if css.is_some() && ts.is_some() {
+        return Err(invalid(
+            "CSS-only and TypeScript resolve hooks have no combined contract",
+        ));
+    }
     let mut capability =
         Capability::new(snapshot.table_with_directories(&allowed_reads, missing, rules)?)?;
     let assertions = migration16_assertions::Contract::capture(rig, source, &capability.key)?;
@@ -635,6 +698,13 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             &stage.path,
             "capabilities/module.mjs",
             &css.module(&capability.key)?,
+            &mut allowed,
+        )?;
+    } else if let Some(ts) = &ts {
+        write(
+            &stage.path,
+            "capabilities/module.mjs",
+            &ts.module(&capability.key)?,
             &mut allowed,
         )?;
     }
@@ -709,6 +779,8 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         observed.source
     } else if let Some(profile) = registry::named_counter_profile(rig) {
         script_tests::source_entry_with_named_counters(source, profile, token.as_deref())?
+    } else if let Some((checks, bad)) = registry::counter_names(rig) {
+        script_tests::source_entry_with_counter_names(source, checks, bad, token.as_deref())?
     } else {
         script_tests::source_entry(source, true, token.as_deref())?
     };
@@ -721,27 +793,40 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         &mut allowed,
         cwd,
     )?;
-    let bundled = bundle_configured(
+    let bundled = bundle_with_hooks(
         esbuild,
         &stage.path,
         &entry,
         &allowed,
         css.as_ref(),
         assertions.as_ref(),
+        ts.as_ref(),
     )?;
-    let (result, verdict) = script_tests::execute_worker_with_terminal_audit(
-        browser,
-        &stage.path,
-        &bundled,
-        rig.minimum,
-        utf8_buffer,
-        "UTC",
-        script_tests::WorkerAudit {
-            terminal_token: token.as_deref(),
-            trusted_bootstrap: &capability.bootstrap,
-            audit_token: Some(&capability.key),
-        },
-    )?;
+    let audit = script_tests::WorkerAudit {
+        terminal_token: token.as_deref(),
+        trusted_bootstrap: &capability.bootstrap,
+        audit_token: Some(&capability.key),
+    };
+    let (result, verdict) = match registry::event_loop(rig) {
+        Some(idle_ms) => script_tests::execute_worker_with_event_loop(
+            browser,
+            &stage.path,
+            &bundled,
+            rig.minimum,
+            utf8_buffer,
+            "UTC",
+            script_tests::EventLoopProfile { audit, idle_ms },
+        )?,
+        None => script_tests::execute_worker_with_terminal_audit(
+            browser,
+            &stage.path,
+            &bundled,
+            rig.minimum,
+            utf8_buffer,
+            "UTC",
+            audit,
+        )?,
+    };
     let error = verdict
         .and_then(|_| {
             let reads_only;
@@ -760,7 +845,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             } else {
                 &result
             };
-            validate_audits_with_css(
+            validate_audits_all(
                 audit_result,
                 snapshot,
                 &ReadContract {
@@ -773,6 +858,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
                     observed_helper,
                 },
                 css.as_ref(),
+                ts.as_ref(),
             )
         })
         .err()

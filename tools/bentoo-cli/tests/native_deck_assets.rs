@@ -384,7 +384,7 @@ fn decks_all_six_original_outputs_assets_template_identity_and_save_reopen() {
             saved_doc["slides"].as_array().unwrap().len(),
             artifact.slides
         );
-        let saved_path = fixture.path.join(format!("saved-{}", &artifact.file));
+        let saved_path = fixture.path.join(format!("saved-{}", artifact.file));
         fs::write(&saved_path, saved).unwrap();
         no_network(&mut first);
         first.command("Page.close", json!({})).unwrap();

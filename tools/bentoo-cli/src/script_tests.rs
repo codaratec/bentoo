@@ -18,6 +18,9 @@ mod fixtures;
 mod observed;
 pub(crate) use observed::{source_entry_observed, ObservedHelper};
 #[cfg(test)]
+#[path = "script_tests/event_loop_tests.rs"]
+mod event_loop_tests;
+#[cfg(test)]
 #[path = "script_tests/terminal_tests.rs"]
 mod terminal_tests;
 
@@ -29,6 +32,10 @@ struct SourceRig {
     failure_counter: bool,
     buffer: bool,
     terminal: Option<TerminalApproval>,
+    /// Reviewed Node event-loop profile: real timers and the original Node
+    /// global shape, with this idle deadline in milliseconds for a manual
+    /// completion. `None` keeps every timer and worker capability forbidden.
+    event_loop: Option<u64>,
 }
 #[derive(Clone, Copy)]
 struct TerminalApproval {
@@ -43,6 +50,7 @@ const fn rig(name: &'static str, minimum: usize) -> SourceRig {
         failure_counter: true,
         buffer: false,
         terminal: None,
+        event_loop: None,
     }
 }
 const fn asserting(
@@ -59,6 +67,7 @@ const fn asserting(
         failure_counter,
         buffer,
         terminal: None,
+        event_loop: None,
     }
 }
 const fn terminal(
@@ -108,7 +117,9 @@ pub(crate) fn terminal_registration_token() -> io::Result<String> {
     Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
 }
 mod named_counters;
-pub(crate) use named_counters::{source_entry_with_named_counters, NamedSourceCounters};
+pub(crate) use named_counters::{
+    source_entry_with_counter_names, source_entry_with_named_counters, NamedSourceCounters,
+};
 pub(crate) fn source_entry(
     source: &str,
     failure_counter: bool,
@@ -425,6 +436,17 @@ const TESTS: &[SourceRig] = &[
             false,
         )
     },
+    // Additional original rig reviewed in migration 20: its serialized writes
+    // are ordered by real timers, so it needs the Node event-loop profile.
+    SourceRig {
+        event_loop: Some(15_000),
+        ..terminal(
+            "savequeue",
+            18,
+            "74eb4fa96372d89d5f1c8824a0bb7110fda741425bbe8beda4eabc0e56d7a472",
+            false,
+        )
+    },
 ];
 const TIMEZONES: &[&str] = &[
     "UTC",
@@ -544,6 +566,7 @@ pub fn run(args: &[String]) -> io::Result<()> {
             failure_counter,
             buffer,
             terminal,
+            event_loop,
         } = test;
         let source_path = root.join(format!("scripts/test-{name}.ts"));
         let source = fs::read_to_string(&source_path)?;
@@ -624,34 +647,23 @@ pub fn run(args: &[String]) -> io::Result<()> {
         let bundle = fs::read_to_string(output)?;
         for timezone in &timezones {
             let minimum = variant.map_or(minimum, |variant| variant.minimum);
-            let (result, mut verdict) = if variant_runtime.is_some() {
-                execute_worker_configured(
-                    &browser,
-                    &stage.path,
-                    &bundle,
-                    minimum,
-                    buffer,
-                    timezone,
-                    WorkerExecution {
-                        audit: WorkerAudit {
-                            terminal_token: registration_token.as_deref(),
-                            trusted_bootstrap: "",
-                            audit_token: None,
-                        },
-                        variant: variant_runtime.as_ref(),
+            let (result, mut verdict) = execute_worker_configured(
+                &browser,
+                &stage.path,
+                &bundle,
+                minimum,
+                buffer,
+                timezone,
+                WorkerExecution {
+                    audit: WorkerAudit {
+                        terminal_token: registration_token.as_deref(),
+                        trusted_bootstrap: "",
+                        audit_token: None,
                     },
-                )?
-            } else {
-                execute_worker_with_terminal(
-                    &browser,
-                    &stage.path,
-                    &bundle,
-                    minimum,
-                    buffer,
-                    timezone,
-                    registration_token.as_deref(),
-                )?
-            };
+                    variant: variant_runtime.as_ref(),
+                    event_loop,
+                },
+            )?;
             if let Some(runtime) = &variant_runtime {
                 verdict = verdict.and_then(|_| runtime.validate(&result));
             }
@@ -752,6 +764,7 @@ fn execute_worker_in_timezone(
 ) -> io::Result<(Value, io::Result<()>)> {
     execute_worker_with_terminal(browser, stage, bundle, minimum, utf8_buffer, timezone, None)
 }
+#[cfg(test)]
 pub(crate) fn execute_worker_with_terminal(
     browser: &Browser,
     stage: &Path,
@@ -785,6 +798,7 @@ pub(crate) struct WorkerAudit<'a> {
 struct WorkerExecution<'a> {
     audit: WorkerAudit<'a>,
     variant: Option<&'a environment::Runtime>,
+    event_loop: Option<u64>,
 }
 
 /// A compiled source-file driver can install one authenticated evidence sink.
@@ -808,6 +822,40 @@ pub(crate) fn execute_worker_with_terminal_audit(
         WorkerExecution {
             audit,
             variant: None,
+            event_loop: None,
+        },
+    )
+}
+
+/// The Node event-loop profile of one reviewed rig: its authenticated audit
+/// channel and the idle deadline of its manual completion.
+pub(crate) struct EventLoopProfile<'a> {
+    pub(crate) audit: WorkerAudit<'a>,
+    pub(crate) idle_ms: u64,
+}
+/// One reviewed rig may run with the original Node event loop: real timers,
+/// the Node global shape, and a manual completion that waits for the timer
+/// queue to become idle. Network and workers stay refused.
+pub(crate) fn execute_worker_with_event_loop(
+    browser: &Browser,
+    stage: &Path,
+    bundle: &str,
+    minimum: usize,
+    utf8_buffer: bool,
+    timezone: &str,
+    profile: EventLoopProfile<'_>,
+) -> io::Result<(Value, io::Result<()>)> {
+    execute_worker_configured(
+        browser,
+        stage,
+        bundle,
+        minimum,
+        utf8_buffer,
+        timezone,
+        WorkerExecution {
+            audit: profile.audit,
+            variant: None,
+            event_loop: Some(profile.idle_ms),
         },
     )
 }
@@ -821,7 +869,19 @@ fn execute_worker_configured(
     timezone: &str,
     execution: WorkerExecution<'_>,
 ) -> io::Result<(Value, io::Result<()>)> {
-    let WorkerExecution { audit, variant } = execution;
+    let WorkerExecution {
+        audit,
+        variant,
+        event_loop,
+    } = execution;
+    if event_loop.is_some() && variant.is_some() {
+        return Err(invalid(
+            "reviewed seed variant has no combined event-loop profile",
+        ));
+    }
+    if event_loop.is_some_and(|ms| ms == 0 || ms > 60_000) {
+        return Err(invalid("event-loop idle deadline outside 1..=60000 ms"));
+    }
     let WorkerAudit {
         terminal_token,
         trusted_bootstrap,
@@ -878,8 +938,10 @@ fn execute_worker_configured(
     // The original module cannot name the bootstrap's private token/state or
     // invoke its unwind handler. Only the three read-only entry APIs cross it.
     let bundle_literal = serde_json::to_string(bundle).map_err(invalid)?;
+    let event_loop_enabled = event_loop.is_some();
+    let event_loop_idle_ms = event_loop.unwrap_or(0);
     let worker = format!(
-        "const __bentooTimezone={zone};const __bentooSourceEnvironment={variant_environment};const __bentooTerminalEnabled={terminal_success_exit};const __bentooEntryRegistrationToken={registration};\n{}\n{}\n{trusted_bootstrap}\n{variant_bootstrap}\nconst __bentooBundleURL=URL.createObjectURL(new Blob([{bundle_literal}],{{type:'text/javascript'}}));try {{ await import(__bentooBundleURL); }} catch(error) {{ if(!__bentooTerminalProtocol.unwind(error)) __bentooEmit({{kind:'failure', error:String(error?.stack || error),logs:__bentooLogs}}); }} finally {{ URL.revokeObjectURL(__bentooBundleURL); }}",
+        "const __bentooTimezone={zone};const __bentooSourceEnvironment={variant_environment};const __bentooTerminalEnabled={terminal_success_exit};const __bentooEntryRegistrationToken={registration};const __bentooEventLoopEnabled={event_loop_enabled};const __bentooEventLoopIdleMs={event_loop_idle_ms};\n{}\n{}\n{trusted_bootstrap}\n{variant_bootstrap}\nconst __bentooBundleURL=URL.createObjectURL(new Blob([{bundle_literal}],{{type:'text/javascript'}}));try {{ await import(__bentooBundleURL); }} catch(error) {{ if(!__bentooTerminalProtocol.unwind(error)) __bentooEmit({{kind:'failure', error:String(error?.stack || error),logs:__bentooLogs}}); }} finally {{ URL.revokeObjectURL(__bentooBundleURL); }}",
         include_str!("script_tests/worker.js"),
         if utf8_buffer {
             include_str!("script_tests/buffer.js")
@@ -915,6 +977,23 @@ fn execute_worker_configured(
                 _ if std::time::Instant::now() >= until => {
                     break Err(invalid(
                         "reviewed source variant exceeded its 120-second worker deadline",
+                    ))
+                }
+                _ => std::thread::sleep(std::time::Duration::from_millis(50)),
+            }
+        }
+    } else if let Some(idle_ms) = event_loop {
+        // The reviewed idle watchdog reports first; the driver only outlives it.
+        let until = std::time::Instant::now()
+            + std::time::Duration::from_millis(idle_ms)
+            + std::time::Duration::from_secs(5);
+        loop {
+            match page.evaluate(condition) {
+                Ok(value) if value == true => break Ok(()),
+                Err(error) => break Err(error),
+                _ if std::time::Instant::now() >= until => {
+                    break Err(invalid(
+                        "reviewed event-loop rig exceeded its idle deadline without a report",
                     ))
                 }
                 _ => std::thread::sleep(std::time::Duration::from_millis(50)),

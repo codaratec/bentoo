@@ -21,9 +21,19 @@ static NEXT_FIXTURE: AtomicU64 = AtomicU64::new(0);
 
 fn create_fixture_base(parent: &Path, nonce: u128, next: &AtomicU64) -> io::Result<PathBuf> {
     for _ in 0..128 {
-        let sequence = next
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
-            .map_err(|_| io::Error::other("site host fixture counter exhausted"))?;
+        // The `compare_exchange` loop is std's own `fetch_update` body, spelled
+        // out for the crate's declared rust-version, where the renamed
+        // `try_update` does not exist yet.
+        let mut current = next.load(Ordering::Relaxed);
+        let sequence = loop {
+            let Some(following) = current.checked_add(1) else {
+                return Err(io::Error::other("site host fixture counter exhausted"));
+            };
+            match next.compare_exchange(current, following, Ordering::Relaxed, Ordering::Relaxed) {
+                Ok(_) => break current,
+                Err(observed) => current = observed,
+            }
+        };
         let base = parent.join(format!(
             "bentoo-site-host-test-{}-{nonce}-{sequence}",
             std::process::id()

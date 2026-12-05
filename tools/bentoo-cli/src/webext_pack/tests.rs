@@ -494,11 +494,12 @@ fn webext_real_packaged_extension_loads_in_chrome() {
     crate::guestbook::private_dir(&unpacked).unwrap();
     let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
     assert_eq!(zip.len(), validation.payload.len());
-    for i in 0..zip.len() {
+    // The lengths are equal above, so the payload enumerates the whole archive.
+    for (i, expected) in validation.payload.iter().enumerate() {
         use std::io::Read;
         let mut entry = zip.by_index(i).unwrap();
         let name = entry.name().to_string();
-        assert_eq!(&name, &validation.payload[i]);
+        assert_eq!(&name, expected);
         assert!(entry.enclosed_name().is_some());
         let mut content = vec![];
         entry.read_to_end(&mut content).unwrap();
