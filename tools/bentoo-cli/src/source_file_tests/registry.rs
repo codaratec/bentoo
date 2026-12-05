@@ -63,6 +63,11 @@ mod migration20;
 #[cfg(test)]
 #[path = "migration20_tests.rs"]
 mod migration20_tests;
+#[path = "migration21.rs"]
+mod migration21;
+#[cfg(test)]
+#[path = "migration21_tests.rs"]
+mod migration21_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -77,6 +82,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration18::MIGRATION18.iter())
         .chain(migration19::MIGRATION19.iter())
         .chain(migration20::MIGRATION20.iter())
+        .chain(migration21::MIGRATION21.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -86,6 +92,7 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         "doc-layout" | "tokenize" | "codediff" => "process.exit(FAILS.length ? 1 : 0)",
         "type-micro" => "process.exit(failures ? 1 : 0);",
         "spaces-mentions" => "process.exit(failed ? 1 : 0)",
+        "layouts" => "if (failures) process.exit(1)",
         _ => "process.exit(failures ? 1 : 0)",
     }
 }
@@ -157,6 +164,7 @@ pub(super) fn ts_hooks(rig: &Rig) -> bool {
             | "slides-save-revisions"
             | "slides-share"
             | "slides-sync-allowlist"
+            | "slides-countup-number"
             | "type-fields"
             | "type-move"
     )
