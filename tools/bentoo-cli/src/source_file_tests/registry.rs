@@ -113,6 +113,11 @@ mod migration30;
 #[cfg(test)]
 #[path = "migration30_tests.rs"]
 mod migration30_tests;
+#[path = "migration31.rs"]
+mod migration31;
+#[cfg(test)]
+#[path = "migration31_tests.rs"]
+mod migration31_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -137,6 +142,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration28::MIGRATION28.iter())
         .chain(migration29::MIGRATION29.iter())
         .chain(migration30::MIGRATION30.iter())
+        .chain(migration31::MIGRATION31.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -144,7 +150,7 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         "relay-broadcast" => "finish('test-relay-broadcast')",
         "relay-blob-errors" => "finish('relay blob errors')",
         "doc-layout" | "tokenize" | "codediff" => "process.exit(FAILS.length ? 1 : 0)",
-        "type-micro" => "process.exit(failures ? 1 : 0);",
+        "type-micro" | "draw-spatial" => "process.exit(failures ? 1 : 0);",
         "spaces-mentions" => "process.exit(failed ? 1 : 0)",
         "type-image" | "type-print" | "type-blocks" | "type-toc" | "type-layout" | "type-cite"
         | "type-model" | "type-find" | "type-comments" => "if (failures) process.exit(1);",
@@ -165,7 +171,9 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "spaces-caret"
         | "sync-parent-text"
         | "spaces-calc"
-        | "sync-spaces" => "if (failures) process.exit(1)",
+        | "sync-spaces"
+        | "type-restore-gate"
+        | "dash-formula-dialog" => "if (failures) process.exit(1)",
         _ => "process.exit(failures ? 1 : 0)",
     }
 }
@@ -260,6 +268,7 @@ pub(super) fn ts_hooks(rig: &Rig) -> bool {
             | "slides-countup-number"
             | "type-fields"
             | "type-move"
+            | "type-restore-gate"
     )
 }
 pub(super) fn css_hooks(rig: &Rig) -> bool {
@@ -287,6 +296,9 @@ pub(super) fn css_hooks(rig: &Rig) -> bool {
             | "dash-menu"
             | "dash-dashboard"
             | "dash-panelrhythm"
+            | "dash-attrs"
+            | "dash-formula-dialog"
+            | "dash-colours"
     )
 }
 pub(super) fn ambient_keys(rig: &Rig) -> &'static [&'static str] {
