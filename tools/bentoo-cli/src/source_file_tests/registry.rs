@@ -78,6 +78,11 @@ mod migration23;
 #[cfg(test)]
 #[path = "migration23_tests.rs"]
 mod migration23_tests;
+#[path = "migration24.rs"]
+mod migration24;
+#[cfg(test)]
+#[path = "migration24_tests.rs"]
+mod migration24_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -95,6 +100,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration21::MIGRATION21.iter())
         .chain(migration22::MIGRATION22.iter())
         .chain(migration23::MIGRATION23.iter())
+        .chain(migration24::MIGRATION24.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -104,8 +110,9 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         "doc-layout" | "tokenize" | "codediff" => "process.exit(FAILS.length ? 1 : 0)",
         "type-micro" => "process.exit(failures ? 1 : 0);",
         "spaces-mentions" => "process.exit(failed ? 1 : 0)",
-        "layouts" | "slides-measure-geom" | "draw-preview" | "talk-md" => "if (failures) process.exit(1)",
-        "type-image" => "if (failures) process.exit(1);",
+        "type-image" | "type-print" => "if (failures) process.exit(1);",
+        "layouts" | "slides-measure-geom" | "draw-preview" | "talk-md"
+        => "if (failures) process.exit(1)",
         _ => "process.exit(failures ? 1 : 0)",
     }
 }
@@ -163,7 +170,7 @@ pub(super) fn utf8_buffer(rig: &Rig) -> bool {
 pub(super) fn event_loop(rig: &Rig) -> Option<u64> {
     match rig.name {
         "dash-share-dirty" | "dash-entryparse" | "dash-datavalid" | "dash-entry"
-        | "dash-filterui" | "dash-menu" => Some(15_000),
+        | "dash-filterui" | "dash-menu" | "savequeue" => Some(15_000),
         _ => None,
     }
 }

@@ -80,6 +80,7 @@ fn only_the_reviewed_rigs_declare_the_event_loop_profile() {
             ("dash-entry", Some(15_000)),
             ("dash-filterui", Some(15_000)),
             ("dash-menu", Some(15_000)),
+            ("savequeue", Some(15_000)),
         ]
     );
 }
