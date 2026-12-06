@@ -123,6 +123,11 @@ mod migration32;
 #[cfg(test)]
 #[path = "migration32_tests.rs"]
 mod migration32_tests;
+#[path = "migration33.rs"]
+mod migration33;
+#[cfg(test)]
+#[path = "migration33_tests.rs"]
+mod migration33_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -149,6 +154,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration30::MIGRATION30.iter())
         .chain(migration31::MIGRATION31.iter())
         .chain(migration32::MIGRATION32.iter())
+        .chain(migration33::MIGRATION33.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -161,7 +167,10 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         "type-track" => "if (bad) process.exit(1);",
         "type-store" => "if (failures) process.exit(1);",
         "type-image" | "type-print" | "type-blocks" | "type-toc" | "type-layout" | "type-cite"
-        | "type-model" | "type-find" | "type-comments" => "if (failures) process.exit(1);",
+        | "type-model" | "type-find" | "type-comments" | "type-xref" | "type-math"
+        | "type-styles" => {
+            "if (failures) process.exit(1);"
+        }
         "layouts"
         | "slides-measure-geom"
         | "draw-preview"
