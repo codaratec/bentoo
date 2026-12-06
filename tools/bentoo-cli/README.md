@@ -53,7 +53,10 @@ Its read-only byte capability admits UTF-8 and ASCII base64url, bounded to
 8 MiB; byteLength remains UTF-8 only. Mutation, reflection, other encodings
 and unreviewed byte APIs fail independently even if the script catches them.
 
-`test-source-files --all` runs 150 unchanged source-file rigs (9,343 checks).
+`test-source-files --all` runs 155 unchanged source-file rigs (9,620 checks).
+The pinned `sync-spaces` source is unchanged; only its external
+`export { SPACES_SHAPE }` is stripped from the reviewed execution copy, and the
+adjustment is reported with the evidence.
 Rust snapshots only reviewed Git-visible files; native esbuild supplies each
 module's original file URL before bundling. The worker exposes finite UTF-8
 reads and declared missing paths, with separately authenticated read/hash/order

@@ -108,6 +108,11 @@ mod migration29;
 #[cfg(test)]
 #[path = "migration29_tests.rs"]
 mod migration29_tests;
+#[path = "migration30.rs"]
+mod migration30;
+#[cfg(test)]
+#[path = "migration30_tests.rs"]
+mod migration30_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -131,6 +136,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration27::MIGRATION27.iter())
         .chain(migration28::MIGRATION28.iter())
         .chain(migration29::MIGRATION29.iter())
+        .chain(migration30::MIGRATION30.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -140,12 +146,26 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         "doc-layout" | "tokenize" | "codediff" => "process.exit(FAILS.length ? 1 : 0)",
         "type-micro" => "process.exit(failures ? 1 : 0);",
         "spaces-mentions" => "process.exit(failed ? 1 : 0)",
-        "type-image" | "type-print" | "type-blocks" | "type-toc" | "type-layout"
-        | "type-cite" | "type-model" => "if (failures) process.exit(1);",
-        "layouts" | "slides-measure-geom" | "draw-preview" | "talk-md"
-        | "dash-canvascells" | "dash-chartbind" | "dash-model" | "dash-store"
-        | "crdt-delprop" | "sync-flat" | "theme" | "sync-shape" | "preview"
-        | "slide-store" | "spaces-caret" => "if (failures) process.exit(1)",
+        "type-image" | "type-print" | "type-blocks" | "type-toc" | "type-layout" | "type-cite"
+        | "type-model" | "type-find" | "type-comments" => "if (failures) process.exit(1);",
+        "layouts"
+        | "slides-measure-geom"
+        | "draw-preview"
+        | "talk-md"
+        | "dash-canvascells"
+        | "dash-chartbind"
+        | "dash-model"
+        | "dash-store"
+        | "crdt-delprop"
+        | "sync-flat"
+        | "theme"
+        | "sync-shape"
+        | "preview"
+        | "slide-store"
+        | "spaces-caret"
+        | "sync-parent-text"
+        | "spaces-calc"
+        | "sync-spaces" => "if (failures) process.exit(1)",
         _ => "process.exit(failures ? 1 : 0)",
     }
 }
@@ -182,13 +202,33 @@ pub(super) fn strict_assertions(rig: &Rig) -> bool {
     matches!(rig.name, "bentoo-brand" | "rust-runtime")
 }
 pub(super) fn source_adjustment(rig: &Rig) -> Option<serde_json::Value> {
-    (rig.name == "body-seal").then(||serde_json::json!({
-        "kind":"reviewed-branding-expectations",
-        "baseline_normalized_sha256":"e182762a3b0ae06127dbb13fa1d395618d61a0e8b8cb8c4dd733548298fd1b95",
-        "changed_filename_expectations":2,
-        "retained_checks":38,
-        "detail":"Bento_Test[...].bento.html -> bentoo_Test[...].bento.html; other source bytes/assertions unchanged"
-    }))
+    match rig.name {
+        "body-seal" => Some(serde_json::json!({
+            "kind":"reviewed-branding-expectations",
+            "baseline_normalized_sha256":"e182762a3b0ae06127dbb13fa1d395618d61a0e8b8cb8c4dd733548298fd1b95",
+            "changed_filename_expectations":2,
+            "retained_checks":38,
+            "detail":"Bento_Test[...].bento.html -> bentoo_Test[...].bento.html; other source bytes/assertions unchanged"
+        })),
+        "sync-spaces" => Some(serde_json::json!({
+            "kind":"reviewed-entry-reexport-stripped",
+            "removed_exports":1,
+            "removed_statement":"export { SPACES_SHAPE }",
+            "retained_checks":16,
+            "detail":"Only the entry's external re-export is stripped from the reviewed execution copy; imports, assertions and the pinned original file are unchanged"
+        })),
+        _ => None,
+    }
+}
+/// Reviewed execution-copy adaptation. The original file is always pinned and
+/// approved first; only the named statement is removed from the worker copy.
+pub(super) fn entry_adaptation<'a>(rig: &Rig, source: &'a str) -> std::borrow::Cow<'a, str> {
+    const STATEMENT: &str = "export { SPACES_SHAPE }";
+    if rig.name != "sync-spaces" {
+        return std::borrow::Cow::Borrowed(source);
+    }
+    debug_assert_eq!(source.matches(STATEMENT).count(), 1);
+    std::borrow::Cow::Owned(source.replace(STATEMENT, ""))
 }
 pub(super) fn default_fs_namespace(rig: &Rig) -> bool {
     rig.name == "spaces-model"
@@ -253,7 +293,8 @@ pub(super) fn ambient_keys(rig: &Rig) -> &'static [&'static str] {
     match rig.name {
         "webauthn" => &["WEBAUTHN_FIXTURE"],
         "devices" => &["DEVICE_FIXTURE"],
-        "spaces-model" => &["TZ"],
+        "spaces-model" | "spaces-calc" => &["TZ"],
+        "sync-spaces" => &["SEEDS", "STEPS", "ACTORS", "STRICT"],
         _ => &[],
     }
 }

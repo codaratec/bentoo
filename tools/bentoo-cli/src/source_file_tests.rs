@@ -607,6 +607,8 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
     let source_name = entry_path(rig);
     let source = snapshot.text(&source_name)?;
     approval(source, rig.pin)?;
+    let adapted_source = registry::entry_adaptation(rig, source);
+    let source = adapted_source.as_ref();
     let token = rig
         .terminal
         .then(script_tests::terminal_registration_token)
