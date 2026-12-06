@@ -88,6 +88,11 @@ mod migration25;
 #[cfg(test)]
 #[path = "migration25_tests.rs"]
 mod migration25_tests;
+#[path = "migration26.rs"]
+mod migration26;
+#[cfg(test)]
+#[path = "migration26_tests.rs"]
+mod migration26_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -107,6 +112,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration23::MIGRATION23.iter())
         .chain(migration24::MIGRATION24.iter())
         .chain(migration25::MIGRATION25.iter())
+        .chain(migration26::MIGRATION26.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -116,9 +122,10 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         "doc-layout" | "tokenize" | "codediff" => "process.exit(FAILS.length ? 1 : 0)",
         "type-micro" => "process.exit(failures ? 1 : 0);",
         "spaces-mentions" => "process.exit(failed ? 1 : 0)",
-        "type-image" | "type-print" => "if (failures) process.exit(1);",
+        "type-image" | "type-print" | "type-blocks" | "type-toc" | "type-layout"
+        => "if (failures) process.exit(1);",
         "layouts" | "slides-measure-geom" | "draw-preview" | "talk-md"
-        | "dash-canvascells" | "dash-chartbind" | "dash-model"
+        | "dash-canvascells" | "dash-chartbind" | "dash-model" | "dash-store"
         => "if (failures) process.exit(1)",
         _ => "process.exit(failures ? 1 : 0)",
     }
@@ -177,7 +184,7 @@ pub(super) fn utf8_buffer(rig: &Rig) -> bool {
 pub(super) fn event_loop(rig: &Rig) -> Option<u64> {
     match rig.name {
         "dash-share-dirty" | "dash-entryparse" | "dash-datavalid" | "dash-entry"
-        | "dash-filterui" | "dash-menu" | "savequeue" => Some(15_000),
+        | "dash-filterui" | "dash-menu" | "savequeue" | "dash-store" => Some(15_000),
         _ => None,
     }
 }
