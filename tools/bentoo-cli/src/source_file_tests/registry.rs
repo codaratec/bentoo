@@ -83,6 +83,11 @@ mod migration24;
 #[cfg(test)]
 #[path = "migration24_tests.rs"]
 mod migration24_tests;
+#[path = "migration25.rs"]
+mod migration25;
+#[cfg(test)]
+#[path = "migration25_tests.rs"]
+mod migration25_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -101,6 +106,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration22::MIGRATION22.iter())
         .chain(migration23::MIGRATION23.iter())
         .chain(migration24::MIGRATION24.iter())
+        .chain(migration25::MIGRATION25.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -112,6 +118,7 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         "spaces-mentions" => "process.exit(failed ? 1 : 0)",
         "type-image" | "type-print" => "if (failures) process.exit(1);",
         "layouts" | "slides-measure-geom" | "draw-preview" | "talk-md"
+        | "dash-canvascells" | "dash-chartbind" | "dash-model"
         => "if (failures) process.exit(1)",
         _ => "process.exit(failures ? 1 : 0)",
     }
