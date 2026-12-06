@@ -128,6 +128,11 @@ mod migration33;
 #[cfg(test)]
 #[path = "migration33_tests.rs"]
 mod migration33_tests;
+#[path = "migration34.rs"]
+mod migration34;
+#[cfg(test)]
+#[path = "migration34_tests.rs"]
+mod migration34_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -155,6 +160,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration31::MIGRATION31.iter())
         .chain(migration32::MIGRATION32.iter())
         .chain(migration33::MIGRATION33.iter())
+        .chain(migration34::MIGRATION34.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -168,7 +174,7 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         "type-store" => "if (failures) process.exit(1);",
         "type-image" | "type-print" | "type-blocks" | "type-toc" | "type-layout" | "type-cite"
         | "type-model" | "type-find" | "type-comments" | "type-xref" | "type-math"
-        | "type-styles" => {
+        | "type-styles" | "mail-invite" => {
             "if (failures) process.exit(1);"
         }
         "layouts"
@@ -191,7 +197,11 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "sync-spaces"
         | "type-restore-gate"
         | "dash-formula-dialog"
-        | "dash-a11y" => "if (failures) process.exit(1)",
+        | "dash-a11y"
+        | "dash-a1"
+        | "dash-gl"
+        | "dash-import"
+        | "dash-formula" => "if (failures) process.exit(1)",
         _ => "process.exit(failures ? 1 : 0)",
     }
 }
