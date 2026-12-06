@@ -118,6 +118,11 @@ mod migration31;
 #[cfg(test)]
 #[path = "migration31_tests.rs"]
 mod migration31_tests;
+#[path = "migration32.rs"]
+mod migration32;
+#[cfg(test)]
+#[path = "migration32_tests.rs"]
+mod migration32_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -143,6 +148,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration29::MIGRATION29.iter())
         .chain(migration30::MIGRATION30.iter())
         .chain(migration31::MIGRATION31.iter())
+        .chain(migration32::MIGRATION32.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -152,6 +158,8 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         "doc-layout" | "tokenize" | "codediff" => "process.exit(FAILS.length ? 1 : 0)",
         "type-micro" | "draw-spatial" => "process.exit(failures ? 1 : 0);",
         "spaces-mentions" => "process.exit(failed ? 1 : 0)",
+        "type-track" => "if (bad) process.exit(1);",
+        "type-store" => "if (failures) process.exit(1);",
         "type-image" | "type-print" | "type-blocks" | "type-toc" | "type-layout" | "type-cite"
         | "type-model" | "type-find" | "type-comments" => "if (failures) process.exit(1);",
         "layouts"
@@ -173,7 +181,8 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "spaces-calc"
         | "sync-spaces"
         | "type-restore-gate"
-        | "dash-formula-dialog" => "if (failures) process.exit(1)",
+        | "dash-formula-dialog"
+        | "dash-a11y" => "if (failures) process.exit(1)",
         _ => "process.exit(failures ? 1 : 0)",
     }
 }
@@ -188,13 +197,13 @@ pub(super) fn named_counter_profile(rig: &Rig) -> Option<crate::script_tests::Na
 /// Reviewed rigs whose own counters are not named `checks`/`failures`.
 pub(super) fn counter_names(rig: &Rig) -> Option<(&'static str, &'static str)> {
     match rig.name {
-        "type-fields" | "type-move" => Some(("checks", "bad")),
+        "type-fields" | "type-move" | "type-track" => Some(("checks", "bad")),
         _ => None,
     }
 }
 pub(super) fn counter_contract(rig: &Rig) -> &'static str {
     match rig.name {
-        "type-fields" | "type-move" => "checks/bad",
+        "type-fields" | "type-move" | "type-track" => "checks/bad",
         "relay-auth" | "relay-broadcast" | "relay-blob-errors" => "observed exported ok/tally",
         "doc-layout" => "observed ok/FAILS.length",
         "tokenize" | "codediff" => "observed check/FAILS.length",
@@ -269,6 +278,8 @@ pub(super) fn ts_hooks(rig: &Rig) -> bool {
             | "type-fields"
             | "type-move"
             | "type-restore-gate"
+            | "type-track"
+            | "type-store"
     )
 }
 pub(super) fn css_hooks(rig: &Rig) -> bool {
@@ -299,6 +310,7 @@ pub(super) fn css_hooks(rig: &Rig) -> bool {
             | "dash-attrs"
             | "dash-formula-dialog"
             | "dash-colours"
+            | "dash-a11y"
     )
 }
 pub(super) fn ambient_keys(rig: &Rig) -> &'static [&'static str] {
