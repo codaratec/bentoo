@@ -9,7 +9,7 @@ fn finite_cli_registry_never_admits_unknown_variants() {
     assert_eq!(RIGS.iter().map(|rig| rig.minimum).sum::<usize>(), 833);
     assert_eq!(
         available_sources().len(),
-        62 + 7 + 2 + 2 + 3 + 3 + 4 + 3 + 18 + 5 + 6 + 5 + 5 + 5 + 5 + 5 + 5
+        62 + 7 + 2 + 2 + 3 + 3 + 4 + 3 + 18 + 5 + 6 + 5 + 5 + 5 + 5 + 5 + 5 + 5
     );
     assert!(native_invocation(&["--all"]));
     for rig in registry::all() {
