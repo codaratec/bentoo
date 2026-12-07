@@ -158,6 +158,11 @@ mod migration39;
 #[cfg(test)]
 #[path = "migration39_tests.rs"]
 mod migration39_tests;
+#[path = "migration40.rs"]
+mod migration40;
+#[cfg(test)]
+#[path = "migration40_tests.rs"]
+mod migration40_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -191,6 +196,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration37::MIGRATION37.iter())
         .chain(migration38::MIGRATION38.iter())
 .chain(migration39::MIGRATION39.iter())
+.chain(migration40::MIGRATION40.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -240,6 +246,7 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "convert/pptx-raster"
         | "convert/pptx-report"
         | "convert/text"
+        | "dash-validate"
         | "convert/pptx-code-embed"
         | "convert/pptx-links"
         | "dash-canvasformula"
