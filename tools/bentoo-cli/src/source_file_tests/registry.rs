@@ -148,6 +148,11 @@ mod migration37;
 #[cfg(test)]
 #[path = "migration37_tests.rs"]
 mod migration37_tests;
+#[path = "migration38.rs"]
+mod migration38;
+#[cfg(test)]
+#[path = "migration38_tests.rs"]
+mod migration38_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -179,6 +184,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration35::MIGRATION35.iter())
         .chain(migration36::MIGRATION36.iter())
         .chain(migration37::MIGRATION37.iter())
+        .chain(migration38::MIGRATION38.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -232,6 +238,8 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "talk-model"
         | "talk-sync"
         | "dash-viz3d" => "if (failures) process.exit(1)",
+        "convert/pptx-charts" | "convert/pptx-parts" | "convert/pptx-tables"
+        | "convert/pptx-write" => "if (failures > 0) process.exit(1)",
         _ => "process.exit(failures ? 1 : 0)",
     }
 }

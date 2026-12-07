@@ -44,7 +44,7 @@ fn previous_one_hundred_thirty_five_approval_tuples_order_and_measured_assertion
 #[test]
 fn five_rigs_keep_complete_original_graphs_and_require_no_new_profile() {
     let names = all().map(|rig| rig.name).collect::<Vec<_>>();
-    assert_eq!(names.len(), 190);
+    assert_eq!(names.len(), 195);
     assert_eq!(names.len(), names.iter().collect::<BTreeSet<_>>().len());
     assert_eq!(
         migration27::MIGRATION27
