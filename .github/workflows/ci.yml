@@ -1,19 +1,24 @@
-# The required check: `validate`, the quick check, on every PR and every push
-# to main. Validate, never release.
+# The required check: `validate`, the native quick check, on every PR and
+# every push to main. Validate, never release.
 #
-# It runs `node scripts/check.mjs --affected HEAD^1`: only what the diff
-# reaches. On a pull request the checkout is GitHub's merge commit, whose first
-# parent is main's tip, so HEAD^1..HEAD is exactly what merging would change;
-# on a push to main it is what the merge changed. scripts/check.mjs says how
-# it chooses (the CI steps themselves, from .github/, by import distance and
-# tier, nearest first, within a time budget) and prints why each step ran and
-# what it left to the sweep. The target is about a minute for a typical PR.
+# It runs `bentoo native-check --affected HEAD^1`: the same CI catalog
+# (.github/checks/ and .github/actions/validate-<zone>/action.yml), planned
+# by import distance and tier like the legacy Node runner, but executed by
+# native providers in a sealed clone under per-run OS leases. On a pull
+# request the checkout is GitHub's merge commit, whose first parent is main's
+# tip, so HEAD^1..HEAD is exactly what merging would change; on a push to
+# main it is what the merge changed. Unported (Node) steps stay visible and
+# blocked in the plan — a partial native pass never certifies the complete
+# historical sweep or authorizes a release. The legacy quick check
+# (node scripts/check.mjs --affected) still runs the same lists locally for
+# the steps native providers do not admit yet; the legacy step definitions
+# remain migration oracles and are not rewritten.
 #
 # This is the ONLY GitHub workflow. Everything it leaves runs locally, in the
 # full check before a release (scripts/sweep.mjs, on the release machine; a
 # release refuses without a green one for its commit). A new rig still goes at
 # the END of its zone's slice, .github/actions/validate-<zone>/action.yml, or in
-# a step list under .github/checks/, never in this file: the check reads it
+# a step list under .github/checks/, never in this file: the planner reads it
 # from there.
 #
 # Deliberately absent: signing, publishing, deploying. Releases are cut
@@ -276,67 +281,31 @@ jobs:
 
   # THE REQUIRED CHECK. Branch protection requires a check named `validate`.
   validate:
+    # The native quick check. It builds the CLI from the checked-out commit and
+    # plans from the same CI catalog the legacy Node runner reads, so a new
+    # rig's placement rules are unchanged. Unported (Node) steps are never
+    # executed here; they remain visible and blocked in the plan, and the full
+    # sweep on the release machine keeps covering them.
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
+    env:
+      CARGO_BUILD_JOBS: '1'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
     steps:
       - uses: actions/checkout@v4
         with:
           # the merge commit and its first parent: the diff the check plans from
           fetch-depth: 2
 
-      - uses: actions/setup-node@v4
-        with:
-          # ≥23.6 required: rigs run TypeScript via native type stripping.
-          node-version: 24
-
-      - name: Restore the apps' node_modules
-        # Keyed exactly by the lockfiles (no fallback: a stale node_modules
-        # would pass a check against the wrong dependencies).
-        id: deps
-        uses: actions/cache@v4
-        with:
-          path: |
-            slides/node_modules
-            spaces/node_modules
-            dash/node_modules
-            type/node_modules
-            form/node_modules
-            draw/node_modules
-            mail/node_modules
-          key: deps-${{ runner.os }}-node24-${{ hashFiles('slides/package-lock.json', 'spaces/package-lock.json', 'dash/package-lock.json', 'type/package-lock.json', 'form/package-lock.json', 'draw/package-lock.json', 'mail/package-lock.json') }}
-
-      - name: Install the apps' node_modules (only when the lockfiles changed)
-        if: steps.deps.outputs.cache-hit != 'true'
+      - name: Install the native Rust toolchain
         run: |
-          # (each install's own status: a bare `wait` returns 0 whatever failed)
-          pids=()
-          for app in slides spaces dash type form draw mail; do npm ci --prefix "$app" --no-audit --no-fund & pids+=($!); done
-          for p in "${pids[@]}"; do wait "$p"; done
+          rustup toolchain install 1.100.0 --profile minimal --component clippy --component rustfmt
+          rustup override set 1.100.0
+          rustup target add wasm32-unknown-unknown
 
-      - name: Restore the pinned browser
-        # Playwright and its Chromium, installed by the check only when a step
-        # it runs drives a browser; keyed by the file that pins the version.
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cache/ms-playwright
-            ${{ runner.temp }}/bento-browser
-          key: browser-${{ runner.os }}-${{ hashFiles('.github/checks/ci-full.yml') }}
+      - name: Build the native CLI from the checked-out commit
+        run: cargo build --release --locked --manifest-path tools/bentoo-cli/Cargo.toml
 
-      - name: Restore the check's result cache
-        # Content-keyed passes (scripts/lib/check-cache.mjs) and built shells:
-        # a rerun skips what did not change. Saved under a new key every run;
-        # restored from the newest of this branch or main. (actions/cache
-        # refuses a path with `..` in it, and then silently saves nothing.)
-        uses: actions/cache@v4
-        with:
-          path: ${{ runner.temp }}/bento-check-cache
-          key: check-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            check-${{ runner.os }}-
-
-      - name: Quick check
-        env:
-          BENTO_CHECK_CACHE: ${{ runner.temp }}/bento-check-cache
-          BENTO_BROWSER_DIR: ${{ runner.temp }}/bento-browser
-        run: node scripts/check.mjs --affected HEAD^1 --logs "$RUNNER_TEMP/check-logs"
+      - name: Native quick check
+        run: tools/bentoo-cli/target/release/bentoo native-check --affected HEAD^1 --logs "$RUNNER_TEMP/native-check-logs"

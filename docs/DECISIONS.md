@@ -19130,3 +19130,35 @@ after the previous 39 entries, retaining all earlier command contracts and
 legacy gates. Local native availability and actual local execution are separate
 claims. Complete Node removal, full editor migration, other Worker profiles,
 directory drill, historical sweep and release/publication remain unfinished.
+## 2026-12-07 — the required `validate` check runs `native-check --affected`
+
+- **CI's required check is native.** The `validate` job in
+  `.github/workflows/ci.yml` now installs the Rust toolchain, builds the CLI
+  from the checked-out commit and runs
+  `bentoo native-check --affected HEAD^1`. `actions/setup-node`, the
+  node_modules/playwright/check caches and `node scripts/check.mjs` are gone
+  from the workflow: no step of the required check executes Node, npm or npx.
+- **The planner contract is unchanged.** `native-check` reads the same CI
+  catalog (`ci-catalog`), plans by import distance and tier with the same
+  pinned-check rules, and executes only admitted native providers in a sealed
+  clone under per-run OS leases. Unported (Node) steps stay visible and
+  blocked in the plan; a partial native pass does not certify the complete
+  historical sweep or authorize a release — the release gate is still the
+  green local sweep over the same lists.
+- **Legacy step definitions remain migration oracles, unchanged.** The
+  `.github/checks/` and `.github/actions/validate-<zone>/` lists are data for
+  both planners; their Node command lines are not rewritten rig by rig. A rig
+  line becomes native only when its complete original body is admitted as a
+  native rig and the retired definition is retired deliberately, not by
+  editing the list in place.
+- **The legacy quick check survives locally.**
+  `node scripts/check.mjs --affected` keeps working for people without a
+  built CLI and for the steps native providers do not admit yet; it reads the
+  same lists. `bentoo native-check --dry-run` shows, per step, why it ran,
+  why it was left, and what stays blocked.
+- **Cost note.** The job's timeout rises 15 → 30 minutes: it pays one cold
+  `cargo build --release` of the CLI (as `native-tools` already does) before
+  the selected steps. On a diff that reaches nothing, the plan still runs its
+  pinned checks rather than zero steps, so a green `validate` now means the
+  native pinned collection passed on Linux as well as the `native-tools`
+  matrix.

@@ -921,14 +921,17 @@ pub fn check_registration(root: &Path, catalog: Catalog) -> io::Result<Registrat
         let validate = r.catalog.steps.iter().any(|s| {
             s.file == MAIN
                 && s.job == "validate"
-                && scripts::rx(r"(?:^|\s)node scripts/check\.mjs --affected\b").is_match(&s.run)
+                && scripts::rx(
+                    r"(?:^|\s)(?:node scripts/check\.mjs --affected|native-check --affected)\b",
+                )
+                .is_match(&s.run)
         });
         record(
             &mut r,
             validate,
             "required-quick-check",
             MAIN,
-            "validate must run the affected quick check (canonical legacy entrypoint)",
+            "validate must run the affected quick check (native-check, or the legacy runner)",
         );
     }
     let mut gated = 0;
