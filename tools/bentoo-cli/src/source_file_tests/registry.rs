@@ -138,6 +138,11 @@ mod migration35;
 #[cfg(test)]
 #[path = "migration35_tests.rs"]
 mod migration35_tests;
+#[path = "migration36.rs"]
+mod migration36;
+#[cfg(test)]
+#[path = "migration36_tests.rs"]
+mod migration36_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -167,6 +172,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration33::MIGRATION33.iter())
         .chain(migration34::MIGRATION34.iter())
         .chain(migration35::MIGRATION35.iter())
+        .chain(migration36::MIGRATION36.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -210,7 +216,12 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "dash-formula"
         | "dash-cellformula"
         | "dash-preview"
-        | "dash-condfmt" => "if (failures) process.exit(1)",
+        | "dash-condfmt"
+        | "convert/inherit"
+        | "convert/pptx-code-embed"
+        | "convert/pptx-links"
+        | "dash-canvasformula"
+        | "convert/pptx-states" => "if (failures) process.exit(1)",
         _ => "process.exit(failures ? 1 : 0)",
     }
 }
