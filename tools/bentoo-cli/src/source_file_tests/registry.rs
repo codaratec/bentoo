@@ -168,6 +168,11 @@ mod migration41;
 #[cfg(test)]
 #[path = "migration41_tests.rs"]
 mod migration41_tests;
+#[path = "migration42.rs"]
+mod migration42;
+#[cfg(test)]
+#[path = "migration42_tests.rs"]
+mod migration42_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -203,6 +208,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
 .chain(migration39::MIGRATION39.iter())
 .chain(migration40::MIGRATION40.iter())
 .chain(migration41::MIGRATION41.iter())
+.chain(migration42::MIGRATION42.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -217,7 +223,8 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         "type-image" | "type-print" | "type-blocks" | "type-toc" | "type-layout" | "type-cite"
         | "type-model" | "type-find" | "type-comments" | "type-xref" | "type-math"
         | "type-styles" | "mail-invite" | "type-redline" | "type-link" | "draw-model"
-        | "draw-store" => {
+        | "draw-store" | "mail-callayout" | "mail-ical" | "mail-mime" | "mail-model"
+        | "mail-thread" => {
             "if (failures) process.exit(1);"
         }
         "layouts"
@@ -333,9 +340,22 @@ pub(super) fn default_fs_namespace(rig: &Rig) -> bool {
     rig.name == "spaces-model"
 }
 pub(super) fn utf8_buffer(rig: &Rig) -> bool {
-    // The complete pinned model rig calls Buffer.byteLength(svg) exactly once.
-    // Reuse the already reviewed read-only UTF-8 bridge; no general Node API.
-    rig.name == "spaces-model"
+    // The complete pinned model rig calls Buffer.byteLength(svg) exactly once;
+    // mail-ical measures UTF-8 line widths and round-trips text through the
+    // same byte bridge (byteLength/from/toString stay UTF-8 only).
+    rig.name == "spaces-model" || rig.name == "mail-ical"
+}
+/// Reviewed default-import assertion bridge. These five complete original mail
+/// rigs import `node:assert` (or `node:assert/strict`) and reach only
+/// `assert.deepStrictEqual`/`assert.ok` inside their own try/catch comparison
+/// helpers; the shim is the already-reviewed script-rig assertion capability,
+/// and its calls are counted by the worker without replacing the rig's own
+/// `checks`/`failures` counters.
+pub(super) fn assert_module(rig: &Rig) -> bool {
+    matches!(
+        rig.name,
+        "mail-callayout" | "mail-ical" | "mail-mime" | "mail-model" | "mail-thread"
+    )
 }
 /// Reviewed Node event-loop profile: real timers and the original Node global
 /// shape, with a manual completion that waits for the timer queue to idle.

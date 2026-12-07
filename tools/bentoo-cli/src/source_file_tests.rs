@@ -248,17 +248,39 @@ fn bundle_configured(
     css: Option<&css_hooks::Contract>,
     assertions: Option<&migration16_assertions::Contract>,
 ) -> io::Result<String> {
-    bundle_with_hooks(esbuild, stage, entry, allowed, css, assertions, None)
+    bundle_with_hooks(
+        esbuild,
+        stage,
+        entry,
+        allowed,
+        BundleHooks {
+            css,
+            assertions,
+            ts: None,
+            assert_default: false,
+        },
+    )
+}
+/// The reviewed optional bundle contracts, admitted per rig by the registry.
+struct BundleHooks<'a> {
+    css: Option<&'a css_hooks::Contract>,
+    assertions: Option<&'a migration16_assertions::Contract>,
+    ts: Option<&'a ts_hooks::Contract>,
+    assert_default: bool,
 }
 fn bundle_with_hooks(
     esbuild: &Path,
     stage: &Path,
     entry: &Path,
     allowed: &BTreeMap<PathBuf, String>,
-    css: Option<&css_hooks::Contract>,
-    assertions: Option<&migration16_assertions::Contract>,
-    ts: Option<&ts_hooks::Contract>,
+    hooks: BundleHooks<'_>,
 ) -> io::Result<String> {
+    let BundleHooks {
+        css,
+        assertions,
+        ts,
+        assert_default,
+    } = hooks;
     let output = stage.join("bundle.js");
     let meta = stage.join("bundle-meta.json");
     let mut command = Command::new(esbuild);
@@ -294,6 +316,19 @@ fn bundle_with_hooks(
             "--alias:node:assert/strict={}",
             stage.join(assertions.alias()).display()
         ));
+    } else if assert_default {
+        // The reviewed default-import assertion bridge: the complete original
+        // shim already behind the script-rig contract, mapped for rigs whose
+        // only Node assertion surface is this import.
+        command
+            .arg(format!(
+                "--alias:node:assert={}",
+                stage.join("capabilities/assert.ts").display()
+            ))
+            .arg(format!(
+                "--alias:node:assert/strict={}",
+                stage.join("capabilities/assert-strict.ts").display()
+            ));
     }
     command.arg(format!(
         "--alias:__bentoo_source_cwd_core={}",
@@ -637,6 +672,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
     let cwd = registry::cwd_context(rig);
     let default_namespace = registry::default_fs_namespace(rig);
     let utf8_buffer = registry::utf8_buffer(rig);
+    let assert_module = registry::assert_module(rig);
     let css = css_hooks::Contract::capture(snapshot, rig)?;
     let ts = ts_hooks::Contract::capture(snapshot, rig)?;
     if css.is_some() && ts.is_some() {
@@ -692,6 +728,25 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             &stage.path,
             &format!("capabilities/{name}.mjs"),
             &format!("export {{ {exports} }} from './core.mjs';"),
+            &mut allowed,
+        )?;
+    }
+    if assert_module {
+        if assertions.is_some() {
+            return Err(invalid(
+                "assertion counting contract and default assertion bridge have no combined profile",
+            ));
+        }
+        write(
+            &stage.path,
+            "capabilities/assert.ts",
+            include_str!("script_tests/assert.ts"),
+            &mut allowed,
+        )?;
+        write(
+            &stage.path,
+            "capabilities/assert-strict.ts",
+            include_str!("script_tests/assert-strict.ts"),
             &mut allowed,
         )?;
     }
@@ -800,9 +855,12 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         &stage.path,
         &entry,
         &allowed,
-        css.as_ref(),
-        assertions.as_ref(),
-        ts.as_ref(),
+        BundleHooks {
+            css: css.as_ref(),
+            assertions: assertions.as_ref(),
+            ts: ts.as_ref(),
+            assert_default: assert_module,
+        },
     )?;
     let audit = script_tests::WorkerAudit {
         terminal_token: token.as_deref(),
@@ -867,7 +925,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         .map(|e| e.to_string());
     let canonical_stage = stage.path.canonicalize()?;
     Ok(
-        json!({"test":rig.name,"source":source_name,"source_sha256":snapshot.files[&source_name].sha256,"normalized_approval_sha256":rig.pin,"source_adjustment":registry::source_adjustment(rig),"original_assertions":result["results"][0]["checks"],"timezone":"UTC","terminal_success_exit":rig.terminal,"counter_contract":registry::counter_contract(rig),"assertion_profile":assertions.as_ref().map(|c|json!({"id":c.name(),"source_call_sites":c.call_sites})),"signature_bytes":signature_bytes.as_ref().map(migration17_bytes::Contract::evidence),"source_helper_observer":const_helper.as_ref().map(migration18_observer::Contract::evidence),"relay_helper_observer":relay.as_ref().map(migration19_relay::Contract::evidence),"utf8_buffer":utf8_buffer,"inputs":snapshot.files,"directory_inputs":snapshot.directories,"declared_missing_inputs":missing,"transformed_inputs":allowed.iter().map(|(p,h)|(p.strip_prefix(&canonical_stage).unwrap_or(p).to_string_lossy().into_owned(),h)).collect::<BTreeMap<_,_>>(),"result":result,"error":error}),
+        json!({"test":rig.name,"source":source_name,"source_sha256":snapshot.files[&source_name].sha256,"normalized_approval_sha256":rig.pin,"source_adjustment":registry::source_adjustment(rig),"original_assertions":result["results"][0]["checks"],"timezone":"UTC","terminal_success_exit":rig.terminal,"counter_contract":registry::counter_contract(rig),"assertion_profile":assertions.as_ref().map(|c|json!({"id":c.name(),"source_call_sites":c.call_sites})),"assert_module":assert_module,"signature_bytes":signature_bytes.as_ref().map(migration17_bytes::Contract::evidence),"source_helper_observer":const_helper.as_ref().map(migration18_observer::Contract::evidence),"relay_helper_observer":relay.as_ref().map(migration19_relay::Contract::evidence),"utf8_buffer":utf8_buffer,"inputs":snapshot.files,"directory_inputs":snapshot.directories,"declared_missing_inputs":missing,"transformed_inputs":allowed.iter().map(|(p,h)|(p.strip_prefix(&canonical_stage).unwrap_or(p).to_string_lossy().into_owned(),h)).collect::<BTreeMap<_,_>>(),"result":result,"error":error}),
     )
 }
 pub fn run(args: &[String], default_root: &Path) -> io::Result<()> {
