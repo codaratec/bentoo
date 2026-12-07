@@ -243,17 +243,28 @@ pub struct Temp {
 impl Temp {
     pub fn new() -> io::Result<Self> {
         let parent = std::env::temp_dir().canonicalize()?;
-        let time = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_err(invalid)?
-            .as_nanos();
-        let path = parent.join(format!(
-            "bentoo-native-check-{}-{time}-{}",
-            std::process::id(),
-            NEXT.fetch_add(1, Ordering::Relaxed)
-        ));
-        fs::create_dir(&path)?;
-        Ok(Self { path, parent })
+        // The native providers compile whole dependency trees inside this
+        // directory, so the directory name must stay short: with the old
+        // nanosecond-stamped name the longest rustc artifact path on Windows
+        // crossed the 260-character MAX_PATH limit and link.exe failed with
+        // LNK1104. Uniqueness comes from the process id plus a per-process
+        // counter; a recycled process id can only collide with a stale
+        // directory, which create_dir reports instead of silently reusing.
+        for _ in 0..64 {
+            let path = parent.join(format!(
+                "bntck-{}-{}",
+                std::process::id(),
+                NEXT.fetch_add(1, Ordering::Relaxed)
+            ));
+            match fs::create_dir(&path) {
+                Ok(()) => return Ok(Self { path, parent }),
+                Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
+                Err(e) => return Err(e),
+            }
+        }
+        Err(invalid(
+            "native temp directory naming collided too often; inspect the stale bntck-* directories",
+        ))
     }
 }
 impl Drop for Temp {
@@ -262,7 +273,7 @@ impl Drop for Temp {
             && self
                 .path
                 .file_name()
-                .is_some_and(|p| p.to_string_lossy().starts_with("bentoo-native-check-"))
+                .is_some_and(|p| p.to_string_lossy().starts_with("bntck-"))
         {
             let _ = fs::remove_dir_all(&self.path);
         }
