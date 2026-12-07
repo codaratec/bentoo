@@ -143,6 +143,11 @@ mod migration36;
 #[cfg(test)]
 #[path = "migration36_tests.rs"]
 mod migration36_tests;
+#[path = "migration37.rs"]
+mod migration37;
+#[cfg(test)]
+#[path = "migration37_tests.rs"]
+mod migration37_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -173,6 +178,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration34::MIGRATION34.iter())
         .chain(migration35::MIGRATION35.iter())
         .chain(migration36::MIGRATION36.iter())
+        .chain(migration37::MIGRATION37.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -186,7 +192,8 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         "type-store" => "if (failures) process.exit(1);",
         "type-image" | "type-print" | "type-blocks" | "type-toc" | "type-layout" | "type-cite"
         | "type-model" | "type-find" | "type-comments" | "type-xref" | "type-math"
-        | "type-styles" | "mail-invite" | "type-redline" | "type-link" => {
+        | "type-styles" | "mail-invite" | "type-redline" | "type-link" | "draw-model"
+        | "draw-store" => {
             "if (failures) process.exit(1);"
         }
         "layouts"
@@ -221,7 +228,10 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "convert/pptx-code-embed"
         | "convert/pptx-links"
         | "dash-canvasformula"
-        | "convert/pptx-states" => "if (failures) process.exit(1)",
+        | "convert/pptx-states"
+        | "talk-model"
+        | "talk-sync"
+        | "dash-viz3d" => "if (failures) process.exit(1)",
         _ => "process.exit(failures ? 1 : 0)",
     }
 }
