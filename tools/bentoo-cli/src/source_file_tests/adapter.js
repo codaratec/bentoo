@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Finite reviewed read-only capabilities; this is not a general Node filesystem.
 const windows = __WINDOWS__;
+const binaryFs = __BINARY_FS__;
 let auditKey = JSON.parse(__KEY_JSON__);
 let sourceCwd = __CWD__;
 let table = new Map();
@@ -10,9 +11,28 @@ const deny = () => {
   auditSink(auditKey, { op: 'denied' });
   throw new Error('unapproved read-only source-file capability');
 };
+const base64Alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+function base64Bytes(text) {
+  if(text.length%4!==0||!(/^[A-Za-z0-9+/]*={0,2}$/.test(text))) deny();
+  const padding=text.endsWith('==')?2:text.endsWith('=')?1:0;
+  const out=new Uint8Array(text.length/4*3-padding);
+  let buffer=0,bits=0,at=0;
+  for(let i=0;i<text.length-padding;i++){
+    const value=base64Alphabet.indexOf(text[i]);
+    if(value<0) deny();
+    buffer=(buffer<<6)|value;bits+=6;
+    if(bits>=8){bits-=8;out[at++]=(buffer>>>bits)&0xff;}
+  }
+  if(bits>0&&(buffer&((1<<bits)-1))!==0) deny();
+  return out;
+}
 for(const [path,value] of Object.entries(__TABLE__)) {
   const normalizedKey=key(path);
   if(table.has(normalizedKey)) deny();
+  if(value.binary) {
+    if(!binaryFs || typeof value.base64 !== 'string') deny();
+    value.bytes_value = base64Bytes(value.base64);
+  }
   table.set(normalizedKey,Object.freeze(value));
 }
 function string(value) { if (typeof value !== 'string' || value.includes('\0')) return deny(); return value; }
@@ -85,15 +105,23 @@ function entry(path) {
   return value;
 }
 export function readFileSync(path, encoding) {
-  if (arguments.length !== 2 || encoding !== 'utf8') return deny();
-  const value = entry(path);
-  if (value.directory) return deny();
-  if (value.missing) {
-    auditSink(auditKey, {op:'read-missing', path:value.path, missing:true, sha256:null, bytes:0});
-    throw Object.assign(new Error('ENOENT: reviewed missing source-file'), {code:'ENOENT'});
+  if (arguments.length === 2 && encoding === 'utf8') {
+    const value = entry(path);
+    if (value.directory) return deny();
+    if (value.missing) {
+      auditSink(auditKey, {op:'read-missing', path:value.path, missing:true, sha256:null, bytes:0});
+      throw Object.assign(new Error('ENOENT: reviewed missing source-file'), {code:'ENOENT'});
+    }
+    auditSink(auditKey, {op:'read', path:value.path, sha256:value.sha256, bytes:value.bytes});
+    return value.text;
   }
-  auditSink(auditKey, {op:'read', path:value.path, sha256:value.sha256, bytes:value.bytes});
-  return value.text;
+  if (binaryFs && arguments.length === 1) {
+    const value = entry(path);
+    if (value.directory || !value.bytes_value) return deny();
+    auditSink(auditKey, {op:'read', path:value.path, binary:true, sha256:value.sha256, bytes:value.bytes});
+    return value.bytes_value;
+  }
+  return deny();
 }
 export function existsSync(path) {
   if (arguments.length !== 1) return deny();

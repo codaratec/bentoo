@@ -140,7 +140,7 @@ mod tests {
             write(
                 &stage.path,
                 "capabilities/core.mjs",
-                &core(capability.adapter(cfg!(windows)).unwrap(), true),
+                &core(capability.adapter(cfg!(windows), false).unwrap(), true),
                 &mut allowed,
             )
             .unwrap();

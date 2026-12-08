@@ -17,6 +17,8 @@ mod migration17_bytes;
 mod migration18_observer;
 #[path = "source_file_tests/migration19_relay.rs"]
 mod migration19_relay;
+#[path = "source_file_tests/migration43_buffer.rs"]
+mod migration43_buffer;
 mod registry;
 mod snapshot;
 #[cfg(test)]
@@ -96,7 +98,7 @@ impl Capability {
             context: None,
         })
     }
-    fn adapter(&self, windows: bool) -> io::Result<String> {
+    fn adapter(&self, windows: bool, binary_fs: bool) -> io::Result<String> {
         let encoded_key =
             serde_json::to_string(&serde_json::to_string(&self.key).map_err(invalid)?)
                 .map_err(invalid)?;
@@ -105,13 +107,21 @@ impl Capability {
         // One pass over the authored template. Inserted source bytes and root
         // names may themselves contain marker text and must never be rescanned.
         let markers =
-            regex::Regex::new("__WINDOWS__|__KEY_JSON__|__TABLE__|__CWD__").map_err(invalid)?;
+            regex::Regex::new("__WINDOWS__|__BINARY_FS__|__KEY_JSON__|__TABLE__|__CWD__")
+                .map_err(invalid)?;
         Ok(markers
             .replace_all(
                 include_str!("source_file_tests/adapter.js"),
                 |capture: &regex::Captures<'_>| match &capture[0] {
                     "__WINDOWS__" => {
                         if windows {
+                            "true".into()
+                        } else {
+                            "false".into()
+                        }
+                    }
+                    "__BINARY_FS__" => {
+                        if binary_fs {
                             "true".into()
                         } else {
                             "false".into()
@@ -258,6 +268,7 @@ fn bundle_configured(
             assertions,
             ts: None,
             assert_default: false,
+            buffer_module: false,
         },
     )
 }
@@ -267,6 +278,7 @@ struct BundleHooks<'a> {
     assertions: Option<&'a migration16_assertions::Contract>,
     ts: Option<&'a ts_hooks::Contract>,
     assert_default: bool,
+    buffer_module: bool,
 }
 fn bundle_with_hooks(
     esbuild: &Path,
@@ -280,6 +292,7 @@ fn bundle_with_hooks(
         assertions,
         ts,
         assert_default,
+        buffer_module,
     } = hooks;
     let output = stage.join("bundle.js");
     let meta = stage.join("bundle-meta.json");
@@ -300,6 +313,12 @@ fn bundle_with_hooks(
         command.arg(format!(
             "--alias:node:{alias}={}",
             stage.join(format!("capabilities/{alias}.mjs")).display()
+        ));
+    }
+    if buffer_module {
+        command.arg(format!(
+            "--alias:node:buffer={}",
+            stage.join("capabilities/buffer.mjs").display()
         ));
     }
     if css.is_some() {
@@ -673,6 +692,20 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
     let default_namespace = registry::default_fs_namespace(rig);
     let utf8_buffer = registry::utf8_buffer(rig);
     let assert_module = registry::assert_module(rig);
+    let binary_reads = registry::binary_reads(rig);
+    let byte_buffer = registry::byte_buffer(rig);
+    if byte_buffer && (utf8_buffer || assert_module) {
+        return Err(invalid(
+            "UTF-8 buffer and assertion bridges have no combined buffer profile",
+        ));
+    }
+    if !binary_reads.is_empty()
+        && binary_reads
+            .iter()
+            .any(|path| !rig.reads.contains(path))
+    {
+        return Err(invalid("binary read outside the reviewed read set"));
+    }
     let css = css_hooks::Contract::capture(snapshot, rig)?;
     let ts = ts_hooks::Contract::capture(snapshot, rig)?;
     if css.is_some() && ts.is_some() {
@@ -680,12 +713,25 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             "CSS-only and TypeScript resolve hooks have no combined contract",
         ));
     }
-    let mut capability =
-        Capability::new(snapshot.table_with_directories(&allowed_reads, missing, rules)?)?;
+    let mut capability = Capability::new(snapshot.table_with_binary(
+        &allowed_reads,
+        missing,
+        rules,
+        binary_reads,
+    )?)?;
     let assertions = migration16_assertions::Contract::capture(rig, source, &capability.key)?;
     let signature_bytes = migration17_bytes::Contract::capture(rig, snapshot, &capability.key)?;
+    let byte_contract = migration43_buffer::Contract::capture(rig, snapshot, &capability.key)?;
+    if byte_contract.is_some() && (signature_bytes.is_some() || assertions.is_some()) {
+        return Err(invalid(
+            "signature-byte and assertion profiles have no combined buffer contract",
+        ));
+    }
     let const_helper = migration18_observer::Contract::capture(rig, source, &capability.key)?;
     let relay = migration19_relay::Contract::capture(rig, snapshot, &capability.key)?;
+    if let Some(byte_contract) = &byte_contract {
+        capability.bootstrap.push_str(&byte_contract.bootstrap);
+    }
     if let Some(relay) = &relay {
         capability.bootstrap.push_str(&relay.bootstrap);
     }
@@ -706,7 +752,11 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         &stage.path,
         "capabilities/core.mjs",
         &migration14_caps::core(
-            migration14_paths::core(capability.adapter(cfg!(windows))?, snapshot, rig)?,
+            migration14_paths::core(
+                capability.adapter(cfg!(windows), registry::binary_fs(rig))?,
+                snapshot,
+                rig,
+            )?,
             default_namespace,
         ),
         &mut allowed,
@@ -728,6 +778,14 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             &stage.path,
             &format!("capabilities/{name}.mjs"),
             &format!("export {{ {exports} }} from './core.mjs';"),
+            &mut allowed,
+        )?;
+    }
+    if byte_buffer {
+        write(
+            &stage.path,
+            "capabilities/buffer.mjs",
+            "export const Buffer = globalThis.Buffer;\n",
             &mut allowed,
         )?;
     }
@@ -860,6 +918,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             assertions: assertions.as_ref(),
             ts: ts.as_ref(),
             assert_default: assert_module,
+            buffer_module: byte_buffer,
         },
     )?;
     let audit = script_tests::WorkerAudit {
@@ -902,6 +961,9 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             } else if let Some(contract) = &signature_bytes {
                 reads_only = contract.validate(&result)?;
                 &reads_only
+            } else if let Some(contract) = &byte_contract {
+                reads_only = contract.validate(&result)?;
+                &reads_only
             } else {
                 &result
             };
@@ -925,7 +987,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         .map(|e| e.to_string());
     let canonical_stage = stage.path.canonicalize()?;
     Ok(
-        json!({"test":rig.name,"source":source_name,"source_sha256":snapshot.files[&source_name].sha256,"normalized_approval_sha256":rig.pin,"source_adjustment":registry::source_adjustment(rig),"original_assertions":result["results"][0]["checks"],"timezone":"UTC","terminal_success_exit":rig.terminal,"counter_contract":registry::counter_contract(rig),"assertion_profile":assertions.as_ref().map(|c|json!({"id":c.name(),"source_call_sites":c.call_sites})),"assert_module":assert_module,"signature_bytes":signature_bytes.as_ref().map(migration17_bytes::Contract::evidence),"source_helper_observer":const_helper.as_ref().map(migration18_observer::Contract::evidence),"relay_helper_observer":relay.as_ref().map(migration19_relay::Contract::evidence),"utf8_buffer":utf8_buffer,"inputs":snapshot.files,"directory_inputs":snapshot.directories,"declared_missing_inputs":missing,"transformed_inputs":allowed.iter().map(|(p,h)|(p.strip_prefix(&canonical_stage).unwrap_or(p).to_string_lossy().into_owned(),h)).collect::<BTreeMap<_,_>>(),"result":result,"error":error}),
+        json!({"test":rig.name,"source":source_name,"source_sha256":snapshot.files[&source_name].sha256,"normalized_approval_sha256":rig.pin,"source_adjustment":registry::source_adjustment(rig),"original_assertions":result["results"][0]["checks"],"timezone":"UTC","terminal_success_exit":rig.terminal,"counter_contract":registry::counter_contract(rig),"assertion_profile":assertions.as_ref().map(|c|json!({"id":c.name(),"source_call_sites":c.call_sites})),"assert_module":assert_module,"signature_bytes":signature_bytes.as_ref().map(migration17_bytes::Contract::evidence),"byte_buffer":byte_contract.as_ref().map(migration43_buffer::Contract::evidence),"source_helper_observer":const_helper.as_ref().map(migration18_observer::Contract::evidence),"relay_helper_observer":relay.as_ref().map(migration19_relay::Contract::evidence),"utf8_buffer":utf8_buffer,"inputs":snapshot.files,"directory_inputs":snapshot.directories,"declared_missing_inputs":missing,"transformed_inputs":allowed.iter().map(|(p,h)|(p.strip_prefix(&canonical_stage).unwrap_or(p).to_string_lossy().into_owned(),h)).collect::<BTreeMap<_,_>>(),"result":result,"error":error}),
     )
 }
 pub fn run(args: &[String], default_root: &Path) -> io::Result<()> {

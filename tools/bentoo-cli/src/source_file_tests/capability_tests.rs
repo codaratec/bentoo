@@ -142,7 +142,7 @@ fn ast_bundle(
     write(
         stage,
         "capabilities/core.mjs",
-        &capability.adapter(cfg!(windows)).unwrap(),
+        &capability.adapter(cfg!(windows), false).unwrap(),
         &mut allowed,
     )
     .unwrap();

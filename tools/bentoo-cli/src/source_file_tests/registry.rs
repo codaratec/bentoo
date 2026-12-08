@@ -173,6 +173,11 @@ mod migration42;
 #[cfg(test)]
 #[path = "migration42_tests.rs"]
 mod migration42_tests;
+#[path = "migration43.rs"]
+mod migration43;
+#[cfg(test)]
+#[path = "migration43_tests.rs"]
+mod migration43_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -209,6 +214,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
 .chain(migration40::MIGRATION40.iter())
 .chain(migration41::MIGRATION41.iter())
 .chain(migration42::MIGRATION42.iter())
+.chain(migration43::MIGRATION43.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -268,7 +274,9 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "convert/pptx-states"
         | "talk-model"
         | "talk-sync"
-        | "dash-viz3d" => "if (failures) process.exit(1)",
+        | "dash-viz3d"
+        | "convert/media"
+        | "slides-font-weight" => "if (failures) process.exit(1)",
         "convert/pptx-charts" | "convert/pptx-parts" | "convert/pptx-media"
         | "convert/pptx-tables"
         | "convert/pptx-write" => "if (failures > 0) process.exit(1)",
@@ -344,6 +352,30 @@ pub(super) fn utf8_buffer(rig: &Rig) -> bool {
     // mail-ical measures UTF-8 line widths and round-trips text through the
     // same byte bridge (byteLength/from/toString stay UTF-8 only).
     rig.name == "spaces-model" || rig.name == "mail-ical"
+}
+/// Reviewed binary source-file reads: no-encoding `readFileSync` on exactly
+/// these reviewed paths returns a copied Uint8Array built from the snapshot's
+/// own base64 evidence; every other rig and every other path is refused.
+pub(super) fn binary_reads(rig: &Rig) -> &'static [&'static str] {
+    match rig.name {
+        "slides-font-weight" => &[
+            "scripts/fixtures/fonts/BentoWeightStatic.ttf",
+            "scripts/fixtures/fonts/BentoWeightStatic.woff2",
+            "scripts/fixtures/fonts/BentoWeightVar.ttf",
+            "scripts/fixtures/fonts/BentoWeightVar.woff",
+            "scripts/fixtures/fonts/BentoWeightVar.woff2",
+        ],
+        _ => &[],
+    }
+}
+pub(super) fn binary_fs(rig: &Rig) -> bool {
+    !binary_reads(rig).is_empty()
+}
+/// Reviewed closed base64 Buffer bridge: both migration-43 rigs reach only
+/// `Buffer.from(bytes)` and `Buffer.from(text,'base64')` with
+/// `toString()`/`toString('base64')`, audited and re-checked by Rust.
+pub(super) fn byte_buffer(rig: &Rig) -> bool {
+    matches!(rig.name, "convert/media" | "slides-font-weight")
 }
 /// Reviewed default-import assertion bridge. These five complete original mail
 /// rigs import `node:assert` (or `node:assert/strict`) and reach only
