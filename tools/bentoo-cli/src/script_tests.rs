@@ -470,6 +470,12 @@ const TESTS: &[SourceRig] = &[
     // Original live-cell rig: its counters are `checks`/`bad`, pinned in full
     // by the named-counter profile. The reviewed esbuild warning is a no-op.
     rig_named("type-live", 30, NamedSourceCounters::TypeLive),
+    // The store's typing-run timer is always cleared by endRun(); the rig
+    // still gets the reviewed Node event-loop profile for that original call.
+    SourceRig {
+        event_loop: Some(15_000),
+        ..rig("spaces-undo", 49)
+    },
 ];
 const TIMEZONES: &[&str] = &[
     "UTC",

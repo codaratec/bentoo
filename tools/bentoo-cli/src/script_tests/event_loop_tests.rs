@@ -66,7 +66,10 @@ fn only_the_reviewed_rigs_declare_the_event_loop_profile() {
         .filter(|rig| rig.event_loop.is_some())
         .map(|rig| (rig.name, rig.event_loop))
         .collect();
-    assert_eq!(pure, [("savequeue", Some(15_000))]);
+    assert_eq!(
+        pure,
+        [("savequeue", Some(15_000)), ("spaces-undo", Some(15_000))]
+    );
     assert!(TESTS
         .iter()
         .all(|rig| rig.event_loop.is_none_or(|ms| (1..=60_000).contains(&ms))));
