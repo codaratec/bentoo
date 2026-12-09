@@ -1862,7 +1862,9 @@ assertions in the focused run; `test-source-files --all` passed the full 214-rig
 set with the frozen 14,765-check baseline, and `test-scripts --all` stayed at
 119 rigs / 88,492 checks. The full CLI suite passed 667 tests with 83 ignored
 and one known HTTP flake filtered out; that `dev` HTTP test then passed on its
-own. Strict binary Clippy, the release build and changed-file rustfmt passed.
+own. Strict binary Clippy, the release build and rustfmt on both new migration
+files passed; the touched legacy files retain their pre-existing formatting
+differences under this rustfmt version.
 `node-audit --json` lists 337 native equivalents with `complete: false`, 831
 legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
 zero unreviewed entry declarations and 21 declared-native declarations. No
