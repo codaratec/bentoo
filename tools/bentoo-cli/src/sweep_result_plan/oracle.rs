@@ -7,7 +7,7 @@
 use super::*;
 use crate::browser::Browser;
 use sha2::{Digest, Sha256};
-use std::path::Path;
+use std::{env, path::Path};
 
 const PIN: &str = "167c9508db420c131486dfb77cb59345af6664913af6a8014492f22a02dd6a78";
 
@@ -103,9 +103,10 @@ fn chrome_original_sweep_receipt_assembly_matches_native_reader() {
 const src={helpers};
 const url=URL.createObjectURL(new Blob([src],{{type:'text/javascript'}}));
 const mod=await import(url);URL.revokeObjectURL(url);
+const countOf=mod.countOf;
 const build=(c)=>{{
   const Date=class{{static now(){{return c.seconds*1000}} toISOString(){{return c.finished}}}};
-  const r=c.check;
+  const r={{...c.check, code:c.code}};
   const sha=c.sha, scope=c.scope, base=c.base, subject=c.subject, logs=c.logs, t0=0;
 {assembly}
   return {{result, summary:mod.summaryLine(result)}};
@@ -149,13 +150,18 @@ return {cases}.map(build);
             "ok", "counts", "failures", "skipped", "notHere", "notRun", "seconds", "finished",
             "summary",
         ] {
-            if native[field] != expected[field] {
+            let original = if field == "summary" {
+                expected[field].clone()
+            } else {
+                expected["result"][field].clone()
+            };
+            if native[field] != original {
                 failures.push(format!(
                     "case {}/{}: native {} != original {}",
                     params.scope,
                     field,
                     native[field],
-                    expected[field]
+                    original
                 ));
             }
         }

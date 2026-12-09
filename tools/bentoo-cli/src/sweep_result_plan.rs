@@ -5,10 +5,7 @@
 //! runs a check, checks out a commit, writes a receipt or grants release
 //! eligibility. All timestamps and identity fields come from the caller.
 use serde_json::{json, Map, Value};
-use std::{
-    collections::BTreeSet, env, fs, io,
-    path::{Path, PathBuf},
-};
+use std::{collections::BTreeSet, fs, io, path::PathBuf};
 
 const MAX_CHECK_JSON: u64 = 32 * 1024 * 1024;
 const USAGE: &str = "bentoo sweep-result-plan CHECK.json [--sha SHA] [--release APP] [--base TEXT] [--subject TEXT] [--seconds N] [--finished ISO] [--logs TEXT] [--code N] [--json]\n  Advisory replay of the original sweep receipt decision; no check runs, no receipt is written.\n  Exit: 0 would-green, 1 would-red, 2 invalid arguments.";
@@ -324,6 +321,7 @@ mod oracle;
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::{env, path::Path};
 
     fn arguments(values: &[&str]) -> Vec<String> {
         values.iter().map(|value| (*value).to_owned()).collect()
@@ -394,7 +392,7 @@ mod tests {
         assert_eq!(built.value["receipt"]["notRun"][0]["note"], "no toolchain");
 
         let empty = fixture(&dir, "empty.json", json!({"result":{}}));
-        let mut args = arguments(&[
+        let args = arguments(&[
             "sweep-result-plan",
             empty.as_str(),
             "--sha",
@@ -428,7 +426,7 @@ mod tests {
         assert!(bad(&["--seconds", "-1"]));
         assert!(bad(&["--finished"]));
         assert!(run(&arguments(&["sweep-result-plan", "missing.json"])).unwrap() == 2);
-        let mut args = arguments(&[
+        let args = arguments(&[
             "sweep-result-plan",
             file.as_str(),
             "--json",
