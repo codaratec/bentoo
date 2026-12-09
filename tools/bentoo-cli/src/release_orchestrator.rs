@@ -586,6 +586,128 @@ fn stage_packs(root: &Path, options: &Options) -> io::Result<()> {
     Ok(())
 }
 
+fn write_skill_zip(source: &Path, target: &Path) -> io::Result<()> {
+    use std::io::Write as _;
+    let bytes = fs::read(source)?;
+    if let Some(parent) = target.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    let mut archive = zip::ZipWriter::new(fs::File::create(target)?);
+    archive.start_file(
+        "bento-slides/SKILL.md",
+        zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Deflated),
+    )?;
+    archive.write_all(&bytes)?;
+    archive.finish()?;
+    Ok(())
+}
+
+fn stage_guestbook(root: &Path, site: &Path, staged: &Path) -> io::Result<()> {
+    let source = root.join("working/guestbook-live/guestbook.bento.html");
+    if !source.try_exists()? {
+        println!("guestbook: not armed (working/guestbook-live/ empty) — skipped");
+        return Ok(());
+    }
+    let shell = fs::read_to_string(staged)?;
+    let current = fs::read_to_string(&source)?;
+    let doc = crate::guestbook::extract_doc(&current)?;
+    let reshelled = crate::guestbook::splice_doc(&shell, &doc)?;
+    // The epoch file keeps the same room and walls; only its runtime changes.
+    fs::write(&source, &reshelled)?;
+    fs::write(site.join("guestbook.bento.html"), &reshelled)?;
+    let room = doc["collab"]["room"]
+        .as_str()
+        .and_then(|value| value.rsplit('/').next())
+        .unwrap_or("?");
+    println!("guestbook: re-shelled current epoch onto the fresh shell (room {room})");
+    Ok(())
+}
+
+fn stage_site_content(root: &Path, options: &Options, staged: &Path) -> io::Result<()> {
+    if !options.app.owns_site {
+        println!(
+            "site content: owned by slides — left as published ({} release)",
+            options.app.app_id
+        );
+        return Ok(());
+    }
+    let site = &options.site;
+    let shell = root.join("slides/dist-single/Bento_Slides.bento.html");
+
+    let args = vec![
+        "site-assets".to_owned(),
+        "--shell".to_owned(),
+        shell.to_string_lossy().into_owned(),
+        "--out".to_owned(),
+        site.to_string_lossy().into_owned(),
+        "--root".to_owned(),
+        root.to_string_lossy().into_owned(),
+    ];
+    crate::codegen::run(&args)?;
+
+    let decks = crate::deck_assets::build(
+        root,
+        &crate::deck_assets::Options {
+            workspace: None,
+            kind: crate::deck_assets::Kind::All,
+            shell: Some(shell),
+        },
+    )?;
+    for name in crate::deck_assets::GALLERY_FILES {
+        copy_file(&decks.workspace.join(name), &site.join("gallery").join(name))?;
+    }
+    copy_file(
+        &decks.workspace.join("404.bento.html"),
+        &site.join("404.bento.html"),
+    )?;
+    copy_file(
+        &decks.workspace.join("the-announcement.bento.html"),
+        &site.join("hello.bento.html"),
+    )?;
+
+    copy_file(&site.join("slides/agents.md"), &site.join("agents.md"))?;
+    let skill = root.join("plugins/bento-slides/skills/bento-slides/SKILL.md");
+    copy_file(&skill, &site.join("skills/bento-slides/SKILL.md"))?;
+    copy_file(&skill, &site.join("skills/bento-deck/SKILL.md"))?;
+    write_skill_zip(&skill, &site.join("skills/bento-slides.zip"))?;
+
+    copy_file(&root.join("LICENSE"), &site.join("LICENSE"))?;
+    copy_file(
+        &root.join("site-src/help.html"),
+        &site.join("help/index.html"),
+    )?;
+    let schema = site.join("schema");
+    fs::create_dir_all(&schema)?;
+    let mut schemas = fs::read_dir(root.join("schema"))?.collect::<Result<Vec<_>, _>>()?;
+    schemas.sort_by_key(|entry| entry.file_name());
+    for entry in schemas {
+        if entry.file_type()?.is_file()
+            && entry.path().extension().is_some_and(|ext| ext == "json")
+        {
+            copy_file(&entry.path(), &schema.join(entry.file_name()))?;
+        }
+    }
+    copy_file(&root.join("site-src/llms.txt"), &site.join("llms.txt"))?;
+    copy_file(&root.join("site-src/404.html"), &site.join("404.html"))?;
+
+    let tools = crate::deps::prepare(root)?;
+    crate::convert::build(root, &tools.esbuild, &site.join("convert/index.html"))?;
+    copy_file(
+        &root.join("site-src/import.html"),
+        &site.join("import/index.html"),
+    )?;
+    crate::qr_page::build_checked(root, &site.join("q/index.html"))?;
+
+    copy_file(
+        &root.join("site-src/guestbook.html"),
+        &site.join("guestbook/index.html"),
+    )?;
+    stage_guestbook(root, site, staged)?;
+    println!("site content: rebuilt slides-derived pages and decks");
+    Ok(())
+}
+
 pub fn handles(argument: &str) -> bool {
     argument == "release"
 }
@@ -615,6 +737,7 @@ pub fn run(args: &[String], root: &Path) -> io::Result<()> {
     let (notes, notes_from) = read_notes(root, &options);
     sign(root, &options, &staged, notes.as_deref(), notes_from.as_ref())?;
     stage_packs(root, &options)?;
+    stage_site_content(root, &options, &staged)?;
     let marker = json!({
         "app": options.app.key,
         "appId": options.app.app_id,
@@ -695,6 +818,37 @@ mod tests {
         assert!(other.exists());
         assert_eq!(prune_old_packs(&dir, "1.2.3").unwrap(), 0);
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn guestbook_epoch_is_reshelled_without_losing_its_document() {
+        let open = "<script type=\"application/bento+json\" id=\"bento-doc\">";
+        let close = concat!("</scr", "ipt>");
+        let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        let root = env::temp_dir().join(format!("bentoo-gb-reshell-{}-{nonce}", std::process::id()));
+        let epoch = root.join("working/guestbook-live/guestbook.bento.html");
+        let site = root.join("site");
+        let staged = site.join("releases/slides/Bento_Slides.bento.html");
+        fs::create_dir_all(epoch.parent().unwrap()).unwrap();
+        fs::create_dir_all(staged.parent().unwrap()).unwrap();
+        fs::write(&staged, format!("NEW-RUNTIME{open}{{\"docId\":\"kept\"}}{close}")).unwrap();
+        fs::write(
+            &epoch,
+            format!(
+                "OLD-RUNTIME{open}{{\"docId\":\"kept\",\"collab\":{{\"room\":\"ws://relay/d/live-room\"}},\"html\":\"<b>wall</b>\"}}{close}"
+            ),
+        )
+        .unwrap();
+        stage_guestbook(&root, &site, &staged).unwrap();
+        let current = fs::read_to_string(&epoch).unwrap();
+        let published = fs::read_to_string(site.join("guestbook.bento.html")).unwrap();
+        assert_eq!(current, published);
+        assert!(current.contains("NEW-RUNTIME"));
+        assert!(!current.contains("OLD-RUNTIME"));
+        let doc = crate::guestbook::extract_doc(&current).unwrap();
+        assert_eq!(doc["docId"], "kept");
+        assert_eq!(doc["html"], "<b>wall</b>");
+        fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]
