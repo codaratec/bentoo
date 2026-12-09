@@ -244,6 +244,12 @@ unavailable step visible. Full, release and sweep completion are still gated:
 this migration route cannot issue a release certificate, and an explicit
 subset passing does not certify the complete historical collection.
 
+`sweep-status <sha> [--release APP] [--dir PATH] [--status] [--json]` reads a historical
+Node sweep receipt and prints its original one-line summary; it exits 0 green,
+1 red or 3 when no receipt exists. JSON output marks the answer advisory and
+never release-eligible. The original pure summary/green/file helpers run as a
+Chrome oracle; native sweep receipts and the release gate are untouched.
+
 `schema --check` runs the authoritative app schema function with native esbuild
 and Chrome. `schema` writes the current schema and protects differing published
 version snapshots. Working-tree CRLF is accepted when checking the current
