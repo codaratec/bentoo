@@ -71,7 +71,7 @@ tools/bentoo-cli/target/release/bentoo convert --out local-converter
 | `dev --app NAME` | Rust source watcher, owned native build child, last-successful in-memory preview and explicit refresh prompt. Loopback only; no Vite/Node server. |
 | `check` | Current runtimes/catalogs, semantic typechecks, native shell/splice checks and inspection of the actual packed JS for one own WASM and no other app's dormant payload. |
 | `test-runtime` | Actual Wasmi ABI/history checks, 2,000 floating-point patterns, 250 view fixtures, eight app boundaries and all 32 packaged isolation negative controls. |
-| `test-scripts` | 117 unchanged default source rigs with 88,413 original checks, plus three explicit original CI convergence variants with 46,452 checks and authenticated complete seed/step/actor evidence. Real timezone matrices and independent failure controls remain available. One reviewed rig runs with the Node event-loop profile. |
+| `test-scripts` | 118 unchanged default source rigs with 88,443 original checks, plus three explicit original CI convergence variants with 46,452 checks and authenticated complete seed/step/actor evidence. Real timezone matrices and independent failure controls remain available. One reviewed rig runs with the Node event-loop profile. |
 | `test-source-files` | Two hundred thirteen complete source-based rigs, bounded actual file/directory snapshots, original per-module URLs/filenames, an explicitly admitted root CWD and authenticated read/context evidence. Two body-seal filename expectations follow the bentoo rename and one `sync-spaces` entry re-export is stripped from the reviewed execution copy; both adjustments are reported explicitly. Measured assertions are recorded below. |
 | `model-keys` | Rust TypeScript AST generation/check of the original slides property table; fresh review copies and retained explicit output writes. |
 | `display-table` | Pure Rust Unicode 17 identity refusal-table generation/check from pinned official data; kernel and desktop outputs, fresh review workspaces and retained explicit writes. |
@@ -1789,3 +1789,29 @@ JavaScript/unreviewed actions and 614 historical rigs still explicitly open.
 The full CLI suite passed 665 tests with 83 ignored; strict binary Clippy and
 the release build passed. GitHub workflows, release and publication were not
 touched.
+
+## Reviewed live-cell rig — 2026-12-09
+
+`bentoo test-scripts --test type-live` now runs the unchanged original
+`scripts/test-type-live.ts`: 30 assertions cover address parsing, row/column
+stability, typed cell values, sheet disambiguation and the ordinary field path.
+Its `checks`/`bad` counters are read by a source-pinned bridge over the existing
+completion protocol; the original conditional `if (bad) process.exit(1)` stays
+in force, and success completes through `__bentooDone`. The complete
+CRLF-normalized source is pinned at
+`45a93de38c47ac70901bfddd260e8de54add2413430f58d6aea9f34ba1bb7209`. Its one
+`node:module` registration uses the same inert `./lib/ts-resolve-hooks.mjs`
+adapter as `slides-tokens`, now admitting this rig's file URL; a Chrome control
+still refuses a different hook host.
+
+Native esbuild emits one warning at the original `=== null ?? true`: the
+boolean comparison can never be nullish, so the operator is a no-op and the
+warning cannot change the assertion. Bundling exits 0. The original Node trace
+printed 30/30 checks, and the release CLI passed 30 original assertions. All
+118 native rigs passed at 88,443 originally measured checks; the full CLI suite
+passed 665 tests with 83 ignored, strict binary Clippy and the release build
+passed, and the focused Chrome adapter control passed. `node-audit --json` lists
+335 native equivalents with `complete: false`, 831 legacy command lines, 107
+JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native declarations. No GitHub workflow, release,
+signing key or publication was touched.

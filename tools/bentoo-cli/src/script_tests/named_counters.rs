@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MIT
-//! Two source-pinned counter names, over the existing completion protocol.
+//! Source-pinned counter names, over the existing completion protocol.
 use super::*;
 #[derive(Clone, Copy)]
 pub(crate) enum NamedSourceCounters {
     TypeChrome,
+    TypeLive,
     SpacesMentions,
 }
 /// The completion protocol over a reviewed rig's own counter names. The entry
@@ -51,6 +52,15 @@ pub(crate) fn source_entry_with_named_counters(
     let (pin, checks, failures, terminal) = match profile {
         NamedSourceCounters::TypeChrome => (
             "3cfaf3dd2fd3b49f5dbc589c536f16c6ad518508c82ee434341f980f1c991930",
+            "checks",
+            "bad",
+            false,
+        ),
+        // esbuild warns on the original `=== null ?? true` at the final check:
+        // the boolean comparison can never be nullish, so the operator is a
+        // no-op and the warning cannot change the assertion result.
+        NamedSourceCounters::TypeLive => (
+            "45a93de38c47ac70901bfddd260e8de54add2413430f58d6aea9f34ba1bb7209",
             "checks",
             "bad",
             false,
@@ -103,6 +113,11 @@ mod tests {
             (
                 "scripts/test-type-chrome.ts",
                 NamedSourceCounters::TypeChrome,
+                None,
+            ),
+            (
+                "scripts/test-type-live.ts",
+                NamedSourceCounters::TypeLive,
                 None,
             ),
             (

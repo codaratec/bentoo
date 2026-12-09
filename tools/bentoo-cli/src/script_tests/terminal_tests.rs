@@ -264,6 +264,7 @@ let checks = 0, failures = 0
 const ok = (cond: boolean) => { checks++; if (!cond) failures++ }
 const hook = register('./lib/ts-resolve-hooks.mjs', 'file:///repo/scripts/test-slides-tokens.ts')
 ok(typeof hook.deregister === 'function')
+ok(typeof register('./lib/ts-resolve-hooks.mjs', 'file:///repo/scripts/test-type-live.ts').deregister === 'function')
 ok(typeof register('./lib/ts-resolve-hooks.mjs', 'blob:file:///repo/module').deregister === 'function')
 try { register('./lib/other.mjs', 'file:///repo/scripts/test-slides-tokens.ts'); ok(false) } catch { ok(true) }
 try { register('./lib/ts-resolve-hooks.mjs', 'file:///repo/scripts/test-other.ts'); ok(false) } catch { ok(true) }
@@ -273,7 +274,7 @@ process.exit(failures ? 1 : 0)"#;
         &browser,
         &stage.path,
         &bundle,
-        4,
+        5,
         false,
         "UTC",
         token.as_deref(),

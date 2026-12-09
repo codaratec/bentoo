@@ -36,6 +36,8 @@ struct SourceRig {
     /// global shape, with this idle deadline in milliseconds for a manual
     /// completion. `None` keeps every timer and worker capability forbidden.
     event_loop: Option<u64>,
+    /// A source-pinned rig whose lexical counters are not `checks`/`failures`.
+    counter_profile: Option<NamedSourceCounters>,
 }
 #[derive(Clone, Copy)]
 struct TerminalApproval {
@@ -51,6 +53,7 @@ const fn rig(name: &'static str, minimum: usize) -> SourceRig {
         buffer: false,
         terminal: None,
         event_loop: None,
+        counter_profile: None,
     }
 }
 const fn asserting(
@@ -68,6 +71,17 @@ const fn asserting(
         buffer,
         terminal: None,
         event_loop: None,
+        counter_profile: None,
+    }
+}
+const fn rig_named(
+    name: &'static str,
+    minimum: usize,
+    counter_profile: NamedSourceCounters,
+) -> SourceRig {
+    SourceRig {
+        counter_profile: Some(counter_profile),
+        ..rig(name, minimum)
     }
 }
 const fn terminal(
@@ -453,6 +467,9 @@ const TESTS: &[SourceRig] = &[
             false,
         )
     },
+    // Original live-cell rig: its counters are `checks`/`bad`, pinned in full
+    // by the named-counter profile. The reviewed esbuild warning is a no-op.
+    rig_named("type-live", 30, NamedSourceCounters::TypeLive),
 ];
 const TIMEZONES: &[&str] = &[
     "UTC",
@@ -573,6 +590,7 @@ pub fn run(args: &[String]) -> io::Result<()> {
             buffer,
             terminal,
             event_loop,
+            counter_profile,
         } = test;
         let source_path = root.join(format!("scripts/test-{name}.ts"));
         let source = fs::read_to_string(&source_path)?;
@@ -592,11 +610,19 @@ pub fn run(args: &[String]) -> io::Result<()> {
         let entry = stage.path.join(format!("scripts/test-{name}.ts"));
         fs::write(
             &entry,
-            source_entry(
-                instrumented.as_deref().unwrap_or(&source),
-                failure_counter,
-                registration_token.as_deref(),
-            )?,
+            if let Some(profile) = counter_profile {
+                source_entry_with_named_counters(
+                    instrumented.as_deref().unwrap_or(&source),
+                    profile,
+                    registration_token.as_deref(),
+                )?
+            } else {
+                source_entry(
+                    instrumented.as_deref().unwrap_or(&source),
+                    failure_counter,
+                    registration_token.as_deref(),
+                )?
+            },
         )?;
         allowed.insert(
             entry.canonicalize()?,

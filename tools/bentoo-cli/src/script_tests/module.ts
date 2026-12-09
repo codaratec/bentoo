@@ -6,7 +6,9 @@ export function register(specifier: unknown, parentURL: unknown) {
   // its browser module URL is a blob, not the original Node file URL.
   const parent = typeof parentURL === 'string' ? parentURL : '';
   if (specifier !== './lib/ts-resolve-hooks.mjs'
-    || !(parent.startsWith('blob:') || parent.endsWith('/scripts/test-slides-tokens.ts')))
+    || !(parent.startsWith('blob:')
+      || parent.endsWith('/scripts/test-slides-tokens.ts')
+      || parent.endsWith('/scripts/test-type-live.ts')))
     throw new Error('unsupported node:module registration');
   return Object.freeze({ deregister() {} });
 }
