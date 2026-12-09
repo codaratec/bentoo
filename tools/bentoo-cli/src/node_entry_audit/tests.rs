@@ -305,3 +305,30 @@ fn whole_inventory_preserves_package_hosting_empty_manifests_and_exclusion_count
     assert_eq!(r["transitive_runtime_proof"], false);
     assert_eq!(r["execution_credit"], false);
 }
+
+#[test]
+fn reviewed_shell_sources_are_declarations_only_at_their_exact_pins() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let p = packages();
+    let paths = formats::reviewed_shell_paths().collect::<Vec<_>>();
+    assert_eq!(paths.len(), 11);
+    for path in paths {
+        let source = fs::read_to_string(root.join(path)).unwrap();
+        assert!(
+            formats::reviewed_shell_pin(path, &source).is_some(),
+            "{path}: pin lookup failed"
+        );
+        let lf = source.replace("\r\n", "\n");
+        for body in [source.clone(), lf.replace('\n', "\r\n")] {
+            let rows = collect(&p, |out| formats::source(path, &body, out));
+            assert_eq!(rows.len(), 1, "{path}");
+            assert_eq!(rows[0]["classification"], "declared-native", "{path}");
+            assert_eq!(rows[0]["execution_credit"], false, "{path}");
+            assert!(rows[0]["reviewed_sha256"].as_str().is_some(), "{path}");
+        }
+        let changed = format!("{source}\n# unreviewed change\n");
+        let rows = collect(&p, |out| formats::source(path, &changed, out));
+        assert_eq!(rows[0]["classification"], "unreviewed", "{path}");
+        assert!(rows[0].get("reviewed_sha256").is_none(), "{path}");
+    }
+}

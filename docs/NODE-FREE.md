@@ -1752,3 +1752,23 @@ terminal-adapter Chrome control passed. `node-audit --json` now lists 334 native
 equivalents; `complete` remains false with 831 legacy command lines, 107
 JavaScript/unreviewed actions and 614 historical rigs. No GitHub workflow,
 release, signing key or publication was touched.
+
+## Reviewed local shell declarations — 2026-12-09
+
+The eleven local shell/batch sources still reported as `unreviewed` were read
+in full: Gradle's Windows launcher, the agent's FIDO/keyring/supply-chain/TPM
+rigs, the desktop host's binary gate and release check, the D-Bus/lock/H2 rig
+helpers, and the WebView2 version probe. None invokes Node, npm or npx. The
+entry inventory now pins their complete CRLF-normalized bodies and reports them
+as `declared-native` shell-tool sources; a changed body returns to
+`unreviewed`. This is a declaration only: `execution_credit` stays false, no
+shell body is run, and no historical check is weakened.
+
+`node-audit --json` now reports `unreviewed_source_markers: 0` and eleven
+`declared-native` shell-tool sources; command declarations, native-equivalent
+count (334), 831 legacy command lines, 107 JavaScript/unreviewed actions and
+614 historical rigs are unchanged. The full CLI suite passed 664 tests with
+83 ignored, strict binary Clippy and the release build passed. Cargo's
+`--all-targets` Clippy and repository-wide rustfmt still have pre-existing
+failures in untouched files. No GitHub workflow, release or publication was
+touched.
