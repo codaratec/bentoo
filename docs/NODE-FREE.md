@@ -71,7 +71,7 @@ tools/bentoo-cli/target/release/bentoo convert --out local-converter
 | `dev --app NAME` | Rust source watcher, owned native build child, last-successful in-memory preview and explicit refresh prompt. Loopback only; no Vite/Node server. |
 | `check` | Current runtimes/catalogs, semantic typechecks, native shell/splice checks and inspection of the actual packed JS for one own WASM and no other app's dormant payload. |
 | `test-runtime` | Actual Wasmi ABI/history checks, 2,000 floating-point patterns, 250 view fixtures, eight app boundaries and all 32 packaged isolation negative controls. |
-| `test-scripts` | 116 unchanged default source rigs with 88,356 original checks, plus three explicit original CI convergence variants with 46,452 checks and authenticated complete seed/step/actor evidence. Real timezone matrices and independent failure controls remain available. One reviewed rig runs with the Node event-loop profile. |
+| `test-scripts` | 117 unchanged default source rigs with 88,413 original checks, plus three explicit original CI convergence variants with 46,452 checks and authenticated complete seed/step/actor evidence. Real timezone matrices and independent failure controls remain available. One reviewed rig runs with the Node event-loop profile. |
 | `test-source-files` | Two hundred thirteen complete source-based rigs, bounded actual file/directory snapshots, original per-module URLs/filenames, an explicitly admitted root CWD and authenticated read/context evidence. Two body-seal filename expectations follow the bentoo rename and one `sync-spaces` entry re-export is stripped from the reviewed execution copy; both adjustments are reported explicitly. Measured assertions are recorded below. |
 | `model-keys` | Rust TypeScript AST generation/check of the original slides property table; fresh review copies and retained explicit output writes. |
 | `display-table` | Pure Rust Unicode 17 identity refusal-table generation/check from pinned official data; kernel and desktop outputs, fresh review workspaces and retained explicit writes. |
@@ -1731,3 +1731,24 @@ tools/bentoo-cli/.cache/migration19-final-proof.json. These are local Windows
 checks. Full historical sweep, hosted CI/Linux execution, complete business
 Rust migration and release/publication remain unfinished. No production
 credential, production operation or publication was used.
+
+## Original design-token rig — 2026-12-09
+
+`bentoo test-scripts --test slides-tokens` now runs the unchanged original
+`scripts/test-slides-tokens.ts`: 57 assertions cover token binding, mode
+switches, hand edits, rename/delete, palette derivation and component copies.
+Its two `node:module` registrations are admitted as an exact, inert adapter for
+`./lib/ts-resolve-hooks.mjs`; the native bundler has already resolved the same
+relative imports, and a Chrome control refuses a different hook or a different
+host script. No original assertion, subject source or fixture was changed.
+
+The original Node runtime trace printed 57/57 checks. The release CLI then
+passed all 117 default native rigs at 88,413 originally measured checks; the
+new rig also passed from the optimized executable. The full CLI suite passed
+663 tests with 83 ignored once ambient `NODE_OPTIONS`/`NODE_PATH` were removed;
+with those variables present, one pre-existing environment assertion fails by
+design. Strict Clippy on the CLI binary, the release build and the focused
+terminal-adapter Chrome control passed. `node-audit --json` now lists 334 native
+equivalents; `complete` remains false with 831 legacy command lines, 107
+JavaScript/unreviewed actions and 614 historical rigs. No GitHub workflow,
+release, signing key or publication was touched.

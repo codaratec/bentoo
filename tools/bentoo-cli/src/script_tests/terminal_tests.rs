@@ -8,7 +8,7 @@ fn terminal_approvals_bind_every_original_byte_and_exact_final_exit() {
         .iter()
         .filter(|rig| rig.terminal.is_some())
         .collect::<Vec<_>>();
-    assert_eq!(approved.len(), 36);
+    assert_eq!(approved.len(), 37);
     let seal = TESTS.iter().find(|rig| rig.name == "form-seal").unwrap();
     assert!(
         seal.buffer && seal.terminal.is_some(),
@@ -66,6 +66,44 @@ fn a_terminal_result_requires_one_matching_private_unwind_acknowledgement() {
     changed["results"][0]["terminalSuccessExit"] = json!(false);
     assert!(validate_result_with_terminal(&changed, 7, &[], true).is_err());
     assert!(validate_result_with_terminal(&good, 8, &[], true).is_err());
+}
+
+fn module_bundle_control(esbuild: &Path, stage: &Path, body: &str) -> (String, Option<String>) {
+    let token = Some(terminal_registration_token().unwrap());
+    let entry = stage.join("module-control.ts");
+    fs::write(&entry, source_entry(body, true, token.as_deref()).unwrap()).unwrap();
+    let module = stage.join("module.ts");
+    fs::write(&module, include_str!("module.ts")).unwrap();
+    let output = stage.join("module-control.js");
+    let metadata = stage.join("module-control.json");
+    let status = Command::new(esbuild)
+        .arg(&entry)
+        .args([
+            "--bundle",
+            "--format=esm",
+            "--platform=browser",
+            "--target=chrome120",
+            "--log-level=warning",
+        ])
+        .arg(format!("--alias:node:module={}", module.display()))
+        .arg(format!("--outfile={}", output.display()))
+        .arg(format!("--metafile={}", metadata.display()))
+        .env_remove("NODE_OPTIONS")
+        .env_remove("NODE_PATH")
+        .status()
+        .unwrap();
+    assert!(status.success());
+    let meta: Value = serde_json::from_slice(&fs::read(metadata).unwrap()).unwrap();
+    validate_metadata(&meta).unwrap();
+    let mut allowed = BTreeMap::new();
+    for path in [&entry, &module] {
+        allowed.insert(
+            path.canonicalize().unwrap(),
+            format!("{:x}", Sha256::digest(fs::read(path).unwrap())),
+        );
+    }
+    validate_inputs(&meta, stage, &allowed).unwrap();
+    (fs::read_to_string(output).unwrap(), token)
 }
 
 fn bundle_control(
@@ -212,6 +250,36 @@ fn terminal_registration_is_fresh_and_bound_to_its_authored_entry() {
     .unwrap();
     assert!(entry.starts_with(&format!("__bentooSetTerminalCapture(\"{first}\",")));
     assert!(!entry.contains(&second));
+}
+
+#[test]
+#[ignore = "requires native Chrome/esbuild; explicitly validate the admitted node:module registration"]
+fn chrome_node_module_registration_controls() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let tools = deps::prepare(&root).unwrap();
+    let stage = frontend::Stage::new().unwrap();
+    let browser = Browser::launch().unwrap();
+    let body = r#"import { register } from 'node:module'
+let checks = 0, failures = 0
+const ok = (cond: boolean) => { checks++; if (!cond) failures++ }
+const hook = register('./lib/ts-resolve-hooks.mjs', 'file:///repo/scripts/test-slides-tokens.ts')
+ok(typeof hook.deregister === 'function')
+ok(typeof register('./lib/ts-resolve-hooks.mjs', 'blob:file:///repo/module').deregister === 'function')
+try { register('./lib/other.mjs', 'file:///repo/scripts/test-slides-tokens.ts'); ok(false) } catch { ok(true) }
+try { register('./lib/ts-resolve-hooks.mjs', 'file:///repo/scripts/test-other.ts'); ok(false) } catch { ok(true) }
+process.exit(failures ? 1 : 0)"#;
+    let (bundle, token) = module_bundle_control(&tools.esbuild, &stage.path, body);
+    let (result, verdict) = execute_worker_with_terminal(
+        &browser,
+        &stage.path,
+        &bundle,
+        4,
+        false,
+        "UTC",
+        token.as_deref(),
+    )
+    .unwrap();
+    assert!(verdict.is_ok(), "{result}");
 }
 
 #[test]

@@ -374,6 +374,12 @@ const TESTS: &[SourceRig] = &[
         false,
     ),
     terminal(
+        "slides-tokens",
+        57,
+        "ebc137efea86c851fcb994cbc6369e67ac7c52ebf40a7e57eb0b9db8497dd46a",
+        false,
+    ),
+    terminal(
         "slides-vector-bool",
         78,
         "c4cea606ae938a830889aff15eaae515d97dc11ecd6f2cd98a89e4f7a17de0c7",

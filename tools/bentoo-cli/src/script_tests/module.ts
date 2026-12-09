@@ -1,5 +1,15 @@
-// esbuild already resolves the modules in these two original CSS-hook rigs.
-// Validate that the requested hook has exactly their CSS-only semantics.
+// esbuild already resolves the modules in these original rigs. Validate that
+// each requested hook has exactly the already-admitted semantics; no hook may
+// change resolution on the native bundler.
+export function register(specifier: unknown, parentURL: unknown) {
+  // The native bundle resolves every relative import before this no-op runs;
+  // its browser module URL is a blob, not the original Node file URL.
+  const parent = typeof parentURL === 'string' ? parentURL : '';
+  if (specifier !== './lib/ts-resolve-hooks.mjs'
+    || !(parent.startsWith('blob:') || parent.endsWith('/scripts/test-slides-tokens.ts')))
+    throw new Error('unsupported node:module registration');
+  return Object.freeze({ deregister() {} });
+}
 export function registerHooks(hooks: { load: Function }) {
   if (Object.keys(hooks).join() !== 'load' || typeof hooks.load !== 'function')
     throw new Error('unsupported node:module hook');

@@ -7,12 +7,12 @@ fn root() -> std::path::PathBuf {
 
 #[test]
 fn registry_keeps_previous_baselines_and_only_frozen_measured_new_minima() {
-    assert_eq!(TESTS.len(), 116);
+    assert_eq!(TESTS.len(), 117);
     assert_eq!(
         TESTS[..78].iter().map(|rig| rig.minimum).sum::<usize>(),
         18_205
     );
-    assert_eq!(TESTS.iter().map(|rig| rig.minimum).sum::<usize>(), 88_356);
+    assert_eq!(TESTS.iter().map(|rig| rig.minimum).sum::<usize>(), 88_413);
     assert!(TESTS.iter().all(|rig| rig.minimum > 1));
     assert_eq!(
         TESTS
