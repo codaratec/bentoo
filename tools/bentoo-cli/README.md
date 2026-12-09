@@ -178,16 +178,18 @@ Native offline artifact commands are `sign-payload`, `sign-release`,
 Signing always requires an explicit key path; these commands never publish or
 perform the maintainer's complete release workflow.
 
-`release --app spaces|dash --key FILE [--no-build] [--out DIR]
-[--allow-missing-published] [--results DIR] [--print-notes]` orchestrates the
-non-slides path of `scripts/release.mjs` without Node: native build, published
-tree seeding, shell gate, real pins derivation, signed manifest/history, marker
-and CNAME/.nojekyll. It requires an explicit key path and a green native sweep
+`release --app slides|spaces|dash --key FILE [--no-build] [--out DIR]
+[--allow-missing-published] [--results DIR] [--print-notes]` orchestrates
+`scripts/release.mjs` without Node: native build, published tree seeding, shell
+gate, real pins derivation, signed manifest/history, marker and CNAME/.nojekyll.
+A slides release also emits and signs its language packs, rebuilds the
+slides-derived landing/gallery/decks/convert/qr pages and re-shells the armed
+guestbook epoch. It requires an explicit key path and a green native sweep
 proof for a real `site/` release; `--out` rehearsals skip that gate as the
 original does. The explicit key's public half is the history trust root, so a
-throwaway rehearsal key works without editing the updater. Slides' signed
-packs, site-content builders and `--home-web` are explicitly refused rather
-than staged partially, and nothing is published.
+throwaway rehearsal key works without editing the updater. `--home-web` is
+still explicitly refused rather than staged partially, and nothing is
+published.
 
 `ci-catalog --check` checks all historical CI registrations and tiers using Rust
 YAML parsing; `--json --out report.json` exports jobs, matrix/composite origins,

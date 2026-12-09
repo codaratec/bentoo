@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
-//! Native release orchestration for the non-slides apps of `scripts/release.mjs`.
+//! Native release orchestration for `scripts/release.mjs`.
 //! It reuses the audited native artifact, pins, shell and build commands; it
-//! never searches for a private key, never publishes, and refuses slides'
-//! site-content/pack stages until they are ported rather than staging a
-//! partial site that would delete another app's signed channel.
+//! never searches for a private key, never publishes, and refuses `--home-web`
+//! until its build/signing chain is ported rather than staging a partial site
+//! that would delete another app's signed channel.
 use serde_json::{json, Value};
 use std::{
     collections::BTreeSet, env, fs, io,
@@ -14,7 +14,7 @@ use std::{
 
 const APPS_PIN: &str = "9b9463db5460482f2a8b3458b4694d3d1ab0c1d36846f037b6587e7d551bce52";
 const MARKER: &str = ".bento-release.json";
-const USAGE: &str = "bentoo release --app spaces|dash [--no-build] --key FILE [--out DIR] [--allow-missing-published] [--results DIR] [--print-notes]\n  Native release.mjs orchestration. An explicit --key is required; no default key is searched.\n  Slides' site content and signed packs are deliberately refused until ported. Nothing is published.";
+const USAGE: &str = "bentoo release --app slides|spaces|dash [--no-build] --key FILE [--out DIR] [--allow-missing-published] [--results DIR] [--print-notes]\n  Native release.mjs orchestration. An explicit --key is required; no default key is searched.\n  Slides packs and site content are generated natively. --home-web is refused until ported. Nothing is published.";
 
 fn invalid(message: impl std::fmt::Display) -> io::Error {
     io::Error::other(message.to_string())
@@ -728,9 +728,6 @@ pub fn run(args: &[String], root: &Path) -> io::Result<()> {
             .unwrap_or_else(|| "(no notes — the changelog has no section for this version)".to_owned()));
         return Ok(());
     }
-    if options.app.owns_site || options.app.packs {
-        return Err(invalid("slides' signed packs and site-content orchestration are not yet ported; this native command currently releases spaces and dash only"));
-    }
     check_gate(root, &options)?;
     build_shell(root, &options)?;
     let staged = stage(root, &options)?;
@@ -856,6 +853,11 @@ mod tests {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let missing_key = vec!["release".to_owned(), "--app".to_owned(), "dash".to_owned()];
         assert!(run(&missing_key, &root).is_err());
+        let slides = vec![
+            "release".to_owned(), "--app".to_owned(), "slides".to_owned(),
+            "--key".to_owned(), "k.json".to_owned(),
+        ];
+        assert_eq!(parse(&root, &slides[1..]).unwrap().app.key, "slides");
         let home = vec![
             "release".to_owned(), "--app".to_owned(), "dash".to_owned(),
             "--key".to_owned(), "k.json".to_owned(), "--home-web".to_owned(),
