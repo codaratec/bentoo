@@ -51,6 +51,18 @@ const REVIEWED_SHELL_TOOLS: &[(&str, &str)] = &[
         "27f6e39491bca5fc264e470b178526b4bee1959a9eed28251c52afd11b282ee5",
     ),
 ];
+// The complete static-host Dockerfile was reviewed: its RUN assertion proves
+// Node/npm absence and the eight published app entries, and invokes neither.
+const REVIEWED_DENIAL_PROBE: (&str, &str) = (
+    "deploy/static/Dockerfile",
+    "68ad9071a60e3662c037de9fa4cde8719824f19b2e8684ab682fd258962268fc",
+);
+fn reviewed_denial_pin(path: &str, source: &str) -> Option<&'static str> {
+    let normalized = source.replace("\r\n", "\n");
+    let actual = format!("{:x}", Sha256::digest(normalized.as_bytes()));
+    (path == REVIEWED_DENIAL_PROBE.0 && actual == REVIEWED_DENIAL_PROBE.1)
+        .then_some(REVIEWED_DENIAL_PROBE.1)
+}
 #[cfg(test)]
 pub(super) fn reviewed_shell_paths() -> impl Iterator<Item = &'static str> {
     REVIEWED_SHELL_TOOLS.iter().map(|(path, _)| *path)
@@ -132,7 +144,13 @@ pub(super) fn docker(path: &str, source: &str, out: &mut Collector<'_>) -> io::R
                 {
                     let row = out.entries.last_mut().unwrap();
                     row["denial_probe"] = json!(true);
-                    row["reason"]=json!("negative command-v Node absence probes are not Node executable invocations; remaining shell syntax is unreviewed");
+                    if let Some(pin) = reviewed_denial_pin(path, source) {
+                        row["classification"] = json!("declared-native");
+                        row["reason"] = json!("complete static-host Dockerfile reviewed: Node/npm absence and published app entries are asserted; no Node executable is invoked");
+                        row["reviewed_sha256"] = json!(pin);
+                    } else {
+                        row["reason"]=json!("negative command-v Node absence probes are not Node executable invocations; remaining shell syntax is unreviewed");
+                    }
                 }
             }
             _ => {}

@@ -1772,3 +1772,20 @@ count (334), 831 legacy command lines, 107 JavaScript/unreviewed actions and
 `--all-targets` Clippy and repository-wide rustfmt still have pre-existing
 failures in untouched files. No GitHub workflow, release or publication was
 touched.
+
+## Reviewed static-host Node denial probe — 2026-12-09
+
+`deploy/static/Dockerfile` was read in full. Its `RUN` clause only asserts that
+Node/npm are absent and that the eight published app entries exist; it invokes
+neither. The entry inventory pins that complete CRLF-normalized Dockerfile and
+reports the clause as a reviewed `declared-native` denial probe. A changed
+body, or the same probe in any other Dockerfile, stays unreviewed. This grants
+no execution credit and runs no container.
+
+`node-audit --json` now reports `unreviewed_entry_declarations: 0` and 21
+declared-native command declarations; `unreviewed_source_markers` remains 0.
+The native-equivalent count stays 334, with 831 legacy command lines, 107
+JavaScript/unreviewed actions and 614 historical rigs still explicitly open.
+The full CLI suite passed 665 tests with 83 ignored; strict binary Clippy and
+the release build passed. GitHub workflows, release and publication were not
+touched.

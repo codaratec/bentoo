@@ -332,3 +332,28 @@ fn reviewed_shell_sources_are_declarations_only_at_their_exact_pins() {
         assert!(rows[0].get("reviewed_sha256").is_none(), "{path}");
     }
 }
+
+#[test]
+fn reviewed_static_dockerfile_denial_probe_is_a_declaration_not_execution_credit() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let p = packages();
+    let path = "deploy/static/Dockerfile";
+    let source = fs::read_to_string(root.join(path)).unwrap();
+    for body in [
+        source.clone(),
+        source.replace("\r\n", "\n").replace('\n', "\r\n"),
+    ] {
+        let rows = collect(&p, |out| formats::docker(path, &body, out).unwrap());
+        assert_eq!(rows.len(), 3);
+        assert_eq!(rows[1]["kind"], "docker-run");
+        assert_eq!(rows[1]["denial_probe"], true);
+        assert_eq!(rows[1]["classification"], "declared-native");
+        assert_eq!(rows[1]["execution_credit"], false);
+        assert!(rows[1]["reviewed_sha256"].as_str().is_some());
+    }
+    let changed = format!("{source}\n# unreviewed change\n");
+    let rows = collect(&p, |out| formats::docker(path, &changed, out).unwrap());
+    assert_eq!(rows[1]["classification"], "unreviewed");
+    assert_eq!(rows[1]["denial_probe"], true);
+    assert!(rows[1].get("reviewed_sha256").is_none());
+}
