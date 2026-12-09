@@ -274,6 +274,13 @@ commit exactly as the original does, and is checked in Chrome against the
 pinned source helper. It never runs git/check, writes a receipt, uses native
 proof rules, or changes release eligibility.
 
+`sweep-lock-status <name> [--worktrees DIR] [--alive PID,...] [--contended] [--json]`
+reports what the original `sweep.mjs` `lock()` would decide: acquire, busy,
+stale takeover, or blocked on the second attempt. Liveness comes from
+`--alive`, never from probing a real process. The original helper runs in Chrome
+against a virtual filesystem; no lock directory, pid file or process is
+touched. Exit codes are 0 would-acquire, 1 busy/blocked and 2 invalid input.
+
 `schema --check` runs the authoritative app schema function with native esbuild
 and Chrome. `schema` writes the current schema and protects differing published
 version snapshots. Working-tree CRLF is accepted when checking the current

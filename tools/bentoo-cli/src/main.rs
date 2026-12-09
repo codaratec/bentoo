@@ -60,6 +60,7 @@ mod site_prepare;
 mod site_verify;
 mod source_file_tests;
 mod sweep_bisect_plan;
+mod sweep_lock_status;
 mod sweep_since_green_plan;
 mod sweep_status;
 mod sweep_worktree_plan;
@@ -102,6 +103,18 @@ fn main() -> ExitCode {
         .is_some_and(|arg| directory_devvars::handles(arg))
     {
         return match default_root().and_then(|root| directory_devvars::run(&args[1..], &root)) {
+            Ok(code) => ExitCode::from(code),
+            Err(error) => {
+                eprintln!("bentoo: {error}");
+                ExitCode::from(1)
+            }
+        };
+    }
+    if args
+        .first()
+        .is_some_and(|arg| sweep_lock_status::handles(arg))
+    {
+        return match sweep_lock_status::run(&args) {
             Ok(code) => ExitCode::from(code),
             Err(error) => {
                 eprintln!("bentoo: {error}");
@@ -324,6 +337,7 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo sweep-worktree-plan <sha> [--name NAME] [--worktrees DIR] [--cache DIR] [--stamp ISO] [--json]\n",
             "bentoo sweep-bisect-plan --commits SHA,SHA,... [--bad SHA,SHA,...] [--json]\n",
             "bentoo sweep-since-green-plan <sha> --commits SHA,SHA,... [--dir PATH] [--json]\n",
+            "bentoo sweep-lock-status <name> [--worktrees DIR] [--alive PID,...] [--contended] [--json]\n",
             "bentoo native-check/native-sweep [--affected BASE | --full | --release APP] [--only TERMS] [--dry-run]\n",
             "bentoo schema [--check] [--out DIRECTORY]\n",
             "bentoo model-keys [--check | --workspace NAME | --out FILE] [--json]\n",
