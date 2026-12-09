@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Private bootstrap for four source-pinned const-arrow check helpers only.
+// Private bootstrap for five source-pinned const-arrow check helpers only.
 (()=>{
   const key=__OBSERVER_KEY__,auditKey=__AUDIT_KEY__,profile=__PROFILE__,helper=__HELPER__,condition=__CONDITION_INDEX__;
   const apply=Reflect.apply,integer=Number.isSafeInteger;

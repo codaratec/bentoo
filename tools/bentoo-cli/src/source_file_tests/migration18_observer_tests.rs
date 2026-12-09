@@ -11,7 +11,13 @@ fn whole_source_const_helpers_only_wrap_the_exact_initializer_and_preserve_origi
             .unwrap()
             .is_none());
     }
-    for name in ["doc-layout", "tokenize", "codediff", "locale-resolve"] {
+    for name in [
+        "anim-elements",
+        "doc-layout",
+        "tokenize",
+        "codediff",
+        "locale-resolve",
+    ] {
         let rig = registry::all().find(|rig| rig.name == name).unwrap();
         let source = fs::read_to_string(root.join(entry_path(rig))).unwrap();
         let profile = Profile::for_name(name).unwrap();
@@ -21,6 +27,7 @@ fn whole_source_const_helpers_only_wrap_the_exact_initializer_and_preserve_origi
         assert_eq!(
             contract.call_sites,
             match name {
+                "anim-elements" => 9,
                 "doc-layout" => 12,
                 "tokenize" => 19,
                 "codediff" => 16,
@@ -229,7 +236,13 @@ fn chrome_source_const_helper_observation_preserves_real_calls_and_refuses_count
 ) {
     let tools = deps::prepare(&crate::default_root().unwrap()).unwrap();
     let browser = Browser::launch().unwrap();
-    for name in ["doc-layout", "tokenize", "codediff", "locale-resolve"] {
+    for name in [
+        "anim-elements",
+        "doc-layout",
+        "tokenize",
+        "codediff",
+        "locale-resolve",
+    ] {
         let profile = Profile::for_name(name).unwrap();
         let (result, verdict) = fixture(&tools, &browser, profile, "");
         assert!(verdict.is_ok(), "{name}: {result:#}: {verdict:?}");

@@ -72,7 +72,7 @@ tools/bentoo-cli/target/release/bentoo convert --out local-converter
 | `check` | Current runtimes/catalogs, semantic typechecks, native shell/splice checks and inspection of the actual packed JS for one own WASM and no other app's dormant payload. |
 | `test-runtime` | Actual Wasmi ABI/history checks, 2,000 floating-point patterns, 250 view fixtures, eight app boundaries and all 32 packaged isolation negative controls. |
 | `test-scripts` | 119 unchanged default source rigs with 88,492 original checks, plus three explicit original CI convergence variants with 46,452 checks and authenticated complete seed/step/actor evidence. Real timezone matrices and independent failure controls remain available. Two reviewed rigs run with the Node event-loop profile. |
-| `test-source-files` | Two hundred thirteen complete source-based rigs, bounded actual file/directory snapshots, original per-module URLs/filenames, an explicitly admitted root CWD and authenticated read/context evidence. Two body-seal filename expectations follow the bentoo rename and one `sync-spaces` entry re-export is stripped from the reviewed execution copy; both adjustments are reported explicitly. Measured assertions are recorded below. |
+| `test-source-files` | Two hundred fourteen complete source-based rigs, bounded actual file/directory snapshots, original per-module URLs/filenames, an explicitly admitted root CWD and authenticated read/context evidence. Two body-seal filename expectations follow the bentoo rename and one `sync-spaces` entry re-export is stripped from the reviewed execution copy; both adjustments are reported explicitly. Measured assertions are recorded below. |
 | `model-keys` | Rust TypeScript AST generation/check of the original slides property table; fresh review copies and retained explicit output writes. |
 | `display-table` | Pure Rust Unicode 17 identity refusal-table generation/check from pinned official data; kernel and desktop outputs, fresh review workspaces and retained explicit writes. |
 | `rust-tests --suite NAME` | 39 exact individual CLI-package Cargo test contracts over sealed native executable bodies, full inventories and per-test results. Includes native development, directory configuration/lever and guestbook archive/reseed contracts; whole-step and release credit remain excluded. |
@@ -1837,3 +1837,33 @@ passed. `node-audit --json` lists 336 native equivalents with `complete: false`,
 831 legacy command lines, 107 JavaScript/unreviewed actions, 614 historical
 rigs, zero unreviewed entry declarations and 21 declared-native declarations.
 No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed MathML element rig — 2026-12-09
+
+`bentoo test-source-files --test anim-elements` now runs the unchanged original
+`scripts/test-anim-elements.ts`: 10 assertions prove MathML tokens take the
+element style channel, HTML/SVG tokens keep working, plain count-up objects stay
+property-tweened, style-less elements do not throw, and the spring ease settles
+at 1. The complete CRLF-normalized entry is pinned at
+`70f6da9ab473777917f428cab5643e0665377c0a9e0560fafb4ea82e8a697f6d`; its only
+module, `kernel/src/anim.ts`, is pinned at
+`07ee321f5a4d48c48ffa9b766625f40bf187f6aa46525b248d60826f283afd33`.
+
+No new capability was added. The rig reuses the source-pinned const-helper
+observer already admitted for `tokenize`/`codediff`: only the exact original
+arrow initializer is wrapped, all assertion text and call sites are byte-exact,
+and the runtime call count must agree with the original `FAILS.length`. The one
+new profile is the already-reviewed Node event-loop global shape with a 15 s
+idle deadline, needed only because the original rig assigns its own
+`requestAnimationFrame` stub; network and other workers remain refused.
+
+The original Node trace printed 10/10 checks. The release CLI passed 10 original
+assertions in the focused run; `test-source-files --all` passed the full 214-rig
+set with the frozen 14,765-check baseline, and `test-scripts --all` stayed at
+119 rigs / 88,492 checks. The full CLI suite passed 667 tests with 83 ignored
+and one known HTTP flake filtered out; that `dev` HTTP test then passed on its
+own. Strict binary Clippy, the release build and changed-file rustfmt passed.
+`node-audit --json` lists 337 native equivalents with `complete: false`, 831
+legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
+zero unreviewed entry declarations and 21 declared-native declarations. No
+GitHub workflow, release, signing key or publication was touched.

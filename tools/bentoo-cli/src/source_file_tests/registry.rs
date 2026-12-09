@@ -178,6 +178,11 @@ mod migration43;
 #[cfg(test)]
 #[path = "migration43_tests.rs"]
 mod migration43_tests;
+#[path = "migration44.rs"]
+mod migration44;
+#[cfg(test)]
+#[path = "migration44_tests.rs"]
+mod migration44_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -215,13 +220,16 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
 .chain(migration41::MIGRATION41.iter())
 .chain(migration42::MIGRATION42.iter())
 .chain(migration43::MIGRATION43.iter())
+        .chain(migration44::MIGRATION44.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
         "relay-auth" => "finish('test-relay-auth')",
         "relay-broadcast" => "finish('test-relay-broadcast')",
         "relay-blob-errors" => "finish('relay blob errors')",
-        "doc-layout" | "tokenize" | "codediff" => "process.exit(FAILS.length ? 1 : 0)",
+        "anim-elements" | "doc-layout" | "tokenize" | "codediff" => {
+            "process.exit(FAILS.length ? 1 : 0)"
+        }
         "type-micro" | "draw-spatial" => "process.exit(failures ? 1 : 0);",
         "spaces-mentions" => "process.exit(failed ? 1 : 0)",
         "type-track" => "if (bad) process.exit(1);",
@@ -303,7 +311,7 @@ pub(super) fn counter_contract(rig: &Rig) -> &'static str {
         "type-fields" | "type-move" | "type-track" => "checks/bad",
         "relay-auth" | "relay-broadcast" | "relay-blob-errors" => "observed exported ok/tally",
         "doc-layout" => "observed ok/FAILS.length",
-        "tokenize" | "codediff" => "observed check/FAILS.length",
+        "anim-elements" | "tokenize" | "codediff" => "observed check/FAILS.length",
         "locale-resolve" => "observed ok/failed",
         "bentoo-brand" | "rust-runtime" => "nodeAssertions",
         "type-chrome" => "checks/bad",
@@ -393,7 +401,8 @@ pub(super) fn assert_module(rig: &Rig) -> bool {
 /// shape, with a manual completion that waits for the timer queue to idle.
 pub(super) fn event_loop(rig: &Rig) -> Option<u64> {
     match rig.name {
-        "dash-share-dirty" | "dash-entryparse" | "dash-datavalid" | "dash-entry"
+        "anim-elements"
+        | "dash-share-dirty" | "dash-entryparse" | "dash-datavalid" | "dash-entry"
         | "dash-filterui" | "dash-menu" | "savequeue" | "dash-store" => Some(15_000),
         _ => None,
     }
