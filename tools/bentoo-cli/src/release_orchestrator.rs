@@ -801,17 +801,21 @@ fn home_preflight(root: &Path, options: &Options) -> io::Result<crate::home_rele
     let home = options.home.as_ref().expect("home-web release options");
     let workspace = home_workspace(home);
     let public = home_public_key(root, options)?;
-    let args = native_home_build_args(
-        root,
-        home,
-        &plan.histories,
-        public.as_deref(),
-        &workspace,
-        true,
-    );
-    let (_, checked) = crate::home_web_build::Options::parse(&args, root)?;
-    crate::home_web_build::build(root, &checked)?;
-    println!("• home/web: original checked build passed; histories {}", plan.histories.iter().map(|h| h.app_id.as_str()).collect::<Vec<_>>().join(", "));
+    if plan.histories.is_empty() && home.dev {
+        println!("• home/web: no published history to check before signing; the full checked build runs after this release's history is signed");
+    } else {
+        let args = native_home_build_args(
+            root,
+            home,
+            &plan.histories,
+            public.as_deref(),
+            &workspace,
+            true,
+        );
+        let (_, checked) = crate::home_web_build::Options::parse(&args, root)?;
+        crate::home_web_build::build(root, &checked)?;
+        println!("• home/web: original checked build passed; histories {}", plan.histories.iter().map(|h| h.app_id.as_str()).collect::<Vec<_>>().join(", "));
+    }
     Ok(plan)
 }
 
@@ -831,14 +835,11 @@ fn home_build(root: &Path, options: &Options) -> io::Result<()> {
         None,
     )?;
     let public = home_public_key(root, options)?;
-    let args = native_home_build_args(
-        root,
-        home,
-        &histories,
-        public.as_deref(),
-        &home_workspace(home),
-        false,
-    );
+    let workspace = home_workspace(home);
+    let checked = native_home_build_args(root, home, &histories, public.as_deref(), &workspace, true);
+    let (_, checked_options) = crate::home_web_build::Options::parse(&checked, root)?;
+    crate::home_web_build::build(root, &checked_options)?;
+    let args = native_home_build_args(root, home, &histories, public.as_deref(), &workspace, false);
     let (_, build_options) = crate::home_web_build::Options::parse(&args, root)?;
     let report = crate::home_web_build::build(root, &build_options)?;
     let built = PathBuf::from(
