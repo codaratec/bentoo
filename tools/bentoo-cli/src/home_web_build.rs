@@ -23,6 +23,7 @@ mod options;
 mod oracle;
 #[path = "home_web_build/output.rs"]
 mod output;
+pub use output::FILES;
 #[path = "home_web_build/policy.rs"]
 mod policy;
 #[path = "home_web_build/render.rs"]

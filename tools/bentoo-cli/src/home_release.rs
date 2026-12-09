@@ -8,7 +8,7 @@ mod paths;
 #[cfg(test)]
 mod tests;
 use crate::home_signing::InputSnapshot;
-pub use commands::{plan, run};
+pub use commands::{plan, run, Plan};
 pub use paths::{holds_earlier_build, prepare_home_web_out, within, Preparation};
 use serde::{Deserialize, Serialize};
 #[cfg(test)]

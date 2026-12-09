@@ -187,9 +187,10 @@ slides-derived landing/gallery/decks/convert/qr pages and re-shells the armed
 guestbook epoch. It requires an explicit key path and a green native sweep
 proof for a real `site/` release; `--out` rehearsals skip that gate as the
 original does. The explicit key's public half is the history trust root, so a
-throwaway rehearsal key works without editing the updater. `--home-web` is
-still explicitly refused rather than staged partially, and nothing is
-published.
+throwaway rehearsal key works without editing the updater. `--home-web
+--frame-origin URL` additionally runs the native checked/production home/web
+builds and signs the served list before the site is published; the build is
+copied outside the site and is never deployed here. Nothing is published.
 
 `ci-catalog --check` checks all historical CI registrations and tiers using Rust
 YAML parsing; `--json --out report.json` exports jobs, matrix/composite origins,

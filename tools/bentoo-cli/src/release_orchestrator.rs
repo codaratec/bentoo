@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 //! Native release orchestration for `scripts/release.mjs`.
 //! It reuses the audited native artifact, pins, shell and build commands; it
-//! never searches for a private key, never publishes, and refuses `--home-web`
-//! until its build/signing chain is ported rather than staging a partial site
-//! that would delete another app's signed channel.
+//! never searches for a private key and never publishes. Every output tree must
+//! be disjoint from the checkout and the published site before anything is
+//! staged or signed.
 use serde_json::{json, Value};
 use std::{
     collections::BTreeSet, env, fs, io,
@@ -14,7 +14,7 @@ use std::{
 
 const APPS_PIN: &str = "9b9463db5460482f2a8b3458b4694d3d1ab0c1d36846f037b6587e7d551bce52";
 const MARKER: &str = ".bento-release.json";
-const USAGE: &str = "bentoo release --app slides|spaces|dash [--no-build] --key FILE [--out DIR] [--allow-missing-published] [--results DIR] [--print-notes]\n  Native release.mjs orchestration. An explicit --key is required; no default key is searched.\n  Slides packs and site content are generated natively. --home-web is refused until ported. Nothing is published.";
+const USAGE: &str = "bentoo release --app slides|spaces|dash [--no-build] --key FILE [--out DIR] [--allow-missing-published] [--results DIR] [--print-notes] [--home-web --frame-origin URL [--home-web-out DIR] [--home-web-dev] [--home-web-first] [--home-web-identity]]\n  Native release.mjs orchestration. An explicit --key is required; no default key is searched.\n  Slides packs/site content and opt-in home/web are built natively. Nothing is published.";
 
 fn invalid(message: impl std::fmt::Display) -> io::Error {
     io::Error::other(message.to_string())
@@ -95,6 +95,7 @@ struct Options {
     allow_missing: bool,
     print_notes: bool,
     version: String,
+    home: Option<crate::home_release::Options>,
 }
 
 fn value_of<'a>(args: &'a [String], at: usize, flag: &str) -> io::Result<&'a str> {
@@ -105,6 +106,8 @@ fn value_of<'a>(args: &'a [String], at: usize, flag: &str) -> io::Result<&'a str
 }
 
 fn parse(root: &Path, args: &[String]) -> io::Result<Options> {
+    let root = crate::canonical_root(root.to_path_buf())?;
+    let root = root.as_path();
     let mut app_key = "slides".to_owned();
     let mut key = None;
     let mut out = None;
@@ -116,9 +119,6 @@ fn parse(root: &Path, args: &[String]) -> io::Result<Options> {
     let mut at = 0;
     while at < args.len() {
         let flag = args[at].as_str();
-        if flag.starts_with("--home-web") || flag == "--frame-origin" {
-            return Err(invalid("home/web release orchestration is not yet ported; the original release.mjs remains the authority for --home-web"));
-        }
         let once = |seen: &mut BTreeSet<String>| -> io::Result<()> {
             if !seen.insert(flag.to_owned()) {
                 return Err(invalid(format!("repeated {flag}")));
@@ -149,6 +149,15 @@ fn parse(root: &Path, args: &[String]) -> io::Result<Options> {
             "--no-build" => { once(&mut seen)?; no_build = true; at += 1; }
             "--allow-missing-published" => { once(&mut seen)?; allow_missing = true; at += 1; }
             "--print-notes" => { once(&mut seen)?; print_notes = true; at += 1; }
+            "--frame-origin" | "--home-web-out" => {
+                once(&mut seen)?;
+                value_of(args, at, flag)?;
+                at += 2;
+            }
+            "--home-web" | "--home-web-dev" | "--home-web-first" | "--home-web-identity" => {
+                once(&mut seen)?;
+                at += 1;
+            }
             _ => return Err(invalid(format!("unknown release option {flag}"))),
         }
     }
@@ -170,8 +179,9 @@ fn parse(root: &Path, args: &[String]) -> io::Result<Options> {
         return Err(invalid("release output must be a separate tree, not the checkout or the published tree"));
     }
     let results = results.unwrap_or_else(|| root.join("tools/bentoo-cli/.cache/results"));
+    let home = crate::home_release::home_web_options(args, &site)?;
     Ok(Options {
-        app, key, site, published, results, no_build, allow_missing, print_notes, version,
+        app, key, site, published, results, no_build, allow_missing, print_notes, version, home,
     })
 }
 
@@ -708,6 +718,157 @@ fn stage_site_content(root: &Path, options: &Options, staged: &Path) -> io::Resu
     Ok(())
 }
 
+fn home_release_args(root: &Path, options: &Options) -> Vec<String> {
+    let home = options.home.as_ref().expect("home-web release options");
+    let mut args = vec![
+        "home-web-release-plan".to_owned(),
+        "--root".to_owned(),
+        root.to_string_lossy().into_owned(),
+        "--site".to_owned(),
+        options.site.to_string_lossy().into_owned(),
+        "--published".to_owned(),
+        options.published.to_string_lossy().into_owned(),
+        "--key".to_owned(),
+        options.key.to_string_lossy().into_owned(),
+        "--pending".to_owned(),
+        options.app.key.to_owned(),
+        "--home-web".to_owned(),
+        "--frame-origin".to_owned(),
+        home.frame_origin.clone(),
+        "--home-web-out".to_owned(),
+        home.out.to_string_lossy().into_owned(),
+    ];
+    if home.dev { args.push("--home-web-dev".to_owned()); }
+    if home.first { args.push("--home-web-first".to_owned()); }
+    if home.identity { args.push("--home-web-identity".to_owned()); }
+    args
+}
+
+fn home_workspace(home: &crate::home_release::Options) -> String {
+    use sha2::{Digest, Sha256};
+    let digest = Sha256::digest(home.out.to_string_lossy().as_bytes());
+    format!("release-{}", digest.iter().take(8).map(|b| format!("{b:02x}")).collect::<String>())
+}
+
+fn native_home_build_args(
+    root: &Path,
+    home: &crate::home_release::Options,
+    histories: &[crate::home_release::History],
+    public_key: Option<&Path>,
+    workspace: &str,
+    check: bool,
+) -> Vec<String> {
+    let mut args = vec![
+        "home-web-build".to_owned(),
+        "--root".to_owned(),
+        root.to_string_lossy().into_owned(),
+        "--workspace".to_owned(),
+        workspace.to_owned(),
+        "--frame-origin".to_owned(),
+        home.frame_origin.clone(),
+    ];
+    if let Some(origin) = home.library_origin.as_deref() {
+        args.extend(["--library-origin".to_owned(), origin.to_owned()]);
+    }
+    for history in histories {
+        args.extend([
+            "--history".to_owned(),
+            history.file.to_string_lossy().into_owned(),
+        ]);
+    }
+    if home.dev { args.push("--dev".to_owned()); }
+    if let Some(key) = public_key {
+        args.extend(["--key".to_owned(), key.to_string_lossy().into_owned()]);
+    }
+    if home.identity { args.push("--identity".to_owned()); }
+    if check { args.push("--check".to_owned()); }
+    args
+}
+
+fn home_public_key(root: &Path, options: &Options) -> io::Result<Option<PathBuf>> {
+    if !options.home.as_ref().is_some_and(|home| home.dev) {
+        return Ok(None);
+    }
+    let dir = root.join("tools/bentoo-cli/.cache/home-web");
+    fs::create_dir_all(&dir)?;
+    public_key_file(&options.key, &dir).map(Some)
+}
+
+fn home_preflight(root: &Path, options: &Options) -> io::Result<crate::home_release::Plan> {
+    let args = home_release_args(root, options);
+    let plan = crate::home_release::plan(&args, root)?;
+    plan.verify_inputs()?;
+    let home = options.home.as_ref().expect("home-web release options");
+    let workspace = home_workspace(home);
+    let public = home_public_key(root, options)?;
+    let args = native_home_build_args(
+        root,
+        home,
+        &plan.histories,
+        public.as_deref(),
+        &workspace,
+        true,
+    );
+    let (_, checked) = crate::home_web_build::Options::parse(&args, root)?;
+    crate::home_web_build::build(root, &checked)?;
+    println!("• home/web: original checked build passed; histories {}", plan.histories.iter().map(|h| h.app_id.as_str()).collect::<Vec<_>>().join(", "));
+    Ok(plan)
+}
+
+fn home_build(root: &Path, options: &Options) -> io::Result<()> {
+    let home = options.home.as_ref().expect("home-web release options");
+    if crate::home_release::within(&home.out, &options.site)?
+        || crate::home_release::within(&options.site, &home.out)?
+        || crate::home_release::within(&home.out, &options.published)?
+        || crate::home_release::within(&options.published, &home.out)?
+    {
+        return Err(invalid("home/web output must stay disjoint from the site and published trees"));
+    }
+    let histories = crate::home_release::published_histories(
+        root,
+        &options.site,
+        &crate::home_release::registered_apps(),
+        None,
+    )?;
+    let public = home_public_key(root, options)?;
+    let args = native_home_build_args(
+        root,
+        home,
+        &histories,
+        public.as_deref(),
+        &home_workspace(home),
+        false,
+    );
+    let (_, build_options) = crate::home_web_build::Options::parse(&args, root)?;
+    let report = crate::home_web_build::build(root, &build_options)?;
+    let built = PathBuf::from(
+        report
+            .output
+            .ok_or_else(|| invalid("home/web build produced no output path"))?,
+    );
+    for name in crate::home_web_build::FILES {
+        copy_file(&built.join(name), &home.out.join(name))?;
+    }
+    println!(
+        "• home/web: {}build with {} histories, frame {} → {} (not deployed)",
+        if home.dev { "DEVELOPMENT " } else { "" },
+        histories.iter().map(|h| h.app_id.as_str()).collect::<Vec<_>>().join(", "),
+        home.frame_origin,
+        home.out.display()
+    );
+    Ok(())
+}
+
+fn home_sign(root: &Path, options: &Options, plan: &crate::home_release::Plan) -> io::Result<()> {
+    println!(
+        "• home/web: signing the bento/home release list{} → releases/home-web/served.json",
+        if options.home.as_ref().is_some_and(|h| h.first) { " (the first)" } else { "" }
+    );
+    crate::home_signing::run(&plan.native_served_args, root)
+        .map_err(|error| invalid(error.to_string()))?;
+    Ok(())
+}
+
 pub fn handles(argument: &str) -> bool {
     argument == "release"
 }
@@ -717,6 +878,8 @@ pub fn run(args: &[String], root: &Path) -> io::Result<()> {
         println!("{USAGE}");
         return Ok(());
     }
+    let root = crate::canonical_root(root.to_path_buf())?;
+    let root = root.as_path();
     check_registry(root)?;
     let options = parse(root, &args[1..])?;
     floor_check(root, &options.app, &options.version)?;
@@ -731,10 +894,19 @@ pub fn run(args: &[String], root: &Path) -> io::Result<()> {
     check_gate(root, &options)?;
     build_shell(root, &options)?;
     let staged = stage(root, &options)?;
+    let home_plan = options
+        .home
+        .as_ref()
+        .map(|_| home_preflight(root, &options))
+        .transpose()?;
     let (notes, notes_from) = read_notes(root, &options);
     sign(root, &options, &staged, notes.as_deref(), notes_from.as_ref())?;
     stage_packs(root, &options)?;
     stage_site_content(root, &options, &staged)?;
+    if let Some(plan) = home_plan.as_ref() {
+        home_build(root, &options)?;
+        home_sign(root, &options, plan)?;
+    }
     let marker = json!({
         "app": options.app.key,
         "appId": options.app.app_id,
@@ -744,6 +916,9 @@ pub fn run(args: &[String], root: &Path) -> io::Result<()> {
     fs::write(options.site.join(MARKER), serde_json::to_vec_pretty(&marker).map_err(invalid)?)?;
     println!("\nSite assembled for {} — {} v{}:", options.app.label, options.app.app_id, options.version);
     println!("Next: git push origin {}{} — then publish the staged tree with your own tooling.", options.app.tag_prefix, options.version);
+    if let Some(home) = &options.home {
+        println!("Then, and only then, deploy {} (the site now carries its home/web release list).", home.out.display());
+    }
     Ok(())
 }
 
@@ -849,7 +1024,7 @@ mod tests {
     }
 
     #[test]
-    fn args_refuse_implicit_keys_and_unported_home_web() {
+    fn args_refuse_implicit_keys_and_unframed_home_web() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let missing_key = vec!["release".to_owned(), "--app".to_owned(), "dash".to_owned()];
         assert!(run(&missing_key, &root).is_err());
@@ -863,6 +1038,12 @@ mod tests {
             "--key".to_owned(), "k.json".to_owned(), "--home-web".to_owned(),
         ];
         let error = run(&home, &root).unwrap_err();
-        assert!(error.to_string().contains("not yet ported"));
+        assert!(error.to_string().contains("--frame-origin"));
+        let framed = vec![
+            "release".to_owned(), "--app".to_owned(), "dash".to_owned(),
+            "--key".to_owned(), "k.json".to_owned(), "--home-web".to_owned(),
+            "--frame-origin".to_owned(), "https://frame.example".to_owned(),
+        ];
+        assert!(parse(&root, &framed[1..]).unwrap().home.is_some());
     }
 }
