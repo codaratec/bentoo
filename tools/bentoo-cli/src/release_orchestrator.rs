@@ -440,6 +440,24 @@ fn build_shell(root: &Path, options: &Options) -> io::Result<()> {
     ])
 }
 
+/// The explicit key's public half is the trust root for the signed history.
+/// With the maintainer's real key this equals the updater's embedded JWK; with
+/// a throwaway rehearsal key it keeps the proof self-consistent.
+fn public_key_file(key: &Path, directory: &Path) -> io::Result<PathBuf> {
+    let meta = fs::symlink_metadata(key)
+        .map_err(|error| invalid(format!("cannot read release key: {error}")))?;
+    if meta.file_type().is_symlink() || !meta.is_file() || meta.len() > 1024 * 1024 {
+        return Err(invalid("release key must be a bounded regular file"));
+    }
+    let value: Value = serde_json::from_slice(&fs::read(key)?)
+        .map_err(|error| invalid(format!("invalid release key JSON: {error}")))?;
+    let public = value.get("public").filter(|value| value.is_object())
+        .ok_or_else(|| invalid("release key has no public half"))?;
+    let path = directory.join("public.json");
+    fs::write(&path, serde_json::to_vec_pretty(public).map_err(invalid)?)?;
+    Ok(path)
+}
+
 fn sign(root: &Path, options: &Options, staged: &Path, notes: Option<&str>, notes_from: Option<&Value>) -> io::Result<PathBuf> {
     let app = &options.app;
     let pins_dir = root.join("tools/bentoo-cli/.cache/release-pins").join(app.key);
@@ -482,6 +500,7 @@ fn sign(root: &Path, options: &Options, staged: &Path, notes: Option<&str>, note
     write_args(&mut history_args, "--shell", staged);
     write_args(&mut history_args, "--pins", &pins);
     write_args(&mut history_args, "--key", &options.key);
+    write_args(&mut history_args, "--public-key", &public_key_file(&options.key, &pins_dir)?);
     write_args(&mut history_args, "--out", &history);
     write_args(&mut history_args, "--root", root);
     if history.is_file() {
@@ -570,6 +589,26 @@ mod tests {
         assert_eq!(notes, "• First thing\n• Second thing\n• Older head  (1.2.2)");
         let by_version = notes_by_version(&sections, "1.2.3").unwrap();
         assert_eq!(by_version["1.2.3"][0], "First thing");
+    }
+
+    #[test]
+    fn history_trust_root_comes_from_the_explicit_public_half() {
+        let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        let dir = env::temp_dir().join(format!("bentoo-release-key-{}-{nonce}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let key = dir.join("key.json");
+        fs::write(&key, json!({
+            "kind": "bento-release-key-THROWAWAY",
+            "public": {"kty": "EC", "crv": "P-256", "x": "x-value", "y": "y-value"},
+            "private": {"kty": "EC", "crv": "P-256", "x": "x-value", "y": "y-value", "d": "secret"}
+        }).to_string()).unwrap();
+        let public = public_key_file(&key, &dir).unwrap();
+        let value: Value = serde_json::from_slice(&fs::read(public).unwrap()).unwrap();
+        assert_eq!(value["x"], "x-value");
+        assert_eq!(value["y"], "y-value");
+        assert!(value.get("private").is_none());
+        assert!(value.get("d").is_none());
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
