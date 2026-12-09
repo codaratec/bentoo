@@ -258,6 +258,14 @@ advisory and never release-eligible. The original naming expressions run as a
 Chrome oracle against the pinned `scripts/sweep.mjs` bytes; git, npm, locks,
 receipt writes and the release gate remain untouched.
 
+`sweep-bisect-plan --commits SHA,SHA,... [--bad SHA,SHA,...] [--json]` replays
+the original pure `bisect()` probe sequence over an oldest-first commit list,
+using `--bad` as the set membership answer. It is advisory, bounded to 200
+commits, and checked in Chrome against the pinned original helper. Unlike the
+native sweep bisect it does not require the newest commit to be bad; it never
+runs a check, checks out a commit, writes a receipt, or changes release
+eligibility.
+
 `schema --check` runs the authoritative app schema function with native esbuild
 and Chrome. `schema` writes the current schema and protects differing published
 version snapshots. Working-tree CRLF is accepted when checking the current
