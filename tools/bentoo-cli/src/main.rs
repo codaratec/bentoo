@@ -61,6 +61,7 @@ mod site_verify;
 mod source_file_tests;
 mod sweep_bisect_plan;
 mod sweep_lock_status;
+mod sweep_result_plan;
 mod sweep_since_green_plan;
 mod sweep_status;
 mod sweep_worktree_plan;
@@ -115,6 +116,18 @@ fn main() -> ExitCode {
         .is_some_and(|arg| sweep_lock_status::handles(arg))
     {
         return match sweep_lock_status::run(&args) {
+            Ok(code) => ExitCode::from(code),
+            Err(error) => {
+                eprintln!("bentoo: {error}");
+                ExitCode::from(1)
+            }
+        };
+    }
+    if args
+        .first()
+        .is_some_and(|arg| sweep_result_plan::handles(arg))
+    {
+        return match sweep_result_plan::run(&args) {
             Ok(code) => ExitCode::from(code),
             Err(error) => {
                 eprintln!("bentoo: {error}");

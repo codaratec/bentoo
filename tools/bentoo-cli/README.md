@@ -281,6 +281,15 @@ stale takeover, or blocked on the second attempt. Liveness comes from
 against a virtual filesystem; no lock directory, pid file or process is
 touched. Exit codes are 0 would-acquire, 1 busy/blocked and 2 invalid input.
 
+`sweep-result-plan CHECK.json [--sha SHA] [--release APP] [--base TEXT] [--subject TEXT]
+[--seconds N] [--finished ISO] [--logs TEXT] [--code N] [--json]` replays the original
+`countOf()` and inline check-result assembly from a caller-supplied `check.mjs --json`
+file: status counts, failed/skipped/not-here/not-run rows, the synthetic check exit
+failure and the green/red rule. No check is run, no receipt is written, and no time or
+identity is invented. The original source expressions run in Chrome as an oracle.
+Exit codes are 0 would-green, 1 would-red and 2 invalid input; JSON is advisory and
+never release-eligible.
+
 `schema --check` runs the authoritative app schema function with native esbuild
 and Chrome. `schema` writes the current schema and protects differing published
 version snapshots. Working-tree CRLF is accepted when checking the current
