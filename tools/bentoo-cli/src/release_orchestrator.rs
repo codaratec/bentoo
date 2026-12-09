@@ -522,6 +522,70 @@ fn sign(root: &Path, options: &Options, staged: &Path, notes: Option<&str>, note
     Ok(manifest)
 }
 
+/// Seeding restores the previous release's packs. Old-version packs must go
+/// before the new ones are emitted: `sign-packs` refuses two packs claiming
+/// the same language, even when their filenames differ.
+fn prune_old_packs(dir: &Path, version: &str) -> io::Result<usize> {
+    if !dir.try_exists()? {
+        return Ok(0);
+    }
+    let mut dropped = 0;
+    for entry in fs::read_dir(dir)? {
+        let entry = entry?;
+        let kind = entry.file_type()?;
+        if kind.is_symlink() {
+            return Err(invalid("refusing symlink in the language pack directory"));
+        }
+        if !kind.is_file() {
+            continue;
+        }
+        let name = entry
+            .file_name()
+            .into_string()
+            .map_err(|_| invalid("language pack filename is not UTF8"))?;
+        let rest = name
+            .strip_prefix("bento-slides-")
+            .and_then(|value| value.strip_suffix(".pack.json"));
+        let Some((old, language)) = rest.and_then(|value| value.split_once('-')) else {
+            continue;
+        };
+        if language.is_empty() || parse_version(old).is_err() {
+            continue;
+        }
+        if old != version {
+            fs::remove_file(entry.path())?;
+            dropped += 1;
+        }
+    }
+    Ok(dropped)
+}
+
+fn stage_packs(root: &Path, options: &Options) -> io::Result<()> {
+    if !options.app.packs {
+        return Ok(());
+    }
+    let dir = options.site.join("releases/slides/packs");
+    let dropped = prune_old_packs(&dir, &options.version)?;
+    let emitted = crate::i18n::emit_packs(root, &options.version, &dir)?;
+    println!(
+        "language packs: emitted {emitted}, dropped {dropped} old-version file(s) → {}",
+        dir.display()
+    );
+    let envelope = crate::release_artifacts::sign_packs(&crate::release_artifacts::SignPacksOptions {
+        packs_dir: &dir,
+        key: &options.key,
+        version: Some(&options.version),
+        url_base: "packs",
+        at: &iso_now(),
+    })?;
+    if let Some(envelope) = envelope {
+        let index = options.site.join("releases/slides/packs.json");
+        fs::write(&index, envelope)?;
+        println!("pack index: signed → {}", index.display());
+    }
+    Ok(())
+}
+
 pub fn handles(argument: &str) -> bool {
     argument == "release"
 }
@@ -550,6 +614,7 @@ pub fn run(args: &[String], root: &Path) -> io::Result<()> {
     let staged = stage(root, &options)?;
     let (notes, notes_from) = read_notes(root, &options);
     sign(root, &options, &staged, notes.as_deref(), notes_from.as_ref())?;
+    stage_packs(root, &options)?;
     let marker = json!({
         "app": options.app.key,
         "appId": options.app.app_id,
@@ -608,6 +673,27 @@ mod tests {
         assert_eq!(value["y"], "y-value");
         assert!(value.get("private").is_none());
         assert!(value.get("d").is_none());
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn old_language_packs_are_pruned_without_touching_other_files() {
+        let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        let dir = env::temp_dir().join(format!("bentoo-pack-prune-{}-{nonce}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let old = dir.join("bento-slides-1.2.2-ar.pack.json");
+        let current = dir.join("bento-slides-1.2.3-ar.pack.json");
+        let regional = dir.join("bento-slides-1.2.3-zh-Hans.pack.json");
+        let other = dir.join("notes.txt");
+        for path in [&old, &current, &regional, &other] {
+            fs::write(path, "{}").unwrap();
+        }
+        assert_eq!(prune_old_packs(&dir, "1.2.3").unwrap(), 1);
+        assert!(!old.exists());
+        assert!(current.exists());
+        assert!(regional.exists());
+        assert!(other.exists());
+        assert_eq!(prune_old_packs(&dir, "1.2.3").unwrap(), 0);
         fs::remove_dir_all(&dir).unwrap();
     }
 

@@ -420,6 +420,65 @@ fn catalog(path: &Path) -> io::Result<Map<String, Value>> {
     Ok(catalog)
 }
 
+/// Emit the downloadable language packs that `scripts/build-i18n.mjs --packs`
+/// used to generate. Pack catalogs are static data, never evaluated; bundled
+/// locales are refused so a language can never exist in both channels.
+pub fn emit_packs(root: &Path, version: &str, out: &Path) -> io::Result<usize> {
+    let script = fs::read_to_string(root.join("scripts").join(generator("slides")))?
+        .replace("\r\n", "\n");
+    let bundled = locales(root, "slides", &script)?;
+    let source = root.join("slides/src/i18n/packs");
+    if !source.try_exists()? {
+        return Ok(0);
+    }
+    let mut entries = fs::read_dir(&source)?.collect::<Result<Vec<_>, _>>()?;
+    entries.sort_by_key(|entry| entry.file_name());
+    fs::create_dir_all(out)?;
+    let mut emitted = 0;
+    for entry in entries {
+        let kind = entry.file_type()?;
+        if kind.is_symlink() || !kind.is_file() {
+            return Err(error("pack source must be a regular file, not a link"));
+        }
+        let name = entry
+            .file_name()
+            .into_string()
+            .map_err(|_| error("pack filename is not UTF8"))?;
+        let Some(lang) = name.strip_suffix(".ts") else {
+            continue;
+        };
+        if bundled.iter().any(|locale| locale == lang) {
+            return Err(error(format!(
+                "{lang} is a BUNDLED language — remove it from packs/ or from LOCALES, not both"
+            )));
+        }
+        let src = fs::read_to_string(entry.path())?;
+        let label = constant(&src, "label")?;
+        let label = label
+            .as_str()
+            .filter(|value| !value.is_empty())
+            .ok_or_else(|| error(format!("{name} has no label string")))?;
+        let strings = constant(&src, "strings")?;
+        let strings = strings
+            .as_object()
+            .ok_or_else(|| error(format!("{name} has no static strings object")))?;
+        if strings.values().any(|value| !value.is_string()) {
+            return Err(error(format!("{name} has a non-string translation")));
+        }
+        let mut pack = Map::new();
+        pack.insert("app".into(), Value::from("slides"));
+        pack.insert("version".into(), Value::from(version));
+        pack.insert("lang".into(), Value::from(lang));
+        pack.insert("label".into(), Value::from(label));
+        pack.insert("strings".into(), Value::Object(strings.clone()));
+        let body = serde_json::to_vec(&Value::Object(pack)).map_err(|e| error(e.to_string()))?;
+        let target = out.join(format!("bento-slides-{version}-{lang}.pack.json"));
+        fs::write(target, body)?;
+        emitted += 1;
+    }
+    Ok(emitted)
+}
+
 fn source_files(dir: &Path, recursive: bool, result: &mut Vec<PathBuf>) -> io::Result<()> {
     let mut entries = fs::read_dir(dir)?.collect::<Result<Vec<_>, _>>()?;
     entries.sort_by_key(|entry| entry.file_name());
@@ -1250,6 +1309,83 @@ mod tests {
     #[test]
     fn every_app_matches_its_committed_native_reference() {
         assert_eq!(generate(&root(), None, true).unwrap().len(), 8);
+    }
+    #[test]
+    fn slides_packs_are_emitted_from_static_catalogs() {
+        let root = root();
+        let version = "1.2.3";
+        let dir = std::env::temp_dir().join(format!(
+            "bentoo-i18n-packs-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let count = emit_packs(&root, version, &dir).unwrap();
+        assert_eq!(count, 22);
+        let script = fs::read_to_string(root.join("scripts/build-i18n.mjs")).unwrap();
+        let bundled = locales(&root, "slides", &script).unwrap();
+        let mut seen = HashSet::new();
+        for entry in fs::read_dir(&dir).unwrap() {
+            let path = entry.unwrap().path();
+            let name = path.file_name().unwrap().to_string_lossy().into_owned();
+            let value: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+            let lang = value["lang"].as_str().unwrap().to_owned();
+            assert_eq!(value["app"], "slides");
+            assert_eq!(value["version"], version);
+            assert_eq!(name, format!("bento-slides-{version}-{lang}.pack.json"));
+            assert!(seen.insert(lang.clone()));
+            assert!(!bundled.iter().any(|locale| locale == &lang));
+            assert!(value["label"].as_str().is_some_and(|label| !label.is_empty()));
+            assert!(value["strings"].as_object().is_some_and(|strings| !strings.is_empty()));
+        }
+        assert_eq!(seen.len(), count);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+    #[test]
+    fn slides_packs_match_the_original_generator_byte_for_byte() {
+        let root = root();
+        let package: Value =
+            serde_json::from_slice(&fs::read(root.join("slides/package.json")).unwrap()).unwrap();
+        let version = package["version"].as_str().unwrap().to_owned();
+        let nonce = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let original = std::env::temp_dir().join(format!("bentoo-pack-oracle-{nonce}"));
+        let native = std::env::temp_dir().join(format!("bentoo-pack-native-{nonce}"));
+        let status = std::process::Command::new("node")
+            .arg(root.join("scripts/build-i18n.mjs"))
+            .args(["--packs"])
+            .arg(&original)
+            .status()
+            .unwrap();
+        assert!(status.success());
+        assert_eq!(emit_packs(&root, &version, &native).unwrap(), 22);
+        let mut expected = fs::read_dir(&original)
+            .unwrap()
+            .map(|entry| {
+                let entry = entry.unwrap();
+                (entry.file_name().into_string().unwrap(), entry.path())
+            })
+            .collect::<Vec<_>>();
+        expected.sort_by(|a, b| a.0.cmp(&b.0));
+        let mut actual = fs::read_dir(&native)
+            .unwrap()
+            .map(|entry| {
+                let entry = entry.unwrap();
+                (entry.file_name().into_string().unwrap(), entry.path())
+            })
+            .collect::<Vec<_>>();
+        actual.sort_by(|a, b| a.0.cmp(&b.0));
+        assert_eq!(expected.len(), actual.len());
+        for ((expected_name, expected_path), (name, path)) in expected.into_iter().zip(actual) {
+            assert_eq!(name, expected_name);
+            assert_eq!(fs::read(path).unwrap(), fs::read(expected_path).unwrap());
+        }
+        fs::remove_dir_all(original).unwrap();
+        fs::remove_dir_all(native).unwrap();
     }
     #[test]
     fn strings_and_comments_follow_static_javascript_semantics() {
