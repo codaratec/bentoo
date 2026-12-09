@@ -266,6 +266,14 @@ native sweep bisect it does not require the newest commit to be bad; it never
 runs a check, checks out a commit, writes a receipt, or changes release
 eligibility.
 
+`sweep-since-green-plan <sha> --commits SHA,SHA,... [--dir PATH] [--json]`
+replays the original `sinceGreen()` loop using caller-supplied first-parent
+rev-list lines and historical Node receipts. The list must begin with `<sha>`.
+It reads only the receipt's `ok` field, ignores a green receipt on the target
+commit exactly as the original does, and is checked in Chrome against the
+pinned source helper. It never runs git/check, writes a receipt, uses native
+proof rules, or changes release eligibility.
+
 `schema --check` runs the authoritative app schema function with native esbuild
 and Chrome. `schema` writes the current schema and protects differing published
 version snapshots. Working-tree CRLF is accepted when checking the current
