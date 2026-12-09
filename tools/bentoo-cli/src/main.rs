@@ -53,6 +53,7 @@ mod runtime;
 mod script_tests;
 mod serve;
 mod shell_gate;
+mod static_serve;
 mod signin_serve;
 pub mod signin_signing;
 mod site_host;
@@ -388,9 +389,11 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo pins-check --file PATH --pins PATH\n",
             "bentoo sign-payload/sign-release/sign-history/sign-packs [explicit file/key options]\n",
             "bentoo verify-signature/pack-list/pack-index-check/history-next/history-validate [file options]\n",
-            "bentoo serve [--host IP] [--port PORT]\n\n",
+            "bentoo serve [--host IP] [--port PORT]\n",
+            "bentoo serve-dir --dir DIRECTORY --host IP --port PORT\n\n",
             "All commands accept --root PATH. Export defaults to deploy/static/public.\n",
             "Serve defaults to loopback 127.0.0.1:4174; port 0 chooses an available port.\n",
+            "serve-dir is loopback-only, refuses traversal and symlinks, and never lists a directory.\n",
             "These native commands need no Node.js/npm/Python. Production uses static hosting."
         ));
         return Ok(());
@@ -488,6 +491,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if commands::handles(&args[0]) {
         return commands::run(args);
+    }
+    if static_serve::handles(&args[0]) {
+        return static_serve::run(&args);
     }
     if args[0] != "serve" {
         return Err(io::Error::new(

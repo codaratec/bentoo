@@ -521,6 +521,12 @@ tools/bentoo-cli/target/release/bentoo serve --root /path/to/bentoo --port 4174
 On Windows the executable is `bentoo.exe`. `--port 0` chooses an available port;
 `--host ::1` selects IPv6 loopback. Non-loopback interfaces are refused.
 
+For an arbitrary local directory, use
+`serve-dir --dir DIRECTORY --host IP --port PORT`. It is the native replacement
+for the former `python3 -m http.server` preview entries in
+`.claude/launch.json`: loopback only, canonical containment, symlink refusal,
+`index.html` for directory roots, no directory listing and a bounded file size.
+
 Only the launcher HTML, its three browser modules, `/api/apps`, the favicon
 placeholder, and the eight branded `dist-single` HTML files are reachable.
 Application aliases are `/type/`, `/dash/`, `/slides/`, `/spaces/`, `/draw/`,

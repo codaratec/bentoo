@@ -218,6 +218,10 @@ fn native(words: &[String]) -> bool {
                 || matches!(args.as_slice(),["dev","--app",a,"--host",host,"--port",port] if crate::serve::APPS.contains(a)
                 && host.parse::<std::net::IpAddr>().is_ok_and(|a|a.is_loopback())
                 && port.parse::<u16>().is_ok_and(|p|p==0||p>=1024))
+                || matches!(args.as_slice(),["serve-dir","--dir",dir,"--host",host,"--port",port]
+                if !dir.is_empty()
+                && host.parse::<std::net::IpAddr>().is_ok_and(|a|a.is_loopback())
+                && port.parse::<u16>().is_ok_and(|p|p>=1024))
         }
         "cargo" if matches!(program.as_str(), "cargo" | "cargo.exe") => {
             crate::native_tests::cargo_contract(&args).is_some()

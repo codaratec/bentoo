@@ -30,6 +30,9 @@ tools/bentoo-cli/target/release/bentoo serve --port 4174
 ```
 
 On Windows the executable is `bentoo.exe`. Open `http://127.0.0.1:4174/`.
+`serve-dir --dir DIRECTORY --host IP --port PORT` replaces the local
+`python3 -m http.server` preview entries: loopback only, canonical containment,
+symlink refusal, `index.html` for directory roots and no directory listing.
 `--app dash` builds/checks a single app; `--root PATH` selects a checkout.
 For a single app's edit/build loop, use:
 
@@ -89,6 +92,7 @@ tools/bentoo-cli/target/release/bentoo convert --out local-converter
 | `schema [--check]` | The authoritative schema function runs through native esbuild and Chrome. Published version snapshots retain their exact bytes. |
 | `site-assets --shell PATH --out DIRECTORY` | Native assembly of the landing page, embedded fonts/posters, download size and static root assets. Gallery templates use `deck-assets-build`; publication remains separate migration work. |
 | `site-host --tree DIRECTORY` | Local staging of the four original host routing/configuration files, with exact valid-output parity and guarded paths. Does not publish. |
+| `serve-dir --dir DIRECTORY --host IP --port PORT` | Loopback-only native replacement for the local `python3 -m http.server` preview entries. Canonical containment, symlink refusal, `index.html` for directory roots, no directory listing and a bounded file size; `.claude/launch.json` uses it. Does not publish. |
 | `site-inventory --staged DIRECTORY --published DIRECTORY` | Read-only file hashes, superseded language packs and planned deletions using the original publisher's algorithms. Does not stage, delete, publish or approve a release. |
 | `home-web-build --frame-origin ORIGIN [--dev] [--check]` | Native home library/frame/offline build, public signed-history verification and original policy guards. Output stays in an owned local cache workspace; checked mode validates without publishing output. |
 | `home-web-serve --dist DIRECTORY` | Read-only loopback library, isolated frame and release-fixture origins, including original hot file reads and release CORS/cache rules. |

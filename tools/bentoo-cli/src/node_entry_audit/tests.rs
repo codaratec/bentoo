@@ -87,6 +87,7 @@ fn reviewed_native_syntax_is_a_declaration_never_physical_tool_credit() {
     for command in [
         "tools/bentoo-cli/target/release/bentoo build --all",
         "tools/bentoo-cli/target/release/bentoo dev --app slides --host 127.0.0.1 --port 5199",
+        "tools/bentoo-cli/target/release/bentoo serve-dir --dir site --host 127.0.0.1 --port 5192",
     ] {
         let r = commands::classify(&json!(command), "", &p);
         assert_eq!(r["classification"], "declared-native");
@@ -162,6 +163,7 @@ fn structured_service_and_launch_argv_are_not_shell_text() {
         {"runtimeExecutable":"npm","runtimeArgs":["run","dev"],"cwd":"app"},
         {"runtimeExecutable":"tools/bentoo-cli/target/release/bentoo","runtimeArgs":["dev","--app","slides","--host","127.0.0.1","--port","5199"]},
         {"runtimeExecutable":"python3","runtimeArgs":["-m","http.server"]},
+        {"runtimeExecutable":"tools/bentoo-cli/target/release/bentoo","runtimeArgs":["serve-dir","--dir","site","--host","127.0.0.1","--port","5192"]},
         {"type":"pwa-node","program":"server.js"}
     ]}).to_string(),out).unwrap()
     });
@@ -169,7 +171,7 @@ fn structured_service_and_launch_argv_are_not_shell_text() {
         r.iter()
             .map(|r| r["classification"].as_str().unwrap())
             .collect::<Vec<_>>(),
-        ["node-bound", "declared-native", "unreviewed", "node-bound"]
+        ["node-bound", "declared-native", "unreviewed", "declared-native", "node-bound"]
     );
     let r = collect(&p, |out| {
         formats::compose("compose.yml","services:\n  web:\n    image: node:24\n    command: [node, serve.mjs]\n  other:\n    image: ${UNOBSERVED_IMAGE}\n    entrypoint: [sh, -c, 'node nested.mjs']\n",out).unwrap()
