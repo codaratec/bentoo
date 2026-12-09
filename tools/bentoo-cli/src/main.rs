@@ -50,6 +50,7 @@ mod release_commands;
 mod release_orchestrator;
 pub mod release_pins;
 mod runtime;
+mod savequeue_browser;
 mod script_tests;
 mod serve;
 mod shell_gate;
@@ -346,6 +347,7 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-scripts [--all | --test NAME | --list] [--timezone ZONE ...]\n",
             "  reviewed convergence: --test sync --seeds 300; --test sync-spaces|sync-type --seeds 250 --steps 80 --actors 4\n",
             "bentoo test-source-files [--all | --test NAME | --list]\n",
+            "bentoo test-save-browser [--all | --app spaces|slides] [--json]\n",
             "bentoo ci-catalog [--check] [--json] [--out PATH]\n",
             "bentoo affected-plan [--base REF] [--mode affected|full|release] [--out PATH]\n",
             "bentoo sweep-status <sha> [--release APP] [--dir PATH] [--status] [--json]\n",
@@ -416,6 +418,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if args[0] == "test-source-files" {
         return source_file_tests::run(&args, &default_root()?);
+    }
+    if savequeue_browser::handles(&args[0]) {
+        return savequeue_browser::run(&args, &default_root()?);
     }
     if args[0] == "affected-plan" {
         return affected_plan::run(&args);

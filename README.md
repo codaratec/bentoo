@@ -159,6 +159,11 @@ Unix ownership stays visibly blocked. The original Node-denial guard remains
 a separate CI assertion. These gates do not approve a release or establish
 that the entire Node migration is complete.
 
+The packaged save-queue check is native too:
+`tools/bentoo-cli/target/release/bentoo test-save-browser --all` needs Chrome
+and locally built `spaces`/`slides` shells, and keeps the original Playwright
+wrappers as pinned source evidence without loading Node or Playwright.
+
 Historical Node-based regression and release orchestration remains unfinished
 migration work. `bentoo node-audit --strict` reports that state explicitly.
 Releases are cut locally by the

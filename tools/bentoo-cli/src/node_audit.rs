@@ -147,6 +147,7 @@ fn operational_tools(mut report: Value) -> Value {
         json!("guestbook-reseed"),
         json!("directory-logkeys"),
         json!("worker-dev"),
+        json!("test-save-browser"),
     ]);
     report["native_tooling_boundaries"]["directory-lever"] = json!({
         "original":"server/directory/lever.mjs",
@@ -190,6 +191,15 @@ fn operational_tools(mut report: Value) -> Value {
         "execution_status":"not executed by the static inventory",
         "generic_wrangler_credit":false,"production_deployment_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
+    report["native_tooling_boundaries"]["test-save-browser"] = json!({
+        "originals":["scripts/test-spaces-save-browser.mjs","scripts/test-slides-save-browser.mjs","scripts/lib/savequeue-browser.mjs"],
+        "original_engine":"Playwright launches Chrome, loads each packaged dist-single shell, holds the file writer open and asserts the real editor save queue",
+        "production_engine":"Rust CDP browser driver: injected file-picker stub, blocked HTTP(S), real keyboard save, bounded waits and explicit exception audit",
+        "source_pins":{"spaces":"beb79b2cd7848434978000c158a2b938a6f1dfcb349f4b815670d3406cda03a1","slides":"37ff973a38686e0d746039b080cc80eac66ca795f1eb16c1b4b11382dd2f61b4","helper":"45bba992af5248ee6bfc4ad3cdb76f13a0beff25aedbca67e3cddba9b8d5254a"},
+        "scope":"packaged spaces/slides save queue and dirty acknowledgement only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
     let areas = report["remaining_areas"].as_array_mut().unwrap();
     *areas.last_mut().unwrap() = json!("remaining host/server development, other Worker profiles and options, directory drill, complete guestbook daemon regression and publication orchestration");
     report
@@ -225,6 +235,8 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.extend(crate::script_tests::available_sources());
     native.extend(crate::source_file_tests::available_sources());
     native.push("scripts/test-ci-registered.ts".into());
+    native.push("scripts/test-spaces-save-browser.mjs".into());
+    native.push("scripts/test-slides-save-browser.mjs".into());
     let entrypoints = entrypoints::inventory(root)?;
     Ok(operational_tools(
         json!({"format":1,"goal":"no Node in build, test, CI or release workflows","complete":false,"ci_scan_clear":remaining==0&&actions.is_empty(),"scope":"static CI inventory, not a transitive execution proof; full historical runner and release orchestration are still pending","workflow_files":paths.len(),"legacy_command_lines":remaining,"javascript_or_unreviewed_actions":actions.len(),"registered_legacy_test_rigs":rigs.len(),"native_equivalent_count":native.len(),"native_equivalents_available":native,"entrypoints":entrypoints,"native_tooling":["dev","rust-gates","display-table","rust-tests","site-prepare","model-keys","home-web-release-plan","deck-check","signin-serve","home-hosting-check","id-hosting-check","affected-plan","native-check","native-sweep","schema","site-assets","site-host","serve-dir","site-inventory","site-verify","webext-id","sign-signin-served","history-backfill","home-web-build","home-web-serve","sign-home-status","sign-home-web-served","webext-pack","id-pages","qr-page","guestbook-build","deck-assets-build","test-source-files","build-checked","shell-gate","directory-devvars","guestbook-archive-pull"],"native_tooling_boundaries":{"display-table":{"originals":["scripts/gen-display-table.ts","home/desktop/agent/gen-display-table.mjs"],"unicode":"17.0","default_mode":"read-only check","production_engine":"Rust with pinned complete official Unicode data","original_browser_oracle":"requires actual native category agreement for every Unicode code point"},"rust-tests":{"admitted_scope":"exact individual CLI-package Cargo test command contracts","workspace_test_credit":false,"doctest_credit":false,"composite_step_credit":false,"release_eligible":false},"rust-gates":rust_gate_scope(),"directory-devvars":directory_devvars_scope(),"guestbook-archive-pull":guestbook_archive_scope()},"commands":commands,"actions":actions,"legacy_test_rigs":rigs,"remaining_areas":["unported historical regression steps and strict/environment variants, nested-mutant lease propagation and complete sweep/release orchestration","other unadmitted Cargo, workspace, doctest and compound-step variants","complete site publication orchestration","remaining host/server and Worker development, directory operations beyond local devvars, guestbook daemon and other operational workflows"]}),
@@ -315,9 +327,12 @@ mod tests {
         );
         // Generators and Cargo execution are available tooling, not additional
         // historical JavaScript test rigs. Keep the test inventory independent.
+        // The two save-browser wrappers are native equivalents; their shared
+        // helper is source evidence, not another historical test entry.
         let expected = 4
             + crate::script_tests::available_sources().len()
-            + crate::source_file_tests::available_sources().len();
+            + crate::source_file_tests::available_sources().len()
+            + 2;
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(
             report["native_equivalents_available"]
@@ -477,8 +492,9 @@ mod tests {
         let sources = report["native_equivalents_available"].as_array().unwrap();
         let expected = 4
             + crate::script_tests::available_sources().len()
-            + crate::source_file_tests::available_sources().len();
-        assert_eq!(expected, 337);
+            + crate::source_file_tests::available_sources().len()
+            + 2;
+        assert_eq!(expected, 339);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));

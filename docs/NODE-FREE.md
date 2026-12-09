@@ -1869,3 +1869,42 @@ differences under this rustfmt version.
 legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
 zero unreviewed entry declarations and 21 declared-native declarations. No
 GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed packaged save-browser queue — 2026-12-10
+
+`bentoo test-save-browser [--all | --app spaces|slides] [--json]` now drives the
+real packaged `dist-single` shells through Rust/CDP. The two original wrappers
+and their shared helper stay unchanged: `scripts/test-spaces-save-browser.mjs`
+is pinned at
+`beb79b2cd7848434978000c158a2b938a6f1dfcb349f4b815670d3406cda03a1`,
+`scripts/test-slides-save-browser.mjs` at
+`37ff973a38686e0d746039b080cc80eac66ca795f1eb16c1b4b11382dd2f61b4`, and
+`scripts/lib/savequeue-browser.mjs` at
+`45bba992af5248ee6bfc4ad3cdb76f13a0beff25aedbca67e3cddba9b8d5254a`. No
+Playwright module, Node host or dynamic import is loaded. The native driver
+injects the same `showSaveFilePicker` writer stub, aborts HTTP(S) through
+`Fetch.enable`, uses the original 1280×900 viewport, sends a real Ctrl+S, holds
+the first write open, and checks the two in-flight snapshots, serialized
+writers, dirty acknowledgement, empty exception list and restored clean state.
+The two save-browser wrappers are counted as native equivalents; the shared
+helper remains source evidence and is not counted as another historical rig.
+
+The worktree had no `spaces/dist-single/Bento_Spaces.bento.html`, so the
+standard shell was generated locally with `bentoo build --app spaces`. That
+build also rewrote `spaces/src/runtime-bytes.generated.ts`; it was restored
+before verification, so every historical source pin stays byte-exact. The
+focused pin test passed, and both spaces and slides passed the real browser
+check; `--all --json` reports seven assertions per app, both `passed`, with
+shell hashes `973e56cea8dbffff794670cb8022151495861fb123aaeafaf97e64d25dcde824`
+and `79065e79214da6b4bb50263ad08a5bca176a21a9706d085cb0bc0789e54807f9`.
+
+The full CLI suite passed 668 tests with 83 ignored and one known HTTP test
+filtered out; that `dev` HTTP test was then rerun on its own and passed. Strict
+binary Clippy, the release build, rustfmt on the new module and `git diff
+--check` passed; the touched legacy files retain their pre-existing formatting
+differences under this rustfmt version. `node-audit --json` lists 339 native
+equivalents with `complete: false`, 831 legacy command lines, 107
+JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native declarations. `node-audit --strict` still
+exits 1 and reports the migration as incomplete. No GitHub workflow, release,
+signing key or publication was touched.
