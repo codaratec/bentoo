@@ -1047,4 +1047,65 @@ mod tests {
         ];
         assert!(parse(&root, &framed[1..]).unwrap().home.is_some());
     }
+
+    #[test]
+    fn release_gate_accepts_only_a_native_release_sweep_proof() {
+        let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        let root = env::temp_dir().join(format!("bentoo-release-gate-{}-{nonce}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+        let git = |args: &[&str]| {
+            let output = std::process::Command::new("git")
+                .arg("-C").arg(&root).args(args).output().unwrap();
+            assert!(output.status.success(), "git {} failed: {}", args.join(" "), String::from_utf8_lossy(&output.stderr));
+            String::from_utf8(output.stdout).unwrap().trim().to_owned()
+        };
+        git(&["init", "-q"]);
+        git(&["config", "user.email", "test@example.invalid"]);
+        git(&["config", "user.name", "bentoo test"]);
+        git(&["commit", "--allow-empty", "-q", "-m", "gate fixture"]);
+        let head = git(&["rev-parse", "HEAD"]);
+        let results = root.join("results");
+        fs::create_dir_all(&results).unwrap();
+        let source = "a".repeat(64);
+        let staged_source = "b".repeat(64);
+        let artifacts = "c".repeat(64);
+        let definition = "d".repeat(64);
+        let executable = "e".repeat(64);
+        let recipe = "f".repeat(64);
+        let environment = "0".repeat(64);
+        let key = "1".repeat(64);
+        let log = "2".repeat(64);
+        let report: crate::check_runner::RunReport = serde_json::from_value(serde_json::json!({
+            "format":1,"mode":"release","scope":"release-slides","base":"v1.2.3",
+            "commit":head,"source_sha256":source,"staged_source_sha256":staged_source,
+            "staged_artifacts_sha256":artifacts,"generated_inputs":{},
+            "definition_sha256":definition,"executable_sha256":executable,
+            "recipe_sha256":recipe,"environment_sha256":environment,
+            "started_unix_ms":1,"milliseconds":1,"dry_run":false,"ok":true,
+            "complete":true,"release_eligible":true,"cache_policy":"no-pass-reuse",
+            "jobs":1,"memory_mb":128,"providers":[],
+            "results":[{
+                "id":"one","job":"j","name":"one","signature":"sig",
+                "original_run":"scripts/test-one.ts","native":null,"status":"passed",
+                "note":"","ms":1,"exit_code":0,"log":null,"log_sha256":log,
+                "key":key,"flaky":false,"rerun":null
+            }],
+            "omitted":[],"diagnostics":[],"logs":null
+        })).unwrap();
+        crate::check_runner::sweep::remember(&results, &report).unwrap();
+        let options = Options {
+            app: registry().into_iter().find(|app| app.key == "slides").unwrap(),
+            key: root.join("unused-key.json"),
+            site: root.join("site"),
+            published: root.parent().unwrap().join("bento-site"),
+            results,
+            no_build: true,
+            allow_missing: true,
+            print_notes: false,
+            version: "1.2.3".to_owned(),
+            home: None,
+        };
+        assert_eq!(check_gate(&root, &options).unwrap(), Some(head));
+        fs::remove_dir_all(&root).unwrap();
+    }
 }

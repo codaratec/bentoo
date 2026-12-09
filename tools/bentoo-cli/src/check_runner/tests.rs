@@ -1005,3 +1005,25 @@ fn sweep_receipts_never_promote_dry_partial_failed_or_wrong_identity_proofs() {
     assert!(sweep::bisect(&[], |_| Ok(true)).is_err());
     assert!(sweep::bisect(&["c1".into()], |_| Ok(false)).is_err());
 }
+#[test]
+fn complete_release_sweep_receipt_authorizes_the_release_gate() {
+    let temp = evidence::Temp::new().unwrap();
+    let mut r = report();
+    r.mode = Mode::Release;
+    r.scope = "release-slides".into();
+    r.base = Some("v1.2.3".into());
+    r.release_eligible = true;
+    let mut result = entry(
+        &item("one", "a", false, false, 1),
+        Status::Passed,
+        String::new(),
+    );
+    result.key = "a".repeat(64);
+    result.log_sha256 = Some("b".repeat(64));
+    r.results.push(result);
+    assert!(sweep::valid_release_proof(&r, &r.commit, Some("slides")));
+    let path = sweep::remember(&temp.path, &r).unwrap();
+    assert!(path.exists());
+    assert!(sweep::is_green(&temp.path, &r.commit, Some("slides")).unwrap());
+    assert!(!sweep::is_green(&temp.path, &r.commit, Some("dash")).unwrap());
+}

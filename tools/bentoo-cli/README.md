@@ -254,9 +254,12 @@ until detached-process ownership is complete; macOS measurements are unavailable
 
 `native-check --affected BASE --dry-run` previews a quick check. `native-sweep`
 previews or attempts the full/release selection, with every unported or
-unavailable step visible. Full, release and sweep completion are still gated:
-this migration route cannot issue a release certificate, and an explicit
-subset passing does not certify the complete historical collection.
+unavailable step visible. With `--results DIR`, a real run remembers its sealed
+native receipt (`<sha>.native.json` or `<sha>.release-<app>.native.json`). Only
+an unfiltered, dry-run-free full or release sweep with every selected step
+passing and no blocked/not-here/omitted work sets `release_eligible`; that is
+the only receipt the release gate accepts. `native-check`, explicit subsets,
+dry runs and incomplete runs never carry release eligibility.
 
 `sweep-status <sha> [--release APP] [--dir PATH] [--status] [--json]` reads a historical
 Node sweep receipt and prints its original one-line summary; it exits 0 green,
