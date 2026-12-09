@@ -178,6 +178,15 @@ Native offline artifact commands are `sign-payload`, `sign-release`,
 Signing always requires an explicit key path; these commands never publish or
 perform the maintainer's complete release workflow.
 
+`release --app spaces|dash --key FILE [--no-build] [--out DIR]
+[--allow-missing-published] [--results DIR] [--print-notes]` orchestrates the
+non-slides path of `scripts/release.mjs` without Node: native build, published
+tree seeding, shell gate, real pins derivation, signed manifest/history, marker
+and CNAME/.nojekyll. It requires an explicit key path and a green native sweep
+proof for a real `site/` release; `--out` rehearsals skip that gate as the
+original does. Slides' signed packs, site-content builders and `--home-web`
+are explicitly refused rather than staged partially, and nothing is published.
+
 `ci-catalog --check` checks all historical CI registrations and tiers using Rust
 YAML parsing; `--json --out report.json` exports jobs, matrix/composite origins,
 providers and explicit unexecuted statuses. It runs no historical commands.

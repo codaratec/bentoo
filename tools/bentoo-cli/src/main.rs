@@ -47,6 +47,7 @@ mod qr_page;
 mod recipe_hash;
 mod release_artifacts;
 mod release_commands;
+mod release_orchestrator;
 pub mod release_pins;
 mod runtime;
 mod script_tests;
@@ -478,6 +479,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if home_release::handles(&args[0]) {
         return home_release::run(&args, &default_root()?);
+    }
+    if release_orchestrator::handles(&args[0]) {
+        return release_orchestrator::run(&args, &default_root()?);
     }
     if release_commands::handles(&args[0]) {
         return release_commands::run(&args);

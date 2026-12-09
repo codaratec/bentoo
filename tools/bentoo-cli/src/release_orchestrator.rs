@@ -1,0 +1,587 @@
+// SPDX-License-Identifier: MIT
+//! Native release orchestration for the non-slides apps of `scripts/release.mjs`.
+//! It reuses the audited native artifact, pins, shell and build commands; it
+//! never searches for a private key, never publishes, and refuses slides'
+//! site-content/pack stages until they are ported rather than staging a
+//! partial site that would delete another app's signed channel.
+use serde_json::{json, Value};
+use std::{
+    collections::BTreeSet, env, fs, io,
+    path::{Component, Path, PathBuf},
+    process::Command,
+    time::{SystemTime, UNIX_EPOCH},
+};
+
+const APPS_PIN: &str = "9b9463db5460482f2a8b3458b4694d3d1ab0c1d36846f037b6587e7d551bce52";
+const MARKER: &str = ".bento-release.json";
+const USAGE: &str = "bentoo release --app spaces|dash [--no-build] --key FILE [--out DIR] [--allow-missing-published] [--results DIR] [--print-notes]\n  Native release.mjs orchestration. An explicit --key is required; no default key is searched.\n  Slides' site content and signed packs are deliberately refused until ported. Nothing is published.";
+
+fn invalid(message: impl std::fmt::Display) -> io::Error {
+    io::Error::other(message.to_string())
+}
+
+#[derive(Clone, Copy)]
+struct App {
+    key: &'static str,
+    app_id: &'static str,
+    dir: &'static str,
+    shell: &'static str,
+    tag_prefix: &'static str,
+    label: &'static str,
+    owns_site: bool,
+    changelog: &'static str,
+    agents: Option<&'static str>,
+    packs: bool,
+}
+
+fn registry() -> [App; 3] {
+    [
+        App {
+            key: "slides", app_id: "bento-slides", dir: "slides", shell: "Bento_Slides.bento.html",
+            tag_prefix: "", label: "bento/slides", owns_site: true, changelog: "CHANGELOG.md",
+            agents: Some("docs/agents.md"), packs: true,
+        },
+        App {
+            key: "spaces", app_id: "bento-spaces", dir: "spaces", shell: "Bento_Spaces.bento.html",
+            tag_prefix: "spaces-", label: "bento/spaces", owns_site: false, changelog: "spaces/CHANGELOG.md",
+            agents: Some("docs/spaces-agents.md"), packs: false,
+        },
+        App {
+            key: "dash", app_id: "bento-dash", dir: "dash", shell: "Bento_Dash.bento.html",
+            tag_prefix: "dash-", label: "bento/dash", owns_site: false, changelog: "dash/CHANGELOG.md",
+            agents: None, packs: false,
+        },
+    ]
+}
+
+fn check_registry(root: &Path) -> io::Result<()> {
+    use sha2::{Digest, Sha256};
+    let raw = fs::read_to_string(root.join("scripts/apps.mjs"))?;
+    let normalized = raw.replace("\r\n", "\n");
+    let digest = Sha256::digest(normalized.as_bytes())
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect::<String>();
+    if digest != APPS_PIN {
+        return Err(invalid("scripts/apps.mjs changed; review the native release registry before updating the pin"));
+    }
+    Ok(())
+}
+
+fn clean_path(root: &Path, value: &str) -> PathBuf {
+    let base = if Path::new(value).is_absolute() {
+        PathBuf::from(value)
+    } else {
+        root.join(value)
+    };
+    let mut out = PathBuf::new();
+    for part in base.components() {
+        match part {
+            Component::ParentDir => { out.pop(); }
+            Component::CurDir => {}
+            other => out.push(other.as_os_str()),
+        }
+    }
+    out
+}
+
+struct Options {
+    app: App,
+    key: PathBuf,
+    site: PathBuf,
+    published: PathBuf,
+    results: PathBuf,
+    no_build: bool,
+    allow_missing: bool,
+    print_notes: bool,
+    version: String,
+}
+
+fn value_of<'a>(args: &'a [String], at: usize, flag: &str) -> io::Result<&'a str> {
+    args.get(at + 1)
+        .filter(|next| !next.starts_with("--"))
+        .map(String::as_str)
+        .ok_or_else(|| invalid(format!("{flag} requires a value")))
+}
+
+fn parse(root: &Path, args: &[String]) -> io::Result<Options> {
+    let mut app_key = "slides".to_owned();
+    let mut key = None;
+    let mut out = None;
+    let mut results = None;
+    let mut no_build = false;
+    let mut allow_missing = false;
+    let mut print_notes = false;
+    let mut seen = BTreeSet::new();
+    let mut at = 0;
+    while at < args.len() {
+        let flag = args[at].as_str();
+        if flag.starts_with("--home-web") || flag == "--frame-origin" {
+            return Err(invalid("home/web release orchestration is not yet ported; the original release.mjs remains the authority for --home-web"));
+        }
+        let once = |seen: &mut BTreeSet<String>| -> io::Result<()> {
+            if !seen.insert(flag.to_owned()) {
+                return Err(invalid(format!("repeated {flag}")));
+            }
+            Ok(())
+        };
+        match flag {
+            "--app" => {
+                once(&mut seen)?;
+                app_key = value_of(args, at, flag)?.to_owned();
+                at += 2;
+            }
+            "--key" => {
+                once(&mut seen)?;
+                key = Some(clean_path(root, value_of(args, at, flag)?));
+                at += 2;
+            }
+            "--out" => {
+                once(&mut seen)?;
+                out = Some(clean_path(root, value_of(args, at, flag)?));
+                at += 2;
+            }
+            "--results" => {
+                once(&mut seen)?;
+                results = Some(clean_path(root, value_of(args, at, flag)?));
+                at += 2;
+            }
+            "--no-build" => { once(&mut seen)?; no_build = true; at += 1; }
+            "--allow-missing-published" => { once(&mut seen)?; allow_missing = true; at += 1; }
+            "--print-notes" => { once(&mut seen)?; print_notes = true; at += 1; }
+            _ => return Err(invalid(format!("unknown release option {flag}"))),
+        }
+    }
+    let app = registry().into_iter().find(|item| item.key == app_key)
+        .ok_or_else(|| invalid(format!("unknown --app \"{app_key}\". Known: slides, spaces, dash")))?;
+    // No implicit key lookup, ever: the maintainer supplies the signing key.
+    // Reading release notes never touches a key.
+    let key = if print_notes {
+        key.unwrap_or_default()
+    } else {
+        key.ok_or_else(|| invalid("release requires --key FILE; no default signing key is searched"))?
+    };
+    let version = version_of(root, &app)?;
+    let site = out.unwrap_or_else(|| root.join("site"));
+    let published = env::var_os("BENTO_SITE_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| root.parent().unwrap_or(root).join("bento-site"));
+    if site == root || site.starts_with(&published) || published.starts_with(&site) {
+        return Err(invalid("release output must be a separate tree, not the checkout or the published tree"));
+    }
+    let results = results.unwrap_or_else(|| root.join("tools/bentoo-cli/.cache/results"));
+    Ok(Options {
+        app, key, site, published, results, no_build, allow_missing, print_notes, version,
+    })
+}
+
+fn version_of(root: &Path, app: &App) -> io::Result<String> {
+    let path = root.join(app.dir).join("package.json");
+    let package: Value = serde_json::from_slice(&fs::read(&path)?)
+        .map_err(|error| invalid(format!("{}: {error}", path.display())))?;
+    let version = package.get("version").and_then(Value::as_str)
+        .ok_or_else(|| invalid(format!("{} has no version", path.display())))?;
+    parse_version(version)?;
+    Ok(version.to_owned())
+}
+
+fn parse_version(value: &str) -> io::Result<[i64; 3]> {
+    let parts = value.split('.').collect::<Vec<_>>();
+    if parts.len() != 3 {
+        return Err(invalid(format!("version {value} is not three numeric parts")));
+    }
+    let mut out = [0; 3];
+    for (at, part) in parts.iter().enumerate() {
+        out[at] = part.parse::<i64>()
+            .map_err(|_| invalid(format!("version {value} is not three numeric parts")))?;
+    }
+    Ok(out)
+}
+
+fn cmp_ver(a: &str, b: &str) -> io::Result<i64> {
+    let a = parse_version(a)?;
+    let b = parse_version(b)?;
+    for at in 0..3 {
+        if a[at] != b[at] {
+            return Ok(a[at] - b[at]);
+        }
+    }
+    Ok(0)
+}
+
+fn floor_check(root: &Path, app: &App, version: &str) -> io::Result<()> {
+    if !app.owns_site { return Ok(()); }
+    let source = fs::read_to_string(root.join("convert/src/deliver.ts"))?;
+    let marker = "export const MIN_SHELL_VERSION = '";
+    let from = source.find(marker)
+        .ok_or_else(|| invalid("convert/src/deliver.ts has no MIN_SHELL_VERSION"))?
+        + marker.len();
+    let to = source[from..].find('\'')
+        .ok_or_else(|| invalid("convert/src/deliver.ts has an unterminated MIN_SHELL_VERSION"))?
+        + from;
+    let floor = &source[from..to];
+    if cmp_ver(version, floor)? < 0 {
+        return Err(invalid(format!(
+            "{} v{version} is below MIN_SHELL_VERSION {floor} (convert/src/deliver.ts): bento.page/import would refuse this release",
+            app.app_id
+        )));
+    }
+    Ok(())
+}
+
+fn changelog_path(root: &Path, app: &App) -> PathBuf {
+    let by_convention = root.join(app.dir).join("CHANGELOG.md");
+    if by_convention.is_file() { by_convention } else { root.join(app.changelog) }
+}
+
+struct Section {
+    version: String,
+    heads: Vec<String>,
+}
+
+fn changelog_sections(text: &str) -> Vec<Section> {
+    let mut sections = Vec::new();
+    let mut current: Option<Section> = None;
+    for line in text.lines() {
+        if let Some(rest) = line.strip_prefix("## [") {
+            if let Some(end) = rest.find(']') {
+                let version = &rest[..end];
+                if !version.is_empty() && version.bytes().all(|b| b.is_ascii_digit() || b == b'.') {
+                    if let Some(section) = current.take() {
+                        if !section.heads.is_empty() { sections.push(section); }
+                    }
+                    current = Some(Section { version: version.to_owned(), heads: Vec::new() });
+                    continue;
+                }
+            }
+        }
+        if let Some(section) = current.as_mut() {
+            if let Some(rest) = line.strip_prefix("- **") {
+                if let Some(end) = rest.find("**") {
+                    let head = rest[..end].split_whitespace().collect::<Vec<_>>().join(" ");
+                    section.heads.push(head);
+                }
+            }
+        }
+    }
+    if let Some(section) = current.take() {
+        if !section.heads.is_empty() { sections.push(section); }
+    }
+    sections
+}
+
+fn recent_sections<'a>(sections: &'a [Section], version: &str, span: usize) -> Vec<&'a Section> {
+    sections.iter()
+        .filter(|section| cmp_ver(&section.version, version).unwrap_or(1) <= 0)
+        .take(span)
+        .collect()
+}
+
+fn notes_string(sections: &[Section], version: &str) -> Option<String> {
+    let recent = recent_sections(sections, version, 3);
+    if recent.is_empty() { return None; }
+    let mut lines = Vec::new();
+    let mut total = 0;
+    for section in &recent {
+        for head in &section.heads {
+            if total >= 6 { break; }
+            lines.push(format!("• {}{}", head, if section.version == version { String::new() } else { format!("  ({})", section.version) }));
+            total += 1;
+        }
+        if total >= 6 { break; }
+    }
+    let all = recent.iter().map(|section| section.heads.len()).sum::<usize>();
+    if all > total { lines.push(format!("…and {} more", all - total)); }
+    Some(lines.join("\n"))
+}
+
+fn notes_by_version(sections: &[Section], version: &str) -> Option<Value> {
+    let mut out = serde_json::Map::new();
+    for section in recent_sections(sections, version, 6) {
+        out.insert(section.version.clone(), json!(section.heads.iter().take(8).collect::<Vec<_>>()));
+    }
+    if out.is_empty() { None } else { Some(Value::Object(out)) }
+}
+
+fn read_notes(root: &Path, options: &Options) -> (Option<String>, Option<Value>) {
+    match fs::read_to_string(changelog_path(root, &options.app)) {
+        Ok(text) => {
+            let sections = changelog_sections(&text);
+            (notes_string(&sections, &options.version), notes_by_version(&sections, &options.version))
+        }
+        Err(_) => (None, None),
+    }
+}
+
+fn git(root: &Path, args: &[&str]) -> io::Result<String> {
+    let output = Command::new("git").arg("-C").arg(root).args(args).output()?;
+    if !output.status.success() {
+        return Err(invalid(format!("git {} failed: {}", args.join(" "), String::from_utf8_lossy(&output.stderr).trim())));
+    }
+    Ok(String::from_utf8_lossy(&output.stdout).trim().to_owned())
+}
+
+fn check_gate(root: &Path, options: &Options) -> io::Result<Option<String>> {
+    if options.site != root.join("site") {
+        return Ok(None);
+    }
+    let head = git(root, &["rev-parse", "HEAD"])?;
+    let dirty = git(root, &["status", "--porcelain", "--untracked-files=no"])?;
+    if !dirty.is_empty() {
+        return Err(invalid(format!("tracked files differ from HEAD ({})", &head[..9])));
+    }
+    if !crate::check_runner::sweep::is_green(&options.results, &head, Some(options.app.key))? {
+        return Err(invalid(format!(
+            "{head} has no green native release proof for {}; run native-sweep --release {} first",
+            options.app.app_id, options.app.key
+        )));
+    }
+    Ok(Some(head))
+}
+
+fn copy_seed(source: &Path, destination: &Path) -> io::Result<usize> {
+    let mut files = 0;
+    fs::create_dir_all(destination)?;
+    for entry in fs::read_dir(source)? {
+        let entry = entry?;
+        let kind = entry.file_type()?;
+        if kind.is_symlink() { return Err(invalid(format!("refusing symlink in published tree: {}", entry.path().display()))); }
+        let name = entry.file_name();
+        if name == ".git" { continue; }
+        let target = destination.join(&name);
+        if kind.is_dir() {
+            files += copy_seed(&entry.path(), &target)?;
+        } else if kind.is_file() {
+            fs::copy(entry.path(), &target)?;
+            files += 1;
+        }
+    }
+    Ok(files)
+}
+
+fn copy_file(source: &Path, target: &Path) -> io::Result<()> {
+    if let Some(parent) = target.parent() { fs::create_dir_all(parent)?; }
+    fs::copy(source, target)?;
+    Ok(())
+}
+
+fn iso_now() -> String {
+    let seconds = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs() as i64;
+    let days = seconds.div_euclid(86_400);
+    let clock = seconds.rem_euclid(86_400);
+    let z = days + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let year = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = mp + if mp < 10 { 3 } else { -9 };
+    let year = year + i64::from(month <= 2);
+    format!(
+        "{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}Z",
+        clock / 3600,
+        (clock % 3600) / 60,
+        clock % 60
+    )
+}
+
+fn stage(root: &Path, options: &Options) -> io::Result<PathBuf> {
+    let app = &options.app;
+    let site = &options.site;
+    let meta = fs::symlink_metadata(site);
+    match meta {
+        Ok(meta) if meta.file_type().is_symlink() => return Err(invalid("release output must not be a symlink")),
+        Ok(meta) if meta.is_dir() => fs::remove_dir_all(site)?,
+        Ok(_) => return Err(invalid("release output must be a directory")),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+        Err(error) => return Err(error),
+    }
+    fs::create_dir_all(site)?;
+    if options.published.is_dir() {
+        let seeded = copy_seed(&options.published, site)?;
+        println!("• seeded site/ from the published tree ({seeded} files) — this build overwrites what it produces");
+    } else if options.allow_missing {
+        println!("⚠ no published tree at {} — building a site with ONLY this app's artifacts", options.published.display());
+    } else {
+        return Err(invalid(format!(
+            "no published tree at {}, so this release cannot restore the apps it is not building. Clone it beside this repo, set BENTO_SITE_DIR, or pass --allow-missing-published for the first release ever",
+            options.published.display()
+        )));
+    }
+    let shell_source = root.join(app.dir).join("dist-single").join(app.shell);
+    let staged = site.join("releases").join(app.dir).join(app.shell);
+    copy_file(&shell_source, &staged)?;
+    copy_file(&shell_source, &site.join(app.dir).join("index.html"))?;
+    if let Some(agents) = app.agents {
+        let source = root.join(agents);
+        if source.is_file() {
+            let text = fs::read_to_string(&source)?.replace("__APP_VERSION__", &options.version);
+            fs::write(site.join(app.dir).join("agents.md"), text)?;
+        }
+    }
+    fs::write(site.join("CNAME"), "bento.page\n")?;
+    fs::write(site.join(".nojekyll"), "")?;
+    Ok(staged)
+}
+
+fn write_args(args: &mut Vec<String>, flag: &str, value: &Path) {
+    args.push(flag.to_owned());
+    args.push(value.to_string_lossy().into_owned());
+}
+
+fn build_shell(root: &Path, options: &Options) -> io::Result<()> {
+    if options.no_build { return Ok(()); }
+    println!("Building {} v{}…", options.app.app_id, options.version);
+    crate::commands::run(vec![
+        "build".to_owned(), "--app".to_owned(), options.app.key.to_owned(),
+        "--root".to_owned(), root.to_string_lossy().into_owned(),
+    ])
+}
+
+fn sign(root: &Path, options: &Options, staged: &Path, notes: Option<&str>, notes_from: Option<&Value>) -> io::Result<PathBuf> {
+    let app = &options.app;
+    let pins_dir = root.join("tools/bentoo-cli/.cache/release-pins").join(app.key);
+    fs::create_dir_all(&pins_dir)?;
+    let pins = pins_dir.join("pins.json");
+    let mut derive = vec!["derive-pins".to_owned()];
+    write_args(&mut derive, "--shell", staged);
+    write_args(&mut derive, "--out", &pins);
+    write_args(&mut derive, "--root", root);
+    crate::native_gates::run(&derive)?;
+
+    let mut gate = vec!["shell-gate".to_owned(), staged.to_string_lossy().into_owned()];
+    write_args(&mut gate, "--root", root);
+    crate::shell_gate::run(&gate, root).map_err(|error| invalid(error.message))?;
+
+    let manifest = staged.parent().unwrap_or(staged).join("manifest.json");
+    let url = format!("https://bento.page/releases/{}/{}", app.dir, app.shell);
+    let mut args = vec![
+        "sign-release".to_owned(),
+    ];
+    write_args(&mut args, "--shell", staged);
+    write_args(&mut args, "--app", Path::new(app.app_id));
+    write_args(&mut args, "--version", Path::new(&options.version));
+    write_args(&mut args, "--url", Path::new(&url));
+    write_args(&mut args, "--key", &options.key);
+    write_args(&mut args, "--pins", &pins);
+    write_args(&mut args, "--out", &manifest);
+    write_args(&mut args, "--root", root);
+    if let Some(notes) = notes { write_args(&mut args, "--notes", Path::new(notes)); }
+    if let Some(notes) = notes_from {
+        args.push("--notes-from".to_owned());
+        args.push(serde_json::to_string(notes).map_err(invalid)?);
+    }
+    crate::release_commands::run(&args)?;
+
+    let history = staged.parent().unwrap_or(staged).join("history.json");
+    let mut history_args = vec!["sign-history".to_owned()];
+    write_args(&mut history_args, "--app", Path::new(app.app_id));
+    write_args(&mut history_args, "--version", Path::new(&options.version));
+    write_args(&mut history_args, "--shell", staged);
+    write_args(&mut history_args, "--pins", &pins);
+    write_args(&mut history_args, "--key", &options.key);
+    write_args(&mut history_args, "--out", &history);
+    write_args(&mut history_args, "--root", root);
+    if history.is_file() {
+        write_args(&mut history_args, "--held", &history);
+    } else if options.published.join(".git").exists() {
+        let seed = pins_dir.join("seed.json");
+        let mut backfill = vec!["history-backfill".to_owned()];
+        write_args(&mut backfill, "--site", &options.published);
+        write_args(&mut backfill, "--dir", Path::new(app.dir));
+        write_args(&mut backfill, "--app", Path::new(app.app_id));
+        write_args(&mut backfill, "--out", &seed);
+        write_args(&mut backfill, "--root", root);
+        crate::history_backfill::run(&backfill, root).map_err(|error| invalid(error.message))?;
+        write_args(&mut history_args, "--seed", &seed);
+    } else {
+        println!("⚠ no published history and no live repository to backfill from: the history starts at this release");
+    }
+    crate::release_commands::run(&history_args)?;
+    Ok(manifest)
+}
+
+pub fn handles(argument: &str) -> bool {
+    argument == "release"
+}
+
+pub fn run(args: &[String], root: &Path) -> io::Result<()> {
+    if args.iter().skip(1).any(|arg| matches!(arg.as_str(), "--help" | "-h")) {
+        println!("{USAGE}");
+        return Ok(());
+    }
+    check_registry(root)?;
+    let options = parse(root, &args[1..])?;
+    floor_check(root, &options.app, &options.version)?;
+    if options.print_notes {
+        let path = changelog_path(root, &options.app);
+        println!("{} v{} — from {}\n", options.app.app_id, options.version, path.display());
+        let sections = fs::read_to_string(&path).map(|text| changelog_sections(&text)).unwrap_or_default();
+        println!("{}", notes_string(&sections, &options.version)
+            .unwrap_or_else(|| "(no notes — the changelog has no section for this version)".to_owned()));
+        return Ok(());
+    }
+    if options.app.owns_site || options.app.packs {
+        return Err(invalid("slides' signed packs and site-content orchestration are not yet ported; this native command currently releases spaces and dash only"));
+    }
+    check_gate(root, &options)?;
+    build_shell(root, &options)?;
+    let staged = stage(root, &options)?;
+    let (notes, notes_from) = read_notes(root, &options);
+    sign(root, &options, &staged, notes.as_deref(), notes_from.as_ref())?;
+    let marker = json!({
+        "app": options.app.key,
+        "appId": options.app.app_id,
+        "version": options.version,
+        "at": iso_now(),
+    });
+    fs::write(options.site.join(MARKER), serde_json::to_vec_pretty(&marker).map_err(invalid)?)?;
+    println!("\nSite assembled for {} — {} v{}:", options.app.label, options.app.app_id, options.version);
+    println!("Next: git push origin {}{} — then publish the staged tree with your own tooling.", options.app.tag_prefix, options.version);
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn registry_matches_the_pinned_original_fields() {
+        check_registry(Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").as_path()).unwrap();
+        let apps = registry();
+        assert_eq!(apps.len(), 3);
+        assert!(apps[0].owns_site && apps[0].packs);
+        assert_eq!(apps[1].tag_prefix, "spaces-");
+        assert_eq!(apps[2].label, "bento/dash");
+    }
+
+    #[test]
+    fn version_and_notes_follow_the_original_shape() {
+        assert_eq!(cmp_ver("1.2.3", "1.2.2").unwrap(), 1);
+        assert_eq!(cmp_ver("0.1.0", "0.1.0").unwrap(), 0);
+        assert!(cmp_ver("0.0.9", "0.1.0").unwrap() < 0);
+        let text = "## [1.2.3] - today\n\n- **First thing**\n- **Second thing**\n\n## [1.2.2]\n\n- **Older head**\n";
+        let sections = changelog_sections(text);
+        assert_eq!(sections.len(), 2);
+        assert_eq!(sections[0].heads, vec!["First thing", "Second thing"]);
+        let notes = notes_string(&sections, "1.2.3").unwrap();
+        assert_eq!(notes, "• First thing\n• Second thing\n• Older head  (1.2.2)");
+        let by_version = notes_by_version(&sections, "1.2.3").unwrap();
+        assert_eq!(by_version["1.2.3"][0], "First thing");
+    }
+
+    #[test]
+    fn args_refuse_implicit_keys_and_unported_home_web() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let missing_key = vec!["release".to_owned(), "--app".to_owned(), "dash".to_owned()];
+        assert!(run(&missing_key, &root).is_err());
+        let home = vec![
+            "release".to_owned(), "--app".to_owned(), "dash".to_owned(),
+            "--key".to_owned(), "k.json".to_owned(), "--home-web".to_owned(),
+        ];
+        let error = run(&home, &root).unwrap_err();
+        assert!(error.to_string().contains("not yet ported"));
+    }
+}
