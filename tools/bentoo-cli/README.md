@@ -250,6 +250,14 @@ Node sweep receipt and prints its original one-line summary; it exits 0 green,
 never release-eligible. The original pure summary/green/file helpers run as a
 Chrome oracle; native sweep receipts and the release gate are untouched.
 
+`sweep-worktree-plan <sha> [--name NAME] [--worktrees DIR] [--cache DIR] [--stamp ISO] [--json]`
+reports the historical sweep's worktree, lock, pid, result and log paths without
+creating anything. It observes existing `.git`/lock/pid entries, refuses
+symlinks, and exits 0 for a plan or 2 for invalid arguments. JSON output is
+advisory and never release-eligible. The original naming expressions run as a
+Chrome oracle against the pinned `scripts/sweep.mjs` bytes; git, npm, locks,
+receipt writes and the release gate remain untouched.
+
 `schema --check` runs the authoritative app schema function with native esbuild
 and Chrome. `schema` writes the current schema and protects differing published
 version snapshots. Working-tree CRLF is accepted when checking the current
