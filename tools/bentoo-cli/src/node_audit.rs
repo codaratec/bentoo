@@ -349,6 +349,15 @@ fn operational_tools(mut report: Value) -> Value {
         "execution_status":"not executed by the static inventory",
         "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
+    report["native_tooling_boundaries"]["test-slides-hints-browser"] = json!({
+        "original":"scripts/test-slides-hints-browser.mjs",
+        "original_engine":"Playwright hovers topbar buttons, checks tooltip timing and borrowed titles, then checks inspector context text and folded section help with real focus and clicks",
+        "production_engine":"Rust CDP browser driver: blocked HTTP(S), trusted mouse moves and clicks, Shift-click modifiers, Tab focus, DOM state reads and explicit exception audit",
+        "source_pin":"25560c47c29121f04916f46775c29b1980302bd8cade48230c3c4fb1d2b8063a",
+        "scope":"packaged slides hints and inspector context text only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
     let areas = report["remaining_areas"].as_array_mut().unwrap();
     *areas.last_mut().unwrap() = json!("remaining host/server development, other Worker profiles and options, directory drill, complete guestbook daemon regression and publication orchestration");
     report
@@ -402,6 +411,7 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.push("scripts/test-slides-paste-spaces-browser.mjs".into());
     native.push("scripts/test-slides-autolink-browser.mjs".into());
     native.push("scripts/test-slides-command-palette-browser.mjs".into());
+    native.push("scripts/test-slides-hints-browser.mjs".into());
     let entrypoints = entrypoints::inventory(root)?;
     Ok(operational_tools(
         json!({"format":1,"goal":"no Node in build, test, CI or release workflows","complete":false,"ci_scan_clear":remaining==0&&actions.is_empty(),"scope":"static CI inventory, not a transitive execution proof; full historical runner and release orchestration are still pending","workflow_files":paths.len(),"legacy_command_lines":remaining,"javascript_or_unreviewed_actions":actions.len(),"registered_legacy_test_rigs":rigs.len(),"native_equivalent_count":native.len(),"native_equivalents_available":native,"entrypoints":entrypoints,"native_tooling":["dev","rust-gates","display-table","rust-tests","site-prepare","model-keys","home-web-release-plan","deck-check","signin-serve","home-hosting-check","id-hosting-check","affected-plan","native-check","native-sweep","schema","site-assets","site-host","serve-dir","site-inventory","site-verify","webext-id","sign-signin-served","history-backfill","home-web-build","home-web-serve","sign-home-status","sign-home-web-served","webext-pack","id-pages","qr-page","guestbook-build","deck-assets-build","test-source-files","build-checked","shell-gate","directory-devvars","guestbook-archive-pull"],"native_tooling_boundaries":{"display-table":{"originals":["scripts/gen-display-table.ts","home/desktop/agent/gen-display-table.mjs"],"unicode":"17.0","default_mode":"read-only check","production_engine":"Rust with pinned complete official Unicode data","original_browser_oracle":"requires actual native category agreement for every Unicode code point"},"rust-tests":{"admitted_scope":"exact individual CLI-package Cargo test command contracts","workspace_test_credit":false,"doctest_credit":false,"composite_step_credit":false,"release_eligible":false},"rust-gates":rust_gate_scope(),"directory-devvars":directory_devvars_scope(),"guestbook-archive-pull":guestbook_archive_scope()},"commands":commands,"actions":actions,"legacy_test_rigs":rigs,"remaining_areas":["unported historical regression steps and strict/environment variants, nested-mutant lease propagation and complete sweep/release orchestration","other unadmitted Cargo, workspace, doctest and compound-step variants","complete site publication orchestration","remaining host/server and Worker development, directory operations beyond local devvars, guestbook daemon and other operational workflows"]}),
@@ -496,12 +506,12 @@ mod tests {
         // typed-backslash, code-run-exit, empty-fold, fmtbar-indent,
         // hover-steady, table-radius, sidebar drop-end, steady-chrome,
         // typed-list, bullet-indent, paste-spaces, autolink, command-palette,
-        // type-boot and type-find wrappers are native equivalents; the shared
-        // save helper is source evidence only.
+        // hints, type-boot and type-find wrappers are native equivalents; the
+        // shared save helper is source evidence only.
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 18;
+            + 19;
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(
             report["native_equivalents_available"]
@@ -662,8 +672,8 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 18;
-        assert_eq!(expected, 355);
+            + 19;
+        assert_eq!(expected, 356);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));

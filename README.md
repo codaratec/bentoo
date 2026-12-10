@@ -170,8 +170,9 @@ Typed-backslash commit behavior is covered by
 bullet indentation by `bentoo test-slides-bullet-indent-browser`, space-preserving
 paste by `bentoo test-slides-paste-spaces-browser`, typed and pasted URLs by
 `bentoo test-slides-autolink-browser`, the ⌘K command palette by
-`bentoo test-slides-command-palette-browser`, and
-code-run end-of-line typing by `bentoo test-slides-code-run-exit-browser`,
+`bentoo test-slides-command-palette-browser`, editor hints by
+`bentoo test-slides-hints-browser`, and code-run end-of-line typing by
+`bentoo test-slides-code-run-exit-browser`,
 empty inspector sections by `bentoo test-slides-empty-fold-browser`,
 formatting-bar list indentation by `bentoo test-slides-fmtbar-indent-browser`,
 hover stability by `bentoo test-slides-hover-steady-browser`, rounded-table
