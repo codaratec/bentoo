@@ -2176,3 +2176,44 @@ save-queue shells passed. `node-audit --json` lists 347 native equivalents with
 614 historical rigs, zero unreviewed entry declarations and 21 declared-native
 declarations. `node-audit --strict` still exits 1. No GitHub workflow, release,
 signing key or publication was touched.
+
+## Reviewed slides formatting-bar indent browser rig — 2026-12-10
+
+`bentoo test-slides-fmtbar-indent-browser [--json]` now drives the packaged
+slides editor through Rust/CDP. The complete original
+`scripts/test-slides-fmtbar-indent-browser.mjs` is unchanged and pinned at
+`46da90c50768f327f770d42d3a396c8af5fff0db4187a5f12eefa236141e61f3`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver loads the already-built
+`slides/dist-single/Bento_Slides.bento.html` (SHA-256
+`79065e79214da6b4bb50263ad08a5bca176a21a9706d085cb0bc0789e54807f9`) at a
+1440×1000 viewport, blocks HTTP(S), and builds a deck with a bulleted list, a
+numbered list and plain text. Real `clickCount:2` mouse events open each box;
+page-local TreeWalker/Range selection selects a list item, and trusted clicks on
+`.ed-fmtbar [data-indent="1"]` and `[data-indent="-1"]` nest and flatten it.
+The bar and selection survive, nested labels measure further in on the canvas
+and in the sidebar thumbnail, first/top-level no-ops leave the HTML unchanged,
+off-list buttons are disabled and a forced click changes nothing, and no page
+errors are raised. All 22 assertions passed; no new CDP capability was
+introduced.
+
+The full CLI suite passed with three known concurrency flakes skipped: the
+`dev` HTTP test, a `deps` link test and a `deps` cache test that failed once
+with `AlreadyExists`. The main unit suite reported 675 passed, 0 failed and 83
+ignored; all three skipped tests were rerun individually and passed. Strict
+binary Clippy and the release build passed; `--all-targets` still reports four
+pre-existing test-code lints in the untouched `savequeue_browser.rs` and
+`release_orchestrator.rs`. rustfmt on the new module and `git diff --check`
+passed; touched legacy files retain their pre-existing formatting differences
+under this rustfmt version. All native browser rigs were rerun serially after
+the release build: fmtbar indent 22/22, code-run-exit 8/8, backslash 6/6,
+table radius 9/9, sidebar drop-end 9/9, steady chrome 8/8, audience gate 16/16,
+type boot 5/5, type find 13/13, and both save-queue shells passed.
+`node-audit --json` lists 348 native equivalents with `complete: false`, 831
+legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
+zero unreviewed entry declarations and 21 declared-native declarations.
+`node-audit --strict` still exits 1. No GitHub workflow, release, signing key or
+publication was touched.
