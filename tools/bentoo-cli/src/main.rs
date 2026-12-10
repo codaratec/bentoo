@@ -55,6 +55,7 @@ mod script_tests;
 mod serve;
 mod shell_gate;
 mod slides_audience_gate;
+mod slides_autolink;
 mod slides_backslash;
 mod slides_bullet_indent;
 mod slides_code_run_exit;
@@ -363,6 +364,7 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-source-files [--all | --test NAME | --list]\n",
             "bentoo test-save-browser [--all | --app spaces|slides] [--json]\n",
             "bentoo test-slides-audience-gate-browser [--json]\n",
+            "bentoo test-slides-autolink-browser [--json]\n",
             "bentoo test-slides-backslash-browser [--json]\n",
             "bentoo test-slides-bullet-indent-browser [--json]\n",
             "bentoo test-slides-code-run-exit-browser [--json]\n",
@@ -452,6 +454,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if slides_audience_gate::handles(&args[0]) {
         return slides_audience_gate::run(&args, &default_root()?);
+    }
+    if slides_autolink::handles(&args[0]) {
+        return slides_autolink::run(&args, &default_root()?);
     }
     if slides_backslash::handles(&args[0]) {
         return slides_backslash::run(&args, &default_root()?);

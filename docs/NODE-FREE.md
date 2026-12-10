@@ -2419,3 +2419,46 @@ save-queue shells passed. `node-audit --json` lists 353 native equivalents with
 614 historical rigs, zero unreviewed entry declarations and 21 declared-native
 declarations. `node-audit --strict` still exits 1. No GitHub workflow, release,
 signing key or publication was touched.
+
+## Reviewed slides autolink browser rig — 2026-12-10
+
+`bentoo test-slides-autolink-browser [--json]` now drives the packaged slides
+editor through Rust/CDP. The complete original
+`scripts/test-slides-autolink-browser.mjs` is unchanged and pinned at
+`15c9f18c788dd7c928d6e1e878104ad57cca7f3ff8157595128e898525529275`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver loads the already-built
+`slides/dist-single/Bento_Slides.bento.html` (SHA-256
+`79065e79214da6b4bb50263ad08a5bca176a21a9706d085cb0bc0789e54807f9`) at a
+1440×1000 viewport, blocks HTTP(S), and installs a Network request audit, then
+loads four text boxes. It types every URL character with a trusted key event,
+uses the platform modifier for undo/select-all, sends `keyDown` for Enter
+(`\r`), delivers the paste scenario with a page-local `ClipboardEvent`, audits
+saved HTML and the sidebar thumbnail, activates a tiny thumbnail anchor
+directly as the original does, and drives F5 into the real presentation. The
+presentation's `window.open` wrapper records the exact call and returns null
+instead of opening a second tab, so the assertion still checks the URL, target
+and features while the proof stays in one tab. All 15 assertions passed in real
+Chrome, including the network and page-error audits; no new CDP capability was
+introduced.
+
+The full CLI suite passed with five known concurrency flakes skipped: 679
+passed, 0 failed, 83 ignored and 5 filtered out in the main unit suite. All five
+skipped tests were rerun individually and passed. Strict binary Clippy and the
+release build passed; `--all-targets` still reports four pre-existing test-code
+lints in the untouched `savequeue_browser.rs` and `release_orchestrator.rs`.
+New-module rustfmt (edition 2021, matching `Cargo.toml`) and `git diff --check`
+passed; whole-crate `cargo fmt --check` still reports pre-existing differences
+in legacy files. All native browser rigs were rerun serially after the release
+build: autolink 15/15, paste spaces 8/8, bullet indent 18/18, typed list 19/19,
+empty fold 8/8, hover steady 4/4, fmtbar indent 22/22, code-run-exit 8/8,
+backslash 6/6, table radius 9/9, sidebar drop-end 9/9, steady chrome 8/8,
+audience gate 16/16, type boot 5/5, type find 13/13, and both save-queue shells
+passed. `node-audit --json` lists 354 native equivalents with `complete: false`,
+831 legacy command lines, 107 JavaScript/unreviewed actions, 614 historical
+rigs, zero unreviewed entry declarations and 21 declared-native declarations.
+`node-audit --strict` still exits 1. No GitHub workflow, release, signing key or
+publication was touched.
