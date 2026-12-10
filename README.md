@@ -168,6 +168,7 @@ slides audience/reader write-gate has the same treatment through
 Typed-backslash commit behavior is covered by
 `tools/bentoo-cli/target/release/bentoo test-slides-backslash-browser`, and
 code-run end-of-line typing by `bentoo test-slides-code-run-exit-browser`,
+empty inspector sections by `bentoo test-slides-empty-fold-browser`,
 formatting-bar list indentation by `bentoo test-slides-fmtbar-indent-browser`,
 hover stability by `bentoo test-slides-hover-steady-browser`, rounded-table
 overflow by `bentoo test-slides-table-radius-browser`, and

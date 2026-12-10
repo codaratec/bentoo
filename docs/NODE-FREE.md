@@ -2256,3 +2256,42 @@ passed. `node-audit --json` lists 349 native equivalents with `complete: false`,
 rigs, zero unreviewed entry declarations and 21 declared-native declarations.
 `node-audit --strict` still exits 1. No GitHub workflow, release, signing key or
 publication was touched.
+
+## Reviewed slides empty-fold browser rig — 2026-12-10
+
+`bentoo test-slides-empty-fold-browser [--json]` now drives the packaged slides
+inspector through Rust/CDP. The complete original
+`scripts/test-slides-empty-fold-browser.mjs` is unchanged and pinned at
+`30dbdd8bede92b115a8efa3797924e8da9fa6adab77a54bd5c90ecdd7d75c59f`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver seeds the panel tab and a stored folded Shadow section, loads
+the already-built `slides/dist-single/Bento_Slides.bento.html` (SHA-256
+`79065e79214da6b4bb50263ad08a5bca176a21a9706d085cb0bc0789e54807f9`) at a
+1440×1000 viewport, blocks HTTP(S), and selects a single rectangle through the
+Layers list. Shadow with no content shows an open chevron but has no role, tab
+stop or aria-expanded, does not use a pointer cursor, and a trusted click on its
+header folds nothing. Fill remains a fold button; adding a shadow restores
+Shadow as a fold button. All 8 assertions passed, including the page-error
+audit; no new CDP capability was introduced.
+
+The full CLI suite passed with the three known concurrency flakes skipped; each
+was rerun individually and passed. A later main-unit-only rerun hit a fourth
+concurrency flake,
+`check_runner::slots::tests::exclusive_waiter_blocks_new_shared_work_then_runs_alone_across_processes`
+(676 passed, 1 failed, 83 ignored, 3 filtered out); it passed in isolation.
+Strict binary Clippy and the release build passed; `--all-targets` still reports
+four pre-existing test-code lints in the untouched `savequeue_browser.rs` and
+`release_orchestrator.rs`. Changed-file rustfmt (edition 2021, matching
+`Cargo.toml`) and `git diff --check` passed; whole-crate `cargo fmt --check`
+still reports pre-existing differences in legacy files. All native browser rigs
+were rerun serially after the release build: empty fold 8/8, hover steady 4/4,
+fmtbar indent 22/22, code-run-exit 8/8, backslash 6/6, table radius 9/9,
+sidebar drop-end 9/9, steady chrome 8/8, audience gate 16/16, type boot 5/5,
+type find 13/13, and both save-queue shells passed. `node-audit --json` lists
+350 native equivalents with `complete: false`, 831 legacy command lines, 107
+JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native declarations. `node-audit --strict` still
+exits 1. No GitHub workflow, release, signing key or publication was touched.
