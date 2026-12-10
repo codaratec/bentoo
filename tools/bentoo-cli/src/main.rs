@@ -63,6 +63,7 @@ mod slides_hover_steady;
 mod slides_sidebar_drop_end;
 mod slides_steady_chrome;
 mod slides_table_radius;
+mod slides_typed_list;
 mod type_boot;
 mod type_find;
 mod static_serve;
@@ -368,6 +369,7 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-slides-table-radius-browser [--json]\n",
             "bentoo test-slides-sidebar-drop-end-browser [--json]\n",
             "bentoo test-slides-steady-chrome-browser [--json]\n",
+            "bentoo test-slides-typed-list-browser [--json]\n",
             "bentoo test-type-boot-browser [--json]\n",
             "bentoo test-type-find-browser [--json]\n",
             "bentoo ci-catalog [--check] [--json] [--out PATH]\n",
@@ -470,6 +472,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if slides_steady_chrome::handles(&args[0]) {
         return slides_steady_chrome::run(&args, &default_root()?);
+    }
+    if slides_typed_list::handles(&args[0]) {
+        return slides_typed_list::run(&args, &default_root()?);
     }
     if type_boot::handles(&args[0]) {
         return type_boot::run(&args, &default_root()?);
