@@ -2140,3 +2140,39 @@ lists 346 native equivalents with `complete: false`, 831 legacy command lines,
 107 JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
 declarations and 21 declared-native declarations. `node-audit --strict` still
 exits 1. No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed slides code-run-exit browser rig — 2026-12-10
+
+`bentoo test-slides-code-run-exit-browser [--json]` now drives the packaged
+slides editor through Rust/CDP. The complete original
+`scripts/test-slides-code-run-exit-browser.mjs` is unchanged and pinned at
+`d26f268455512fbd2e16d0d4f649843aaac27fdd868b629ebdb8e99b1df5524e`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver loads the already-built
+`slides/dist-single/Bento_Slides.bento.html` (SHA-256
+`79065e79214da6b4bb50263ad08a5bca176a21a9706d085cb0bc0789e54807f9`) at a
+1440×1000 viewport, blocks HTTP(S), and uses real `clickCount:2` mouse events
+to open a text box that already ends in a code run. Clicking right of the code,
+or using Control+ArrowDown/End on the last of two lines, then typing ` after`
+with one trusted key event per character produces plain text. A code run ending
+the first line behaves the same. Opening and closing two boxes without typing
+leaves the HTML byte-identical, saves no zero-width space and does not dirty the
+deck further. All 8 assertions passed, including the page-error audit; no new
+CDP capability was introduced.
+
+The full CLI suite passed with three known concurrency flakes skipped: the
+`dev` HTTP test and two `deps` tests that failed once with `AlreadyExists`.
+All three were rerun in isolation and passed. Strict binary Clippy, the release
+build, rustfmt on the new module and `git diff --check` passed; touched legacy
+files retain their pre-existing formatting differences under this rustfmt
+version. All native browser rigs were rerun serially after the release build:
+code-run-exit 8/8, backslash 6/6, table radius 9/9, sidebar drop-end 9/9,
+steady chrome 8/8, audience gate 16/16, type boot 5/5, type find 13/13, and both
+save-queue shells passed. `node-audit --json` lists 347 native equivalents with
+`complete: false`, 831 legacy command lines, 107 JavaScript/unreviewed actions,
+614 historical rigs, zero unreviewed entry declarations and 21 declared-native
+declarations. `node-audit --strict` still exits 1. No GitHub workflow, release,
+signing key or publication was touched.
