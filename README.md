@@ -170,7 +170,8 @@ Typed-backslash commit behavior is covered by
 rounded-table overflow by `bentoo test-slides-table-radius-browser`, and
 sidebar drop-to-end by `bentoo test-slides-sidebar-drop-end-browser`, and
 steady chrome by `bentoo test-slides-steady-chrome-browser`. The bento/type
-inline boot and field wiring are covered by `bentoo test-type-boot-browser`.
+inline boot and field wiring are covered by `bentoo test-type-boot-browser`,
+and find opening by `bentoo test-type-find-browser`.
 
 Historical Node-based regression and release orchestration remains unfinished
 migration work. `bentoo node-audit --strict` reports that state explicitly.

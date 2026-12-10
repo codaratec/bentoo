@@ -2104,3 +2104,39 @@ legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
 zero unreviewed entry declarations and 21 declared-native declarations.
 `node-audit --strict` still exits 1. No GitHub workflow, release, signing key
 or publication was touched.
+
+## Reviewed bento/type find browser rig — 2026-12-10
+
+`bentoo test-type-find-browser [--json]` now drives the packaged bento/type
+shell through Rust/CDP. The complete original
+`scripts/test-type-find-browser.mjs` is unchanged and pinned at
+`efffb4a39a952f002274877f1182624b740c555b3a324edbcca65b796072f756`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The rig reuses the shell built by `bentoo build-checked --app type --single`
+(SHA-256
+`4628e8f2807e29fc8537e5bc152d9bd4c85f78c1c479ddae98232981a9249f92`). For each
+of four starting states (editor as opened, side panel hidden, Review tab,
+Pages view) and each of three openers (toolbar button, ⌘F, Ctrl+F) it creates a
+fresh page at 1440×900, blocks HTTP(S), places the caret in the first paragraph,
+checks the find box starts hidden, opens it with a trusted mouse click or a CDP
+modifier key event, verifies it is visible and focused, types `Payment` with
+one trusted key event per character, and checks the result count reports `1 of
+3`. All 12 original scenarios passed, plus a cross-page exception audit: 13/13
+assertions. No new CDP capability was introduced.
+
+The full CLI suite passed with three known concurrency flakes skipped: the
+`dev` HTTP test, a `deps` link test and a `deps` cache test that failed once
+with `AlreadyExists`. All three were rerun in isolation and passed. Strict
+binary Clippy, the release build, rustfmt on the new module and
+`git diff --check` passed; touched legacy files retain their pre-existing
+formatting differences under this rustfmt version. All native browser rigs
+were rerun serially after the release build: type find 13/13, type boot 5/5,
+steady chrome 8/8, sidebar drop-end 9/9, table radius 9/9, backslash 6/6,
+audience gate 16/16, and both save-queue shells passed. `node-audit --json`
+lists 346 native equivalents with `complete: false`, 831 legacy command lines,
+107 JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native declarations. `node-audit --strict` still
+exits 1. No GitHub workflow, release, signing key or publication was touched.
