@@ -168,7 +168,8 @@ slides audience/reader write-gate has the same treatment through
 Typed-backslash commit behavior is covered by
 `tools/bentoo-cli/target/release/bentoo test-slides-backslash-browser`, and
 rounded-table overflow by `bentoo test-slides-table-radius-browser`, and
-sidebar drop-to-end by `bentoo test-slides-sidebar-drop-end-browser`.
+sidebar drop-to-end by `bentoo test-slides-sidebar-drop-end-browser`, and
+steady chrome by `bentoo test-slides-steady-chrome-browser`.
 
 Historical Node-based regression and release orchestration remains unfinished
 migration work. `bentoo node-audit --strict` reports that state explicitly.

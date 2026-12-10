@@ -2034,3 +2034,36 @@ version. `node-audit --json` lists 343 native equivalents with
 614 historical rigs, zero unreviewed entry declarations and 21 declared-native
 declarations. `node-audit --strict` still exits 1. No GitHub workflow, release,
 signing key or publication was touched.
+
+## Reviewed slides steady-chrome browser rig — 2026-12-10
+
+`bentoo test-slides-steady-chrome-browser [--json]` now drives the packaged
+slides editor through Rust/CDP. The complete original
+`scripts/test-slides-steady-chrome-browser.mjs` is unchanged and pinned at
+`860b6f9f750d0cbc780f4cbaf4e0fb73680775e6cfebf8a0cf55cf37b007928e`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver opens the already-built
+`slides/dist-single/Bento_Slides.bento.html` (SHA-256
+`79065e79214da6b4bb50263ad08a5bca176a21a9706d085cb0bc0789e54807f9`) at a
+1440×900 viewport, seeds the three original localStorage keys with
+`Page.addScriptToEvaluateOnNewDocument` before navigation, blocks HTTP(S), and
+hovers six visible layer rows with real `mouseMoved` events. It compares the
+row geometry before and after each hover, checks the hovered row's action
+opacity, measures SVG handle centring and direction, loads a grouped pair and
+checks that only the group row carries the selection highlight while members
+carry the faint tint. All 8 assertions passed, including the page-error audit;
+no new CDP capability was introduced.
+
+The full CLI suite passed with the two known concurrency flakes skipped: the
+`dev` HTTP test and a `deps` link test that failed once with `AlreadyExists`.
+Both were rerun in isolation and passed. Strict binary Clippy, the release
+build, rustfmt on the new module and `git diff --check` passed; touched legacy
+files retain their pre-existing formatting differences under this rustfmt
+version. `node-audit --json` lists 344 native equivalents with
+`complete: false`, 831 legacy command lines, 107 JavaScript/unreviewed actions,
+614 historical rigs, zero unreviewed entry declarations and 21 declared-native
+declarations. `node-audit --strict` still exits 1. No GitHub workflow, release,
+signing key or publication was touched.
