@@ -2217,3 +2217,42 @@ legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
 zero unreviewed entry declarations and 21 declared-native declarations.
 `node-audit --strict` still exits 1. No GitHub workflow, release, signing key or
 publication was touched.
+
+## Reviewed slides hover-steady browser rig — 2026-12-10
+
+`bentoo test-slides-hover-steady-browser [--json]` now drives the packaged
+slides editor through Rust/CDP. The complete original
+`scripts/test-slides-hover-steady-browser.mjs` is unchanged and pinned at
+`ffa86591ddc4b1a5fbae3f75bd1998019254f4a8902359fc652120e403f46bf4`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver seeds `bento-slideshow-started`, loads the already-built
+`slides/dist-single/Bento_Slides.bento.html` (SHA-256
+`79065e79214da6b4bb50263ad08a5bca176a21a9706d085cb0bc0789e54807f9`) at a
+1440×900 viewport, blocks HTTP(S), and places one shape inside the slide and one
+running past its right and bottom edges. Nine real `mouseMoved` events across
+both shapes leave the canvas scroll size, scroll position and stage origin
+byte-identical while the pick outline appears. Clicking the inside layer and
+holding Alt with a trusted key event over the off-slide shape also leaves the
+scroll area unchanged. All 4 assertions passed, including the page-error audit;
+no new CDP capability was introduced.
+
+The full CLI suite passed with three known concurrency flakes skipped: the
+`dev` HTTP test, a `deps` link test and a `deps` cache test that failed once
+with `AlreadyExists`. The main unit suite reported 676 passed, 0 failed and 83
+ignored; all three skipped tests were rerun individually and passed. Strict
+binary Clippy and the release build passed; `--all-targets` still reports four
+pre-existing test-code lints in the untouched `savequeue_browser.rs` and
+`release_orchestrator.rs`. rustfmt on the new module and `git diff --check`
+passed; touched legacy files retain their pre-existing formatting differences
+under this rustfmt version. All native browser rigs were rerun serially after
+the release build: hover steady 4/4, fmtbar indent 22/22, code-run-exit 8/8,
+backslash 6/6, table radius 9/9, sidebar drop-end 9/9, steady chrome 8/8,
+audience gate 16/16, type boot 5/5, type find 13/13, and both save-queue shells
+passed. `node-audit --json` lists 349 native equivalents with `complete: false`,
+831 legacy command lines, 107 JavaScript/unreviewed actions, 614 historical
+rigs, zero unreviewed entry declarations and 21 declared-native declarations.
+`node-audit --strict` still exits 1. No GitHub workflow, release, signing key or
+publication was touched.

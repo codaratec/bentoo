@@ -169,7 +169,8 @@ Typed-backslash commit behavior is covered by
 `tools/bentoo-cli/target/release/bentoo test-slides-backslash-browser`, and
 code-run end-of-line typing by `bentoo test-slides-code-run-exit-browser`,
 formatting-bar list indentation by `bentoo test-slides-fmtbar-indent-browser`,
-rounded-table overflow by `bentoo test-slides-table-radius-browser`, and
+hover stability by `bentoo test-slides-hover-steady-browser`, rounded-table
+overflow by `bentoo test-slides-table-radius-browser`, and
 sidebar drop-to-end by `bentoo test-slides-sidebar-drop-end-browser`, and
 steady chrome by `bentoo test-slides-steady-chrome-browser`. The bento/type
 inline boot and field wiring are covered by `bentoo test-type-boot-browser`,
