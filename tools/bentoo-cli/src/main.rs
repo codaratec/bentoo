@@ -60,6 +60,7 @@ mod slides_backslash;
 mod slides_bullet_indent;
 mod slides_command_palette;
 mod slides_code_run_exit;
+mod slides_drag_copy;
 mod slides_empty_fold;
 mod slides_fmtbar_indent;
 mod slides_hints;
@@ -372,6 +373,7 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-slides-bullet-indent-browser [--json]\n",
             "bentoo test-slides-command-palette-browser [--json]\n",
             "bentoo test-slides-code-run-exit-browser [--json]\n",
+            "bentoo test-slides-drag-copy-browser [--json]\n",
             "bentoo test-slides-empty-fold-browser [--json]\n",
             "bentoo test-slides-fmtbar-indent-browser [--json]\n",
             "bentoo test-slides-hints-browser [--json]\n",
@@ -475,6 +477,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if slides_code_run_exit::handles(&args[0]) {
         return slides_code_run_exit::run(&args, &default_root()?);
+    }
+    if slides_drag_copy::handles(&args[0]) {
+        return slides_drag_copy::run(&args, &default_root()?);
     }
     if slides_empty_fold::handles(&args[0]) {
         return slides_empty_fold::run(&args, &default_root()?);

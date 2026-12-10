@@ -2578,3 +2578,41 @@ save-queue shells passed. `node-audit --json` lists 357 native equivalents with
 614 historical rigs, zero unreviewed entry declarations and 21 declared-native
 declarations. `node-audit --strict` still exits 1. No GitHub workflow, release,
 signing key or publication was touched.
+
+## Reviewed slides drag-copy browser rig — 2026-12-10
+
+`bentoo test-slides-drag-copy-browser [--json]` now drives the packaged slides
+editor through Rust/CDP. The complete original
+`scripts/test-slides-drag-copy-browser.mjs` is unchanged and pinned at
+`806f0f3c2a4ba1906984a66104f8b485b7ae6cc396f976c2637b53ecb82f35fa`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver loads the already-built
+`slides/dist-single/Bento_Slides.bento.html` (SHA-256
+`79065e79214da6b4bb50263ad08a5bca176a21a9706d085cb0bc0789e54807f9`) at a
+1440×900 viewport, seeds the first-run localStorage key through
+`Page.addScriptToEvaluateOnNewDocument`, blocks HTTP(S), and holds modifier keys
+with real CDP key events before the mouse drag. The page-side
+`requestAnimationFrame` sampler watched 45 frames of a Ctrl-drag with a
+mid-drag `mouseWheel`, and found the copied element's original spot drawn in
+every one. All 12 assertions passed in real Chrome, including hover outlines,
+Alt digging, drop/undo and Escape cancel; no new CDP capability was introduced.
+
+The full CLI suite passed with five known concurrency flakes skipped: 683
+passed, 0 failed, 83 ignored and 5 filtered out in the main unit suite; all 20
+test binaries reported `ok`, and all five skipped tests passed when rerun
+individually. Strict binary Clippy, the release build, new-module rustfmt
+(edition 2021, matching `Cargo.toml`) and `git diff --check` passed; whole-crate
+`cargo fmt --check` still reports pre-existing differences in legacy files. All
+native browser rigs were rerun serially after the release build: drag-copy
+12/12, stacks 17/17, hints 22/22, command palette 24/24, autolink 15/15, paste
+spaces 8/8, bullet indent 18/18, typed list 19/19, empty fold 8/8, hover steady
+4/4, fmtbar indent 22/22, code-run-exit 8/8, backslash 6/6, table radius 9/9,
+sidebar drop-end 9/9, steady chrome 8/8, audience gate 16/16, type boot 5/5,
+type find 13/13, and both save-queue shells passed. `node-audit --json` lists 358
+native equivalents with `complete: false`, 831 legacy command lines, 107
+JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native declarations. `node-audit --strict` still
+exits 1. No GitHub workflow, release, signing key or publication was touched.
