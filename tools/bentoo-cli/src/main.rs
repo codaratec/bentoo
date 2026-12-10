@@ -59,6 +59,7 @@ mod slides_backslash;
 mod slides_sidebar_drop_end;
 mod slides_steady_chrome;
 mod slides_table_radius;
+mod type_boot;
 mod static_serve;
 mod signin_serve;
 pub mod signin_signing;
@@ -358,6 +359,7 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-slides-table-radius-browser [--json]\n",
             "bentoo test-slides-sidebar-drop-end-browser [--json]\n",
             "bentoo test-slides-steady-chrome-browser [--json]\n",
+            "bentoo test-type-boot-browser [--json]\n",
             "bentoo ci-catalog [--check] [--json] [--out PATH]\n",
             "bentoo affected-plan [--base REF] [--mode affected|full|release] [--out PATH]\n",
             "bentoo sweep-status <sha> [--release APP] [--dir PATH] [--status] [--json]\n",
@@ -446,6 +448,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if slides_steady_chrome::handles(&args[0]) {
         return slides_steady_chrome::run(&args, &default_root()?);
+    }
+    if type_boot::handles(&args[0]) {
+        return type_boot::run(&args, &default_root()?);
     }
     if args[0] == "affected-plan" {
         return affected_plan::run(&args);

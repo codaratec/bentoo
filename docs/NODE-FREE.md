@@ -2067,3 +2067,40 @@ version. `node-audit --json` lists 344 native equivalents with
 614 historical rigs, zero unreviewed entry declarations and 21 declared-native
 declarations. `node-audit --strict` still exits 1. No GitHub workflow, release,
 signing key or publication was touched.
+
+## Reviewed bento/type boot browser rig — 2026-12-10
+
+`bentoo test-type-boot-browser [--json]` now drives the packaged bento/type
+shell through Rust/CDP. The complete original
+`scripts/test-type-boot-browser.mjs` is unchanged and pinned at
+`7dbcf9230840ca98217bfc7a8c93b37783abe00d81eb9d552b0b5eb21bb65812`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The rig uses the shell built by `bentoo build-checked --app type --single`
+(SHA-256
+`4628e8f2807e29fc8537e5bc152d9bd4c85f78c1c479ddae98232981a9249f92`). The
+checked form matters: plain `bentoo build --app type --single` rebuilds the WASM
+and rewrites the tracked `type/src/runtime-bytes.generated.ts`, which is pinned
+by the historical source-file graphs; that unrelated generated change was
+restored before the shell was packed. At a 1440×900 viewport the native driver
+blocks HTTP(S), waits for the inline loader, loads the long paginated document,
+reads the `page`/`pages` field values, then uses trusted mouse clicks on ⋯ and
+the tokens-into-fields menu row. All 5 assertions passed: inline boot with the
+three original behaviors, plus boot and post-interaction exception audits. No
+new CDP capability was introduced.
+
+The full CLI suite passed with the two known concurrency flakes skipped: the
+`dev` HTTP test and a `deps` link test that failed once with `AlreadyExists`.
+Both were rerun in isolation and passed. Strict binary Clippy, the release
+build, rustfmt on the new module and `git diff --check` passed; touched legacy
+files retain their pre-existing formatting differences under this rustfmt
+version. All native browser rigs were rerun serially after the release build:
+type 5/5, steady chrome 8/8, sidebar drop-end 9/9, table radius 9/9,
+backslash 6/6, audience gate 16/16, and both save-queue shells passed.
+`node-audit --json` lists 345 native equivalents with `complete: false`, 831
+legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
+zero unreviewed entry declarations and 21 declared-native declarations.
+`node-audit --strict` still exits 1. No GitHub workflow, release, signing key
+or publication was touched.
