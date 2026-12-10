@@ -150,6 +150,7 @@ fn operational_tools(mut report: Value) -> Value {
         json!("test-save-browser"),
         json!("test-slides-audience-gate-browser"),
         json!("test-slides-backslash-browser"),
+        json!("test-slides-table-radius-browser"),
     ]);
     report["native_tooling_boundaries"]["directory-lever"] = json!({
         "original":"server/directory/lever.mjs",
@@ -220,6 +221,15 @@ fn operational_tools(mut report: Value) -> Value {
         "execution_status":"not executed by the static inventory",
         "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
+    report["native_tooling_boundaries"]["test-slides-table-radius-browser"] = json!({
+        "original":"scripts/test-slides-table-radius-browser.mjs",
+        "original_engine":"Playwright loads three rounded/plain tables into the packaged slides editor and measures hit-testing, clipping, corner radii and row heights in the real DOM",
+        "production_engine":"Rust CDP browser driver: blocked HTTP(S), loadDoc delivery, bounded waits, page-local DOM geometry reads and explicit exception audit",
+        "source_pin":"6a553eea231d4f8ff30265132253b6c73927ed69e867eb520e1bc3e073127ccf",
+        "scope":"packaged slides rounded-table overflow behavior only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
     let areas = report["remaining_areas"].as_array_mut().unwrap();
     *areas.last_mut().unwrap() = json!("remaining host/server development, other Worker profiles and options, directory drill, complete guestbook daemon regression and publication orchestration");
     report
@@ -259,6 +269,7 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.push("scripts/test-slides-save-browser.mjs".into());
     native.push("scripts/test-slides-audience-gate-browser.mjs".into());
     native.push("scripts/test-slides-backslash-browser.mjs".into());
+    native.push("scripts/test-slides-table-radius-browser.mjs".into());
     let entrypoints = entrypoints::inventory(root)?;
     Ok(operational_tools(
         json!({"format":1,"goal":"no Node in build, test, CI or release workflows","complete":false,"ci_scan_clear":remaining==0&&actions.is_empty(),"scope":"static CI inventory, not a transitive execution proof; full historical runner and release orchestration are still pending","workflow_files":paths.len(),"legacy_command_lines":remaining,"javascript_or_unreviewed_actions":actions.len(),"registered_legacy_test_rigs":rigs.len(),"native_equivalent_count":native.len(),"native_equivalents_available":native,"entrypoints":entrypoints,"native_tooling":["dev","rust-gates","display-table","rust-tests","site-prepare","model-keys","home-web-release-plan","deck-check","signin-serve","home-hosting-check","id-hosting-check","affected-plan","native-check","native-sweep","schema","site-assets","site-host","serve-dir","site-inventory","site-verify","webext-id","sign-signin-served","history-backfill","home-web-build","home-web-serve","sign-home-status","sign-home-web-served","webext-pack","id-pages","qr-page","guestbook-build","deck-assets-build","test-source-files","build-checked","shell-gate","directory-devvars","guestbook-archive-pull"],"native_tooling_boundaries":{"display-table":{"originals":["scripts/gen-display-table.ts","home/desktop/agent/gen-display-table.mjs"],"unicode":"17.0","default_mode":"read-only check","production_engine":"Rust with pinned complete official Unicode data","original_browser_oracle":"requires actual native category agreement for every Unicode code point"},"rust-tests":{"admitted_scope":"exact individual CLI-package Cargo test command contracts","workspace_test_credit":false,"doctest_credit":false,"composite_step_credit":false,"release_eligible":false},"rust-gates":rust_gate_scope(),"directory-devvars":directory_devvars_scope(),"guestbook-archive-pull":guestbook_archive_scope()},"commands":commands,"actions":actions,"legacy_test_rigs":rigs,"remaining_areas":["unported historical regression steps and strict/environment variants, nested-mutant lease propagation and complete sweep/release orchestration","other unadmitted Cargo, workspace, doctest and compound-step variants","complete site publication orchestration","remaining host/server and Worker development, directory operations beyond local devvars, guestbook daemon and other operational workflows"]}),
@@ -349,13 +360,13 @@ mod tests {
         );
         // Generators and Cargo execution are available tooling, not additional
         // historical JavaScript test rigs. Keep the test inventory independent.
-        // The two save-browser wrappers, the audience-gate wrapper and the
-        // typed-backslash wrapper are native equivalents; the shared save
-        // helper is source evidence only.
+        // The two save-browser wrappers, the audience-gate wrapper, the
+        // typed-backslash wrapper and the table-radius wrapper are native
+        // equivalents; the shared save helper is source evidence only.
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 4;
+            + 5;
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(
             report["native_equivalents_available"]
@@ -516,8 +527,8 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 4;
-        assert_eq!(expected, 341);
+            + 5;
+        assert_eq!(expected, 342);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));

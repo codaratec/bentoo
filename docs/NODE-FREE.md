@@ -1971,3 +1971,34 @@ version. `node-audit --json` lists 341 native equivalents with
 614 historical rigs, zero unreviewed entry declarations and 21 declared-native
 declarations. `node-audit --strict` still exits 1. No GitHub workflow, release,
 signing key or publication was touched.
+
+## Reviewed slides rounded-table browser rig — 2026-12-10
+
+`bentoo test-slides-table-radius-browser [--json]` now drives the packaged
+slides editor through Rust/CDP. The complete original
+`scripts/test-slides-table-radius-browser.mjs` is unchanged and pinned at
+`6a553eea231d4f8ff30265132253b6c73927ed69e867eb520e1bc3e073127ccf`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver loads the already-built
+`slides/dist-single/Bento_Slides.bento.html` (SHA-256
+`79065e79214da6b4bb50263ad08a5bca176a21a9706d085cb0bc0789e54807f9`) at a
+1440×1000 viewport, blocks HTTP(S), inserts an overflowing rounded table, a
+fitted rounded table and a fitted square table with `loadDoc`, and reads the
+same DOM geometry as the original: box/table heights, `elementFromPoint`
+hit-testing of the last row, wrapper bottom, computed corner radii and per-row
+heights. All 9 assertions passed, including the page-error audit; no new CDP
+capability was introduced and no input events were needed.
+
+The full CLI suite passed with the two known concurrency flakes skipped: the
+`dev` HTTP test and a `deps` link test that failed once with `AlreadyExists`.
+Both were rerun in isolation and passed. Strict binary Clippy, the release
+build, rustfmt on the new module and `git diff --check` passed; touched legacy
+files retain their pre-existing formatting differences under this rustfmt
+version. `node-audit --json` lists 342 native equivalents with
+`complete: false`, 831 legacy command lines, 107 JavaScript/unreviewed actions,
+614 historical rigs, zero unreviewed entry declarations and 21 declared-native
+declarations. `node-audit --strict` still exits 1. No GitHub workflow, release,
+signing key or publication was touched.
