@@ -2462,3 +2462,42 @@ passed. `node-audit --json` lists 354 native equivalents with `complete: false`,
 rigs, zero unreviewed entry declarations and 21 declared-native declarations.
 `node-audit --strict` still exits 1. No GitHub workflow, release, signing key or
 publication was touched.
+
+## Reviewed slides command-palette browser rig — 2026-12-10
+
+`bentoo test-slides-command-palette-browser [--json]` now drives the packaged
+slides editor through Rust/CDP. The complete original
+`scripts/test-slides-command-palette-browser.mjs` is unchanged and pinned at
+`a94a01940d95180ee9790f34aab2a76394bdc794d3a0188857df810b422b2343`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver loads the already-built
+`slides/dist-single/Bento_Slides.bento.html` (SHA-256
+`79065e79214da6b4bb50263ad08a5bca176a21a9706d085cb0bc0789e54807f9`) at a
+1440×900 viewport, blocks HTTP(S), and drives the starter deck with trusted
+mouse clicks and per-character key events. CDP modifiers cover ⌘K/⌘D/⌘Z/⇧⌘Z/⌘A,
+bracket and page keys go through `rawKeyDown`, and all reads are DOM/model
+state plus an explicit exception audit. The 24 assertions cover palette open
+and focus, fuzzy filtering, arrow selection, command execution, recency order,
+Escape behavior, duplication/undo/redo, panel and slide navigation, shortcuts
+suppressed inside a text field, and the Undo tooltip's key text. All 24 passed
+in real Chrome; no new CDP capability was introduced.
+
+The full CLI suite passed with five known concurrency flakes skipped: 680
+passed, 0 failed, 83 ignored and 5 filtered out in the main unit suite; all 20
+test binaries reported `ok`, and all five skipped tests passed when rerun
+individually. Strict binary Clippy, the release build,
+new-module rustfmt (edition 2021, matching `Cargo.toml`) and `git diff --check`
+passed; whole-crate `cargo fmt --check` still reports pre-existing differences
+in legacy files. All native browser rigs were rerun serially after the release
+build: command palette 24/24, autolink 15/15, paste spaces 8/8, bullet indent
+18/18, typed list 19/19, empty fold 8/8, hover steady 4/4, fmtbar indent 22/22,
+code-run-exit 8/8, backslash 6/6, table radius 9/9, sidebar drop-end 9/9,
+steady chrome 8/8, audience gate 16/16, type boot 5/5, type find 13/13, and both
+save-queue shells passed. `node-audit --json` lists 355 native equivalents with
+`complete: false`, 831 legacy command lines, 107 JavaScript/unreviewed actions,
+614 historical rigs, zero unreviewed entry declarations and 21 declared-native
+declarations. `node-audit --strict` still exits 1. No GitHub workflow, release,
+signing key or publication was touched.
