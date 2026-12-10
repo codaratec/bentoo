@@ -2376,3 +2376,46 @@ equivalents with `complete: false`, 831 legacy command lines, 107
 JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
 declarations and 21 declared-native declarations. `node-audit --strict` still
 exits 1. No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed slides paste-spaces browser rig — 2026-12-10
+
+`bentoo test-slides-paste-spaces-browser [--json]` now drives the packaged
+slides editor through Rust/CDP. The complete original
+`scripts/test-slides-paste-spaces-browser.mjs` is unchanged and pinned at
+`025b7774cfa2c8c96dec58e3680373cbd0bb762dc3fa1ecf5758e52c7ed9b804`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver loads the already-built
+`slides/dist-single/Bento_Slides.bento.html` (SHA-256
+`79065e79214da6b4bb50263ad08a5bca176a21a9706d085cb0bc0789e54807f9`) at a
+1440×1000 viewport, blocks HTTP(S), and loads three text boxes. It uses trusted
+double-click, ControlOrMeta+A, Delete and Escape keys, page-local
+`ClipboardEvent`/`DataTransfer` delivery, TreeWalker/Range width measurement,
+DOM reads and an explicit exception audit. The original asks for generic
+`monospace`; on this host Chrome resolves that face's NBSP through a
+double-width fallback, making `a   b` seven cells wide. The rig therefore pins
+the installed concrete face `Courier New` for the measured boxes, keeping the
+original five-cell assertion on the real canvas without relaxing the threshold.
+
+The eight assertions cover plain-text space runs in saved HTML, monospace
+column width, the sidebar thumbnail, `<pre>` and `white-space: pre-wrap`
+clipping sources, ordinary HTML collapsing, paste with no box open, and the
+page-error audit. All eight passed in real Chrome.
+
+The full CLI suite passed with five known concurrency flakes skipped: 678
+passed, 0 failed, 83 ignored and 5 filtered out in the main unit suite. All five
+skipped tests were rerun individually and passed. Strict binary Clippy and the
+release build passed. New-module rustfmt (edition 2021, matching `Cargo.toml`)
+and `git diff --check` passed; whole-file rustfmt on `main.rs` follows legacy
+child modules and reports pre-existing differences. All native browser rigs were
+rerun serially after the release build: paste spaces 8/8, bullet indent 18/18,
+typed list 19/19, empty fold 8/8, hover steady 4/4, fmtbar indent 22/22,
+code-run-exit 8/8, backslash 6/6, table radius 9/9, sidebar drop-end 9/9, steady
+chrome 8/8, audience gate 16/16, type boot 5/5, type find 13/13, and both
+save-queue shells passed. `node-audit --json` lists 353 native equivalents with
+`complete: false`, 831 legacy command lines, 107 JavaScript/unreviewed actions,
+614 historical rigs, zero unreviewed entry declarations and 21 declared-native
+declarations. `node-audit --strict` still exits 1. No GitHub workflow, release,
+signing key or publication was touched.
