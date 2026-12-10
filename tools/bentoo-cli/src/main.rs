@@ -56,6 +56,7 @@ mod serve;
 mod shell_gate;
 mod slides_audience_gate;
 mod slides_backslash;
+mod slides_bullet_indent;
 mod slides_code_run_exit;
 mod slides_empty_fold;
 mod slides_fmtbar_indent;
@@ -362,6 +363,7 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-save-browser [--all | --app spaces|slides] [--json]\n",
             "bentoo test-slides-audience-gate-browser [--json]\n",
             "bentoo test-slides-backslash-browser [--json]\n",
+            "bentoo test-slides-bullet-indent-browser [--json]\n",
             "bentoo test-slides-code-run-exit-browser [--json]\n",
             "bentoo test-slides-empty-fold-browser [--json]\n",
             "bentoo test-slides-fmtbar-indent-browser [--json]\n",
@@ -451,6 +453,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if slides_backslash::handles(&args[0]) {
         return slides_backslash::run(&args, &default_root()?);
+    }
+    if slides_bullet_indent::handles(&args[0]) {
+        return slides_bullet_indent::run(&args, &default_root()?);
     }
     if slides_code_run_exit::handles(&args[0]) {
         return slides_code_run_exit::run(&args, &default_root()?);

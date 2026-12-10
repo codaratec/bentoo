@@ -2336,3 +2336,43 @@ save-queue shells passed. `node-audit --json` lists 351 native equivalents with
 614 historical rigs, zero unreviewed entry declarations and 21 declared-native
 declarations. `node-audit --strict` still exits 1. No GitHub workflow, release,
 signing key or publication was touched.
+
+## Reviewed slides bullet-indent browser rig — 2026-12-10
+
+`bentoo test-slides-bullet-indent-browser [--json]` now drives the packaged
+slides editor through Rust/CDP. The complete original
+`scripts/test-slides-bullet-indent-browser.mjs` is unchanged and pinned at
+`f8ee3f7ad623a2040466b6f0a961f2c0fc675176aad637d44d1f6909b34b4713`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver loads the already-built
+`slides/dist-single/Bento_Slides.bento.html` (SHA-256
+`79065e79214da6b4bb50263ad08a5bca176a21a9706d085cb0bc0789e54807f9`) at a
+1440×1000 viewport, blocks HTTP(S), and loads one document containing a list, a
+plain text box and a two-column table. It places the caret with a page-local
+TreeWalker, sends Tab and Shift+Tab with `rawKeyDown`, Enter with a `keyDown`
+carrying `\r`, undo with the platform modifier, and trusted mouse clicks to the
+`.ed-props` Indent/Outdent buttons. The 18 assertions cover live and stored
+nesting, caret and focus retention, no-op edges, undo granularity, typed
+bullets, panel buttons outside edit mode, and native Tab behavior in a plain
+box and a table cell. All 18 assertions passed in real Chrome, including the
+page-error audit; no new CDP capability was introduced.
+
+The full CLI suite passed with five known concurrency flakes skipped: 677
+passed, 0 failed, 83 ignored and 5 filtered out in the main unit suite. All five
+skipped tests were rerun individually and passed. Strict binary Clippy and the
+release build passed; `--all-targets` still reports four pre-existing test-code
+lints in the untouched `savequeue_browser.rs` and `release_orchestrator.rs`.
+Changed-file rustfmt (edition 2021, matching `Cargo.toml`) and `git diff --check`
+passed; whole-crate `cargo fmt --check` still reports pre-existing differences
+in legacy files. All native browser rigs were rerun serially after the release
+build: bullet indent 18/18, typed list 19/19, empty fold 8/8, hover steady 4/4,
+fmtbar indent 22/22, code-run-exit 8/8, backslash 6/6, table radius 9/9, sidebar
+drop-end 9/9, steady chrome 8/8, audience gate 16/16, type boot 5/5, type find
+13/13, and both save-queue shells passed. `node-audit --json` lists 352 native
+equivalents with `complete: false`, 831 legacy command lines, 107
+JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native declarations. `node-audit --strict` still
+exits 1. No GitHub workflow, release, signing key or publication was touched.
