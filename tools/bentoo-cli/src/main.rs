@@ -55,6 +55,7 @@ mod script_tests;
 mod serve;
 mod shell_gate;
 mod slides_audience_gate;
+mod slides_backslash;
 mod static_serve;
 mod signin_serve;
 pub mod signin_signing;
@@ -350,6 +351,7 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-source-files [--all | --test NAME | --list]\n",
             "bentoo test-save-browser [--all | --app spaces|slides] [--json]\n",
             "bentoo test-slides-audience-gate-browser [--json]\n",
+            "bentoo test-slides-backslash-browser [--json]\n",
             "bentoo ci-catalog [--check] [--json] [--out PATH]\n",
             "bentoo affected-plan [--base REF] [--mode affected|full|release] [--out PATH]\n",
             "bentoo sweep-status <sha> [--release APP] [--dir PATH] [--status] [--json]\n",
@@ -426,6 +428,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if slides_audience_gate::handles(&args[0]) {
         return slides_audience_gate::run(&args, &default_root()?);
+    }
+    if slides_backslash::handles(&args[0]) {
+        return slides_backslash::run(&args, &default_root()?);
     }
     if args[0] == "affected-plan" {
         return affected_plan::run(&args);

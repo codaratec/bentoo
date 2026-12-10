@@ -165,6 +165,8 @@ and locally built `spaces`/`slides` shells, and keeps the original Playwright
 wrappers as pinned source evidence without loading Node or Playwright. The
 slides audience/reader write-gate has the same treatment through
 `tools/bentoo-cli/target/release/bentoo test-slides-audience-gate-browser`.
+Typed-backslash commit behavior is covered by
+`tools/bentoo-cli/target/release/bentoo test-slides-backslash-browser`.
 
 Historical Node-based regression and release orchestration remains unfinished
 migration work. `bentoo node-audit --strict` reports that state explicitly.
