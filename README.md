@@ -162,7 +162,9 @@ that the entire Node migration is complete.
 The packaged save-queue check is native too:
 `tools/bentoo-cli/target/release/bentoo test-save-browser --all` needs Chrome
 and locally built `spaces`/`slides` shells, and keeps the original Playwright
-wrappers as pinned source evidence without loading Node or Playwright.
+wrappers as pinned source evidence without loading Node or Playwright. The
+slides audience/reader write-gate has the same treatment through
+`tools/bentoo-cli/target/release/bentoo test-slides-audience-gate-browser`.
 
 Historical Node-based regression and release orchestration remains unfinished
 migration work. `bentoo node-audit --strict` reports that state explicitly.
