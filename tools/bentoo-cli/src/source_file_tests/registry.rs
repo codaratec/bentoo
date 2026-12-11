@@ -188,6 +188,11 @@ mod migration45;
 #[cfg(test)]
 #[path = "migration45_tests.rs"]
 mod migration45_tests;
+#[path = "migration46.rs"]
+mod migration46;
+#[cfg(test)]
+#[path = "migration46_tests.rs"]
+mod migration46_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -227,13 +232,16 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration43::MIGRATION43.iter())
         .chain(migration44::MIGRATION44.iter())
         .chain(migration45::MIGRATION45.iter())
+        .chain(migration46::MIGRATION46.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
         "relay-auth" => "finish('test-relay-auth')",
         "relay-broadcast" => "finish('test-relay-broadcast')",
         "relay-blob-errors" => "finish('relay blob errors')",
-        "doc-layout" | "tokenize" | "codediff" => "process.exit(FAILS.length ? 1 : 0)",
+        "doc-layout" | "tokenize" | "codediff" | "anim-inline" => {
+            "process.exit(FAILS.length ? 1 : 0)"
+        }
         "type-micro" | "draw-spatial" => "process.exit(failures ? 1 : 0);",
         "spaces-mentions" => "process.exit(failed ? 1 : 0)",
         "type-track" => "if (bad) process.exit(1);",
@@ -502,6 +510,16 @@ pub(super) fn optional_reads(rig: &Rig) -> &'static [&'static str] {
         "relay-protocol" => &["slides/src/sync/online.ts"],
         _ => &[],
     }
+}
+/// Whether the rig rides the reviewed const-arrow observer profile.
+#[cfg(test)]
+pub(super) fn observed_profile(rig: &Rig) -> bool {
+    super::migration18_observer::observed_profile(rig.name)
+}
+/// Whether the rig carries the reviewed relative-path alias.
+#[cfg(test)]
+pub(super) fn relative_alias(rig: &Rig) -> bool {
+    super::migration14_paths::relative_alias(rig)
 }
 pub(super) fn directory_rules(rig: &Rig) -> &'static [super::directories::Rule] {
     use super::directories::Rule;

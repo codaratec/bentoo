@@ -19270,3 +19270,35 @@ directory drill, historical sweep and release/publication remain unfinished.
   buffers, `child_process`, env-var capabilities and more counter profiles.
   Complete Node removal, full editor migration and release/publication remain
   unclaimed.
+
+## 2026-12-11 — migration 46: anim-inline and the audience pair
+
+- **New reviewed capability.** The worker's `process` shim gains one frozen
+  field, `argv = []` — the driver's own default invocation, exactly what every
+  measured Node run saw. `.includes()` sees identical results; positional
+  access sees undefined and fails loudly; a rig that requires a flag is
+  refused by its own measured minimum. audience-projection's earlier refusal
+  ("unreviewed argv capability") is superseded by this reviewed surface.
+- **Observer profile.** anim-inline's `check(name, cond)` const-arrow helper is
+  byte-identical in shape to the tokenize profile, so the same reviewed
+  observer counts its calls and the original `FAILS.length` gates the
+  terminal capture (14 observed calls, terminal rig).
+- **One pinned relative-path alias.** audience-embed opens
+  `slides/src/editor/editor.ts` by the bare relative path Node resolves
+  against its cwd; only that spelling aliases to the captured entry (no
+  wildcard, no second path, same read audit).
+- **type-i18n stays unported, twice over.** Its readCatalog evaluates catalog
+  modules through `Function`, and the worker's CSP refuses string evaluation
+  (no unsafe-eval) — a native run confirms migration 14's original refusal.
+  dash-i18n's one-parameter const-arrow ok helper also stays outside the
+  observer audit's 2..=params call-shape. recovery/link remain behind the
+  node:crypto capability (webcrypto, hkdf, ECDH, Node 24 Argon2).
+- **Scope.** All 221 whole rigs pass; the prior 218 ordered approval tuples
+  and their 15,388 assertions stay fixed. `cargo fmt --check` and strict
+  Clippy stay green.
+- **Still unfinished.** 614 historical rigs are registered and 341 native
+  equivalents are available. 137 rig files on disk remain under neither
+  driver, waiting on a crypto bridge, binary and relative-path reads beyond
+  the one admitted alias, env-var capabilities, child_process, and more
+  counter profiles. Complete Node removal, full editor migration and
+  release/publication remain unclaimed.

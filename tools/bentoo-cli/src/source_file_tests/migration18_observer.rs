@@ -37,6 +37,15 @@ impl Profile {
                 failures: "FAILS.length",
                 terminal: true,
             },
+            "anim-inline" => Self {
+                name: "anim-inline",
+                pin: "fe49df844f5a91a41f7f5475c39290740d0226e6477d6b8cd8767794379b395f",
+                helper: "check",
+                params: &["name", "cond"],
+                condition: 1,
+                failures: "FAILS.length",
+                terminal: true,
+            },
             "codediff" => Self {
                 name: "codediff",
                 pin: "48e909368b7521d02019d261e3eef2fcd99d4181aa0153d3239d932652999b25",
@@ -186,6 +195,12 @@ fn token(value: &str) -> bool {
         && value
             .bytes()
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+/// Registry-visible membership probe for the migration tests; the contract
+/// itself still captures per rig through `Contract::capture`.
+#[cfg(test)]
+pub(super) fn observed_profile(name: &str) -> bool {
+    Profile::for_name(name).is_some()
 }
 pub(super) struct Contract {
     profile: Profile,

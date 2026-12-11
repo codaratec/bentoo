@@ -28,8 +28,14 @@ fn append(
         serde_json::to_string(aliases).map_err(invalid)?,
     ))
 }
+/// Registry-visible membership probe: only audience-embed carries the pinned
+/// relative-path alias.
+#[cfg(test)]
+pub(super) fn relative_alias(rig: &Rig) -> bool {
+    rig.name == "audience-embed"
+}
 pub(super) fn core(source: String, snapshot: &Snapshot, rig: &Rig) -> io::Result<String> {
-    if !matches!(rig.name, "type-micro" | "spaces-model") {
+    if !matches!(rig.name, "type-micro" | "spaces-model" | "audience-embed") {
         return Ok(source);
     }
     let mut directories = BTreeSet::new();
@@ -70,6 +76,21 @@ pub(super) fn core(source: String, snapshot: &Snapshot, rig: &Rig) -> io::Result
                 directories.insert(parent.to_string());
                 path = parent;
             }
+        }
+    }
+    if rig.name == "audience-embed" {
+        // The original rig opens exactly one repo file by the bare relative
+        // path Node resolves against its process.cwd(). Only this pinned
+        // relative spelling is aliased to the captured entry; no wildcard,
+        // no second path, and the read audit still names the same input.
+        for name in rig.reads {
+            aliases.push((
+                name.to_string(),
+                host_path(&snapshot.root)
+                    .join(name)
+                    .to_string_lossy()
+                    .into_owned(),
+            ));
         }
     }
     append(

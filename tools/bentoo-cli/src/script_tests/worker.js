@@ -104,8 +104,14 @@ Object.defineProperty(self, 'console', { value: Object.freeze({ log: __bentooLog
 // Unicode property expression; a platform whose tables disagree fails that
 // check, so a stale constant here cannot fake a pass.
 const __bentooUnicodeVersion = '17.0';
+// The reviewed process.argv shape for the default invocation: the driver
+// passes no flags, so a rig's `.includes()` sees exactly what it saw under its
+// measured Node run. Positional access sees undefined and fails loudly; a rig
+// that requires a flag is refused by its own minimum.
+const __bentooArgv = Object.freeze([]);
 Object.defineProperty(self, 'process', { value: Object.freeze({
   env: Object.freeze({ ...__bentooSourceEnvironment, TZ: __bentooTimezone }),
+  argv: __bentooArgv,
   versions: Object.freeze({ unicode: __bentooUnicodeVersion }),
   exit(code) {
     __bentooTerminalProtocol.exit(code);

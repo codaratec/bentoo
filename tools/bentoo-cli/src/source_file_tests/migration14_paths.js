@@ -25,7 +25,13 @@ entry=function(path) {
     const unc=/^\\\\([^\\]+)\\([^\\]+)(?:\\|$)/.exec(raw);
     if(!unc)return deny();prefix='\\\\'+unc[1]+'\\'+unc[2]+'\\';rest=raw.slice(unc[0].length);
   }else if(raw.startsWith(sep)){prefix=sep;rest=raw.slice(1)}
-  else return deny();
+  else{
+    // A bare relative path is admitted only when the gated rig's own pinned
+    // spelling aliases it to a captured entry (the original Node cwd read).
+    const alias=aliases.get(key(raw));
+    if(alias)return alias;
+    return deny()
+  }
   const parts=rest.split(sep),walk=[];
   // Every directory actually traversed must exist in the native verified
   // snapshot. An unknown/nonexistent/file/../ path cannot be lexically hidden.
