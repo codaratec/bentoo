@@ -237,6 +237,7 @@ fn execute(
             terminal_token: terminal,
             trusted_bootstrap: &bootstrap,
             audit_token: Some(&key),
+            reviewed_skip_note: None,
         },
     )
     .unwrap();

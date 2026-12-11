@@ -98,8 +98,15 @@ const __bentooLog = (...args) => {
   __bentooLogs.push(line);
 };
 Object.defineProperty(self, 'console', { value: Object.freeze({ log: __bentooLog, warn: __bentooLog, error: __bentooLog, info: __bentooLog }) });
+// The one reviewed process.versions field: the Unicode revision the frozen
+// display-refusal table (kernel/src/display-table.ts) was built from. A rig may
+// compare it to run the table's differential against the platform's own
+// Unicode property expression; a platform whose tables disagree fails that
+// check, so a stale constant here cannot fake a pass.
+const __bentooUnicodeVersion = '17.0';
 Object.defineProperty(self, 'process', { value: Object.freeze({
   env: Object.freeze({ ...__bentooSourceEnvironment, TZ: __bentooTimezone }),
+  versions: Object.freeze({ unicode: __bentooUnicodeVersion }),
   exit(code) {
     __bentooTerminalProtocol.exit(code);
   }

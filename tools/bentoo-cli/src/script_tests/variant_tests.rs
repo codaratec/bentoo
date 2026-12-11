@@ -305,6 +305,7 @@ fn control(
                 terminal_token: None,
                 trusted_bootstrap: "",
                 audit_token: None,
+                reviewed_skip_note: None,
             },
             variant: Some(runtime),
             event_loop: None,

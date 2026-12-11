@@ -45,10 +45,13 @@ fn previous_one_hundred_fifteen_approval_tuples_order_and_measured_assertions_re
 #[test]
 fn five_rigs_keep_complete_original_graphs_and_require_no_new_profile() {
     let names = all().map(|rig| rig.name).collect::<Vec<_>>();
-    assert_eq!(names.len(), 215);
+    assert_eq!(names.len(), 218);
     assert_eq!(names.len(), names.iter().collect::<BTreeSet<_>>().len());
     assert_eq!(
-        migration23::MIGRATION23.iter().map(|r| r.name).collect::<Vec<_>>(),
+        migration23::MIGRATION23
+            .iter()
+            .map(|r| r.name)
+            .collect::<Vec<_>>(),
         ADMITTED.map(|(name, _)| name)
     );
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -64,7 +67,11 @@ fn five_rigs_keep_complete_original_graphs_and_require_no_new_profile() {
         assert!(source.trim_end().ends_with(final_exit_suffix(rig)));
         assert_eq!(
             rig.minimum,
-            ADMITTED.iter().find(|(name, _)| *name == rig.name).unwrap().1
+            ADMITTED
+                .iter()
+                .find(|(name, _)| *name == rig.name)
+                .unwrap()
+                .1
         );
         assert!(rig.reads.is_empty());
         assert!(!ts_hooks(rig));
@@ -81,5 +88,11 @@ fn five_rigs_keep_complete_original_graphs_and_require_no_new_profile() {
 fn migration23_minimums_match_the_original_node_trace() {
     // csv-export 17, type-image 23, draw-preview 10, talk-md 59,
     // broadcast-follow 26.
-    assert_eq!(migration23::MIGRATION23.iter().map(|r| r.minimum).sum::<usize>(), 135);
+    assert_eq!(
+        migration23::MIGRATION23
+            .iter()
+            .map(|r| r.minimum)
+            .sum::<usize>(),
+        135
+    );
 }

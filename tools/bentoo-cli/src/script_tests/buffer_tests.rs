@@ -105,6 +105,7 @@ fn chrome_source_file_audit_transport_authentication_and_bounds() {
             terminal_token: None,
             trusted_bootstrap: &frame,
             audit_token: Some(&token),
+            reviewed_skip_note: None,
         },
     )
     .unwrap();
@@ -134,6 +135,7 @@ fn chrome_source_file_audit_transport_authentication_and_bounds() {
                 terminal_token: None,
                 trusted_bootstrap: &bootstrap,
                 audit_token: Some(&token),
+                reviewed_skip_note: None,
             },
         )
         .unwrap();
@@ -157,6 +159,7 @@ fn chrome_source_file_audit_transport_authentication_and_bounds() {
             terminal_token: None,
             trusted_bootstrap: "/* evidence mode */",
             audit_token: Some(&token),
+            reviewed_skip_note: None,
         },
     )
     .unwrap();
@@ -181,7 +184,8 @@ fn chrome_source_file_audit_transport_authentication_and_bounds() {
         WorkerAudit {
             terminal_token: None,
             trusted_bootstrap: &frame,
-            audit_token: None
+            audit_token: None,
+            reviewed_skip_note: None
         }
     )
     .is_err());

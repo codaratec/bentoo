@@ -98,6 +98,7 @@ fn bundle(
             terminal_token: Some(&token),
             trusted_bootstrap: &bootstrap,
             audit_token: Some(&audit),
+            reviewed_skip_note: None,
         },
     )
     .unwrap()

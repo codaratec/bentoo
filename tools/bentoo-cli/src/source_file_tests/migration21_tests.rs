@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT
 use super::*;
-use std::{collections::{BTreeMap, BTreeSet}, fmt::Write as _};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fmt::Write as _,
+};
 
 /// The five source-file rigs admitted in migration 21, with the assertion
 /// count each printed both under its original Node runtime and natively.
@@ -42,7 +45,7 @@ fn previous_one_hundred_four_approval_tuples_order_and_measured_assertions_remai
 #[test]
 fn five_rigs_keep_complete_original_graphs_and_their_reviewed_profiles() {
     let names = all().map(|rig| rig.name).collect::<Vec<_>>();
-    assert_eq!(names.len(), 215);
+    assert_eq!(names.len(), 218);
     assert_eq!(names.len(), names.iter().collect::<BTreeSet<_>>().len());
     assert_eq!(
         migration21::MIGRATION21
@@ -91,7 +94,10 @@ fn five_rigs_keep_complete_original_graphs_and_their_reviewed_profiles() {
     ] {
         let rig = registry_all_by_name(name);
         assert!(!ts_hooks(rig), "{name} needs no hook registration");
-        assert!(event_loop(rig).is_none(), "{name} needs no event-loop profile");
+        assert!(
+            event_loop(rig).is_none(),
+            "{name} needs no event-loop profile"
+        );
         assert!(!css_hooks(rig), "{name} imports no CSS");
         assert!(rig.reads.is_empty(), "{name} reads no declared file");
     }

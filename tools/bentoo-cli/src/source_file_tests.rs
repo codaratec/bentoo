@@ -63,7 +63,9 @@ pub fn native_invocation(args: &[&str]) -> bool {
 }
 fn approval(source: &str, pin: &str) -> io::Result<()> {
     if hash(source.replace("\r\n", "\n")) != pin {
-        return Err(invalid("complete approved original source changed; review its body before updating the fixed source-file rig pin"));
+        return Err(invalid(
+            "complete approved original source changed; review its body before updating the fixed source-file rig pin",
+        ));
     }
     Ok(())
 }
@@ -258,6 +260,7 @@ fn bundle_configured(
             assertions,
             ts: None,
             assert_default: false,
+            jsdom: false,
         },
     )
 }
@@ -267,6 +270,10 @@ struct BundleHooks<'a> {
     assertions: Option<&'a migration16_assertions::Contract>,
     ts: Option<&'a ts_hooks::Contract>,
     assert_default: bool,
+    /// The optional-jsdom refusal stand-in: `jsdom` resolves to a module whose
+    /// import rejects, so a rig's own try/catch takes the same no-jsdom branch
+    /// it takes under Node without the package installed.
+    jsdom: bool,
 }
 fn bundle_with_hooks(
     esbuild: &Path,
@@ -280,6 +287,7 @@ fn bundle_with_hooks(
         assertions,
         ts,
         assert_default,
+        jsdom,
     } = hooks;
     let output = stage.join("bundle.js");
     let meta = stage.join("bundle-meta.json");
@@ -329,6 +337,12 @@ fn bundle_with_hooks(
                 "--alias:node:assert/strict={}",
                 stage.join("capabilities/assert-strict.ts").display()
             ));
+    }
+    if jsdom {
+        command.arg(format!(
+            "--alias:jsdom={}",
+            stage.join("capabilities/jsdom.mjs").display()
+        ));
     }
     command.arg(format!(
         "--alias:__bentoo_source_cwd_core={}",
@@ -524,7 +538,9 @@ fn validate_audits_all(
                     || count.is_none()
                     || count != result["results"][0]["checks"].as_u64()
                 {
-                    return Err(invalid("observed helper final getter evidence is missing, repeated or differs from actual terminal checks"));
+                    return Err(invalid(
+                        "observed helper final getter evidence is missing, repeated or differs from actual terminal checks",
+                    ));
                 }
                 helper_finalized = true;
             }
@@ -731,6 +747,14 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             &mut allowed,
         )?;
     }
+    if registry::jsdom_refusal(rig) {
+        write(
+            &stage.path,
+            "capabilities/jsdom.mjs",
+            include_str!("source_file_tests/jsdom_refusal.js"),
+            &mut allowed,
+        )?;
+    }
     if assert_module {
         if assertions.is_some() {
             return Err(invalid(
@@ -860,12 +884,14 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             assertions: assertions.as_ref(),
             ts: ts.as_ref(),
             assert_default: assert_module,
+            jsdom: registry::jsdom_refusal(rig),
         },
     )?;
     let audit = script_tests::WorkerAudit {
         terminal_token: token.as_deref(),
         trusted_bootstrap: &capability.bootstrap,
         audit_token: Some(&capability.key),
+        reviewed_skip_note: registry::reviewed_skip_note(rig),
     };
     let (result, verdict) = match registry::event_loop(rig) {
         Some(idle_ms) => script_tests::execute_worker_with_event_loop(
@@ -986,7 +1012,10 @@ pub fn run(args: &[String], default_root: &Path) -> io::Result<()> {
     for rig in &selected {
         for key in registry::ambient_keys(rig) {
             if std::env::var_os(key).is_some() {
-                return Err(invalid(format!("source-file rig {} refuses inherited {key}; only its reviewed default fixture is supported", rig.name)));
+                return Err(invalid(format!(
+                    "source-file rig {} refuses inherited {key}; only its reviewed default fixture is supported",
+                    rig.name
+                )));
             }
         }
     }

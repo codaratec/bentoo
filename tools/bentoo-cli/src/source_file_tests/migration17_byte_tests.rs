@@ -126,6 +126,7 @@ fn worker_fixture(
             terminal_token: None,
             trusted_bootstrap: &bootstrap,
             audit_token: Some(&capability.key),
+            reviewed_skip_note: None,
         },
     )
     .unwrap();
@@ -201,7 +202,7 @@ fn chrome_closed_signature_bytes_encode_actual_non_ascii_and_reject_caught_unkno
                 "actual visible/subview/mutation copy: {result:#}: {verdict:?}"
             );
         }
-        let prefix="let checks=2,failures=0;const ab=new Uint8Array([0,255,128]).buffer;Buffer.from(ab).toString('base64');";
+        let prefix = "let checks=2,failures=0;const ab=new Uint8Array([0,255,128]).buffer;Buffer.from(ab).toString('base64');";
         if !profile.uint8_view {
             let body = format!("{prefix}try{{Buffer.from(new Uint8Array(ab))}}catch{{}}");
             let (result, verdict) = worker_fixture(&tools, &browser, profile, &body);

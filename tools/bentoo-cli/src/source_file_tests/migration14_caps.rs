@@ -75,6 +75,7 @@ mod tests {
                     terminal_token: None,
                     trusted_bootstrap: &capability.bootstrap,
                     audit_token: Some(&capability.key),
+                    reviewed_skip_note: None,
                 },
             )
             .unwrap();
@@ -151,7 +152,11 @@ mod tests {
                 &mut allowed,
             )
             .unwrap();
-            let body=format!("import ns,{{readFileSync as named}}from 'node:fs';const path={};let checks=1,failures=0;if(ns.readFileSync!==named||ns.readFileSync(path,'utf8')!=='read-only\\n')failures++;try{{{}}}catch{{}}",json!(path),action.unwrap_or(""));
+            let body = format!(
+                "import ns,{{readFileSync as named}}from 'node:fs';const path={};let checks=1,failures=0;if(ns.readFileSync!==named||ns.readFileSync(path,'utf8')!=='read-only\\n')failures++;try{{{}}}catch{{}}",
+                json!(path),
+                action.unwrap_or("")
+            );
             let source = script_tests::source_entry(&body, true, None).unwrap();
             let entry = write(&stage.path, "entry.mjs", &source, &mut allowed).unwrap();
             let bundled = bundle(&tools.esbuild, &stage.path, &entry, &allowed).unwrap();
@@ -166,6 +171,7 @@ mod tests {
                     terminal_token: None,
                     trusted_bootstrap: &capability.bootstrap,
                     audit_token: Some(&capability.key),
+                    reviewed_skip_note: None,
                 },
             )
             .unwrap();

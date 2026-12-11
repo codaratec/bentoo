@@ -44,7 +44,7 @@ fn previous_one_hundred_sixty_approval_tuples_order_and_measured_assertions_rema
 #[test]
 fn five_rigs_keep_complete_original_graphs_and_their_reviewed_profiles() {
     let names = all().map(|rig| rig.name).collect::<Vec<_>>();
-    assert_eq!(names.len(), 215);
+    assert_eq!(names.len(), 218);
     assert_eq!(names.len(), names.iter().collect::<BTreeSet<_>>().len());
     assert_eq!(
         migration32::MIGRATION32
@@ -77,12 +77,19 @@ fn five_rigs_keep_complete_original_graphs_and_their_reviewed_profiles() {
         );
         assert_eq!(ambient_keys(rig), *ambient);
         let bad_counter = rig.name == "type-track";
+        assert_eq!(counter_names(rig), bad_counter.then_some(("checks", "bad")));
         assert_eq!(
-            counter_names(rig),
-            bad_counter.then_some(("checks", "bad"))
+            counter_contract(rig),
+            if bad_counter {
+                "checks/bad"
+            } else {
+                "checks/failures"
+            }
         );
-        assert_eq!(counter_contract(rig), if bad_counter { "checks/bad" } else { "checks/failures" });
-        assert_eq!(ts_hooks(rig), matches!(rig.name, "type-track" | "type-store"));
+        assert_eq!(
+            ts_hooks(rig),
+            matches!(rig.name, "type-track" | "type-store")
+        );
         assert_eq!(css_hooks(rig), rig.name == "dash-a11y");
         assert_eq!(event_loop(rig), None);
         assert_eq!(optional_reads(rig), &[] as &[&str]);

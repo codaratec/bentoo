@@ -41,6 +41,7 @@ fn finite_cli_registry_never_admits_unknown_variants() {
             + 5
             + 2
             + 2
+            + 3
     );
     assert!(native_invocation(&["--all"]));
     for rig in registry::all() {
@@ -191,6 +192,7 @@ fn worker(
             terminal_token: None,
             trusted_bootstrap: &capability.bootstrap,
             audit_token: Some(&capability.key),
+            reviewed_skip_note: None,
         },
     )
     .unwrap()
@@ -313,7 +315,9 @@ ok(readFileSync({path_literal},'utf8').charCodeAt(0)===0xfeff);
             "try {globalThis.__bentooSourceFileAudit('forged',{op:'read'})}catch{}",
             "__bentooDone({kind:'source-file-audit',seq:1,op:'read',path:'fixture'})",
         ] {
-            let body=format!("import {{readFileSync,existsSync}} from 'node:fs';import {{join}} from 'node:path';import {{fileURLToPath}} from 'node:url';let checks=1,failures=0;let P={path_literal};{attack}");
+            let body = format!(
+                "import {{readFileSync,existsSync}} from 'node:fs';import {{join}} from 'node:path';import {{fileURLToPath}} from 'node:url';let checks=1,failures=0;let P={path_literal};{attack}"
+            );
             let bundle =
                 control_bundle(&tools.esbuild, &stage.path, &capability, windows, &body).unwrap();
             let (result, verdict) = worker(&browser, &stage.path, &bundle, &capability);
@@ -322,7 +326,7 @@ ok(readFileSync({path_literal},'utf8').charCodeAt(0)===0xfeff);
                 "caught/forged capability passed: {attack}: {result}"
             );
         }
-        let denied="import {writeFileSync} from 'node:fs';let checks=1,failures=0;try {writeFileSync('/outside','bad')}catch{}";
+        let denied = "import {writeFileSync} from 'node:fs';let checks=1,failures=0;try {writeFileSync('/outside','bad')}catch{}";
         assert!(control_bundle(&tools.esbuild, &stage.path, &capability, windows, denied).is_err());
         for denied in [
             "import {statSync} from 'node:fs';statSync('/outside').isFile()",
@@ -418,7 +422,15 @@ fn every_transformed_module_keeps_its_original_url_and_literal_text() {
             .to_string_lossy()
             .into_owned()
     });
-    let body=format!("import {{url as a,literal,folder as af,file as ax}} from './a.mjs';import {{url as b,folder as bf,file as bx}} from '../slides/src/nested/b.mjs';let checks=3,failures=0;if(a!=={}||b!=={}||a===b||af!=={}||bf!=={}||ax!=={}||bx!=={}||af===bf||ax===bx||literal!==['import.meta.','url import.meta.','dirname import.meta.','filename'].join(''))failures++;",serde_json::to_string(&snapshot.file_url(names[0]).unwrap()).unwrap(),serde_json::to_string(&snapshot.file_url(names[1]).unwrap()).unwrap(),serde_json::to_string(&folders[0]).unwrap(),serde_json::to_string(&folders[1]).unwrap(),serde_json::to_string(&files[0]).unwrap(),serde_json::to_string(&files[1]).unwrap());
+    let body = format!(
+        "import {{url as a,literal,folder as af,file as ax}} from './a.mjs';import {{url as b,folder as bf,file as bx}} from '../slides/src/nested/b.mjs';let checks=3,failures=0;if(a!=={}||b!=={}||a===b||af!=={}||bf!=={}||ax!=={}||bx!=={}||af===bf||ax===bx||literal!==['import.meta.','url import.meta.','dirname import.meta.','filename'].join(''))failures++;",
+        serde_json::to_string(&snapshot.file_url(names[0]).unwrap()).unwrap(),
+        serde_json::to_string(&snapshot.file_url(names[1]).unwrap()).unwrap(),
+        serde_json::to_string(&folders[0]).unwrap(),
+        serde_json::to_string(&folders[1]).unwrap(),
+        serde_json::to_string(&files[0]).unwrap(),
+        serde_json::to_string(&files[1]).unwrap()
+    );
     let entry = script_tests::source_entry(&body, true, None).unwrap();
     let entry = transform(
         &tools.esbuild,

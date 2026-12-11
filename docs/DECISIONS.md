@@ -19226,3 +19226,47 @@ directory drill, historical sweep and release/publication remain unfinished.
   relative-path reads, a cwd, base64 and binary buffers, `child_process`, and
   more counter profiles. Complete Node removal, full editor migration and
   release/publication remain unclaimed.
+
+## 2026-12-11 — migration 45: statements, enc-title and return-gate
+
+- **New reviewed capabilities.** Three, each finite: the worker's `process`
+  shim gains one frozen field, `versions.unicode = "17.0"` — the Unicode
+  revision the frozen display-refusal table was built from; a rig comparing it
+  runs the table's full differential against the platform's own property
+  expression, so a stale constant cannot fake a pass. `jsdom` resolves, for
+  rigs the registry admits, to a module whose import rejects, sending a rig's
+  own try/catch down the same no-jsdom branch it takes under Node without the
+  package (original entry bytes unchanged). And one byte-pinned informational
+  note per rig ("— skipped: jsdom is not installed —" for enc-title) is
+  exempted from the skip-refusal policy only when it appears exactly once,
+  unaltered; any other skip-like line still fails the run.
+- **New contracts.** enc-title keeps its original `checks`/`bad` counters
+  under the existing `checks/bad` contract and gains its own final-suffix arm
+  (`process.exit(bad ? 1 : 0)`). statements' `process.versions.unicode` check
+  drove the ~1.1M-code-point differential inside the worker and matched
+  Chrome's tables against the frozen Unicode-17 partition. return-gate reads
+  no repository file and installs its own `localStorage` fake over the Node 24
+  global shape, as it does under Node.
+- **Deferred with reasons.** `recovery` and `link` import `node:crypto`
+  (webcrypto, hkdf, ECDH and Node 24's native Argon2) — a crypto capability
+  the worker does not have, so both stay unported rather than approximated.
+  `release-history` writes temp files (read-only bridge). `roster` reads
+  `process.env.ROSTER_FIXTURE` (no env capability for this key).
+  `dash-xlsx-canvas`/`dash-excel-functions` call no `process.exit` at all.
+  `packs` imports `node:crypto` too. The remaining-rig screen missed `host.rs`
+  in migration 44; this round's screen is computed from `node-audit`'s
+  authoritative available list instead.
+- **Scope.** All 218 whole rigs pass; the prior 215 ordered approval tuples
+  and their 14,783 assertions stay fixed. `test-source-files --all` is green.
+  This work also normalizes the long-standing `cargo fmt --check` debt in
+  `source_file_tests/` with the crate's own edition-2021 formatter, leaving
+  the check green; rustfmt changes no semantics, and the pin data was
+  re-verified by the unit tests and the full 218-rig run afterwards.
+- **Still unfinished.** 614 historical rigs are registered and 338 native
+  equivalents are available. 137 rig files on disk remain under neither
+  driver; the screen over them says the capability surface admits almost none
+  without further reviewed capabilities: a crypto bridge (Argon2/webcrypto/
+  hkdf/ECDH), binary and relative-path reads, a cwd, base64 and binary
+  buffers, `child_process`, env-var capabilities and more counter profiles.
+  Complete Node removal, full editor migration and release/publication remain
+  unclaimed.

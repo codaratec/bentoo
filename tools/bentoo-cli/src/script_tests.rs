@@ -659,6 +659,7 @@ pub fn run(args: &[String]) -> io::Result<()> {
                         terminal_token: registration_token.as_deref(),
                         trusted_bootstrap: "",
                         audit_token: None,
+                        reviewed_skip_note: None,
                     },
                     variant: variant_runtime.as_ref(),
                     event_loop,
@@ -785,6 +786,7 @@ pub(crate) fn execute_worker_with_terminal(
             terminal_token,
             trusted_bootstrap: "",
             audit_token: None,
+            reviewed_skip_note: None,
         },
     )
 }
@@ -793,6 +795,10 @@ pub(crate) struct WorkerAudit<'a> {
     pub terminal_token: Option<&'a str>,
     pub trusted_bootstrap: &'a str,
     pub audit_token: Option<&'a str>,
+    /// A registry-declared, byte-pinned informational note a rig prints for an
+    /// optional section its own design marks as skippable. It must appear
+    /// exactly once, unaltered; any other skip-like line still fails.
+    pub reviewed_skip_note: Option<&'a str>,
 }
 
 struct WorkerExecution<'a> {
@@ -886,6 +892,7 @@ fn execute_worker_configured(
         terminal_token,
         trusted_bootstrap,
         audit_token,
+        reviewed_skip_note,
     } = audit;
     if trusted_bootstrap.len() > 64 * 1024 {
         return Err(invalid("trusted source-file bootstrap exceeds 64 KiB"));
@@ -1014,7 +1021,13 @@ fn execute_worker_configured(
     page.evaluate("__rigWorker.terminate();true")?;
     let events = page.take_events();
     let verdict = waited.and_then(|_| {
-        validate_result_with_terminal(&result, minimum, &events, terminal_success_exit)
+        validate_result_with_terminal(
+            &result,
+            minimum,
+            &events,
+            terminal_success_exit,
+            reviewed_skip_note,
+        )
     });
     page.command("Page.close", json!({}))?;
     Ok((result, verdict))
@@ -1046,13 +1059,14 @@ fn validate_metadata(metadata: &Value) -> io::Result<()> {
 }
 #[cfg(test)]
 fn validate_result(result: &Value, minimum: usize, events: &[Value]) -> io::Result<()> {
-    validate_result_with_terminal(result, minimum, events, false)
+    validate_result_with_terminal(result, minimum, events, false, None)
 }
 fn validate_result_with_terminal(
     result: &Value,
     minimum: usize,
     events: &[Value],
     terminal: bool,
+    reviewed_skip_note: Option<&str>,
 ) -> io::Result<()> {
     if result["errors"].as_array().is_none_or(|e| !e.is_empty())
         || result["results"].as_array().is_none_or(|r| r.len() != 1)
@@ -1100,12 +1114,36 @@ fn validate_result_with_terminal(
     let logs = r["logs"]
         .as_array()
         .ok_or_else(|| invalid("missing original regression log evidence"))?;
-    let captured = logs
+    let joined = logs
         .iter()
         .map(Value::as_str)
         .collect::<Option<Vec<_>>>()
         .ok_or_else(|| invalid("invalid original regression log evidence"))?
         .join("\n");
+    // A registry-declared optional-section note is exempted only when it
+    // appears exactly once and byte-exact; it is then removed from the log the
+    // skip policy scans, and any other skip-like line still fails. The
+    // measured minimum binds the note branch's own assertion count.
+    let captured = match reviewed_skip_note {
+        Some(note) => {
+            let mut without = Vec::new();
+            let mut seen = 0usize;
+            for line in joined.lines() {
+                if line.trim() == note {
+                    seen += 1;
+                    continue;
+                }
+                without.push(line);
+            }
+            if seen != 1 || without.len() == joined.lines().count() {
+                return Err(invalid(
+                    "reviewed optional-section note is missing, repeated, or altered",
+                ));
+            }
+            without.join("\n")
+        }
+        None => joined,
+    };
     if crate::check_runner::reports_skipped_checks(&captured) {
         return Err(invalid(
             "original regression reported an unexecuted/skip result",

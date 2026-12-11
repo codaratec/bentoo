@@ -43,10 +43,13 @@ fn previous_one_hundred_nine_approval_tuples_order_and_measured_assertions_remai
 #[test]
 fn six_rigs_keep_complete_original_graphs_and_require_no_new_profile() {
     let names = all().map(|rig| rig.name).collect::<Vec<_>>();
-    assert_eq!(names.len(), 215);
+    assert_eq!(names.len(), 218);
     assert_eq!(names.len(), names.iter().collect::<BTreeSet<_>>().len());
     assert_eq!(
-        migration22::MIGRATION22.iter().map(|r| r.name).collect::<Vec<_>>(),
+        migration22::MIGRATION22
+            .iter()
+            .map(|r| r.name)
+            .collect::<Vec<_>>(),
         ADMITTED.map(|(name, _)| name)
     );
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -64,7 +67,11 @@ fn six_rigs_keep_complete_original_graphs_and_require_no_new_profile() {
         assert!(source.trim_end().ends_with(final_exit_suffix(rig)));
         assert_eq!(
             rig.minimum,
-            ADMITTED.iter().find(|(name, _)| *name == rig.name).unwrap().1
+            ADMITTED
+                .iter()
+                .find(|(name, _)| *name == rig.name)
+                .unwrap()
+                .1
         );
         assert!(rig.reads.is_empty());
         assert!(!ts_hooks(rig));
@@ -81,5 +88,11 @@ fn six_rigs_keep_complete_original_graphs_and_require_no_new_profile() {
 fn migration22_minimums_match_the_original_node_trace() {
     // hint-keys 10, presence-toasts 12, derive 6, multiselect 22,
     // measure-geom 32, gate-keys 51 (bundled per its documented command).
-    assert_eq!(migration22::MIGRATION22.iter().map(|r| r.minimum).sum::<usize>(), 133);
+    assert_eq!(
+        migration22::MIGRATION22
+            .iter()
+            .map(|r| r.minimum)
+            .sum::<usize>(),
+        133
+    );
 }

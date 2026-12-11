@@ -183,6 +183,11 @@ mod migration44;
 #[cfg(test)]
 #[path = "migration44_tests.rs"]
 mod migration44_tests;
+#[path = "migration45.rs"]
+mod migration45;
+#[cfg(test)]
+#[path = "migration45_tests.rs"]
+mod migration45_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -221,6 +226,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration42::MIGRATION42.iter())
         .chain(migration43::MIGRATION43.iter())
         .chain(migration44::MIGRATION44.iter())
+        .chain(migration45::MIGRATION45.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -231,14 +237,13 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         "type-micro" | "draw-spatial" => "process.exit(failures ? 1 : 0);",
         "spaces-mentions" => "process.exit(failed ? 1 : 0)",
         "type-track" => "if (bad) process.exit(1);",
+        "enc-title" => "process.exit(bad ? 1 : 0)",
         "type-store" => "if (failures) process.exit(1);",
         "type-image" | "type-print" | "type-blocks" | "type-toc" | "type-layout" | "type-cite"
         | "type-model" | "type-find" | "type-comments" | "type-xref" | "type-math"
         | "type-styles" | "mail-invite" | "type-redline" | "type-link" | "draw-model"
         | "draw-store" | "mail-callayout" | "mail-ical" | "mail-mime" | "mail-model"
-        | "mail-thread" => {
-            "if (failures) process.exit(1);"
-        }
+        | "mail-thread" => "if (failures) process.exit(1);",
         "layouts"
         | "slides-measure-geom"
         | "draw-preview"
@@ -282,8 +287,11 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "talk-sync"
         | "blobs"
         | "spaces-undo"
+        | "return-gate"
         | "dash-viz3d" => "if (failures) process.exit(1)",
-        "convert/pptx-charts" | "convert/pptx-parts" | "convert/pptx-media"
+        "convert/pptx-charts"
+        | "convert/pptx-parts"
+        | "convert/pptx-media"
         | "convert/pptx-tables"
         | "convert/pptx-write" => "if (failures > 0) process.exit(1)",
         _ => "process.exit(failures ? 1 : 0)",
@@ -300,13 +308,13 @@ pub(super) fn named_counter_profile(rig: &Rig) -> Option<crate::script_tests::Na
 /// Reviewed rigs whose own counters are not named `checks`/`failures`.
 pub(super) fn counter_names(rig: &Rig) -> Option<(&'static str, &'static str)> {
     match rig.name {
-        "type-fields" | "type-move" | "type-track" => Some(("checks", "bad")),
+        "type-fields" | "type-move" | "type-track" | "enc-title" => Some(("checks", "bad")),
         _ => None,
     }
 }
 pub(super) fn counter_contract(rig: &Rig) -> &'static str {
     match rig.name {
-        "type-fields" | "type-move" | "type-track" => "checks/bad",
+        "type-fields" | "type-move" | "type-track" | "enc-title" => "checks/bad",
         "relay-auth" | "relay-broadcast" | "relay-blob-errors" => "observed exported ok/tally",
         "doc-layout" => "observed ok/FAILS.length",
         "tokenize" | "codediff" => "observed check/FAILS.length",
@@ -359,6 +367,25 @@ pub(super) fn utf8_buffer(rig: &Rig) -> bool {
     // same byte bridge (byteLength/from/toString stay UTF-8 only).
     rig.name == "spaces-model" || rig.name == "mail-ical"
 }
+/// Reviewed optional-jsdom refusal. These rigs import `jsdom` inside their own
+/// try/catch and fall back to a no-DOM branch; the alias maps the package name
+/// to a module whose import rejects, so the worker copy takes exactly the
+/// branch the original rig takes under Node without the package installed. The
+/// original entry bytes are unchanged.
+pub(super) fn jsdom_refusal(rig: &Rig) -> bool {
+    rig.name == "enc-title"
+}
+/// The one reviewed optional-section note. `enc-title` prints it when its
+/// guarded `jsdom` import rejects, describing a section its own header marks
+/// as separately verified; the note must appear exactly once, byte-exact, and
+/// any other skip-like line still fails the run. The measured minimum (2)
+/// is the note branch's own original assertion count.
+pub(super) fn reviewed_skip_note(rig: &Rig) -> Option<&'static str> {
+    match rig.name {
+        "enc-title" => Some("— skipped: jsdom is not installed —"),
+        _ => None,
+    }
+}
 /// Reviewed default-import assertion bridge. These five complete original mail
 /// rigs import `node:assert` (or `node:assert/strict`) and reach only
 /// `assert.deepStrictEqual`/`assert.ok` inside their own try/catch comparison
@@ -390,9 +417,7 @@ pub(super) fn event_loop(rig: &Rig) -> Option<u64> {
     match rig.name {
         "dash-share-dirty" | "dash-entryparse" | "dash-datavalid" | "dash-entry"
         | "dash-filterui" | "dash-menu" | "savequeue" | "dash-store" | "blobs" | "spaces-undo"
-        | "ui-tooltip" => {
-            Some(15_000)
-        }
+        | "ui-tooltip" => Some(15_000),
         _ => None,
     }
 }

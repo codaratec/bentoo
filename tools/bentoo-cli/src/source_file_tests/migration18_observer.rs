@@ -271,7 +271,10 @@ impl Contract {
             self.profile.failures
         );
         if let Some(terminal) = terminal {
-            format!("__bentooSetTerminalCapture({},()=>{finish});\n{body}\n;__bentooTerminalFallthrough();\n",json!(terminal))
+            format!(
+                "__bentooSetTerminalCapture({},()=>{finish});\n{body}\n;__bentooTerminalFallthrough();\n",
+                json!(terminal)
+            )
         } else {
             format!("{body}\n;__bentooDone({finish});\n")
         }
