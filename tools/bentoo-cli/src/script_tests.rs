@@ -941,13 +941,14 @@ fn execute_worker_configured(
     let event_loop_enabled = event_loop.is_some();
     let event_loop_idle_ms = event_loop.unwrap_or(0);
     let worker = format!(
-        "const __bentooTimezone={zone};const __bentooSourceEnvironment={variant_environment};const __bentooTerminalEnabled={terminal_success_exit};const __bentooEntryRegistrationToken={registration};const __bentooEventLoopEnabled={event_loop_enabled};const __bentooEventLoopIdleMs={event_loop_idle_ms};\n{}\n{}\n{trusted_bootstrap}\n{variant_bootstrap}\nconst __bentooBundleURL=URL.createObjectURL(new Blob([{bundle_literal}],{{type:'text/javascript'}}));try {{ await import(__bentooBundleURL); }} catch(error) {{ if(!__bentooTerminalProtocol.unwind(error)) __bentooEmit({{kind:'failure', error:String(error?.stack || error),logs:__bentooLogs}}); }} finally {{ URL.revokeObjectURL(__bentooBundleURL); }}",
+        "const __bentooTimezone={zone};const __bentooSourceEnvironment={variant_environment};const __bentooTerminalEnabled={terminal_success_exit};const __bentooEntryRegistrationToken={registration};const __bentooEventLoopEnabled={event_loop_enabled};const __bentooEventLoopIdleMs={event_loop_idle_ms};\n{}\n{}\n{trusted_bootstrap}\n{variant_bootstrap}\n{}\nconst __bentooBundleURL=URL.createObjectURL(new Blob([{bundle_literal}],{{type:'text/javascript'}}));try {{ await import(__bentooBundleURL); }} catch(error) {{ if(!__bentooTerminalProtocol.unwind(error)) __bentooEmit({{kind:'failure', error:String(error?.stack || error),logs:__bentooLogs}}); }} finally {{ URL.revokeObjectURL(__bentooBundleURL); }}",
         include_str!("script_tests/worker.js"),
         if utf8_buffer {
             include_str!("script_tests/buffer.js")
         } else {
             ""
-        }
+        },
+        include_str!("script_tests/node_globals.js")
     );
     let mut page = browser.page()?;
     page.command("Runtime.enable", json!({}))?;

@@ -173,6 +173,11 @@ mod migration42;
 #[cfg(test)]
 #[path = "migration42_tests.rs"]
 mod migration42_tests;
+#[path = "migration43.rs"]
+mod migration43;
+#[cfg(test)]
+#[path = "migration43_tests.rs"]
+mod migration43_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -205,10 +210,11 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration36::MIGRATION36.iter())
         .chain(migration37::MIGRATION37.iter())
         .chain(migration38::MIGRATION38.iter())
-.chain(migration39::MIGRATION39.iter())
-.chain(migration40::MIGRATION40.iter())
-.chain(migration41::MIGRATION41.iter())
-.chain(migration42::MIGRATION42.iter())
+        .chain(migration39::MIGRATION39.iter())
+        .chain(migration40::MIGRATION40.iter())
+        .chain(migration41::MIGRATION41.iter())
+        .chain(migration42::MIGRATION42.iter())
+        .chain(migration43::MIGRATION43.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -268,6 +274,8 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "convert/pptx-states"
         | "talk-model"
         | "talk-sync"
+        | "blobs"
+        | "spaces-undo"
         | "dash-viz3d" => "if (failures) process.exit(1)",
         "convert/pptx-charts" | "convert/pptx-parts" | "convert/pptx-media"
         | "convert/pptx-tables"
@@ -359,10 +367,21 @@ pub(super) fn assert_module(rig: &Rig) -> bool {
 }
 /// Reviewed Node event-loop profile: real timers and the original Node global
 /// shape, with a manual completion that waits for the timer queue to idle.
+///
+/// Two rigs here need more than timers:
+///
+///   * `blobs` installs its own in-process `fetch` replacement, which is only
+///     assignable because under this profile the refused network globals are
+///     writable bindings, exactly as they are under the original Node runtime.
+///   * `spaces-undo` drives the real store, whose edit transaction defers its
+///     observer notification through `setTimeout`; the original rig simply
+///     awaits that timer, so the reviewed profile keeps it real.
 pub(super) fn event_loop(rig: &Rig) -> Option<u64> {
     match rig.name {
         "dash-share-dirty" | "dash-entryparse" | "dash-datavalid" | "dash-entry"
-        | "dash-filterui" | "dash-menu" | "savequeue" | "dash-store" => Some(15_000),
+        | "dash-filterui" | "dash-menu" | "savequeue" | "dash-store" | "blobs" | "spaces-undo" => {
+            Some(15_000)
+        }
         _ => None,
     }
 }

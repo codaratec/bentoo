@@ -82,6 +82,8 @@ fn only_the_reviewed_rigs_declare_the_event_loop_profile() {
             ("dash-menu", Some(15_000)),
             ("savequeue", Some(15_000)),
             ("dash-store", Some(15_000)),
+            ("blobs", Some(15_000)),
+            ("spaces-undo", Some(15_000)),
         ]
     );
 }
@@ -145,11 +147,26 @@ fn chrome_event_loop_controls() {
     assert!(started.elapsed() < std::time::Duration::from_secs(5));
 
     // The original Node 24 global shape, not a browser worker's. Feature
-    // detection is by `typeof`, as the rigs write it.
-    let shape = "let checks=0,failures=0;for(const n of ['XMLHttpRequest','EventSource','WebTransport','Worker','importScripts','requestAnimationFrame','requestIdleCallback']){checks++;if(typeof self[n]!=='undefined')failures++}checks++;if(typeof BroadcastChannel!=='function')failures++;checks++;if(typeof MessageChannel!=='function')failures++;__bentooDone({checks,failures})";
+    // detection is by `typeof`, as the rigs write it, and it is `globalThis`
+    // that Node 24 actually has: `self` is absent there too.
+    let shape = "let checks=0,failures=0;for(const n of ['XMLHttpRequest','EventSource','WebTransport','Worker','importScripts','requestAnimationFrame','requestIdleCallback','indexedDB','caches','location','self','localStorage','sessionStorage']){checks++;if(typeof globalThis[n]!=='undefined')failures++}checks++;if(typeof BroadcastChannel!=='function')failures++;checks++;if(typeof MessageChannel!=='function')failures++;__bentooDone({checks,failures})";
     let (result, verdict) = event_loop(&browser, &stage.path, shape, 1, 3000).unwrap();
     assert!(verdict.is_ok(), "{result}");
-    assert_eq!(result["results"][0]["checks"], 9);
+    assert_eq!(result["results"][0]["checks"], 15);
+    // A pure rig is measured under the same Node runtime, so the browser-only
+    // storage and worker-global bindings are absent there too. The refused
+    // network and worker capabilities stay defined on purpose: a pure rig that
+    // reaches one must fail loudly, not take a different branch.
+    let pure_shape = "let checks=0,failures=0;for(const n of ['indexedDB','caches','location','self','localStorage','sessionStorage']){checks++;if(typeof globalThis[n]!=='undefined')failures++}__bentooDone({checks,failures})";
+    let (result, verdict) = ordinary(&browser, &stage.path, pure_shape).unwrap();
+    assert!(verdict.is_ok(), "{result}");
+    assert_eq!(result["results"][0]["checks"], 6);
+    // …and a rig may still install its own in-process fake over an absent
+    // binding, exactly as it does under Node.
+    let replaced = "let checks=0,failures=0;globalThis.indexedDB={open(){}};checks++;if(typeof globalThis.indexedDB!=='object')failures++;globalThis.location={href:'x'};checks++;if(globalThis.location.href!=='x')failures++;checks++;if(typeof globalThis.self!=='undefined')failures++;__bentooDone({checks,failures})";
+    let (result, verdict) = event_loop(&browser, &stage.path, replaced, 1, 3000).unwrap();
+    assert!(verdict.is_ok(), "{result}");
+    assert_eq!(result["results"][0]["checks"], 3);
 
     // Real channels work, as the Node globals do.
     let channel = "let checks=1,failures=0;const {port1,port2}=new MessageChannel();port1.onmessage=()=>__bentooDone({checks,failures});port2.postMessage(1)";

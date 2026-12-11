@@ -19162,3 +19162,34 @@ directory drill, historical sweep and release/publication remain unfinished.
   pinned checks rather than zero steps, so a green `validate` now means the
   native pinned collection passed on Linux as well as the `native-tools`
   matrix.
+## 2026-12-08 — the source-file worker presents the original Node 24 global shape
+
+- **The defect.** A worker inherits browser-only bindings Node 24 has never had
+  (`indexedDB`, `caches`, `location`, `self`), so a rig measured under Node took
+  its `typeof … === 'undefined'` branch and silently ran the other one here.
+  `kernel/src/sync/blobs.ts` guards its cache behind `typeof indexedDB ===
+  'undefined'`, and `scripts/test-blobs.ts` states in its own comment that this
+  rig has no IndexedDB so `cacheGet` always misses. With a real IndexedDB
+  inherited it proved a cached-hit path instead: 3/7 assertions, with all three
+  refusal assertions failing.
+- **The fix.** `script_tests/node_globals.js` runs last in the worker prelude,
+  after every harness bootstrap, and gives each of those names an own writable
+  `undefined` binding. `typeof` stays honest, an inherited prototype accessor is
+  shadowed, and a rig may still install its own in-process fake exactly as it
+  does under Node. Names the worker does not have are left alone rather than
+  invented, so `localStorage` and `sessionStorage` are untouched.
+- **Migration 43 admits two more whole rigs.** `blobs` (7 assertions) needs the
+  event-loop profile's writable network bindings; `spaces-undo` (49 assertions)
+  is one of the two spaces rigs that cannot be handed to Node directly, and
+  needs the real timer `Store.runEdit` defers through. Neither reads a
+  repository file. All 213 whole rigs pass; the prior 211 ordered approval
+  tuples and their 14,685 assertions stay fixed.
+- **Scope.** `test-source-files --all` and `test-scripts --all` are green under
+  the new global shape, so no previously admitted rig depended on the leak. The
+  pre-existing `cargo fmt --check` debt in `source_file_tests/` is unchanged;
+  this work adds no new violation and removes two.
+- **Still unfinished.** 383 rigs remain unported, and the static screen over
+  them says the current capability surface admits almost none without further
+  reviewed capabilities: binary and relative-path reads, a cwd, base64 and
+  binary buffers, `child_process`, and more counter profiles. Complete Node
+  removal, full editor migration and release/publication remain unclaimed.

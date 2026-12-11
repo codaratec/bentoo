@@ -89,7 +89,8 @@ fn migration14_original_entries_keep_whole_sources_and_no_new_capabilities() {
         }
     }
     assert_eq!(all().take(71).map(|r| r.minimum).sum::<usize>(), 5541);
-    // These whole original bodies require capabilities we do not pretend to
-    // emulate: Store.runEdit really starts a timer, and i18n evaluates Function.
-    assert!(!all().any(|r| matches!(r.name, "spaces-undo" | "type-i18n")));
+    // `type-i18n` evaluates Function, which we still do not pretend to emulate.
+    // `spaces-undo` needed the real timer Store.runEdit starts, and migration 43
+    // admitted it once the reviewed event-loop profile kept that timer real.
+    assert!(!all().any(|r| r.name == "type-i18n"));
 }
