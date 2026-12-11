@@ -19302,3 +19302,39 @@ directory drill, historical sweep and release/publication remain unfinished.
   the one admitted alias, env-var capabilities, child_process, and more
   counter profiles. Complete Node removal, full editor migration and
   release/publication remain unclaimed.
+
+## 2026-12-11 — migration 47: file-handle and webext-saveas
+
+- **Two reviewed terminal rigs.** Both call the original
+  `process.exit(failures ? 1 : 0)` in success and failure, and both await real
+  timers through their own settle promises, so both run under the reviewed
+  event-loop profile (an approved terminal exit stays immediate there).
+  file-handle drives the kernel save module's file-handle abstraction over its
+  own in-process fakes; webext-saveas audits the extension save-as flow's
+  background/window sources as text and drives the real saveas module over a
+  fake window.
+- **One reviewed bridge fix.** A trailing-slash directory URL
+  (`new URL('../mail/src/', import.meta.url)`) converts to a path with a
+  trailing separator, which no captured table key has; the read bridge's key
+  normalization now strips trailing separators on lookup. Node resolves both
+  spellings to the same directory, and the audit still records the captured
+  entry's own name.
+- **Deferred with reasons, all traced this round.** spaces-agent runs its
+  non-terminating-walk guard through node:child_process (execFileSync with a
+  hard timeout) — the guard's whole point; webext-bridge and webext-store
+  evaluate sources through node:vm; mail-grants concatenates Buffer bytes and
+  reads hex/latin1; roster imports node:crypto (createHash) and concatenates
+  Buffer; webext-library probes a dist-single build artifact through
+  existsSync (only Git-visible inputs are admitted); mail-rust-search spawns a
+  child Node process for its engine oracle; webext-assistant imports a
+  query-variant module path; webext-filegrant needs node:vm; disk-change
+  counts through member expressions the reviewed counter-name closure does not
+  admit; roster-mutants fails under its original Node runtime (45/219).
+- **Scope.** All 223 whole rigs pass; the prior 221 ordered approval tuples
+  and their 15,517 assertions stay fixed. fmt and strict Clippy stay green.
+- **Still unfinished.** 614 historical rigs are registered and 343 native
+  equivalents are available. 134 rig files on disk remain under neither
+  driver, waiting on crypto (Argon2/webcrypto/hkdf/ECDH), child_process,
+  node:vm, byte buffers beyond UTF-8, env-var capabilities and more counter
+  profiles. Complete Node removal, full editor migration and
+  release/publication remain unclaimed.

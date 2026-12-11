@@ -16,7 +16,20 @@ for(const [path,value] of Object.entries(__TABLE__)) {
   table.set(normalizedKey,Object.freeze(value));
 }
 function string(value) { if (typeof value !== 'string' || value.includes('\0')) return deny(); return value; }
-function key(path) { path = string(path); return windows ? path.replaceAll('/', '\\').toLowerCase() : path; }
+function key(path) {
+  path = string(path);
+  if (windows) {
+    path = path.replaceAll('/', '\\').toLowerCase();
+    // A trailing separator is a directory spelling, never a file key: the
+    // captured table's directory entries end without one (Node's
+    // fileURLToPath keeps it for a trailing-slash URL, and the lookup must
+    // still land on the same captured directory).
+    while (path.length > 3 && path.endsWith('\\')) path = path.slice(0, -1);
+  } else {
+    while (path.length > 1 && path.endsWith('/')) path = path.slice(0, -1);
+  }
+  return path;
+}
 function normalized(path) {
   path = string(path);
   const sep = windows ? '\\' : '/';

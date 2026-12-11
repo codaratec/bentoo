@@ -193,6 +193,11 @@ mod migration46;
 #[cfg(test)]
 #[path = "migration46_tests.rs"]
 mod migration46_tests;
+#[path = "migration47.rs"]
+mod migration47;
+#[cfg(test)]
+#[path = "migration47_tests.rs"]
+mod migration47_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -233,6 +238,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration44::MIGRATION44.iter())
         .chain(migration45::MIGRATION45.iter())
         .chain(migration46::MIGRATION46.iter())
+        .chain(migration47::MIGRATION47.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -251,7 +257,7 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "type-model" | "type-find" | "type-comments" | "type-xref" | "type-math"
         | "type-styles" | "mail-invite" | "type-redline" | "type-link" | "draw-model"
         | "draw-store" | "mail-callayout" | "mail-ical" | "mail-mime" | "mail-model"
-        | "mail-thread" => "if (failures) process.exit(1);",
+        | "mail-thread" | "mail-grants" => "if (failures) process.exit(1);",
         "layouts"
         | "slides-measure-geom"
         | "draw-preview"
@@ -296,6 +302,7 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "blobs"
         | "spaces-undo"
         | "return-gate"
+        | "spaces-agent"
         | "dash-viz3d" => "if (failures) process.exit(1)",
         "convert/pptx-charts"
         | "convert/pptx-parts"
@@ -403,7 +410,7 @@ pub(super) fn reviewed_skip_note(rig: &Rig) -> Option<&'static str> {
 pub(super) fn assert_module(rig: &Rig) -> bool {
     matches!(
         rig.name,
-        "mail-callayout" | "mail-ical" | "mail-mime" | "mail-model" | "mail-thread"
+        "mail-callayout" | "mail-grants" | "mail-ical" | "mail-mime" | "mail-model" | "mail-thread"
     )
 }
 /// Reviewed Node event-loop profile: real timers and the original Node global
@@ -420,12 +427,13 @@ pub(super) fn assert_module(rig: &Rig) -> bool {
 ///
 /// `ui-tooltip` needs only the timers: the real kernel tooltip module schedules
 /// its auto-dismiss through `setTimeout` in `show()`, which the pure profile
-/// refuses before any assertion can run.
+/// refuses before any assertion can run. `file-handle` and `webext-saveas`
+/// await the same real timers through their own settle promises.
 pub(super) fn event_loop(rig: &Rig) -> Option<u64> {
     match rig.name {
         "dash-share-dirty" | "dash-entryparse" | "dash-datavalid" | "dash-entry"
         | "dash-filterui" | "dash-menu" | "savequeue" | "dash-store" | "blobs" | "spaces-undo"
-        | "ui-tooltip" => Some(15_000),
+        | "ui-tooltip" | "file-handle" | "webext-saveas" => Some(15_000),
         _ => None,
     }
 }
@@ -482,6 +490,7 @@ pub(super) fn ambient_keys(rig: &Rig) -> &'static [&'static str] {
     match rig.name {
         "webauthn" => &["WEBAUTHN_FIXTURE"],
         "devices" => &["DEVICE_FIXTURE"],
+        "roster" => &["ROSTER_FIXTURE"],
         "spaces-model" | "spaces-calc" => &["TZ"],
         "sync-spaces" => &["SEEDS", "STEPS", "ACTORS", "STRICT"],
         _ => &[],
@@ -538,6 +547,12 @@ pub(super) fn directory_rules(rig: &Rig) -> &'static [super::directories::Rule] 
         "slides-sync-notice" => &[Rule {
             path: "slides/src/i18n",
             recursive: false,
+            extensions: &["ts"],
+        }],
+        // The original rig lists mail/src and reads every .ts file it lists.
+        "mail-grants" => &[Rule {
+            path: "mail/src",
+            recursive: true,
             extensions: &["ts"],
         }],
         "slides-layers" => &[Rule {
