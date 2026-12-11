@@ -19193,3 +19193,36 @@ directory drill, historical sweep and release/publication remain unfinished.
   reviewed capabilities: binary and relative-path reads, a cwd, base64 and
   binary buffers, `child_process`, and more counter profiles. Complete Node
   removal, full editor migration and release/publication remain unclaimed.
+
+## 2026-12-11 — migration 44: origin-overrides and ui-tooltip, both terminal
+
+- **The defect in the screen.** The remaining-rig screen missed `host.rs`, so
+  five candidates (`storage`, `webext-route`, `ui-dialog`, `ui-menu`,
+  `ui-toggle`) were already registered; the duplicate-registration uniqueness
+  check caught it before anything shipped. Two rigs are genuinely new.
+- **`origin-overrides` (8 assertions)** reads the two kernel modules whose
+  override behaviour it audits (`kernel/src/update.ts`,
+  `kernel/src/sync/online.ts`) through the reviewed UTF-8 read bridge; its
+  import graph is kernel storage and net. It ends with the driver's default
+  final suffix but calls `process.exit(failures ? 1 : 0)` on the success path
+  too, so it is a reviewed terminal-exit rig (`terminal: true`) — the pure
+  profile's manual completion refuses a successful exit call.
+- **`ui-tooltip` (34 assertions)** drives the real kernel tooltip module over
+  its own in-process fake `document` and audits themed CSS chains read through
+  the reviewed bridge (four app stylesheets + `kernel/src/ui/tooltip.css`). It
+  needs the event-loop profile: `show()` schedules the auto-dismiss through
+  real `setTimeout`, which the pure profile refuses before any assertion runs.
+- **`slides-font-weight` stays unported**: it opens font files without an
+  encoding, and the reviewed `readFileSync` bridge is UTF-8-only — that binary
+  read needs a reviewed capability first.
+- **Scope.** All 215 whole rigs pass; the prior 213 ordered approval tuples
+  and their 14,741 assertions stay fixed. `test-source-files --all` is green;
+  `test-scripts --all` is unaffected. The pre-existing `cargo fmt --check`
+  debt in `source_file_tests/` is unchanged; this work adds no new violation.
+- **Still unfinished.** 614 historical rigs are registered and 335 native
+  equivalents are available, leaving 152 rig files on disk under neither
+  driver; the static screen over them says the current capability surface
+  admits almost none without further reviewed capabilities: binary and
+  relative-path reads, a cwd, base64 and binary buffers, `child_process`, and
+  more counter profiles. Complete Node removal, full editor migration and
+  release/publication remain unclaimed.

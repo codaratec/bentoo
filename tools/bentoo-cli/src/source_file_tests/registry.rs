@@ -178,6 +178,11 @@ mod migration43;
 #[cfg(test)]
 #[path = "migration43_tests.rs"]
 mod migration43_tests;
+#[path = "migration44.rs"]
+mod migration44;
+#[cfg(test)]
+#[path = "migration44_tests.rs"]
+mod migration44_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -215,6 +220,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration41::MIGRATION41.iter())
         .chain(migration42::MIGRATION42.iter())
         .chain(migration43::MIGRATION43.iter())
+        .chain(migration44::MIGRATION44.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -376,10 +382,15 @@ pub(super) fn assert_module(rig: &Rig) -> bool {
 ///   * `spaces-undo` drives the real store, whose edit transaction defers its
 ///     observer notification through `setTimeout`; the original rig simply
 ///     awaits that timer, so the reviewed profile keeps it real.
+///
+/// `ui-tooltip` needs only the timers: the real kernel tooltip module schedules
+/// its auto-dismiss through `setTimeout` in `show()`, which the pure profile
+/// refuses before any assertion can run.
 pub(super) fn event_loop(rig: &Rig) -> Option<u64> {
     match rig.name {
         "dash-share-dirty" | "dash-entryparse" | "dash-datavalid" | "dash-entry"
-        | "dash-filterui" | "dash-menu" | "savequeue" | "dash-store" | "blobs" | "spaces-undo" => {
+        | "dash-filterui" | "dash-menu" | "savequeue" | "dash-store" | "blobs" | "spaces-undo"
+        | "ui-tooltip" => {
             Some(15_000)
         }
         _ => None,

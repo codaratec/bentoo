@@ -84,6 +84,7 @@ fn only_the_reviewed_rigs_declare_the_event_loop_profile() {
             ("dash-store", Some(15_000)),
             ("blobs", Some(15_000)),
             ("spaces-undo", Some(15_000)),
+            ("ui-tooltip", Some(15_000)),
         ]
     );
 }
