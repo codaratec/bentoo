@@ -689,7 +689,7 @@ export function starterDoc(): BentoDoc {
   // The DECK's title, not the app's — it reads as a document name (window title,
   // suggested filename), so it stays in title case. The lowercase `bento/slides`
   // wordmark is app chrome and is unaffected.
-  doc.title = 'Bento Slides Showcase'
+  doc.title = 'bentoo/slides Showcase'
   doc.theme.fontFamily = BODY
   // new charts (＋ Chart, table→chart) inherit the deck's midnight-&-peach family
   doc.theme.chartPalette = [PEACH, STEEL, PEACH_SOFT, STEEL_SOFT, MIST, PEACH_DEEP]
@@ -795,7 +795,7 @@ export function starterDoc(): BentoDoc {
           a: { fx: { enter: 'fade-up', order: 3 } },
           c: { fx: { enter: 'fade-up', order: 4 } },
         }),
-        kicker('BENTO/SLIDES', { fx: { enter: 'fade-up', order: 0 } }),
+        kicker('bentoo/slides', { fx: { enter: 'fade-up', order: 0 } }),
         shape('rect', { name: 'Rule', x: 96, y: 86, w: 1088, h: 1.5, radius: 0, fill: 'rgba(255,255,255,0.12)', fx: { enter: 'fade', order: 0 } }),
         title('The file<br>is the<br>software.', {
           x: 88, y: 122, w: 660, h: 372, fontSize: 112, lineHeight: 1.02, color: '#FFFFFF',

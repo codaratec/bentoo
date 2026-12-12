@@ -25,23 +25,23 @@ const day = (ms: number) => new Date(ms).toLocaleDateString(undefined, { weekday
 
 const ENDED: Record<string, string> = {
   expired: 'Your sign-in in this browser has ended. Confirm it’s you to sign in again.',
-  revoked: 'bento/id ended this browser’s sign-in. Confirm it’s you to sign in again.',
-  incident: 'bento/id asked every browser to sign in again after a security incident. Confirm it’s you to sign in again.',
+  revoked: 'bentoo/id ended this browser’s sign-in. Confirm it’s you to sign in again.',
+  incident: 'bentoo/id asked every browser to sign in again after a security incident. Confirm it’s you to sign in again.',
   invalid: 'This browser’s sign-in could not be checked, so it was removed. Confirm it’s you to sign in again.',
-  deleted: 'This bento/id account was deleted, so this browser is signed out.',
+  deleted: 'This bentoo/id account was deleted, so this browser is signed out.',
 }
 
 const FAILED: Record<string, string> = {
-  blocked: 'The bento/id window could not open. Allow pop-ups for this page and try again.',
-  account: 'That is a different bento/id account. Sign out here first to switch accounts.',
-  incident: 'bento/id is handling a security incident. Try again later.',
-  network: 'bento/id could not be reached. Try again later.',
-  deleted: 'This bento/id account was deleted.',
+  blocked: 'The bentoo/id window could not open. Allow pop-ups for this page and try again.',
+  account: 'That is a different bentoo/id account. Sign out here first to switch accounts.',
+  incident: 'bentoo/id is handling a security incident. Try again later.',
+  network: 'bentoo/id could not be reached. Try again later.',
+  deleted: 'This bentoo/id account was deleted.',
 }
 const failed = (reason: string) =>
   FAILED[reason] ?? (['cancelled', 'closed', 'failed', 'timeout'].includes(reason)
     ? 'Sign-in did not finish.'
-    : 'bento/id’s answer could not be checked, so this browser was not signed in.')
+    : 'bentoo/id’s answer could not be checked, so this browser was not signed in.')
 
 let note = ''
 let working = false
@@ -70,12 +70,12 @@ function render(s: Status) {
   if (s.kind === 'ended') box.dataset.why = s.why
   else delete box.dataset.why
   let line: string
-  if (working) line = 'Finish signing in in the bento/id window.'
+  if (working) line = 'Finish signing in in the bentoo/id window.'
   else if (s.kind === 'signed-in') {
     line = `Signed in as ${s.address} (passkey sign-in).`
     if (s.confirm) line += ` This sign-in ends ${day(s.capAt)}: confirm it’s you to keep it.`
   } else if (s.kind === 'ended') line = ENDED[s.why] ?? ENDED.expired
-  else line = 'bento/id: this browser is not signed in.'
+  else line = 'bentoo/id: this browser is not signed in.'
   text.textContent = note ? `${line} ${note}` : line
   act.hidden = s.kind === 'signed-in' && !s.confirm
   // a deleted account has no one to confirm: a plain Sign in (to any account), and only when the person asks

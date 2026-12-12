@@ -1,4 +1,4 @@
-# bento/slides — architecture
+# bentoo/slides — architecture
 
 *Engineering reference, current as of July 2026. Covers how a `.bento.html`
 file is constructed, what the on-disk format looks like, and how the runtime
@@ -110,7 +110,7 @@ Two hard rules keep the file well-formed:
 
 ## 2. How a file is constructed
 
-Two producers make Bento files: the Vite build (makes the empty *shell*) and
+Two producers make bentoo files: the Vite build (makes the empty *shell*) and
 the runtime's own save path (makes every subsequent copy). Generators (like
 the testing deck transpiler) are a third, minor path: they take the shell and
 splice a JSON document into its data block.

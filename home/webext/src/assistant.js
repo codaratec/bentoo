@@ -571,7 +571,7 @@ export async function runTurn(cfg, turn, io, emit, signal, env) {
       if (!signal.aborted) emit('assistant.done', { mode: 'ask', text })
       return
     }
-    const log = (...a) => env.log?.('[bento/home assistant]', ...a)
+    const log = (...a) => env.log?.('[bentoo/home assistant]', ...a)
     // Hosted models with function calling get the agent loop — reading more
     // than the open slide is what "make every title shorter" needs. A server
     // that rejects tools (a local OpenAI-compatible one) falls back to the

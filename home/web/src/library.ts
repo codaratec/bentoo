@@ -57,7 +57,7 @@ const histories = new Histories(KEY, RELEASE_BASE, net)
 const bundled = (async () => {
   for (const raw of __HISTORIES__) {
     const why = await histories.take(raw)
-    if (why) console.warn('[bento/home] a bundled history was refused:', why)
+    if (why) console.warn('[bentoo/home] a bundled history was refused:', why)
   }
 })()
 
@@ -84,8 +84,8 @@ export const ready = startOffline({
     for (const f of stopHooks) { try { f() } catch { /* one hook never keeps the page from stopping */ } }
     closeDocument()
     say('withdrawn-text', why === 'withdrawn'
-      ? 'This version of bento/home has been withdrawn. It has stopped, and removed itself from this browser. Reload to get the current version. Your files were not changed.'
-      : 'bento/home could not confirm that this version is still safe to use, so it has stopped, and removed itself from this browser. Reload to try again. Your files were not changed.')
+      ? 'This version of bentoo/home has been withdrawn. It has stopped, and removed itself from this browser. Reload to get the current version. Your files were not changed.'
+      : 'bentoo/home could not confirm that this version is still safe to use, so it has stopped, and removed itself from this browser. Reload to try again. Your files were not changed.')
     document.body.classList.add('stopped')
   },
 })
@@ -483,7 +483,7 @@ async function openFile(file: File, handle: FileHandle | null = null) {
   if (!(await ready)) return // withdrawn: the page has stopped
   const bytes = await file.arrayBuffer()
   const html = decodeExact(bytes)
-  if (html === null) { say('status', ''); return fail('This is not a Bento document (it is not UTF-8 text).') }
+  if (html === null) { say('status', ''); return fail('This is not a bentoo document (it is not UTF-8 text).') }
   await bundled
   const v = await judgeWithRefresh(html, histories)
   say('status', '')
@@ -497,7 +497,7 @@ async function openFile(file: File, handle: FileHandle | null = null) {
   }
   // Unverifiable: its code never runs. Offer the document read-only in the
   // newest signed release of its app, on request.
-  fail(`This file's code is not a Bento release this page can verify, so it will not run here (${v.reason}).`)
+  fail(`This file's code is not a bentoo release this page can verify, so it will not run here (${v.reason}).`)
   const doc = extractDoc(html)
   const app = 'text' in doc ? APPS.find((a) => a.format === doc.format) : undefined
   if (!app || !('text' in doc)) return
@@ -537,7 +537,7 @@ $('file').addEventListener('click', (e) => {
   const picker = (window as unknown as { showOpenFilePicker?: (o: unknown) => Promise<FileHandle[]> }).showOpenFilePicker
   if (typeof picker !== 'function') return
   e.preventDefault()
-  picker({ id: 'bento-home-open', types: [{ description: 'Bento document', accept: { 'text/html': ['.html', '.htm'] } }] })
+  picker({ id: 'bento-home-open', types: [{ description: 'bentoo document', accept: { 'text/html': ['.html', '.htm'] } }] })
     .then(async ([h]) => openFile(await h.getFile(), h), () => { /* cancelled */ })
 })
 $('close').addEventListener('click', () => closeDocument(true))

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">bento/home</string>
+    <string name="app_name">bentoo/home</string>
     <string name="tagline">Documents that save themselves</string>
-    <string name="open_with_label">Edit with bento/home</string>
+    <string name="open_with_label">Edit with bentoo/home</string>
 
     <string name="open_document">Open…</string>
     <string name="new_document">New</string>
@@ -17,7 +17,7 @@
     <string name="err_download">That download could not be saved.</string>
     <string name="err_webview_old">This device’s WebView is too old to save documents. Update Android System WebView from the Play Store.</string>
 
-    <string name="notice_read_only">This document was opened read-only, so saves will ask where to put a copy. To edit it in place, open it from bento/home’s own “Open…” button instead.</string>
+    <string name="notice_read_only">This document was opened read-only, so saves will ask where to put a copy. To edit it in place, open it from bentoo/home’s own “Open…” button instead.</string>
 
     <string name="search_hint">Search documents and their contents</string>
     <string name="folders">Folders</string>
@@ -30,7 +30,7 @@
         <item quantity="other">%1$d documents indexed across %2$d folder(s)</item>
     </plurals>
     <string name="empty_search">Nothing matches “%1$s”.</string>
-    <string name="empty_library">No Bento documents found in the folders you added.</string>
+    <string name="empty_library">No bentoo documents found in the folders you added.</string>
     <string name="err_scan">Those folders could not be read.</string>
     <string name="warn_scan_truncated">Stopped after examining %1$d files. Some documents in these folders are not indexed — try adding a narrower folder.</string>
     <string name="new_document_title">What kind of document?</string>
@@ -50,9 +50,9 @@
     <string name="open_selected">Open</string>
     <string name="detail_none">Pick a document to see it here.</string>
 
-    <!-- Bento ID setup. PLACEHOLDER wording, for the maintainer to rule on; the screen has no
+    <!-- bentoo/id setup. PLACEHOLDER wording, for the maintainer to rule on; the screen has no
          entry point in a release build yet. -->
-    <string name="setup_title">Set up Bento ID</string>
+    <string name="setup_title">Set up bentoo/id</string>
     <string name="setup_email_hint">Email address</string>
     <string name="setup_send">Send code</string>
     <string name="setup_sent">We emailed a code to %1$s. It expires in 20 minutes.</string>
@@ -65,19 +65,19 @@
     <string name="setup_confirm">Confirm</string>
     <string name="setup_enrolling">Confirm it is you to register your recovery code.</string>
     <string name="setup_saving">Confirm it is you to save your account on this device.</string>
-    <string name="setup_done">Bento ID is set up for %1$s.</string>
+    <string name="setup_done">bentoo/id is set up for %1$s.</string>
     <string name="setup_done_recovery_pending">Your recovery code could not be registered, so it cannot recover this account yet.</string>
     <string name="setup_done_recovery_ok">Your recovery code is registered.</string>
-    <string name="setup_err_managed">Your organisation manages Bento. Bento ID for organisations isn\'t available yet.</string>
-    <string name="setup_err_memory">This device doesn\'t have enough free memory to make a recovery code, so Bento ID can\'t be set up here.</string>
+    <string name="setup_err_managed">Your organisation manages bentoo. bentoo/id for organisations isn\'t available yet.</string>
+    <string name="setup_err_memory">This device doesn\'t have enough free memory to make a recovery code, so bentoo/id can\'t be set up here.</string>
     <string name="setup_err_address">That doesn\'t look like an email address we can use.</string>
     <string name="setup_err_offline">Couldn\'t reach bento.page. Check your connection and try again.</string>
     <string name="setup_err_refused">The directory refused that request. Try again later.</string>
-    <string name="setup_err_nodevice">This device can\'t hold a Bento ID key. Set a screen lock first.</string>
+    <string name="setup_err_nodevice">This device can\'t hold a bentoo/id key. Set a screen lock first.</string>
     <string name="setup_err_code_format">That isn\'t a code from the email: it is 8 letters and digits.</string>
     <string name="setup_err_code_wrong">That code didn\'t work. It may be wrong or out of date.</string>
     <string name="setup_err_unverified">The reply from bento.page couldn\'t be verified, so nothing was set up.</string>
     <string name="setup_err_mistyped">That doesn\'t match the recovery code. Check it and try again.</string>
     <string name="setup_err_not_saved">Couldn\'t save your account on this device.</string>
-    <string name="setup_unavailable_here">Bento ID isn\'t available in this version.</string>
+    <string name="setup_unavailable_here">bentoo/id isn\'t available in this version.</string>
 </resources>

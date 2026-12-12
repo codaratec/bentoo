@@ -1,4 +1,4 @@
-# bento/spaces
+# bentoo/spaces
 
 A notes/wiki app where **one HTML file is a whole space**: a tree of pages, the
 reader that displays them, and the editor that writes them. No account, no
@@ -154,7 +154,7 @@ arriving block before any of it reaches the document.
 ### A page as a deck
 
 **Save → Export page as slides…** turns one page into a `bento/slides`
-DOCUMENT, which you paste into Bento Slides through its own "Replace from
+DOCUMENT, which you paste into bentoo/slides through its own "Replace from
 JSON…" (or `window.bento.loadDoc()`). It is not a `.bento.html` deck: a
 self-contained deck is a document spliced into a slides SHELL, this app has no
 shell but its own, and the two ways to get one are bundling half a megabyte of
@@ -237,7 +237,7 @@ pages are one document rather than one file each.
   (`tableOf`/`writeTable` in `src/model.ts`, the pipe-table export in
   `src/blocks.ts`). A **database** is the tracker: `doc.fields` is the schema, a
   `prop` block is a value, and a `view` block is a board or a list of them
-  (`src/fields.ts`). Recalculation is bento/dash's, and cross-app data arrives
+  (`src/fields.ts`). Recalculation is bentoo/dash's, and cross-app data arrives
   as a snapshot with provenance, never as a nested runtime.
 - **Fetched link previews.** A `link` block is a card for an address on the
   web, and every field in it is typed by the author and stored. Nothing is

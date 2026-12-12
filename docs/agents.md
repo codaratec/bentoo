@@ -1,11 +1,11 @@
-# bento/slides — for AI agents
+# bentoo/slides — for AI agents
 
 **Guide version `__APP_VERSION__`** · document format `bento/slides` (v1). This
-guide matches the bento/slides shell of the same version. A deck's `#bento-doc`
+guide matches the bentoo/slides shell of the same version. A deck's `#bento-doc`
 JSON is always the source of truth — if it was written by a newer shell it may
 carry features beyond this guide; unknown keys are ignored, never fatal.
 
-> **Bento is a suite.** Slides is the first app; **Spaces**
+> **bentoo is a suite.** Slides is the first app; **Spaces**
 > (`bento/spaces`, notes and wiki) ships alongside it. **Dash** (`bento/dash`,
 > data and sheets) is in development, and a word processor is planned. Each ships
 > as its own self-contained distributable — `Bento_Slides.bento.html`,
@@ -15,10 +15,10 @@ carry features beyond this guide; unknown keys are ignored, never fatal.
 > format is one you have no guide for, don't guess at its shape.
 
 *Drop this file into your context (or point your harness at it) and you can
-author and edit Bento presentations directly. Also published at
+author and edit bentoo presentations directly. Also published at
 [bento.page/agents.md](https://bento.page/agents.md). For **Claude Code**,
 install the packaged **bento-slides** skill once and it triggers automatically
-(or via `/bento-slides`) — it can even download the latest Bento app itself,
+(or via `/bento-slides`) — it can even download the latest bentoo app itself,
 so a deck can be authored from an empty folder:*
 
 ```
@@ -48,7 +48,7 @@ in a browser it mints a fresh showcase deck to get a new user started, but on
 disk there is nothing to discard and nothing to copy from. Write your document
 into the empty block.
 
-A Bento deck (`*.bento.html`) is a self-contained HTML file. The document
+A bentoo deck (`*.bento.html`) is a self-contained HTML file. The document
 lives in ONE plaintext block near the top:
 
 ```html
@@ -126,7 +126,7 @@ Don't count on that layout in every file, though. It is how a deck is written
 from this version on; a deck last saved by an older version, produced by the
 PowerPoint converter, or edited by hand may be a single line with `assets`
 wherever the key fell, and older decks can carry a picture inline as a `data:`
-`src`. Other Bento apps differ too: Type keeps a picture inline in its
+`src`. Other bentoo apps differ too: Type keeps a picture inline in its
 document. If the block is not laid out as above, load the JSON with a tool and
 set the picture data aside (`assets`, and any long `data:` string) rather than
 reading the block as text.
@@ -136,7 +136,7 @@ reading the block as text.
 ## Make a GREAT deck, not just a correct one
 
 **Read this section first — it is the difference between a wall of text and a
-Bento deck.** The format's whole value is motion, morph, charts and
+bentoo deck.** The format's whole value is motion, morph, charts and
 interactivity. A correct-but-static result (bullets on slides) wastes it and
 is the #1 failure mode. The move is to look at the *source material* and map
 each kind of content to the feature built for it:
@@ -145,7 +145,7 @@ each kind of content to the feature built for it:
 |---|---|---|
 | numbers to **compare visually** (trend, magnitude, share) | a **chart** element | bars/lines read instantly |
 | a **comparison / spec / pricing / feature grid** (rows × columns of labels + values) | a **table** element | structured cells beat 20 hand-placed text boxes; it styles cohesively |
-| consecutive slides about the **same thing changing** (before/after, process steps, a metric across stages) | **morph**: same element `id` on both slides + `transition:"morph"` on the later one | the shared elements glide; this is Bento's signature and is *almost always missed* |
+| consecutive slides about the **same thing changing** (before/after, process steps, a metric across stages) | **morph**: same element `id` on both slides + `transition:"morph"` on the later one | the shared elements glide; this is bentoo's signature and is *almost always missed* |
 | a point to **drill into** (a definition, "click to see how", a sub-topic) | a **state slide** (`stateOf` + element `link`) | keeps the linear story clean; the detail is one click away |
 | a **hero / full-slide image** | full-bleed image + scrim rect + text, with **ken-burns** | static photos feel dead; a slow drift feels intentional |
 | a **sequence / flow / timeline / connection** | a line or `path` with a **`dash-march` loop**, or morph a highlight through the steps | motion carries the eye along the sequence |

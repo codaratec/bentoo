@@ -119,7 +119,7 @@ function firstPageBlocks(doc: TypeDoc): Block[] {
     // Measuring is a nicety; a failed save is not — fall back to "however
     // much of the document fits under a generous line guess" rather than
     // giving up on a preview entirely.
-    console.warn('bento/type: page-one measurement failed, using a plain guess', err);
+    console.warn('bentoo/type: page-one measurement failed, using a plain guess', err);
     return doc.body.slice(0, 40);
   } finally {
     host.remove();

@@ -14,7 +14,7 @@
 import { emptyDoc, type DrawDoc, type Item } from './model.ts'
 
 export function starterDoc(): DrawDoc {
-  const doc = emptyDoc('Welcome to bento/draw')
+  const doc = emptyDoc('Welcome to bentoo/draw')
   const shapes: Item[] = [
     { id: 'frame', kind: 'frame', x: 40, y: 56, w: 760, h: 520, text: 'Order flow' },
     { id: 'start', kind: 'terminator', x: 96, y: 96, w: 152, h: 56, text: 'Order placed' },

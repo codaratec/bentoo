@@ -130,7 +130,7 @@ final class DocumentBrowserViewController: UIDocumentBrowserViewController,
             guard !offered.isEmpty else {
                 done(nil)
                 self.report("Starting a new document needs a connection the first time, "
-                            + "and bento/home couldn't reach bento.page.")
+                            + "and bentoo/home couldn't reach bento.page.")
                 return
             }
 

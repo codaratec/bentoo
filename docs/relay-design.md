@@ -1,4 +1,4 @@
-# bento relay — design
+# bentoo relay — design
 
 *Design document, July 2026. Status: **proposed** — nothing built. The relay
 is a product in its own right, separate from `bento/vault` and with its own

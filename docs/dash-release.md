@@ -1,4 +1,4 @@
-# bento/dash — what is left before a first release
+# bentoo/dash — what is left before a first release
 
 Status as of 2026-08-10, branch `worktree-bento-dash` (35 commits ahead of main,
 no PR open). This is the working backlog, ordered by what it costs the person

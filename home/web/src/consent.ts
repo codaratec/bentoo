@@ -89,7 +89,7 @@ export function askConsent(o: ConsentAsk): { answer: Promise<boolean>; cancel():
     card.setAttribute('aria-modal', 'true')
     card.setAttribute('aria-labelledby', 'idc-title')
     card.tabIndex = -1
-    const title = el('h2', 'Use your bento/id in this document?')
+    const title = el('h2', 'Use your bentoo/id in this document?')
     title.id = 'idc-title'
     const asks = el('p', 'The document in this file asks who you are:')
     // the file's name alone, set apart: never quoted into a sentence
@@ -99,7 +99,7 @@ export function askConsent(o: ConsentAsk): { answer: Promise<boolean>; cancel():
     // what the proof it is given carries (identity.ts publicIdentity): the address and the roster chain from setup
     const learns = el('p', `It, and anyone in its live session, will see your address (${o.address}), when this account was set up, and when its passkeys were added or removed.`)
     learns.id = 'idc-learns'
-    const caveat = el('p', 'This is bento/id’s light tier: this browser keeps your key, without the protection of a device’s own secure hardware. Others see your ✓ marked as a passkey sign-in.', 'idc-caveat')
+    const caveat = el('p', 'This is bentoo/id’s light tier: this browser keeps your key, without the protection of a device’s own secure hardware. Others see your ✓ marked as a passkey sign-in.', 'idc-caveat')
     caveat.id = 'idc-caveat'
     const row = el('div', undefined, 'idc-row')
     const no = el('button', 'Not here')

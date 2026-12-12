@@ -101,7 +101,7 @@ export async function grantFolderFor(path, deps = {}) {
 /** Grant just this file — for a document directly in a folder Chrome refuses. The picker opens near it. */
 export async function grantFileFor(path, deps = {}) {
   const pick = deps.showOpenFilePicker ?? ((o) => window.showOpenFilePicker(o))
-  const [handle] = await pick({ id: PICKER_ID, startIn: await startInFor(path, deps), multiple: false, types: [{ description: 'Bento', accept: { 'text/html': ['.html'] } }] })
+  const [handle] = await pick({ id: PICKER_ID, startIn: await startInFor(path, deps), multiple: false, types: [{ description: 'bentoo', accept: { 'text/html': ['.html'] } }] })
   if (!handle) return { ok: false, reason: 'cancelled' }
   return (deps.grantPickedFile ?? grantPickedFile)(handle, path)
 }

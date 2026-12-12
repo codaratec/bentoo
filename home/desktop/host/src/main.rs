@@ -58,7 +58,7 @@ mod histories {
 const BRIDGE: &str = include_str!("../../../bridge.js");
 const SHIM: &str = include_str!("../shim.js");
 /// The neutral title for every title sink while a document is sealed (§30).
-const APP_NAME: &str = "Bento";
+const APP_NAME: &str = "bentoo";
 
 pub(crate) struct Doc {
     /// The webview label; changes when the watchdog recreates the webview.
@@ -314,9 +314,9 @@ async fn bento_file(app: tauri::AppHandle, webview: tauri::Webview, msg: String,
 /// PLACEHOLDER WORDING (maintainer to word). Host-drawn prompts: the person is
 /// the only one who can answer them, and the page can draw none of them.
 #[cfg_attr(feature = "rig", allow(dead_code))]
-const CONSENT_TITLE: &str = "Use your Bento ID?";
+const CONSENT_TITLE: &str = "Use your bentoo/id?";
 #[cfg_attr(feature = "rig", allow(dead_code))]
-const REAUTH_TITLE: &str = "Bento ID can't sign right now";
+const REAUTH_TITLE: &str = "bentoo/id can't sign right now";
 
 /// What the host shows for the identity calls. Real dialogs in a shipped build;
 /// in a rig build the answers are scripted and every prompt is logged and counted.
@@ -353,7 +353,7 @@ impl Ui for HostUi<'_> {
     /// OK-only message: nothing the person can press opens a session.
     fn reauth(&mut self, doc_name: &str) -> Reauth {
         let text = format!(
-            "\u{201c}{doc_name}\u{201d} asked to sign something for you, and Bento ID needs to check it is you first. \
+            "\u{201c}{doc_name}\u{201d} asked to sign something for you, and bentoo/id needs to check it is you first. \
              On Linux this version can only check that with a security key, and it does not support one yet, \
              so nothing was signed. Your document is safe and still saves as usual."
         );
@@ -389,7 +389,7 @@ fn exposure_notice(app: &tauri::AppHandle, id: &Ident) {
         use tauri_plugin_dialog::{MessageDialogButtons, MessageDialogKind};
         app.dialog()
             .message(id.kind.exposure())
-            .title("Where your Bento ID key is kept")
+            .title("Where your bentoo/id key is kept")
             .kind(MessageDialogKind::Warning)
             .buttons(MessageDialogButtons::OkCustom("I understand".into()))
             .blocking_show();
@@ -468,9 +468,9 @@ async fn bento_id(app: tauri::AppHandle, webview: tauri::Webview, msg: String, c
 /// PLACEHOLDER WORDING: the maintainer words this message (identity-phase1-plan,
 /// H2/I2 security condition 3). It must never claim the file IS newer, and it
 /// offers no "trust anyway". Until the update check exists on desktop the only
-/// action is to carry on without a Bento ID, so there is one button.
+/// action is to carry on without a bentoo/id, so there is one button.
 pub(crate) const UNVERIFIED_NOTICE: &str =
-    "Bento can't verify this file, so it opens without your Bento ID. It may be from a newer version of Bento.";
+    "bentoo can't verify this file, so it opens without your bentoo/id. It may be from a newer version of bentoo.";
 
 /// Tell the person, once when the file is opened, that an unverifiable document
 /// gets no identity. The words go to the log in every build, so the rig can hold
@@ -485,7 +485,7 @@ fn unverified_notice(app: &tauri::AppHandle, name: &str) {
             .message(UNVERIFIED_NOTICE)
             .title(name.to_string())
             .kind(MessageDialogKind::Info)
-            .buttons(MessageDialogButtons::OkCustom("Open without Bento ID".into()))
+            .buttons(MessageDialogButtons::OkCustom("Open without bentoo/id".into()))
             .show(|_| {});
     }
     #[cfg(feature = "rig")]

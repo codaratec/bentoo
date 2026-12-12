@@ -188,7 +188,7 @@
             // The extension's door shut mid-save (Chrome prompted for a
             // download). Finish THIS save the way the browser would with no
             // extension — its own picker — rather than lose the bytes.
-            console.info('[bento/home]', op, 'fell back to the browser picker:', res.reason)
+            console.info('[bentoo/home]', op, 'fell back to the browser picker:', res.reason)
             const h = await native(forNative({ suggestedName: name }))
             const w = await h.createWritable()
             await w.write(blob)
@@ -196,7 +196,7 @@
             return
           }
           if (!res?.ok) throw new DOMException(res?.reason || 'write failed', 'NotAllowedError')
-          console.info('[bento/home]', op, res.name ?? name, `(${res.bytes} bytes${res.via ? `, via ${res.via}` : ''})`)
+          console.info('[bentoo/home]', op, res.name ?? name, `(${res.bytes} bytes${res.via ? `, via ${res.via}` : ''})`)
         },
       }
     },
@@ -261,7 +261,7 @@
       // installed — which cost a full diagnostic round trip. The common cause
       // is the folder grant lapsing after an extension reload, which the
       // options page can renew in one click.
-      console.info('[bento/home] not saving in place:', claim?.reason ?? 'no answer from the extension',
+      console.info('[bentoo/home] not saving in place:', claim?.reason ?? 'no answer from the extension',
         '— falling back to the browser picker. Open the extension options to check the folder grant.')
       // The extension cannot reach this file — no folder granted, or the deck
       // lives outside it. The native picker is not a worse outcome, it is

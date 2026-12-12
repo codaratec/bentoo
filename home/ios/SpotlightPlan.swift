@@ -28,7 +28,7 @@ enum SpotlightPlan {
 
     enum Op: Equatable { case delete([String]), add([Entry]) }
 
-    static let sealedDescription = "Encrypted Bento document"
+    static let sealedDescription = "Encrypted bentoo document"
 
     /// The entry for one document. `title` is the saved file's own <title> (nil
     /// when it has none); `base` is its file name without the extension.
@@ -36,11 +36,11 @@ enum SpotlightPlan {
                       text: String?, folder: String) -> Entry {
         let shown = (title?.isEmpty == false ? title : nil) ?? base
         if sealed {
-            return Entry(id: path, title: shown, text: nil, description: sealedDescription, keywords: ["bento"])
+            return Entry(id: path, title: shown, text: nil, description: sealedDescription, keywords: ["bentoo"])
         }
         return Entry(id: path, title: shown, text: text,
                      description: text.map { String($0.prefix(200)) } ?? folder,
-                     keywords: [app, "bento"].compactMap { $0 })
+                     keywords: [app, "bentoo"].compactMap { $0 })
     }
 
     /// What happens BEFORE a save is written: when the outgoing file is sealed,

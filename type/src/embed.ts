@@ -41,10 +41,10 @@ const EMBED_ICON =
 
 /** Apps whose artifacts can be embedded. Unknown values are RENDERED, not rejected. */
 export const APPS: Record<string, string> = {
-  'bento/dash': 'Bento Dash',
-  'bento/slides': 'Bento Slides',
-  'bento/spaces': 'Bento Spaces',
-  'bento/type': 'Bento Type',
+  'bento/dash': 'bentoo/dash',
+  'bento/slides': 'bentoo/slides',
+  'bento/spaces': 'bentoo/spaces',
+  'bento/type': 'bentoo/type',
 };
 
 export interface EmbedData {

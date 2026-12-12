@@ -1,8 +1,8 @@
-# home/web: bento/home in your browser
+# home/web: bentoo/home in your browser
 
-A web page that opens a Bento document from your device, checks that its code
-is a signed Bento release, and runs it in a sandbox to view and present. It is
-the fourth bento/home host, beside iOS, Android and the extension, and it
+A web page that opens a bentoo document from your device, checks that its code
+is a signed bentoo release, and runs it in a sandbox to view and present. It is
+the fourth bentoo/home host, beside iOS, Android and the extension, and it
 follows the same rule they do: **only verified code runs.**
 
 Stage 1 is **open and present, nothing kept**:
@@ -153,7 +153,7 @@ mutant:
 
 ## Stage 2: saving
 
-Every Bento release saves through `showSaveFilePicker` (`kernel/src/save.ts`):
+Every bentoo release saves through `showSaveFilePicker` (`kernel/src/save.ts`):
 ⌘S, the autosave write-back and "Save a copy…" all end in a handle's
 `createWritable()`. Inside the frame that picker is the frame script's
 (`src/frame.ts`): it hands back a handle with no `getFile`, whose writable's
@@ -249,7 +249,7 @@ A release builds it with `node scripts/release.mjs --home-web --frame-origin
 publishes, into `<site>.home-web/` (outside the site, so nothing deploys it).
 Without `--home-web` a release does not touch home/web. `--frame-origin` has no
 default there either; a rehearsal with a throwaway key adds `--home-web-dev`.
-The same release signs the bento/home release list the browser extension's
+The same release signs the bentoo/home release list the browser extension's
 tripwire checks this build against (`scripts/sign-home-web-served.mjs`) into
 the site, at `releases/home-web/served.json`, building on the published one;
 the very first release passes `--home-web-first`, and a missing list without
@@ -431,7 +431,7 @@ Still open:
 **Install.** `manifest.webmanifest` (name, `start_url` and `scope` `/`,
 standalone, 192 and 512 px icons), linked from the page and allowed by an exact
 `manifest-src`. Browsers that offer install (Chromium; Safari's Add to Dock and
-Home Screen) can install bento/home. File handling and share targets are not
+Home Screen) can install bentoo/home. File handling and share targets are not
 in it yet.
 
 ## Rigs
@@ -444,7 +444,7 @@ in it yet.
 | `scripts/test-home-web-build.mjs` | production-build refusals, the release's `--home-web` options and history choice, a rehearsal release with `--home-web` |
 | `scripts/test-home-web-build-mutants.mjs` | mutants of those refusals, each red on its row |
 | `scripts/test-home-web-out.mjs` | where a release may put the build: identity containment, the macOS firmlink row and its mutant |
-| `scripts/test-home-web-identity.mjs` | the bento/id agent with the real sign-in host and a CDP virtual authenticator; `--mutants`: one per rule |
+| `scripts/test-home-web-identity.mjs` | the bentoo/id agent with the real sign-in host and a CDP virtual authenticator; `--mutants`: one per rule |
 | `scripts/test-home-web-404.mjs` | the 404 page: what the build emits, how `serve.mjs` answers an unknown path, how the release list describes it; `--mutants` runs its own mutants |
 | `scripts/test-home-web-offline.mjs` | stage 3: the worker, offline, updates, the kill-switch drill, the status failing closed, install, the network allow-list; `--mutants` runs its own mutants |
 | `scripts/test-home-web-live.mjs` | the `--live` build: the frame's connect-src measured with real sockets, steering refused, the routing control, released shells staying off the relay in the frame, read-only opens carrying no session, teardown, the frame's relay declaration read by this branch's kernel inside the real frame (`[Ld]`) and a non-host sandboxed frame staying sandboxed (`[Lt]`); `--mutants`: one per rule |
@@ -454,9 +454,9 @@ Chromium and the build rig run in the required `validate` check; WebKit,
 Firefox and the mutant rigs in `ci-home.yml` (`home-web-engines`,
 `home-web-offline-engines`, `home-web-writeback-engines`).
 
-## bento/id in the library (`--identity`)
+## bentoo/id in the library (`--identity`)
 
-`build.mjs --identity` adds the bento/id agent (`src/identity.ts`,
+`build.mjs --identity` adds the bentoo/id agent (`src/identity.ts`,
 `src/identity-ui.ts`, `identity.html`). Without the flag nothing of it is in
 the page, and every file it serves is byte-identical to a build without this
 code.
@@ -479,10 +479,10 @@ code.
   `scripts/test-id-origins.mjs` pins every other copy (the sign-in host, the
   directory, the kernel's roster rules, the release tooling, the hosting rules,
   the rigs' stubs) to it. A copy that drifts or goes missing fails.
-- **The kill switch comes first.** bento/id starts only once the status check
+- **The kill switch comes first.** bentoo/id starts only once the status check
   (`offline.ts`) has answered `current` or `unreachable`: while it is pending
-  nothing of bento/id shows or reaches the directory. A withdrawn or untrusted
-  build stops bento/id with the page, and tells the library's other tabs of the
+  nothing of bentoo/id shows or reaches the directory. A withdrawn or untrusted
+  build stops bentoo/id with the page, and tells the library's other tabs of the
   same build (a `BroadcastChannel`), which stop too: no tab of a withdrawn
   build checks in again. A stop naming another build is ignored. An untrusted
   status in one tab therefore stops every tab of that build: a denial of
@@ -498,7 +498,7 @@ code.
   blocks `bento.page` and lets `id.bento.page` through) the line keeps showing
   what it holds and checks in with no one that hour.
 - **Hosting, offline.** `scripts/check-home-web-hosting.mjs <out>` checks a
-  built tree against bento/id's hosting rules for bento/home (frame-ancestors
+  built tree against bentoo/id's hosting rules for bentoo/home (frame-ancestors
   `'none'`, COOP at most `same-origin-allow-popups`, one CSP per path, every
   `.html` file in the tree named by a rule of its own, no
   `/.well-known/webauthn`), from the same rules `scripts/check-id-hosting.mjs`
@@ -538,7 +538,7 @@ code.
 - **A deleted account.** The directory answers a deleted account with 410
   (both challenges) or 403 (a check-in), `error: 'deleted'` and its signed
   `rdel.` record. The library ends the sign-in by Sign out's own exit and shows
-  "This bento/id account was deleted" with a plain Sign in (there is no one to
+  "This bentoo/id account was deleted" with a plain Sign in (there is no one to
   confirm), in every tab at once. It believes the answer only when the record
   verifies (kernel `verifyDeletion`) under the pinned keys, for this address,
   chained to the head this browser pinned: a 404, any other 403, a retired
@@ -552,7 +552,7 @@ code.
   objects for one key; counted by object, a sign-out sent two `wret.`).
 - **Old keys are retired.** A key the library stops keeping is retired at the
   directory: the kernel's `wret.` without a successor, signed by `W` itself,
-  on bento/home's own route (never through the sign-in host). That happens at
+  on bentoo/home's own route (never through the sign-in host). That happens at
   Sign out (after the store has forgotten the key), when a held key fails its
   check on load and is dropped, and after a new ceremony replaces it (a
   cancelled or failed ceremony retires nothing). From then on the directory
@@ -569,7 +569,7 @@ records verified under the pinned keys; turning the identity port (below) on
 in production; and the device runs (iOS popups, a backgrounded tab, a Safari
 restart, the installed app).
 
-bento/home's routes on the directory (CORS to `https://home.bento.page` alone):
+bentoo/home's routes on the directory (CORS to `https://home.bento.page` alone):
 
 | route | request | answer |
 |---|---|---|
@@ -582,10 +582,10 @@ bento/home's routes on the directory (CORS to `https://home.bento.page` alone):
 in order. `scripts/test-home-web-identity.mjs` drives the real library and the
 real sign-in host against it (`--chrome`, and `--mutants`: a mutant per rule).
 
-## Documents ask bento/id (the identity port, development builds only)
+## Documents ask bentoo/id (the identity port, development builds only)
 
 A `--dev --identity --directory-keys <test keys>` build also gives each open
-document bento/id: `whoami`, `sign` and `resolve` (kernel/src/identity.ts,
+document bentoo/id: `whoami`, `sign` and `resolve` (kernel/src/identity.ts,
 contract 1). No other build has any of it, production included, until the
 security floor exists: the library bundles `src/idport.ts` and `src/consent.ts`
 only in that build (`main-identity-port.ts`), and the frame's code for it is
@@ -612,7 +612,7 @@ key module is there but cannot be read.
   dialog named, by its anchor: if another tab signs in as someone else, this
   open's `whoami` answers null and `sign` is declined.
 - **The library says when an open has the identity.** After "Use here", a
-  strip of the library's own, right under its bar, shows "Your bento/id here:
+  strip of the library's own, right under its bar, shows "Your bentoo/id here:
   <address>" for as long as that open holds the consent, with "Stop using it":
   from then on, for the rest of the open, `whoami` answers null, `sign` is
   declined (a signature still being made when it is pressed is not handed
@@ -638,7 +638,7 @@ key module is there but cannot be read.
   its own, by the name this page shows, never inside a sentence, says what the
   document will see (the address, when the account was set up, and when its
   passkeys were added or removed: what the proof carries), and says that a
-  browser sign-in is bento/id's light tier.
+  browser sign-in is bentoo/id's light tier.
   For rigs and security's probes the root element carries
   `data-bento-consent` (`waiting`, `live`) and `data-bento-id` (served,
   dropped, gated, prompts).
@@ -661,7 +661,7 @@ key module is there but cannot be read.
 BEFORE its library: an older frame refuses a three-port handshake, so every
 open would fail (the library then says the two pages are different versions).
 
-Running it end to end needs bento/id's real names (the passkeys belong to
+Running it end to end needs bentoo/id's real names (the passkeys belong to
 `id.bento.page`, and the sign-in host accepts only `https://home.bento.page`
 as its opener), so it runs in a browser that routes them in process:
 `node scripts/test-home-web-identity.mjs --try` opens a headed Chromium with
@@ -688,7 +688,7 @@ The relay is fixed at build time. A document names its relay inside its own
 host is refused by the browser, and the kernel's `bento-sync-url` override is
 unreachable from the opaque frame.
 
-A production build refuses `--live`: whether bento/home ships with live
+A production build refuses `--live`: whether bentoo/home ships with live
 sessions on is the maintainer's decision.
 
 **No released shell joins from the frame yet.** The kernel keeps a document

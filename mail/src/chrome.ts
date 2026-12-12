@@ -13,7 +13,7 @@ import { setTheme, themeChoice, THEME_CHOICES, type ThemeChoice } from '../../ke
 import { t } from './i18n.ts';
 import type { Store } from './store.ts';
 
-export const APP_NAME = 'bento/mail';
+export const APP_NAME = 'bentoo/mail';
 
 export interface Chrome {
   /** the bar itself */
@@ -62,7 +62,7 @@ export function mountChrome(store: Store, save: (forcePicker?: boolean) => void 
 
   const bar = el('header', 'm-bar');
   const mark = el('span', 'm-mark');
-  mark.append('bento', el('span', '', '/'), 'mail');
+  mark.append('bentoo', el('span', '', '/'), 'mail');
   const title = el('span', 'm-title');
   const tools = el('div', 'm-tools');
   const themeBtn = button('m-theme', () => {

@@ -1,4 +1,4 @@
-# bento/draw
+# bentoo/draw
 
 Diagrams and a whiteboard where **one HTML file is the whole drawing**: the
 shapes, the viewer, and the editor. Same bargain as the rest of bento: no
@@ -173,7 +173,7 @@ gets 2 (`NEW_ROUTER`). A file that names none gets 1, always, and opening,
 editing or saving a file never changes its number. "Re-route the connectors"
 in the menu does, as one undo step.
 
-Rule set 2 is **provisional until bento/draw's first release, and frozen from
+Rule set 2 is **provisional until bentoo/draw's first release, and frozen from
 then on**. It keeps rule set 1's line unless that line runs through a shape,
 and then looks for a way around, 10 px outside each shape. It goes around
 everything but frames, free text, and a shape it starts or ends inside. Only

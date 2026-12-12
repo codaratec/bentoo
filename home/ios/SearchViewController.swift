@@ -101,7 +101,7 @@ final class SearchViewController: UIViewController {
         empty.text = granted
             ? (search.isActive && !(search.searchBar.text ?? "").isEmpty
                 ? "Nothing matches that."
-                : "No Bento documents in the folders you have added yet.")
+                : "No bentoo documents in the folders you have added yet.")
             // The permission is explained where it is asked for, not in a
             // settings screen nobody opens.
             : "Add a folder to search inside your documents.\n\nThe browser opens one file at a time; searching what a document SAYS means reading the folder it lives in."
@@ -203,7 +203,7 @@ private final class HitCell: UITableViewCell {
         let doc = hit.document
         titleLabel.text = doc.title
         var where_ = doc.folder
-        if let app = doc.app { where_ += " · bento/\(app)" }
+        if let app = doc.app { where_ += " · bentoo/\(app)" }
         if doc.encrypted { where_ += " · encrypted" }
         whereLabel.text = where_
         snippetLabel.isHidden = hit.snippet == nil
