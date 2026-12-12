@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
+// Native controls for server/directory/lever.mjs devvars; see its LICENSE.
 use super::*;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use p256::{
@@ -114,7 +115,7 @@ fn directory_devvars_real_crypto_shape_and_freshness() {
         "LOG_KEY_JWK",
         "VRF_KEY",
     ] {
-        assert_ne!(fields[field], other[field], "freshness: {field}");
+        assert!(fields[field] != other[field], "freshness: {field}");
     }
     assert!(first.vars.ends_with(b"\n"));
     assert!(!first.key.ends_with(b"\n"));
@@ -159,8 +160,14 @@ fn directory_devvars_original_no_overwrite_contract() {
         options.key.display(),
         options.out.display()
     )));
-    assert_eq!(fs::read(&options.key).unwrap(), before_key);
-    assert_eq!(fs::read(&options.out).unwrap(), before_vars);
+    assert!(
+        fs::read(&options.key).unwrap() == before_key,
+        "existing key bytes changed"
+    );
+    assert!(
+        fs::read(&options.out).unwrap() == before_vars,
+        "existing vars bytes changed"
+    );
     for (out, key) in [
         (options.out.clone(), owned.path.join("fresh-key")),
         (owned.path.join("fresh-vars"), options.key.clone()),
@@ -296,6 +303,28 @@ fn directory_devvars_errors_and_source_changes_remove_owned_orphan() {
 }
 
 #[test]
+fn directory_devvars_both_finish_failures_keep_rollback_ownership() {
+    let files = keys::Material::fresh().unwrap().files().unwrap();
+    for fail_key in [false, true] {
+        let owned = fixture();
+        let options = options_in(&owned.path);
+        let sentinel = owned.path.join("existing-sentinel");
+        fs::write(&sentinel, b"not owned by devvars").unwrap();
+        let failed = if fail_key { &options.key } else { &options.out };
+        let result = output::write_pair_finish_fault(&options, &files, failed);
+        assert!(result.is_err(), "both finish stages must propagate failure");
+        assert!(result
+            .err()
+            .unwrap()
+            .to_string()
+            .contains("injected devvars finish failure"));
+        assert!(!options.key.exists(), "owned drill key must be rolled back");
+        assert!(!options.out.exists(), "owned vars must be rolled back");
+        assert_eq!(fs::read(&sentinel).unwrap(), b"not owned by devvars");
+    }
+}
+
+#[test]
 fn directory_devvars_rejects_changed_complete_authority() {
     sources::capture(&root()).unwrap().verify().unwrap();
     let owned = fixture();
@@ -304,6 +333,7 @@ fn directory_devvars_rejects_changed_complete_authority() {
         "server/directory/logkeys.mjs",
         "server/directory/src/vrf.js",
         "server/directory/src/rosterlog.js",
+        "kernel/src/statements.ts",
     ] {
         let path = owned.path.join(name);
         fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -316,6 +346,25 @@ fn directory_devvars_rejects_changed_complete_authority() {
     fs::write(path, source).unwrap();
     assert!(snapshot.verify().is_err());
     assert!(sources::capture(&owned.path).is_err());
+    fs::copy(
+        root().join("server/directory/lever.mjs"),
+        owned.path.join("server/directory/lever.mjs"),
+    )
+    .unwrap();
+    let snapshot = sources::capture(&owned.path).unwrap();
+    let path = owned.path.join("kernel/src/statements.ts");
+    let source = fs::read_to_string(&path).unwrap();
+    let changed = source.replace(
+        "return btoa(s).replace",
+        "return btoa(s + 'unreviewed').replace",
+    );
+    assert!(source != changed, "actual original b64uEnc boundary");
+    fs::write(path, changed).unwrap();
+    assert!(snapshot.verify().is_err());
+    assert!(
+        sources::capture(&owned.path).is_err(),
+        "changed imported base64 encoder must be refused before minting/writing"
+    );
 }
 
 #[test]
