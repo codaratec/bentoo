@@ -137,6 +137,9 @@ tools/bentoo-cli/target/release/bentoo serve --port 4174
 
 On Windows use `bentoo.exe`; the browser check needs Chrome/Chromium. See
 [native build instructions and remaining migration work](docs/NODE-FREE.md).
+For a source watcher and local single-app preview, run
+`tools/bentoo-cli/target/release/bentoo dev --app slides --port 5199`.
+Successful rebuilds offer a full refresh; save open edits before refreshing.
 The selected Rust toolchain also supplies rustfmt and Clippy. Run the finite
 native Rust gates directly after building the CLI:
 
@@ -145,7 +148,8 @@ tools/bentoo-cli/target/release/bentoo rust-tests --suite cli --json
 tools/bentoo-cli/target/release/bentoo rust-gates --suite ci-core --json
 ```
 
-`rust-tests` retains 34 individual CLI-package Cargo contracts. `rust-gates`
+`rust-tests` retains 35 individual CLI-package Cargo contracts, including the
+native development browser test. `rust-gates`
 adds four reviewed suites (`cli-fmt`, `cli-clippy`, `runtime`, `ci-core`); the
 core suite preserves the complete five-command Cargo CI sequence, including
 all nine runtime libraries' unit and actual rustdoc phases. Physical tools,

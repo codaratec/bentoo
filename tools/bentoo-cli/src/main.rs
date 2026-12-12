@@ -16,6 +16,7 @@ mod deck_assets;
 mod deck_check;
 mod deploy;
 mod deps;
+mod dev;
 mod display_table;
 mod frontend;
 mod guestbook;
@@ -204,6 +205,7 @@ fn run(args: Vec<String>) -> io::Result<()> {
         println!(concat!(
             "bentoo build [--all | --app NAME] [--single]\n",
             "bentoo build-checked [--all | --app NAME]\n",
+            "bentoo dev --app NAME [--host LOOPBACK] [--port PORT]\n",
             "bentoo runtime [--all | --app NAME] [--check]\n",
             "bentoo i18n [--all | --app NAME] [--check]\n",
             "bentoo typecheck [--all | --app NAME | --project kernel|convert]\n",
@@ -268,6 +270,12 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if args[0] == "node-audit" {
         return node_audit::run(&args);
+    }
+    if args[0] == "dev" {
+        if matches!(args.get(1).map(String::as_str), Some("--help" | "-h")) && args.len() == 2 {
+            return run(vec!["--help".into()]);
+        }
+        return dev::run(&args, &default_root()?);
     }
     if args[0] == "test-scripts" {
         return script_tests::run(&args);

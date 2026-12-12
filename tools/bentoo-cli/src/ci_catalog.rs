@@ -211,6 +211,10 @@ pub(super) fn read_bounded(root: &Path, path: &str, limit: usize) -> io::Result<
     String::from_utf8(bytes).map_err(|e| invalid(format!("{path}: invalid UTF-8: {e}")))
 }
 fn parse_yaml(text: &str, source: &str) -> io::Result<Value> {
+    parse_bounded_yaml(text, source)
+}
+/// Reuse the CI parser's alias and expansion budgets for static entry inventories.
+pub(crate) fn parse_bounded_yaml(text: &str, source: &str) -> io::Result<Value> {
     yaml::parse(text, source)
 }
 fn inventory(root: &Path) -> io::Result<Vec<CiFile>> {

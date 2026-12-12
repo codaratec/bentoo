@@ -129,6 +129,8 @@ const CONTRACTS: &[Contract] = &[
     contract!("pins-browser-controls", TargetScope::All,
         Some("pins_browser_native_save_csp_controls_and_negative_cases"), Include, false, None;
         "pins_browser_native_save_csp_controls_and_negative_cases", "--", "--include-ignored"),
+    contract!("dev-browser", TargetScope::Integration("native_dev"), None, Include, false, Some(1);
+        "--test", "native_dev", "--", "--include-ignored", "--test-threads=1"),
 ];
 
 pub(super) fn contracts() -> &'static [Contract] {
@@ -439,7 +441,7 @@ mod tests {
 
     #[test]
     fn finite_cargo_contracts_are_unique_and_exact() {
-        assert_eq!(contracts().len(), 34);
+        assert_eq!(contracts().len(), 35);
         let mut ids = BTreeSet::new();
         let mut commands = BTreeSet::new();
         for contract in contracts() {
