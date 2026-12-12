@@ -18536,3 +18536,29 @@ operations are blocked. Do not reuse old passes. Scope, source/artifacts, tool,
 recipe and logs belong in the report. Cancellation and timeouts clean up child
 process groups/jobs. Partial checks never become release evidence; retain the
 legacy required check while unported regression and release stages remain.
+
+## 2026-12-02 — preserve timezone matrices and native resource observations
+
+Admit the original journal/gantt/calc/trail timezone loops only through a finite
+whole-command translation. Preserve every zone and its order, including the
+trail bundle recipe. Each case runs the unchanged assertions in a fresh Chrome
+worker with actual Date/Intl timezone behavior; UTC labels cannot substitute for
+a timezone matrix. Shell recognition uses space/tab token boundaries and an
+explicit CRLF policy. Unsupported commands, variants and shell syntax stay
+blocked.
+
+Native check reports include sampled owned-process-tree resident memory. Assign
+Windows suspended roots to their job before resuming, so immediate descendants
+cannot escape ownership. Learn reservations only from successful, nonflaky,
+complete measurements after final source/artifact/tool/environment integrity
+checks. Cache identity and semantic job keys prevent stale or mixed estimates;
+keep four observations and reserve the maximum of the last two. Estimates do
+not reuse passes or authorize releases. Oversized jobs run alone. Linux RSS is
+observation-only until detached descendant ownership is complete; macOS remains
+unmeasured. Shared machine-wide/nested-mutant slots and complete sweep evidence
+remain separate migration work.
+
+Port local site-host staging while retaining exact valid routing/MIME/template
+bytes and original rule limits. Native path/link/prototype refusals are explicit
+hardening, separate from the original-function parity corpus. Staging local
+files does not authorize publication or replace the complete legacy routing rig.

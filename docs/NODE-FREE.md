@@ -53,12 +53,13 @@ tools/bentoo-cli/target/release/bentoo convert --out local-converter
 | `build` | Fresh isolated sources, native esbuild 0.28.1, audited Reveal/Moveable transforms, inline assets, Rust Zopfli packing and shell/splice checks. Both branded and historical filenames are written. |
 | `check` | Current runtimes/catalogs, semantic typechecks, native shell/splice checks and inspection of the actual packed JS for one own WASM and no other app's dormant payload. |
 | `test-runtime` | Actual Wasmi ABI/history checks, 2,000 floating-point patterns, 250 view fixtures, eight app boundaries and all 32 packaged isolation negative controls. |
-| `test-scripts` | Twenty-four unchanged source rigs in isolated Chrome workers, with 13,574 original checks, explicit assertion/byte capabilities and independent driver failure controls. |
+| `test-scripts` | Forty-five unchanged source rigs in isolated Chrome workers, with 15,637 original checks, explicit assertion/byte capabilities, real timezone matrices and independent driver failure controls. |
 | `ci-catalog [--check]` | Native parsing of the historical workflows, matrices, composite actions, providers and tier registrations. Registration is recorded separately from execution. |
 | `affected-plan` | Native Git snapshots, dependency graph, tier/budget selection and conservative Rust/deleted-import/CI-context edges. Planning executes no listed commands. |
 | `native-check` / `native-sweep` | Exact admitted commands in a sealed local clone, native providers, bounded process trees/logs and source/artifact/tool evidence. Unsupported steps remain visible and blocked; partial passes cannot certify a full sweep or release. |
 | `schema [--check]` | The authoritative schema function runs through native esbuild and Chrome. Published version snapshots retain their exact bytes. |
 | `site-assets --shell PATH --out DIRECTORY` | Native assembly of the landing page, embedded fonts/posters, download size and static root assets. Gallery/QR/guestbook/publication remain separate migration work. |
+| `site-host --tree DIRECTORY` | Local staging of the four original host routing/configuration files, with exact valid-output parity and guarded paths. Does not publish. |
 | `node-audit [--strict] [--json]` | Static CI inventory and explicit unfinished work. Not a proof of transitive execution or full historical coverage. |
 | `browser-check` / `check --browser` | Native WebSocket CDP driver and Chrome/Chromium. Offline startup, English default, one own module, no remote WASM, screenshots, synchronous loader conformance and key DOCX/XLSX editor workflows. |
 | `serve` | Read-only loopback HTTP server with fixed routes, GET/HEAD, bounded workers/headers and traversal/symlink rejection. |
@@ -262,3 +263,53 @@ incomplete and ineligible for release. Node/npm/npx denial fixtures recorded no
 invocation throughout this validation. The strict audit still fails as expected:
 28 native equivalents are available, while the retained historical execution
 paths and complete release/site/host workflows still require migration.
+
+The following increment adds 21 unchanged source suites and 2,063 assertions,
+bringing default UTC coverage to 45 suites and 15,637 checks. These cover
+comments, links, search, images, printing, drawing history/SVG/previews, strict
+Markdown, invitations, sparse canvas cells, XLSX canvas round trips and formula
+packs. A candidate undo suite triggered its real store timer and was retained
+as unported; no timer stub or suppressed failure was added.
+
+Journal, gantt, calculator and trail now retain their four complete original
+timezone loops: 5 + 5 + 4 + 4 cases. Each case receives a fresh worker with real
+Date/Intl timezone behavior. Six-zone Chrome controls check winter/summer and
+half-hour DST offsets, an incorrect-zone failure and clean UTC isolation. Exact
+loop translations preserve every argument and the trail bundling recipe;
+unsupported variants and non-shell Unicode/vertical whitespace are refused.
+
+`site-host --tree DIRECTORY` stages all four original host files locally.
+Ten native integration tests include 95 original-function oracle cases and
+190 exact output/normal-refusal comparisons. Native link/path/inherited-MIME-key
+refusals are separate hardening controls. Actual CLI staging of the native
+landing assets passed; it generated routing, headers and unchanged authored
+host templates. This is not publication or the full historical site-routing rig.
+
+Native child/provider reports now carry observed process-tree RSS. Windows
+assigns suspended roots to their owned jobs before verified resume; immediate
+children, early helper exit/reparenting, unrelated-process exclusion, timeout
+and cancellation controls passed. Clean measured jobs can learn bounded
+identity/semantic-keyed reservation estimates. Failed, flaky, rerun, dry or
+invalidated evidence cannot learn. Linux observations remain explicitly
+incomplete and do not learn because detached ownership is unfinished; macOS is
+unmeasured. Reservations are scheduling estimates, not OS limits or cached
+test passes; an oversized job runs alone.
+
+Final verification of this increment on Windows, 2026-12-02: 218 ordinary CLI
+tests, four explicit Chrome controls/oracles, fmt and strict Clippy passed.
+The optimized CLI rebuilt and checked all eight independent app payloads and
+the converter. Every application HTML remained byte-identical to the previously
+browser-verified build. Isolated execution at `a4f66365` passed 17 providers and
+five commands: 45 UTC suites plus 18 timezone cases, 17,492 original assertions
+in total. Staged/source hashes matched and diagnostics were empty. All five
+commands produced complete sampled observations, with observed peaks ranging
+from 517.5 to 941.5 MiB; five reservation records were learned. A following dry
+run loaded all five, issued no execution/release success and left the cache
+byte-identical. Node/npm/npx denial fixtures recorded no invocation. The local
+Rust preview returned HTTP 200.
+
+The strict audit remains intentionally failing: 49 equivalents are available,
+while the 614-rig historical collection, remaining CI/action paths, shared
+machine/nested-mutant scheduling and complete release/site/host orchestration
+are not fully migrated. No historical regression gate was removed, no signing
+key was accessed, and no release or remote publication occurred.

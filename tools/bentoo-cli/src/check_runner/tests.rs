@@ -46,7 +46,7 @@ fn repository() -> evidence::Temp {
     );
     temp
 }
-fn step(run: &str) -> Step {
+pub(super) fn step(run: &str) -> Step {
     Step {
         id: "fixture#1".into(),
         legacy_id: "fixture#1".into(),
@@ -130,6 +130,11 @@ fn exact_commands_never_credit_partial_shells_or_variants() {
         "node scripts/test-unknown.ts",
         "npm test",
         "node $(echo scripts/test-type-math.ts)",
+        "node\u{a0}scripts/test-type-math.ts",
+        "node\u{b}scripts/test-type-math.ts",
+        "node\u{c}scripts/test-type-math.ts",
+        "\u{a0}node scripts/test-type-math.ts",
+        "tools/bentoo-cli/target/release/bentoo test-scripts\u{c}--all",
     ] {
         let (native, blocked) = translate(&step(run), Mode::Affected);
         assert!(native.is_none(), "{run}");
