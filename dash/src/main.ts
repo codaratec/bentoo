@@ -116,6 +116,7 @@ import { buildChartEditor } from './chartedit.ts'
 import { readCell } from './store.ts'
 import { hiddenSet } from './rowcol.ts'
 import { FUNCTIONS, dependencies, recalc, formulaSyntax, formulaRuntimeStats, type FormulaSyntaxProblem } from './formula.ts'
+import { filterRuntimeStats } from './filter.ts'
 import { functionPicker } from './fnpicker.ts'
 import { buildScene, defaultViz3d, mountViz3d, VIZ_TITLE, VIZ_KIND_LABEL, type Viz3dBinding, type Viz3dKind } from './viz3d.ts'
 
@@ -2546,6 +2547,7 @@ function boot(doc: DashDoc, repaired: number, frozen?: 'policy' | 'version', sav
     addComment: () => comments.commentOnSelection(),
     stats: () => ({ rows: rowCount(store.doc), bytes: docBytes(store.doc), budget: docBudget(canWriteInPlace()) }),
     formulaRuntime: () => formulaRuntimeStats(),
+    filterRuntime: () => filterRuntimeStats(),
   }
 }
 
