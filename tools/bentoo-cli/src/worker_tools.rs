@@ -116,6 +116,19 @@ impl VerifiedTool {
     }
 }
 pub fn prepare(root: &Path, install_missing: bool) -> io::Result<VerifiedTool> {
+    prepare_with_source(root, install_missing, None)
+}
+/// Import only the fixed host profile's official source archive. The file is
+/// data, never a discovered executable or a substitute unlocked tool profile.
+/// Explicit archive validation remains read-only even when a valid cache exists.
+pub fn prepare_from_archive(root: &Path, archive: &Path) -> io::Result<VerifiedTool> {
+    prepare_with_source(root, true, Some(archive))
+}
+fn prepare_with_source(
+    root: &Path,
+    install_missing: bool,
+    archive_path: Option<&Path>,
+) -> io::Result<VerifiedTool> {
     let platform = platform()?;
     let root = crate::deck_assets::checked_direct_path(root)?;
     let lock = lock(&root)?;
@@ -127,17 +140,43 @@ pub fn prepare(root: &Path, install_missing: bool) -> io::Result<VerifiedTool> {
         .clone();
     let parent = root.join("tools/bentoo-cli/.cache/worker-tools");
     let destination = parent.join(format!("workerd-{VERSION}-{}", profile.platform));
-    if std::fs::symlink_metadata(&destination).is_err_and(|e| e.kind() == io::ErrorKind::NotFound) {
+    let missing = match std::fs::symlink_metadata(&destination) {
+        Ok(_) => false,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => true,
+        Err(e) => return Err(e),
+    };
+    // A local archive is never a repair route. Reject an existing bad bundle
+    // before reading the optional input, and hold its directory during admission.
+    let existing = if archive_path.is_some() && !missing {
+        let directory = crate::native_file_ops::hold_directory(&destination)?;
+        let receipt = cache::verify(directory.path(), &profile, &lock)?;
+        Some((directory, receipt))
+    } else {
+        None
+    };
+    let local = archive_path
+        .map(|path| local_archive(path, &profile))
+        .transpose()?;
+    if missing {
         if !install_missing {
             return Err(io::Error::new(io::ErrorKind::NotFound,"locked native workerd cache is absent; read-only preparation never creates/downloads/repairs it"));
         }
         let directory = crate::artifact_output::ensure_directory(&parent)?;
         directory.check()?;
-        let bytes = download(&profile)?;
+        let bytes = match local {
+            Some(bytes) => bytes,
+            None => download(&profile)?,
+        };
         cache::install(&root, &directory, &destination, &profile, &lock, &bytes)?;
     }
-    let directory = crate::native_file_ops::hold_directory(&destination)?;
-    let trusted = cache::verify(directory.path(), &profile, &lock)?;
+    let (directory, trusted) = match existing {
+        Some(value) => value,
+        None => {
+            let directory = crate::native_file_ops::hold_directory(&destination)?;
+            let trusted = cache::verify(directory.path(), &profile, &lock)?;
+            (directory, trusted)
+        }
+    };
     let executable = directory.path().join(&profile.executable);
     #[cfg(windows)]
     let image = {
@@ -162,6 +201,21 @@ pub fn prepare(root: &Path, install_missing: bool) -> io::Result<VerifiedTool> {
     };
     out.verify()?;
     Ok(out)
+}
+fn local_archive(path: &Path, profile: &Profile) -> io::Result<Vec<u8>> {
+    let bytes = crate::home_web_serve::read_verified_file(path, ARCHIVE_LIMIT as u64)?.ok_or_else(
+        || {
+            io::Error::new(
+                io::ErrorKind::NotFound,
+                "explicit native workerd archive is absent",
+            )
+        },
+    )?;
+    sri(&bytes, profile)?;
+    // Inspect with no extraction destination. SRI, all three regular members,
+    // metadata, architecture/native header and bounds precede every cache write.
+    archive::inspect(&bytes, profile, None)?;
+    Ok(bytes)
 }
 fn platform() -> io::Result<&'static str> {
     match (std::env::consts::OS, std::env::consts::ARCH) {
@@ -244,7 +298,6 @@ fn download(profile: &Profile) -> io::Result<Vec<u8>> {
         ));
     }
     let client = reqwest::blocking::Client::builder()
-        .no_proxy()
         .redirect(reqwest::redirect::Policy::none())
         .connect_timeout(Duration::from_secs(10))
         .timeout(Duration::from_secs(300))

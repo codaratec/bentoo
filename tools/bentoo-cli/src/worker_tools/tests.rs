@@ -278,3 +278,91 @@ fn workerd_real_profile_archive_and_installed_image_match() {
     );
     println!("native workerd source SRI/exact three members/native image/installed hashes verified: {} {}",tool.receipt.package,tool.version);
 }
+#[test]
+fn workerd_explicit_archive_wrong_sri_never_creates_a_cache_or_changes_input() {
+    let owned = fixture();
+    let input = owned.path.join("explicit-not-official.tgz");
+    fs::write(&input, b"not the fixed official SRI archive").unwrap();
+    let before = footprint(&owned.path);
+    let error = match prepare_from_archive(&owned.path, &input) {
+        Err(error) => error,
+        Ok(_) => panic!("unlocked local data must not become an executable"),
+    };
+    assert!(
+        error.to_string().contains("fixed SRI"),
+        "unexpected refusal: {error}"
+    );
+    assert_eq!(before, footprint(&owned.path));
+    assert!(!owned.path.join("tools/bentoo-cli/.cache").exists());
+    let missing = owned.path.join("absent.tgz");
+    let error = match prepare_from_archive(&owned.path, &missing) {
+        Err(error) => error,
+        Ok(_) => panic!("missing archive must not fall back to network"),
+    };
+    assert_eq!(error.kind(), io::ErrorKind::NotFound);
+    assert_eq!(before, footprint(&owned.path));
+}
+#[test]
+fn workerd_local_archive_exact_member_and_native_checks_are_read_only() {
+    let owned = fixture();
+    let input = owned.path.join("synthetic-structural-only.tgz");
+    for mutation in [
+        "valid structural fixture",
+        "unknown member",
+        "node text instead of image",
+    ] {
+        let mut profile = selected();
+        let mut rows = members(&profile);
+        match mutation {
+            "unknown member" => rows.push(("package/unknown".into(), vec![1], b'0', 0o644)),
+            "node text instead of image" => rows[0].1 = b"#!/usr/bin/env node\n".to_vec(),
+            _ => {}
+        }
+        let bytes = archive(&mut profile, &rows);
+        fs::write(&input, &bytes).unwrap();
+        let before = footprint(&owned.path);
+        let result = local_archive(&input, &profile);
+        if mutation == "valid structural fixture" {
+            assert_eq!(result.unwrap(), bytes);
+        } else {
+            assert!(result.is_err(), "{mutation}");
+        }
+        assert_eq!(
+            before,
+            footprint(&owned.path),
+            "archive data inspection must never extract/write"
+        );
+    }
+    // A synthetic profile exists only in this unit fixture. The public API
+    // always uses the compiled immutable profile and never executes this data.
+    assert!(!owned.path.join("tools/bentoo-cli/.cache").exists());
+}
+#[test]
+fn workerd_explicit_archive_cannot_repair_or_adopt_an_existing_bad_cache() {
+    let owned = fixture();
+    let profile = selected();
+    let destination = owned.path.join(format!(
+        "tools/bentoo-cli/.cache/worker-tools/workerd-{VERSION}-{}",
+        profile.platform
+    ));
+    fs::create_dir_all(&destination).unwrap();
+    fs::write(
+        destination.join("sentinel"),
+        b"must not replace or remove unknown existing cache",
+    )
+    .unwrap();
+    let input = owned.path.join("untrusted-local.tgz");
+    fs::write(&input, b"not an archive").unwrap();
+    let before = footprint(&owned.path);
+    for archive in [&input, &owned.path.join("not-even-opened.tgz")] {
+        let error = match prepare_from_archive(&owned.path, archive) {
+            Err(error) => error,
+            Ok(_) => panic!("existing bad cache must remain refused"),
+        };
+        assert!(
+            error.to_string().contains("unknown/duplicate entry"),
+            "bad-cache verification must precede local archive admission: {error}"
+        );
+        assert_eq!(before, footprint(&owned.path));
+    }
+}

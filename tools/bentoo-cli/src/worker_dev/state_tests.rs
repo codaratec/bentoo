@@ -23,6 +23,7 @@ fn options(path: PathBuf, service: &str) -> Options {
         prepare_only: true,
         duration_ms: None,
         vars: None,
+        runtime_archive: None,
     }
 }
 fn parse(args: &[&str]) -> io::Result<Options> {
@@ -40,6 +41,43 @@ fn worker_options_are_explicit_loopback_and_fail_closed() {
     let selected = parse(&["worker-dev", "--service", "sync", "--state", name]).unwrap();
     assert_eq!(selected.port, 8787);
     assert!(selected.watch && !selected.no_download && !selected.prepare_only);
+    assert!(selected.runtime_archive.is_none());
+    let archive = fixture.path.join("explicit-source.tgz");
+    let archive = archive.to_str().unwrap();
+    let offline = parse(&[
+        "worker-dev",
+        "--service",
+        "sync",
+        "--state",
+        name,
+        "--no-download",
+        "--runtime-archive",
+        archive,
+    ])
+    .unwrap();
+    assert!(offline.no_download);
+    assert_eq!(offline.runtime_archive, Some(PathBuf::from(archive)));
+    assert!(parse(&[
+        "worker-dev",
+        "--service",
+        "sync",
+        "--state",
+        name,
+        "--runtime-archive"
+    ])
+    .is_err());
+    assert!(parse(&[
+        "worker-dev",
+        "--service",
+        "sync",
+        "--state",
+        name,
+        "--runtime-archive",
+        archive,
+        "--runtime-archive",
+        archive
+    ])
+    .is_err());
     assert_eq!(
         selected.host,
         "127.0.0.1".parse::<std::net::IpAddr>().unwrap()
