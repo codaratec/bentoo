@@ -18,6 +18,8 @@ use std::{
     time::{Duration, Instant},
 };
 mod http;
+// This one-route shell server is also a rejecting proxy for child contexts.
+pub(crate) use http::Server as OfflineShell;
 const LIMIT: u64 = 128 * 1024 * 1024;
 const BINDING: &str = "__bentooPinsViolationNative";
 // The original /i regex has no /u flag: ASCII word boundaries/case folding.

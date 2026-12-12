@@ -245,8 +245,8 @@ impl Snapshot {
         let current = members(&self.stage)?;
         if self.stage_entries.iter().any(|e| !current.contains(e))
             || current.iter().any(|e| {
-                !self.stage_entries.contains(e)
-                    && !(e.kind == Kind::File
+                !(self.stage_entries.contains(e)
+                    || (e.kind == Kind::File
                         && matches!(
                             e.name.as_str(),
                             "probe.js"
@@ -254,7 +254,7 @@ impl Snapshot {
                                 | "probe-meta.json"
                                 | "esbuild"
                                 | "esbuild.exe"
-                        ))
+                        )))
             })
         {
             return Err(invalid(
@@ -611,7 +611,7 @@ mod tests {
         .unwrap();
         (stage, root, output)
     }
-    fn entry(stage: &Path, source: &str) -> PathBuf {
+    fn make_entry(stage: &Path, source: &str) -> PathBuf {
         let path = stage.join("probe.js");
         fs::write(&path, source).unwrap();
         path
@@ -653,7 +653,7 @@ mod tests {
             )
             .unwrap();
             let snapshot = Snapshot::capture(&root, &output).unwrap();
-            let entry = entry(&output, source);
+            let entry = make_entry(&output, source);
             snapshot
                 .admit_graph(Path::new("unused-native-compiler"), &entry)
                 .unwrap();
@@ -687,7 +687,7 @@ mod tests {
         ] {
             let (_owned, root, output) = fixtures();
             let snapshot = Snapshot::capture(&root, &output).unwrap();
-            let entry = entry(&output, source);
+            let entry = make_entry(&output, source);
             assert!(
                 snapshot
                     .admit_graph(Path::new("must-not-execute"), &entry)
@@ -697,7 +697,7 @@ mod tests {
         }
         let (_owned, root, output) = fixtures();
         let snapshot = Snapshot::capture(&root, &output).unwrap();
-        let entry = entry(
+        let entry = make_entry(
             &output,
             "const code='//# sourceMappingURL=../../outside.map';import './slides/src/first.ts';",
         );
@@ -712,7 +712,7 @@ mod tests {
         )
         .unwrap();
         let snapshot = Snapshot::capture(&root, &output).unwrap();
-        let entry = entry(&output, "import './slides/src/theme.css';");
+        let entry = make_entry(&output, "import './slides/src/theme.css';");
         snapshot.admit_graph(Path::new("unused"), &entry).unwrap();
         let (_owned, root, output) = fixtures();
         fs::write(
@@ -721,7 +721,7 @@ mod tests {
         )
         .unwrap();
         let snapshot = Snapshot::capture(&root, &output).unwrap();
-        let entry = entry(&output, "import './slides/src/first.ts';");
+        let entry = make_entry(&output, "import './slides/src/first.ts';");
         assert!(snapshot.admit_graph(Path::new("unused"), &entry).is_err());
     }
     #[test]

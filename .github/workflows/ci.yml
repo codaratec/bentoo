@@ -94,10 +94,18 @@ jobs:
           cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml release_artifacts -- --include-ignored
           cargo clippy --locked --manifest-path tools/bentoo-cli/Cargo.toml --all-targets -- -Dwarnings
           cargo test --locked --manifest-path runtime/Cargo.toml --workspace
+      - name: Build the native CLI before checking reviewed source graphs
+        run: cargo build --release --locked --manifest-path tools/bentoo-cli/Cargo.toml
+      # These rigs approve complete original module bytes, including committed
+      # generated WASM data. Check that reviewed graph before build --all can
+      # legitimately regenerate it with another Rust toolchain/host. Fresh
+      # runtime ABI, Rust differential and browser checks still follow the build.
+      - name: Native original source file suites
+        run: tools/bentoo-cli/target/release/bentoo test-source-files --all
+      - name: Native source file capability controls
+        run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo source_file_tests -- --include-ignored
       - name: Build every app and converter from clean sources
-        run: |
-          cargo build --release --locked --manifest-path tools/bentoo-cli/Cargo.toml
-          tools/bentoo-cli/target/release/bentoo build --all
+        run: tools/bentoo-cli/target/release/bentoo build --all
       - name: Check native shells and real offline editors
         run: tools/bentoo-cli/target/release/bentoo check --all --browser
       - name: Native CI registration and tier contracts
@@ -116,10 +124,6 @@ jobs:
         run: tools/bentoo-cli/target/release/bentoo test-scripts --test sync-spaces --seeds 250 --steps 80 --actors 4
       - name: Native type 250 seed convergence
         run: tools/bentoo-cli/target/release/bentoo test-scripts --test sync-type --seeds 250 --steps 80 --actors 4
-      - name: Native original source file suites
-        run: tools/bentoo-cli/target/release/bentoo test-source-files --all
-      - name: Native source file capability controls
-        run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo source_file_tests -- --include-ignored
       - name: Native strict generated-input build
         run: tools/bentoo-cli/target/release/bentoo build-checked --all
       - name: Native app semantic typechecks
@@ -153,6 +157,12 @@ jobs:
           cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo site_verify::oracle:: -- --ignored --test-threads=1
       - name: Native home library three-origin server
         run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo home_web_serve -- --ignored --test-threads=1
+      - name: Native document authoring checks and actual slide image exports
+        run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo deck_check -- --ignored --test-threads=1
+      - name: Native sign-in worker host and complete original local adapter
+        run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo signin_serve -- --ignored --test-threads=1
+      - name: Native home and identity hosting complete source policy oracles
+        run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo home_hosting -- --ignored --test-threads=1
       - name: Native home library build policy and offline outputs
         # Ordinary journal/server/inventory controls already ran in cargo test;
         # this step adds every browser/tool-dependent test without repeating them.

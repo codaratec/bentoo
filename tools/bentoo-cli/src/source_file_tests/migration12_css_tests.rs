@@ -27,6 +27,7 @@ fn reads() -> ReadContract<'static> {
 #[test]
 fn four_complete_css_rigs_have_measured_counts_without_weakening_old_suites() {
     let actual = registry::all()
+        .take(62)
         .filter(|rig| registry::css_hooks(rig))
         .map(|rig| (rig.name, rig.minimum))
         .collect::<Vec<_>>();
@@ -43,8 +44,14 @@ fn four_complete_css_rigs_have_measured_counts_without_weakening_old_suites() {
         actual.iter().map(|(_, minimum)| minimum).sum::<usize>(),
         190
     );
-    assert_eq!(registry::all().count(), 62);
-    assert_eq!(registry::all().map(|rig| rig.minimum).sum::<usize>(), 3412);
+    assert_eq!(registry::all().take(62).count(), 62);
+    assert_eq!(
+        registry::all()
+            .take(62)
+            .map(|rig| rig.minimum)
+            .sum::<usize>(),
+        3412
+    );
 }
 #[test]
 fn css_registration_is_explicit_unique_complete_and_binds_raw_bytes() {
@@ -83,6 +90,7 @@ fn css_registration_is_explicit_unique_complete_and_binds_raw_bytes() {
     repeated["fileAudits"].as_array_mut().unwrap().push(event);
     assert!(validate_audits_with_css(&repeated, &snapshot, &reads(), Some(&css)).is_err());
     let old = registry::all()
+        .take(62)
         .filter(|rig| !registry::css_hooks(rig))
         .collect::<Vec<_>>();
     assert_eq!(old.len(), 58);

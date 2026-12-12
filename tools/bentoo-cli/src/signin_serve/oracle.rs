@@ -45,7 +45,7 @@ fn original(root: &Path, stage: &Path, exe: &Path) -> String {
     }
     let out = stage.join("original-local.mjs");
     let mut args = vec![
-        format!("--inject={}", stage.join("adapter.mjs").display()),
+        format!("--inject:{}", stage.join("adapter.mjs").display()),
         "--define:import.meta.url=\"file:///original/server/signin/local.mjs\"".into(),
     ];
     for (name, file) in [
