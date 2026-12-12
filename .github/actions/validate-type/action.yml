@@ -296,3 +296,11 @@ runs:
     - name: Type DOCX offline file import, undo and encrypted reopen
       shell: bento-step {0}
       run: node scripts/test-type-docx-browser.mjs
+
+    - name: Type Rust layout and pagination differential fixtures
+      shell: bento-step {0}
+      run: node scripts/test-type-rust-pagination.ts
+
+    - name: Type packaged Rust pagination and font measurements
+      shell: bento-step {0}
+      run: node scripts/test-type-rust-pagination-browser.mjs

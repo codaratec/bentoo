@@ -18425,3 +18425,30 @@ and iOS public release-history prebuild validation also receive native paths.
 Retain the supported Node regression and release tooling and its existing
 coverage. The optional native development route is not a claim that every
 editor engine is already Rust-only.
+
+## 2026-12-02 — migrate complete business engines behind measured host boundaries
+
+Continue the maintainer-authorized migration inside each application's own
+crate: dash's parser, vector evaluator, existing function library and column
+recalculation; type's geometry, paragraph rules and complete pagination
+fixpoint; draw's two format-frozen routing rules. Do not add a suite module or
+ship another app's binary. Keep file identities, format identifiers and the
+plaintext document/splice contract unchanged.
+
+Browser-owned primitives remain explicit: exact DOM/font/footnote measurements,
+input inference, Intl/Unicode tables and local-clock conversion. They supply
+measurements or lexical data, never another formula evaluator or page planner.
+Routing supplies only endpoint geometry and the current spatial query's
+bounded answers. Exact callback order, search work and page-note remeasurement
+order are compatibility behavior, not implementation details to approximate.
+
+The original implementations remain frozen references for differential tests
+and whole-operation recovery. A budget, unsupported value or lost response
+must not turn into a plausible partial result or a new document mutation.
+Pagination sessions use client-owned handles and unconditional cleanup. Formula
+recalculation applies only a complete result, and tagged values preserve
+nonfinite numbers, signed zero, errors and UTF-16 units. Numeric sorts containing
+NaN use the reference path because the original comparator is not a total
+order. Test ordinary feature execution through the actual embedded WASM, and
+test these recovery cases independently so a compatibility fallback cannot
+mask an incomplete port.

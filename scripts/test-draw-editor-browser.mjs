@@ -1032,14 +1032,14 @@ try {
     }))
     const before = await doc()
     await p.click('button.bkm-trigger[aria-label="More"]')
-    await p.getByRole('menuitem', { name: 'About bento/draw' }).click()
+    await p.getByRole('menuitem', { name: 'About bentoo/draw' }).click()
     await p.selectOption('.d-lang select', 'de')
     await frames(p)
     const de = await names()
     const again = await p.evaluate(() => [document.querySelector('[role="dialog"] h2')?.textContent, document.querySelector('.d-lang select')?.value])
     ok(de.lang === 'de' && /Rückgängig/.test(de.undo) && de.save === 'Speichern' && de.shapes === 'Formen' && de.canvas === 'Zeichenfläche' && de.item === 'Validate cart, Prozess',
       `choosing German in About changes the words already on screen (${JSON.stringify(de)})`)
-    ok(/Über bento\/draw/.test(again[0] ?? '') && again[1] === 'de', `the dialog comes back in German (${JSON.stringify(again)})`)
+    ok(/Über bentoo\/draw/.test(again[0] ?? '') && again[1] === 'de', `the dialog comes back in German (${JSON.stringify(again)})`)
     const state = await p.evaluate(() => ({ depth: window.bento.store.undoDepth, dirty: window.bento.store.dirty }))
     const html = await p.evaluate(() => window.bento.file())
     ok(await doc() === before && state.depth === 0 && !state.dirty && /^<!DOCTYPE html>\s*<html lang="en">/.test(html),
@@ -1238,7 +1238,7 @@ try {
       await p.getByRole('menuitem', { name }).click()
       await p.waitForSelector(card)
     }
-    await dialog('About bento/draw'); seen.about = await words(p, card); await shut()
+    await dialog('About bentoo/draw'); seen.about = await words(p, card); await shut()
     await dialog('Replace from JSON…'); seen.replace = await words(p, card); await shut()
     await dialog('Protect with a password…')
     await p.locator(`${card} .d-primary`).click()
@@ -1737,7 +1737,7 @@ try {
     await p.keyboard.press('Escape')
     const threw = await p.evaluate((j) => { try { window.bento.loadDoc(j); return 'took it' } catch (e) { return e.message } }, newer)
     const s1 = await state(p)
-    ok(/newer bento\/draw/.test(told) && /newer/.test(threw) && await p.evaluate(() => JSON.stringify(window.bento.doc)) === open && s1.depth === depth0 && !s1.ro,
+    ok(/newer bentoo\/draw/.test(told) && /newer/.test(threw) && await p.evaluate(() => JSON.stringify(window.bento.doc)) === open && s1.depth === depth0 && !s1.ro,
       `Replace from JSON and bento.loadDoc refuse it, say why, and change nothing (${JSON.stringify([told, threw, s1])})`)
     const file3 = join(dir, 'rules3.bento.html')
     const own = await p.evaluate(() => window.bento.file())

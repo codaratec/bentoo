@@ -40,6 +40,12 @@ export const TIERS = ['fast', 'full', 'deep']
 
 /** @type {Entry[]} */
 export const ENTRIES = [
+  { rig: 'test-dash-rust-formula.ts', tier: 'fast', why: 'actual independent dash WASM compared with the original parser/evaluator/recalc engine, shaped values and explicit budget/recovery controls' },
+  { rig: 'test-dash-rust-formula-browser.mjs', tier: 'full', why: 'packaged spreadsheet trusted edits, live Rust diagnostics, formulas, history and self-save/reopen with one own WASM and no network' },
+  { rig: 'test-type-rust-pagination.ts', tier: 'fast', why: 'actual independent type WASM preserves layout geometry, exact footnote fixpoint measurement order, deferral, guards and lost-reply cleanup' },
+  { rig: 'test-type-rust-pagination-browser.mjs', tier: 'full', why: 'packaged word processor pagination compared with original over real Range/font/note measurements, input/IME and fault recovery' },
+  { rig: 'test-draw-rust-routing.ts', tier: 'fast', why: 'both frozen routing rules in the actual embedded draw WASM compared with original paths, query order, work budgets and recovery' },
+  { rig: 'test-draw-rust-routing-browser.mjs', tier: 'full', why: 'real packaged Canvas and saved Scene routes execute the independent draw module with exact golden paths and no network' },
   { rig: 'test-dash-session-replace.ts', tier: 'fast', why: 'real Store and BroadcastChannel document replacement re-adopts identities, positions and retained Excel source state before local edits' },
   { rig: 'test-dash-xlsx-style-overlay.ts', tier: 'fast', why: 'granular source-style edits preserve original font size, face, themes, borders, alignment, protection, inheritance and unknown extension data' },
   { rig: 'test-dash-xlsx-edits.ts', tier: 'fast', why: 'real Grid/Store content replacement, preserved Excel source and cache updates, one-step undo, paste/find/fill/dropdown and computed-column guards' },

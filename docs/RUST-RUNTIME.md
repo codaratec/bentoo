@@ -38,9 +38,9 @@ in [FEATURES.md](FEATURES.md).
 | --- | --- | --- |
 | slides | Full-document snapshot history, undo/redo, view reconciliation and slide navigation. | Editing commands and controls, rich text/IME, render/animation/presentation, validation, persistence and collaboration. |
 | spaces | Page/block indexes, backlinks, parent resolution and descendants with cached identity/link projections. Browser Maps retain original page/block objects. | Link lexing, scoped history and typing runs, block editor, Markdown, rendering, persistence and collaboration. |
-| dash | Visible-cell status summaries: count, blanks, numeric count, sum, average, min/max with original accumulation order and IEEE overflow. | Numeric input lexing, formulas/recalculation, filters/sort, pivots, SQL, grid, patch history, import/export and collaboration. |
-| type | Structural units and block movement/drop planning, keeping tables, mixed lists and captions together. Plans map back to original blocks. | Pagination, text input, tracked changes/comments, citations/math, scoped history, persistence and collaboration. |
-| draw | Stateful uniform-grid spatial index used by canvas culling/hit testing and scene obstacle lookup; insert/move/delete/get/query/clear with original UTF-16 order. | SVG/DOM editing, routing, geometry outside this index, patch history, formats, persistence and password UI. |
+| dash | Formula lexer/parser, function aliases, scalar/vector evaluation, all 123 existing function names, range shapes/hidden masks, dependency analysis and dataset column recalculation; canonical date arithmetic and visible-cell status summaries. | Input/import inference and Intl/Unicode/local-clock primitives, cell/structured-reference binding and spill placement, filters/sort, pivots, SQL, grid, patch history, import/export and collaboration. |
+| type | Structural units and block movement/drop planning; page/paragraph geometry and properties, line atomization, page-break selection and complete footnote pagination fixpoint. Plans map back to original blocks and exact measured lines. | DOM Range/font/image/note measurement, text input, tracked changes/comments, citations/math, scoped history, persistence and collaboration. |
+| draw | Stateful uniform-grid spatial index; both format-frozen connector routing rules, anchors, rotation, elbows/curves, obstacle search, route bounds, label position and route-distance hit geometry. | Kind registry/hull projection, SVG/DOM editing, patch history, formats, persistence and password UI. |
 | form | Conditional display/visible pages and questions, answer cleaning, quiz scoring, validation and builder lint. | Exact ECMAScript lexical normalization, browser URL validation, results/export UI, encryption, collector and Store history. |
 | mail | Reference-based conversation union/find and stable ordering, including missing references and separate trash/spam namespaces. Browser maps plans to original message/folder objects. | MIME/mbox/ICS handling, reader/compose/calendar, search, structural history and persistence. |
 | talk | Thread roots/membership/summaries, reaction groups, pins and unread/mention counts. File pools and message bodies do not cross the bridge. | Message authoring/formatting/search, DOM UI, timestamps, persistence, crypto and live transport. |
@@ -73,6 +73,30 @@ membership budgets before mutation. Large dash selections keep their original
 streaming aggregate implementation; smaller selections cross the ABI once.
 JSON-incompatible business inputs retain their original behavior.
 
+Formula values use tagged nonfinite numbers, signed zero, errors and UTF-16
+units rather than losing them through JSON. Browser input inference, locale
+formatting, Unicode case tables and the viewer's frozen local clock are
+explicit projections; parsing, operators, function dispatch and recalculation
+remain in Rust. A whole evaluation is replayed in the retained engine before
+any recalculation mutation if the host is unavailable or the per-request
+intermediate/text budget is exceeded. NaN-containing numeric sorts retain the
+original engine's ordering: its comparator is not a total order and must never
+reach Rust's sort routine. These compatibility cases are tested separately from
+ordinary formulas, which must report actual Rust calls.
+
+Pagination projects line boxes and note marks once, then Rust requests the
+exact note lists the browser must measure. No additive estimate replaces a
+freshly numbered footnote block. Client-owned handles are disposed in `finally`,
+including lost start/advance replies; retained sessions are bounded globally
+by count, entries and bytes. A failure restarts from the same geometry and
+reuses only the matching prefix of exact measurements.
+
+Draw routing projects two endpoint geometries and the existing spatial
+callback's answers, not the complete document on every pointer move. Rust
+replays the deterministic query tape until a complete route is available.
+Candidate/query/byte limits and lost replies preserve the original route and
+work-budget behavior through an atomic compatibility path.
+
 ## Build and verification
 
 The native eight-app source build, typecheck, shell checks, browser driver and
@@ -97,6 +121,12 @@ node scripts/test-rust-runtime.ts
 node scripts/test-rust-apps.ts
 node scripts/test-form-rust-runtime.ts
 node scripts/test-spaces-rust-runtime.ts
+node scripts/test-dash-rust-formula.ts
+node scripts/test-dash-rust-formula-browser.mjs
+node scripts/test-type-rust-pagination.ts
+node scripts/test-type-rust-pagination-browser.mjs
+node scripts/test-draw-rust-routing.ts
+node scripts/test-draw-rust-routing-browser.mjs
 node talk/tests/runtime-parity.mjs
 node mail/tests/runtime-threads-parity.mjs
 cd slides
@@ -121,25 +151,42 @@ avoid shipping another editor's business code in each file. Their sizes and the
 compressed HTML sizes still include Rust/JSON and browser bridge costs. Measure
 serialization and hot input paths before moving more work across the ABI.
 
-Measured local build on 2026-12-01 (KiB rounded, excluding later user assets):
+Measured local build on 2026-12-02 (KiB rounded, excluding later user assets):
 
 | App | Own WASM | Single compressed HTML |
 | --- | ---: | ---: |
-| slides | 242 KiB | 801 KiB |
-| spaces | 250 KiB | 567 KiB |
-| dash | 225 KiB | 715 KiB |
-| type | 243 KiB | 428 KiB |
-| draw | 298 KiB | 297 KiB |
-| form | 299 KiB | 304 KiB |
-| talk | 298 KiB | 299 KiB |
-| mail | 254 KiB | 288 KiB |
+| slides | 240 KiB | 799 KiB |
+| spaces | 249 KiB | 566 KiB |
+| dash | 652 KiB | 968 KiB |
+| type | 351 KiB | 487 KiB |
+| draw | 423 KiB | 371 KiB |
+| form | 299 KiB | 305 KiB |
+| talk | 296 KiB | 298 KiB |
+| mail | 252 KiB | 288 KiB |
 
-The integrated workspace passed 46 native Rust tests and strict clippy, all
-eight app typechecks/builds/shell gates, actual embedded ABI/host/differential
-fixtures, the eight offline browser loads and packaged-payload isolation with
-32 negative variants. Existing interaction checks include slides save/reopen,
-draw drag/connector/undo (22), form password flow (35), and the full talk browser
-suite (191). Existing spaces scoped undo and restore rigs also remain green.
+The integrated workspace passed 66 native Rust tests and strict clippy, all
+eight app typechecks (TypeScript 5.8 and native 7), builds and shell gates,
+actual embedded ABI/host/differential fixtures, eight offline browser loads and
+packaged-payload isolation with 32 negative variants. The formula engine passed
+8,901 differential/boundary checks; its trusted browser edit/undo/save/reopen
+flow reported 143 Rust calls and zero compatibility calls. Finite numeric
+comparisons allow a relative tolerance of 1e-12; signed zero, errors and their
+diagnostics are checked exactly.
+
+Type passed 4,854 layout/pagination checks, a 157-page real-font/footnote browser
+comparison, DOCX import/review/undo/save/reopen (45) and password flows (52).
+Draw passed 55,294 differential assertions including 4,800 generated routes,
+137 packaged routing checks and the complete editor interaction rig (174).
+These include unavailable/lost-reply recovery separately from normal execution.
+
+The static export was refreshed and exercised through local Nginx: all eight
+HTTP app links, English default, one own module per editor, slides presentation
+and persisted language, actual Word chooser/import and original Excel
+chart/image/comment/VML/table/macro retention passed. The deployed directory
+contains browser files and a checksum manifest; no Node service is involved.
+`check.mjs --affected` selects zero local steps on Windows because its reached
+fast jobs require Linux. The explicit checks above were run independently;
+this is not a claim that the Linux release sweep or other browser engines ran.
 
 The next feature update added type password protection/offline unlock (52
 browser checks), draw page/selection PNG (nine actual downloads with pixel

@@ -111,3 +111,11 @@ runs:
       # rasterizer must never fetch resources or alter the source document.
       shell: bento-step {0}
       run: node scripts/test-draw-png-browser.mjs
+
+    - name: Draw Rust routing differential fixtures
+      shell: bento-step {0}
+      run: node scripts/test-draw-rust-routing.ts
+
+    - name: Draw packaged Rust routing interactions
+      shell: bento-step {0}
+      run: node scripts/test-draw-rust-routing-browser.mjs
