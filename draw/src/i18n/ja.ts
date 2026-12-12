@@ -246,4 +246,8 @@ export const ja: Catalog = {
   "Connectors will go around shapes and meet turned shapes where they are drawn. Lines on every page may move. Your corners stay where you put them, and Undo puts it all back.": "コネクタは図形を避けて通り、回転した図形には見たとおりの位置でつながります。すべてのページで線の位置が変わることがあります。自分で置いた角はそのまま残り、「元に戻す」ですべて元に戻せます。",
   "Once saved, older versions of bento/draw open this drawing read-only and may draw its connectors differently.": "保存すると、古いバージョンの bentoo/draw ではこの図面が読み取り専用で開き、コネクタの線が違って見えることがあります。",
   "That drawing was made by a newer bento/draw, so it cannot replace this one here. Nothing was changed. Opened as its own file, it can be viewed.": "その図面は新しい bentoo/draw で作成されたため、ここでこの図面と置き換えることはできません。何も変更されていません。元のファイルとして開けば表示できます。",
+  "Export page as PNG": "ページをPNGとしてエクスポート",
+  "Export selection as PNG": "選択範囲をPNGとしてエクスポート",
+  "This drawing is too large to export as PNG. Export SVG instead.": "この図は大きすぎるためPNGとしてエクスポートできません。代わりにSVGをエクスポートしてください。",
+  "Could not export PNG.": "PNGをエクスポートできませんでした。",
 }

@@ -33,6 +33,7 @@ import { NEW_ROUTER } from './model.ts'
 import { KINDS, STICKY_COLORS, kindOf, lookOf, newShape } from './kinds.ts'
 import { Store } from './store.ts'
 import { Canvas, type Tool } from './canvas.ts'
+import { PngExportError, svgToPng } from './png.ts'
 import { starterDoc } from './starter.ts'
 import { savedNow, wireAutosave } from './autosave.ts'
 import { buildDrawPreview } from './preview.ts'
@@ -374,6 +375,7 @@ function mount(doc: DrawDoc, repaired: string[]): void {
   bSave.type = 'button'
   bSave.addEventListener('click', () => void save())
 
+  let exportingPng = false
   const more = createMenu('', t('More'), {
     alignEnd: true,
     fill: () => {
@@ -381,6 +383,8 @@ function mount(doc: DrawDoc, repaired: string[]): void {
       more.separator()
       more.item(t('Export page as SVG'), () => exportSvg(false))
       more.item(t('Export selection as SVG'), () => exportSvg(true), { off: !store.selection.size })
+      more.item(t('Export page as PNG'), () => void exportPng(false), { off: exportingPng })
+      more.item(t('Export selection as PNG'), () => void exportPng(true), { off: exportingPng || !store.selection.size })
       more.item(t('Copy the page as text'), () => void copy(describe(store.doc), t('Copied as text')))
       more.separator()
       more.item(t('Copy document JSON'), () => void copy(JSON.stringify(store.doc, null, 1), t('Copied document JSON')))
@@ -762,9 +766,9 @@ function mount(doc: DrawDoc, repaired: string[]): void {
     else if (result === 'copied') toast(t('Copy saved'))
   }
 
-  function download(text: string, name: string, type: string): void {
+  function download(data: string | Blob, name: string, type?: string): void {
     const a = el('a')
-    const url = URL.createObjectURL(new Blob([text], { type }))
+    const url = URL.createObjectURL(typeof data === 'string' ? new Blob([data], { type }) : data)
     a.href = url
     a.download = name
     document.body.append(a)
@@ -776,6 +780,20 @@ function mount(doc: DrawDoc, repaired: string[]): void {
   function exportSvg(selectionOnly: boolean): void {
     const base = (store.doc.title || 'drawing').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').trim().slice(0, 80) || 'drawing'
     download(canvas.exportSvg(selectionOnly), `${base}.svg`, 'image/svg+xml')
+  }
+
+  async function exportPng(selectionOnly: boolean): Promise<void> {
+    if (exportingPng) return
+    exportingPng = true
+    try {
+      const base = (store.doc.title || 'drawing').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').trim().slice(0, 80) || 'drawing'
+      const png = await svgToPng(canvas.exportSvg(selectionOnly))
+      download(png, `${base}.png`)
+    } catch (error) {
+      toast(error instanceof PngExportError && error.reason === 'size'
+        ? t('This drawing is too large to export as PNG. Export SVG instead.')
+        : t('Could not export PNG.'))
+    } finally { exportingPng = false }
   }
 
   async function copy(text: string, said: string): Promise<void> {
@@ -1072,6 +1090,8 @@ function mount(doc: DrawDoc, repaired: string[]): void {
     describe: () => describe(store.doc),
     /** the current page (or the selection) as a standalone SVG document */
     exportSvg: (selectionOnly = false) => canvas.exportSvg(selectionOnly),
+    /** the same complete page/selection, rasterized offline; returns a PNG Blob */
+    exportPng: (selectionOnly = false) => svgToPng(canvas.exportSvg(selectionOnly)),
     /** add a shape centred on a page point; returns its id */
     add: (kind: string, x: number, y: number, text?: string, extra: Record<string, unknown> = {}): string => {
       const s: Shape = { ...newShape(uid('s'), kind, x, y), ...extra }

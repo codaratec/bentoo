@@ -103,3 +103,11 @@ runs:
       # key and the catalogue file it belongs in.
       shell: bento-step {0}
       run: node scripts/test-draw-i18n.ts
+
+    - name: Draw offline PNG export
+      # Download the real active-page/selection PNG from the packaged editor:
+      # signature, dimensions and pixels, including negative bounds, empty and
+      # oversized drawings, read-only copies and the password gate. The SVG
+      # rasterizer must never fetch resources or alter the source document.
+      shell: bento-step {0}
+      run: node scripts/test-draw-png-browser.mjs
