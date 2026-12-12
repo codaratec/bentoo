@@ -198,6 +198,11 @@ mod migration47;
 #[cfg(test)]
 #[path = "migration47_tests.rs"]
 mod migration47_tests;
+#[path = "migration48.rs"]
+mod migration48;
+#[cfg(test)]
+#[path = "migration48_tests.rs"]
+mod migration48_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -239,6 +244,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration45::MIGRATION45.iter())
         .chain(migration46::MIGRATION46.iter())
         .chain(migration47::MIGRATION47.iter())
+        .chain(migration48::MIGRATION48.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -381,6 +387,15 @@ pub(super) fn utf8_buffer(rig: &Rig) -> bool {
     // mail-ical measures UTF-8 line widths and round-trips text through the
     // same byte bridge (byteLength/from/toString stay UTF-8 only).
     rig.name == "spaces-model" || rig.name == "mail-ical"
+}
+/// Reviewed byte-object capability. These two rigs inspect sealed bytes
+/// through `Buffer.from`/`Buffer.concat`/hex/latin1 encodings and, for roster,
+/// `createHash('sha256')` over the reviewed hash stand-in. The bridge copies
+/// every input, bounds the byte budget, refuses every encoding and method
+/// beyond the reviewed surface at runtime, and audits each operation with its
+/// input and output hex.
+pub(super) fn byte_object(rig: &Rig) -> bool {
+    matches!(rig.name, "mail-grants" | "roster")
 }
 /// Reviewed optional-jsdom refusal. These rigs import `jsdom` inside their own
 /// try/catch and fall back to a no-DOM branch; the alias maps the package name
@@ -549,10 +564,11 @@ pub(super) fn directory_rules(rig: &Rig) -> &'static [super::directories::Rule] 
             recursive: false,
             extensions: &["ts"],
         }],
-        // The original rig lists mail/src and reads every .ts file it lists.
+        // The original rig lists mail/src (non-recursively) and reads every
+        // top-level .ts file it lists.
         "mail-grants" => &[Rule {
             path: "mail/src",
-            recursive: true,
+            recursive: false,
             extensions: &["ts"],
         }],
         "slides-layers" => &[Rule {

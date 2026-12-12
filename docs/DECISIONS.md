@@ -19338,3 +19338,40 @@ directory drill, historical sweep and release/publication remain unfinished.
   node:vm, byte buffers beyond UTF-8, env-var capabilities and more counter
   profiles. Complete Node removal, full editor migration and
   release/publication remain unclaimed.
+
+## 2026-12-11 — migration 48: roster and mail-grants on the byte-object bridge
+
+- **New reviewed capability.** The byte-object bridge: the worker's
+  `globalThis.Buffer` becomes a frozen namespace whose `from`/`concat` copy
+  every input into a Uint8Array subclass carrying exactly three audited
+  methods (`toString` over hex/latin1/base64url and `includes`); hex decoding
+  is strict, the byte budget is bounded at 1 MiB, and every operation is
+  audited with a SHA-256 content digest (the rigs' own assertions verify the
+  values against pinned fixtures). The crypto stand-in module (aliased
+  node:crypto for these rigs only) admits exactly `createHash("sha256")` with
+  the update/digest chain the rigs use, over the FIPS 180-4 compression
+  function in plain JavaScript, audited with input and output digests. The
+  contract intercepts the capability's own audit events out of the read
+  stream, validates every one against the profile, and projects the reads
+  onward.
+- **roster (1058 assertions)** drives the real kernel roster module over the
+  pinned fixture (1058 checks, terminal rig). Its createHash outputs are
+  verified by the rig against real fixture values, so the JavaScript SHA-256
+  is proven by the run itself. Its guarded ROSTER_FIXTURE read stays the
+  reviewed ambient env key.
+- **mail-grants (90 assertions)** lists mail/src non-recursively through the
+  reviewed directory snapshot and reads every top-level .ts file it lists,
+  auditing the grant rules across the whole module family (non-terminal,
+  node:assert default-import bridge). The registration initially declared the
+  two i18n subdirectory catalog files, which the rig never reads; the read
+  contract refused that honestly and the declaration was corrected to the 38
+  files the original readdir actually walks.
+- **Scope.** All 225 whole rigs pass; the prior 223 ordered approval tuples
+  and their 15,633 assertions stay fixed. fmt and strict Clippy stay green.
+- **Still unfinished.** 614 historical rigs are registered and 345 native
+  equivalents are available. 132 rig files on disk remain under neither
+  driver, waiting on node:vm (webext-bridge/store/filegrant/assistant),
+  child_process (spaces-agent, mail-rust-search), build-artifact probes
+  (webext-library), query-variant imports, and more counter profiles.
+  Complete Node removal, full editor migration and release/publication remain
+  unclaimed.
