@@ -11,6 +11,7 @@ mod ci_tier_parity;
 mod codegen;
 mod commands;
 mod convert;
+mod deck_assets;
 mod deploy;
 mod deps;
 mod frontend;
@@ -109,6 +110,7 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo node-audit [--strict] [--json]\n",
             "bentoo test-runtime [--all | --app NAME]\n",
             "bentoo test-scripts [--all | --test NAME | --list] [--timezone ZONE ...]\n",
+            "  reviewed convergence: --test sync --seeds 300; --test sync-spaces|sync-type --seeds 250 --steps 80 --actors 4\n",
             "bentoo test-source-files [--all | --test NAME | --list]\n",
             "bentoo ci-catalog [--check] [--json] [--out PATH]\n",
             "bentoo affected-plan [--base REF] [--mode affected|full|release] [--out PATH]\n",
@@ -119,6 +121,7 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo id-pages --facts FILE --out DIRECTORY | --preview DIRECTORY\n",
             "bentoo qr-page [--out PATH] [--check] [--json]\n",
             "bentoo guestbook-build [--workspace NAME] [--host URL] [--json]\n",
+            "bentoo deck-assets-build [--workspace NAME] [--kind all|gallery|404|announcement] [--json]\n",
             "bentoo derive-pins --shell PATH [--out PATH] [--historic]\n",
             "bentoo pins-check --file PATH --pins PATH\n",
             "bentoo sign-payload/sign-release/sign-history/sign-packs [explicit file/key options]\n",
@@ -163,6 +166,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if guestbook::handles(&args[0]) {
         return guestbook::run(&args, &default_root()?);
+    }
+    if deck_assets::handles(&args[0]) {
+        return deck_assets::run(&args, &default_root()?);
     }
     if workflow_commands::handles(&args[0]) {
         return workflow_commands::run(&args);

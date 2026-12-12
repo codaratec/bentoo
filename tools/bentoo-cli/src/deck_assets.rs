@@ -188,7 +188,6 @@ pub struct Input {
 pub struct Snapshot {
     pub inputs: BTreeMap<String, Vec<u8>>,
     pub shell: String,
-    pub shell_path: String,
     pub fonts: Value,
 }
 impl Snapshot {
@@ -251,7 +250,6 @@ impl Snapshot {
         Ok(Self {
             inputs,
             shell,
-            shell_path,
             fonts,
         })
     }
@@ -1046,7 +1044,6 @@ mod tests {
         let mut snapshot = Snapshot {
             inputs: BTreeMap::from([("asset.bin".into(), b"actual-one".to_vec())]),
             shell: String::new(),
-            shell_path: String::new(),
             fonts: Value::Null,
         };
         let old = snapshot.receipt();

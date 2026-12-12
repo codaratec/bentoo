@@ -627,12 +627,14 @@ pub fn run(args: &[String]) -> io::Result<()> {
                     minimum,
                     buffer,
                     timezone,
-                    WorkerAudit {
-                        terminal_token: registration_token.as_deref(),
-                        trusted_bootstrap: "",
-                        audit_token: None,
+                    WorkerExecution {
+                        audit: WorkerAudit {
+                            terminal_token: registration_token.as_deref(),
+                            trusted_bootstrap: "",
+                            audit_token: None,
+                        },
+                        variant: variant_runtime.as_ref(),
                     },
-                    variant_runtime.as_ref(),
                 )?
             } else {
                 execute_worker_with_terminal(
@@ -775,6 +777,11 @@ pub(crate) struct WorkerAudit<'a> {
     pub audit_token: Option<&'a str>,
 }
 
+struct WorkerExecution<'a> {
+    audit: WorkerAudit<'a>,
+    variant: Option<&'a environment::Runtime>,
+}
+
 /// A compiled source-file driver can install one authenticated evidence sink.
 /// The original bundled module never sees bootstrap lexical state or emit.
 pub(crate) fn execute_worker_with_terminal_audit(
@@ -793,8 +800,10 @@ pub(crate) fn execute_worker_with_terminal_audit(
         minimum,
         utf8_buffer,
         timezone,
-        audit,
-        None,
+        WorkerExecution {
+            audit,
+            variant: None,
+        },
     )
 }
 
@@ -805,9 +814,9 @@ fn execute_worker_configured(
     minimum: usize,
     utf8_buffer: bool,
     timezone: &str,
-    audit: WorkerAudit<'_>,
-    variant: Option<&environment::Runtime>,
+    execution: WorkerExecution<'_>,
 ) -> io::Result<(Value, io::Result<()>)> {
+    let WorkerExecution { audit, variant } = execution;
     let WorkerAudit {
         terminal_token,
         trusted_bootstrap,

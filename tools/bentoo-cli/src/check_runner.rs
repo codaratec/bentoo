@@ -15,6 +15,8 @@ pub mod memory;
 mod process;
 #[path = "check_runner/slots.rs"]
 pub mod slots;
+#[path = "check_runner/source_variants.rs"]
+mod source_variants;
 #[path = "check_runner/sweep.rs"]
 pub mod sweep;
 #[cfg(test)]
@@ -560,6 +562,8 @@ fn translate(step: &Step, mode: Mode) -> (Option<Invocation>, Vec<String>) {
     }
     let invocation = if let Some(matrix) = timezones::translate(step) {
         Some(matrix)
+    } else if let Some(variant) = source_variants::translate(step) {
+        Some(variant)
     } else {
         let tokens = match words(&step.run) {
             Ok(tokens) => tokens,

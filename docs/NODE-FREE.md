@@ -53,17 +53,18 @@ tools/bentoo-cli/target/release/bentoo convert --out local-converter
 | `build` | Fresh isolated sources, native esbuild 0.28.1, audited Reveal/Moveable transforms, inline assets, Rust Zopfli packing and shell/splice checks. Both branded and historical filenames are written. |
 | `check` | Current runtimes/catalogs, semantic typechecks, native shell/splice checks and inspection of the actual packed JS for one own WASM and no other app's dormant payload. |
 | `test-runtime` | Actual Wasmi ABI/history checks, 2,000 floating-point patterns, 250 view fixtures, eight app boundaries and all 32 packaged isolation negative controls. |
-| `test-scripts` | 115 unchanged source rigs in isolated Chrome workers, with 88,338 original checks, explicit assertion/byte capabilities, real timezone matrices and independent driver failure controls. |
-| `test-source-files` | Twenty complete original source-file rigs, 833 original checks, bounded actual Git-visible input snapshots, per-module file URLs and authenticated read evidence. |
+| `test-scripts` | 115 unchanged default source rigs with 88,338 original checks, plus three explicit original CI convergence variants with 46,452 checks and authenticated complete seed/step/actor evidence. Real timezone matrices and independent failure controls remain available. |
+| `test-source-files` | Forty-five complete original rigs, 2,296 checks, bounded actual file/directory snapshots, original per-module URLs/filenames, an explicitly admitted root CWD and authenticated read/context evidence. |
 | `ci-catalog [--check]` | Native parsing of the historical workflows, matrices, composite actions, providers and tier registrations. Registration is recorded separately from execution. |
 | `affected-plan` | Native Git snapshots, dependency graph, tier/budget selection and conservative Rust/deleted-import/CI-context edges. Planning executes no listed commands. |
 | `native-check` / `native-sweep` | Exact admitted commands in a sealed local clone, native providers, OS job leases per run, bounded process trees/logs and source/artifact/tool evidence. Unsupported steps remain visible and blocked; partial passes cannot certify a full sweep or release. |
 | `schema [--check]` | The authoritative schema function runs through native esbuild and Chrome. Published version snapshots retain their exact bytes. |
-| `site-assets --shell PATH --out DIRECTORY` | Native assembly of the landing page, embedded fonts/posters, download size and static root assets. Gallery/publication remain separate migration work. |
+| `site-assets --shell PATH --out DIRECTORY` | Native assembly of the landing page, embedded fonts/posters, download size and static root assets. Gallery templates use `deck-assets-build`; publication remains separate migration work. |
 | `site-host --tree DIRECTORY` | Local staging of the four original host routing/configuration files, with exact valid-output parity and guarded paths. Does not publish. |
 | `id-pages --facts FILE --out DIRECTORY` / `--preview DIRECTORY` | Native privacy/deletion text-page assembly, escaped supplied facts, original text/planned-label rules and placeholder refusal. Preview cannot write inside a `site` tree. |
 | `qr-page [--out PATH] [--check]` | Native compression, original pinned QR SVG sources and CSP/page assembly. `--check` exercises the actual projector before replacing output. Defaults to the ignored local cache. |
 | `guestbook-build [--workspace NAME]` | Native P256/PKCS8/P1363 credentials, the full nine-slide document, public/owner separation, immutable epochs and exact previous-public archives in an owned private cache workspace. |
+| `deck-assets-build [--workspace NAME] [--kind all\|gallery\|404\|announcement]` | Local four-gallery, 404 and announcement templates with their original embedded media/fonts, complete source/input hashes and a fresh private cache workspace. Does not publish. |
 | `build-checked` | Source-contract-guarded CI build; validates existing generated inputs before output and never repairs them. |
 | `shell-gate` | Full original conformance gate, including uncompressed shells, three carriers, hostile pack/preview controls and mutable save-source guards. |
 | `node-audit [--strict] [--json]` | Static CI inventory and explicit unfinished work. Not a proof of transitive execution or full historical coverage. |
@@ -123,7 +124,7 @@ it does not replace the full historical regression collection with eight
 startup checks.
 
 Unported Node regression rigs, complete affected-check/sweep execution, the legacy CI job,
-release/site/gallery orchestration, and host/server development tooling are
+release/site publication orchestration, and host/server development tooling are
 remaining migration work, not accepted final dependencies. They remain intact
 until equivalent native coverage and release gates are implemented. They are
 not copied into the static deployment. The
@@ -488,3 +489,66 @@ The strict audit still reports incomplete scope: 139 available equivalents,
 unreviewed actions. The remaining collection, strict/environment variants,
 nested mutants, legacy CI/full release/sweep, gallery/publication and host or
 daemon development still need migration. Original gates remain in place.
+
+## Expanded native source coverage and template generation — 2026-12-03
+
+The file driver now executes 45 complete original rigs and 2,296 original
+checks: the previous twenty/833 are unchanged and 25 more contribute 1,463.
+The additions cover spreadsheet themes/sharing/xsheet, maths, relay/save
+contracts, compact layouts, connectors, cropping, fonts, layer/restore flows,
+spaces history/restore, type autosave and extension background/i18n/placement.
+Declared directory snapshots include every actual entry; scopes only limit
+which file bytes may be read. Unknown entries/options, links, input drift and
+Windows normalized-key collisions fail independently. Original module
+URL/filename/dirname and the admitted root cwd use authenticated host context.
+A native compiler AST contract audits all 45 entries and 180 runtime modules
+for executable process access; strings/comments cannot substitute for that
+check. Six LF-sensitive inputs use explicit Git attributes, preserving the
+original assertions and raw read semantics on Windows.
+
+Three finite CI variants are now explicit CLI operations:
+
+```sh
+tools/bentoo-cli/target/release/bentoo test-scripts --test sync --seeds 300
+tools/bentoo-cli/target/release/bentoo test-scripts --test sync-spaces --seeds 250 --steps 80 --actors 4
+tools/bentoo-cli/target/release/bentoo test-scripts --test sync-type --seeds 250 --steps 80 --actors 4
+tools/bentoo-cli/target/release/bentoo deck-assets-build --workspace local-templates
+```
+
+The variants retain complete seed footprints and lexical dimensions, with
+46,410/16/26 original checks. Spaces still reports 102/250 OPEN format cases
+and type 34/250; these are the unchanged original non-strict diagnostics,
+not fixed format convergence or STRICT certification. Ambient variants remain
+rejected, including when explicit reviewed arguments are present.
+
+The template builder writes four gallery documents, a two-page 404 and an
+eight-page announcement into an immutable private cache workspace. Complete
+original-builder HTML/JSON comparisons retain every byte outside four
+reviewed product-brand literals. All fifteen original binary media/font
+inputs and the embedded builtin fonts remain self-contained. Tests verify
+fresh template identities, edited save/reopen stability, actual reopened
+font bytes/FontFace loading and media hashes in the official Offline mode.
+OS identity/nonces protect pending ownership; atomic no-replace publication
+preserves existing empty/nonempty directories. Local cache construction does
+not publish a site or release.
+
+Final Windows verification at source e3880cbb: 393 ordinary test executions,
+28 shared-driver controls, 12 source-file controls and all six template
+integration tests passed, with fmt and strict all-target Clippy. The optimized
+CLI rebuilt all eight apps and the converter, generated six templates through
+its actual command, and passed all semantic/splice/independent-WASM checks.
+All eight product HTML files remained byte-identical to the prior verified
+builds. A sealed run passed 17 providers and 15 commands, with equal actual
+and staged source hashes, no diagnostics and 15 learned memory measurements.
+Its 181 source/timezone/variant cases executed 138,941 original checks.
+Node/npm/npx denial logs stayed absent. The read-only Rust preview returned
+HTTP200 and all eight HTTP bodies matched the rebuilt files.
+
+The strict inventory still intentionally fails: 164 available equivalents,
+614 historical registered rigs, 833 legacy command lines and 111 JavaScript
+or unreviewed actions. These are separate inventory counts, not a coverage
+percentage. Remaining historical cases/variants, nested mutants, full CI
+and release/site/host orchestration still need migration. The Windows
+directory/publication branches were exercised locally; Linux/macOS publication
+branches were not. Directory ordering outside Windows/Linux remains unadmitted.
+Browser TypeScript engine migration to Rust also remains incomplete.
