@@ -19,6 +19,7 @@ mod deps;
 mod dev;
 mod directory_devvars;
 mod directory_lever;
+mod directory_logkeys;
 mod display_table;
 mod frontend;
 mod guestbook;
@@ -60,12 +61,26 @@ mod site_verify;
 mod source_file_tests;
 mod webext_id;
 mod webext_pack;
+mod worker_dev;
+mod worker_tools;
 mod workflow_commands;
 
 use std::{env, io, path::PathBuf, process::ExitCode};
 
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
+    if args
+        .first()
+        .is_some_and(|arg| directory_logkeys::handles(arg))
+    {
+        return match default_root().and_then(|root| directory_logkeys::run(&args[1..], &root)) {
+            Ok(code) => ExitCode::from(code),
+            Err(error) => {
+                eprintln!("bentoo: {error}");
+                ExitCode::from(1)
+            }
+        };
+    }
     if args
         .first()
         .is_some_and(|arg| directory_lever::handles(arg))
@@ -283,6 +298,8 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo guestbook-build [--workspace NAME] [--host URL] [--json]\n",
             "bentoo guestbook-archive-pull --base ORIGIN --admin-key FILE --out DIRECTORY [--backup-dir DIRECTORY] [--json]\n",
             "bentoo directory-devvars --out FILE --key FILE\n",
+            "bentoo directory-logkeys keygen --out FILE [--name NAME]\n",
+            "bentoo worker-dev --service directory|sync|guestbook --state DIRECTORY [--port N] [--vars FILE] [--no-watch] [--no-download] [--runtime-archive FILE.tgz] [--prepare-only] [--duration-ms N]\n",
             "bentoo directory-lever keygen --out FILE | --directory URL --key FILE --id ID open|run|close --t0 TIME [--t1 TIME] [--page N] [--cursor C] [--apply]\n",
             "bentoo guestbook-reseed --base ORIGIN --admin-key FILE --shell FILE [--dry] [--json]\n",
             "bentoo deck-assets-build [--workspace NAME] [--kind all|gallery|404|announcement] [--json]\n",
@@ -354,6 +371,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if guestbook_reseed::handles(&args[0]) {
         return guestbook_reseed::run(&args, &default_root()?);
+    }
+    if worker_dev::handles(&args[0]) {
+        return worker_dev::run(&args, &default_root()?);
     }
     if deck_assets::handles(&args[0]) {
         return deck_assets::run(&args, &default_root()?);

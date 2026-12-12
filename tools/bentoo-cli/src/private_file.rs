@@ -26,7 +26,10 @@ pub(crate) fn verify_private_path(path: &Path) -> io::Result<()> {
     {
         use std::os::windows::fs::OpenOptionsExt;
         // READ_CONTROL | FILE_READ_ATTRIBUTES: no secret content access.
-        options.access_mode(0x0002_0080).share_mode(1 | 2).custom_flags(0x0020_0000);
+        options
+            .access_mode(0x0002_0080)
+            .share_mode(1 | 2)
+            .custom_flags(0x0020_0000);
     }
     #[cfg(target_os = "linux")]
     {
@@ -36,7 +39,9 @@ pub(crate) fn verify_private_path(path: &Path) -> io::Result<()> {
     let file = options.open(&path)?;
     let metadata = file.metadata()?;
     if !metadata.is_file() || metadata.len() > MAX_SECRET as u64 {
-        return Err(io::Error::other("private file is not a bounded regular object"));
+        return Err(io::Error::other(
+            "private file is not a bounded regular object",
+        ));
     }
     held.check()?;
     platform::verify(&file)?;

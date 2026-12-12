@@ -1607,3 +1607,116 @@ drill/log-key operations, guestbook daemon, full editor migration and complete
 sweep/release/publication orchestration remain unfinished. This is local
 Windows verification, not hosted Linux/CI or production execution. No production
 credential, production network write, signing release or publication was used.
+
+## Native Worker development and original relay proofs — migration 19
+
+The native worker-dev command now supplies local directory, sync and guestbook
+profiles. Rust owns argument parsing, native runtime installation, source graph
+inspection, native compilation, configuration, private state, supervision,
+rebuilds and failed-start restoration. The original Worker JavaScript/TypeScript
+business code remains unchanged and executes inside standalone native workerd;
+this is Node removal for these profiles, not a claim that their business logic
+or the complete editors have become Rust.
+
+The pinned standalone SDK archive is independently SRI-checked, restricted to
+exact bounded regular members and checked again against the installed image.
+It never invokes the npm wrapper or package hooks. Explicit offline archive
+import is available; a bad existing cache is refused instead of repaired.
+All nine bootstrap tests passed, including the actual official platform
+archive, no-download controls, offline-import controls and tamper rejection.
+The original first cold bootstrap test completed successfully in 428.59s;
+that slow successful run is not a proven download failure or timeout.
+
+Each service uses the complete original relative module graph and compatibility
+date, with strict native compiler input/output receipts. The actual native
+built-ins provide SQLite Durable Objects, KV, R2, cron and Cache API according
+to that service's contract. Original namespace keys and storage layout remain
+explicit. The active native schema configuration is limited to 64 KiB after
+escaping, with real C syntax for control characters and preserved Unicode.
+No generic Wrangler, production bindings or legacy Miniflare-state adoption
+is claimed.
+
+State requires an explicitly selected new namespace, private credentials and
+an OS ownership lease. Subsequent runs reopen the same identity; foreign,
+partial, linked or changed ownership objects are refused. Local directory
+mail goes to private logs. All listeners and actual native outbound networks
+are limited to literal loopback addresses. Source rebuild failures keep the
+live process; failed startup restores its frozen previous generation and
+does not repeatedly retry unchanged failed source.
+
+The complete normal directory-logkeys CLI also runs in Rust, preserving
+Ed25519 signed-note verifier identity, compressed P-256 VRF key, exact private
+JSON/public output, defaults and exit codes zero through two. The whole
+unchanged original CLI executes in actual Chrome with genuine cryptography;
+all five tests passed, including complete file/output comparisons. These
+operational tools do not increase the historical-rig count.
+
+All 59 SourceFS capability and registry tests passed. The complete 86 original
+rigs passed 6,589 assertions. New relay-auth, relay-broadcast and
+relay-blob-errors counts are exactly 49, 100 and 9; all earlier 83 approval
+tuples, ordering and 6,431 assertions remain unchanged. Independent verification
+checks complete retained report bytes, original module hashes, actual helper
+calls, closed authenticated initial/final events and original failure counts.
+The native CI registry now appends three ignored-inclusive suites after the
+unchanged 39 earlier contracts, for 42 total.
+
+The first real service suite preserved eleven passing unit checks but refused
+startup because native KJ rejected Rust's Windows verbatim path prefix in the
+configuration argument. The launch boundary now removes only that prefix from
+the already checked direct object. This failure and the initial test fixture
+compile error remain retained. A native Go control also proved that disabling
+inline-script support can fold original split strings into closing tags;
+the compiler explicitly keeps safe escaping enabled and checks final output.
+
+After that launch correction, all three actual original services passed
+their integration bodies: directory signed incidents and spent nonces survive
+restart; relay WebSocket operations and binary R2 objects survive restart;
+guestbook preserves exact Unicode/full-document bytes and KV metadata.
+Native network logs prove a local fallback's external redirect was denied.
+An independent service audit checks 36 source tuples, source equality to the
+earlier revision, compiler/runtime receipts, private-file protection and the
+native denial log without exposing private variables.
+
+The combined Worker run recorded fourteen passing bodies and one failed watch
+fixture: the fixture had attempted random generation at module top level,
+which workerd correctly refuses. The fixture now initializes its boot identity
+inside the existing request handler. Its separate focused rerun passed, with
+four real generations, good reload, syntax/compiler refusal while old code
+remains available, one failed-start restoration, unchanged failed-source
+suppression, recovery after another edit and cancellation/port closure.
+The failed combined run remains failed evidence; these are separate phases,
+not a claimed fifteen-pass single invocation. No assertion or deadline was
+weakened.
+
+At corrected code f5d552af, format and all-target Clippy with warnings denied
+passed. The complete twenty-image default CLI run passed 852 bodies with zero
+failures and 85 explicitly ignored bodies. Focused browser/native integration
+phases overlap default bodies and must not be added to that aggregate. The first
+default attempt retains its 559-pass/one-failure/75-ignored result: one stale
+inventory assertion still listed newly covered local operations as missing.
+Its correction continues to require other Worker profiles/options, directory
+drill, complete guestbook regression and publication as remaining work, and
+strict inventory still refuses overall completion.
+
+The optimized build completed in 9m11s. Its actual CLI entries, launched from
+a different working directory, passed logkeys exits 0/0/1/2, Unicode public
+names, private-output checks and no-overwrite protection. The optimized sync
+profile answered the original HTTP route, established a real WebSocket room,
+stored twelve binary bytes in real R2/SQLite, exited after eight seconds and
+then returned an actual connection refusal on its closed port. Guestbook and
+directory prepare-only entries also passed without disclosing private values.
+The earlier debug-entry evidence and PowerShell/path/port-probe fixture
+failures remain separate records.
+
+The three added whole original rigs passed again from the optimized CLI at
+49/100/9 assertions. CI registration passed 2,912 assertions, without claiming
+execution of the full historical catalog. Strict node-audit intentionally
+returned one: complete remains false, with 833 legacy command lines, 111
+JavaScript/unreviewed actions, 614 historical rigs and 205 available native
+equivalents. No denied Node/npm/npx execution was recorded.
+
+The final local checksum and phase evidence is retained in
+tools/bentoo-cli/.cache/migration19-final-proof.json. These are local Windows
+checks. Full historical sweep, hosted CI/Linux execution, complete business
+Rust migration and release/publication remain unfinished. No production
+credential, production operation or publication was used.

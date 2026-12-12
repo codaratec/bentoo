@@ -277,7 +277,7 @@ pub(super) fn has_skip(text: &str) -> bool {
     })
 }
 #[cfg(unix)]
-struct Group {
+pub(crate) struct Group {
     pid: i32,
     stopped: bool,
     #[cfg(target_os = "linux")]
@@ -285,7 +285,7 @@ struct Group {
 }
 #[cfg(unix)]
 impl Group {
-    fn new(child: &Child) -> io::Result<Self> {
+    pub(crate) fn new(child: &Child) -> io::Result<Self> {
         Ok(Self {
             pid: child.id().try_into().map_err(invalid)?,
             stopped: false,
@@ -306,7 +306,7 @@ impl Group {
             ))
         }
     }
-    fn stop(&mut self, child: &mut Child) -> io::Result<()> {
+    pub(crate) fn stop(&mut self, child: &mut Child) -> io::Result<()> {
         if self.stopped {
             return Ok(());
         }
@@ -341,7 +341,7 @@ impl Drop for Group {
     }
 }
 #[cfg(windows)]
-struct Group {
+pub(crate) struct Group {
     handle: *mut std::ffi::c_void,
     stopped: bool,
 }
@@ -479,7 +479,7 @@ fn resume_owned(child: &Child) -> io::Result<()> {
 }
 #[cfg(windows)]
 impl Group {
-    fn new(child: &Child) -> io::Result<Self> {
+    pub(crate) fn new(child: &Child) -> io::Result<Self> {
         use std::os::windows::io::AsRawHandle;
         let handle = unsafe { CreateJobObjectW(std::ptr::null(), std::ptr::null()) };
         if handle.is_null() {
@@ -511,7 +511,7 @@ impl Group {
     fn memory(&mut self) -> io::Result<Option<u64>> {
         memory::windows::sample(self.handle)
     }
-    fn stop(&mut self, _child: &mut Child) -> io::Result<()> {
+    pub(crate) fn stop(&mut self, _child: &mut Child) -> io::Result<()> {
         if self.stopped {
             return Ok(());
         }
