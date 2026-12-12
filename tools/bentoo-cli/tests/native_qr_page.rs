@@ -211,6 +211,7 @@ fn qr_stale_recipe_refuses_before_replacing_an_existing_output() {
         "Cargo.toml",
         "Cargo.lock",
         "native-tools.lock.json",
+        "worker-tools.lock.json",
         "browser-assets.d.ts",
         "build.rs",
         "recipe_hash.rs",

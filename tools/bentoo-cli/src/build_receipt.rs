@@ -165,6 +165,7 @@ pub fn snapshot(root: &Path, app: &str) -> io::Result<Snapshot> {
         "tools/bentoo-cli/Cargo.toml",
         "tools/bentoo-cli/Cargo.lock",
         "tools/bentoo-cli/native-tools.lock.json",
+        "tools/bentoo-cli/worker-tools.lock.json",
         "tools/bentoo-cli/browser-assets.d.ts",
         "tools/bentoo-cli/build.rs",
         "tools/bentoo-cli/recipe_hash.rs",
