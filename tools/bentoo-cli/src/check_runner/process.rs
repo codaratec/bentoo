@@ -12,6 +12,7 @@ pub(super) struct Outcome {
     pub code: Option<i32>,
     pub ms: u64,
     pub note: String,
+    pub memory: memory::Usage,
 }
 struct Capture {
     bytes: Vec<u8>,
@@ -64,6 +65,7 @@ pub(super) fn execute(
             code: None,
             ms: 0,
             note: "cancelled before spawn".into(),
+            memory: memory::Usage::default(),
         });
     }
     let mut command = Command::new(program);
@@ -97,7 +99,9 @@ pub(super) fn execute(
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
-        command.creation_flags(0x0800_0000);
+        // Keep the primary thread suspended until its JobObject is assigned;
+        // otherwise immediate descendants could escape before assignment.
+        command.creation_flags(0x0800_0000 | 0x0000_0004);
     }
     let mut child = match command.spawn() {
         Ok(child) => child,
@@ -108,6 +112,7 @@ pub(super) fn execute(
                 code: None,
                 ms: started.elapsed().as_millis() as u64,
                 note: format!("native process spawn failed: {e}"),
+                memory: memory::Usage::default(),
             });
         }
     };
@@ -133,17 +138,29 @@ pub(super) fn execute(
             .ok_or_else(|| invalid("native child stderr missing"))?,
     );
     let mut stopped = None;
+    let mut sampler = memory::Sampler::new();
+    #[cfg(target_os = "linux")]
+    sampler.observation_only();
     let exit = loop {
+        if sampler.due(started.elapsed()) {
+            sampler.sample(started.elapsed(), group.memory());
+        }
         if let Some(status) = child.try_wait()? {
             break status;
         }
         if cancel.load(Ordering::Acquire) {
             stopped = Some(Status::Cancelled);
+            if started.elapsed() >= Duration::from_millis(200) {
+                sampler.sample(started.elapsed(), group.memory());
+            }
             group.stop(&mut child)?;
             break child.wait()?;
         }
         if started.elapsed().as_millis() >= timeout_ms as u128 {
             stopped = Some(Status::TimedOut);
+            if started.elapsed() >= Duration::from_millis(200) {
+                sampler.sample(started.elapsed(), group.memory());
+            }
             group.stop(&mut child)?;
             break child.wait()?;
         }
@@ -151,6 +168,9 @@ pub(super) fn execute(
     };
     // Closing a successful parent's own group also terminates descendants it
     // left running, so their inherited output pipes cannot stall the runner.
+    if stopped.is_none() && started.elapsed() >= Duration::from_millis(200) {
+        sampler.sample(started.elapsed(), group.memory());
+    }
     group.stop(&mut child)?;
     let out = stdout
         .join()
@@ -198,6 +218,7 @@ pub(super) fn execute(
         code: exit.code(),
         ms: started.elapsed().as_millis() as u64,
         note,
+        memory: sampler.finish(),
     })
 }
 pub(super) fn has_skip(text: &str) -> bool {
@@ -214,6 +235,8 @@ pub(super) fn has_skip(text: &str) -> bool {
 struct Group {
     pid: i32,
     stopped: bool,
+    #[cfg(target_os = "linux")]
+    memory: memory::linux::Tree,
 }
 #[cfg(unix)]
 impl Group {
@@ -221,7 +244,22 @@ impl Group {
         Ok(Self {
             pid: child.id().try_into().map_err(invalid)?,
             stopped: false,
+            #[cfg(target_os = "linux")]
+            memory: memory::linux::Tree::new(child.id()),
         })
+    }
+    fn memory(&mut self) -> io::Result<Option<u64>> {
+        #[cfg(target_os = "linux")]
+        {
+            self.memory.sample()
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                "native resident-memory sampling is available on Windows/Linux",
+            ))
+        }
     }
     fn stop(&mut self, child: &mut Child) -> io::Result<()> {
         if self.stopped {
@@ -311,6 +349,88 @@ unsafe extern "system" {
     fn AssignProcessToJobObject(job: *mut std::ffi::c_void, process: *mut std::ffi::c_void) -> i32;
     fn TerminateJobObject(job: *mut std::ffi::c_void, code: u32) -> i32;
     fn CloseHandle(handle: *mut std::ffi::c_void) -> i32;
+    fn CreateToolhelp32Snapshot(flags: u32, pid: u32) -> *mut std::ffi::c_void;
+    fn Thread32First(snapshot: *mut std::ffi::c_void, entry: *mut ThreadEntry) -> i32;
+    fn Thread32Next(snapshot: *mut std::ffi::c_void, entry: *mut ThreadEntry) -> i32;
+    fn OpenThread(access: u32, inherit: i32, thread_id: u32) -> *mut std::ffi::c_void;
+    fn GetProcessIdOfThread(thread: *mut std::ffi::c_void) -> u32;
+    fn ResumeThread(thread: *mut std::ffi::c_void) -> u32;
+    fn WaitForSingleObject(handle: *mut std::ffi::c_void, milliseconds: u32) -> u32;
+}
+#[cfg(windows)]
+#[repr(C)]
+struct ThreadEntry {
+    size: u32,
+    usage: u32,
+    thread_id: u32,
+    owner_pid: u32,
+    base_priority: i32,
+    delta_priority: i32,
+    flags: u32,
+}
+#[cfg(windows)]
+struct OwnedHandle(*mut std::ffi::c_void);
+#[cfg(windows)]
+impl Drop for OwnedHandle {
+    fn drop(&mut self) {
+        unsafe {
+            CloseHandle(self.0);
+        }
+    }
+}
+#[cfg(windows)]
+fn resume_owned(child: &Child) -> io::Result<()> {
+    use std::os::windows::io::AsRawHandle;
+    // Stable Rust 1.95 does not expose the primary thread handle. Enumerate
+    // thread metadata, then open/resume only a thread verified as this still
+    // suspended child. No other process's threads are touched.
+    let raw = unsafe { CreateToolhelp32Snapshot(4, 0) };
+    if raw as isize == -1 {
+        return Err(io::Error::last_os_error());
+    }
+    let snapshot = OwnedHandle(raw);
+    let mut entry: ThreadEntry = unsafe { std::mem::zeroed() };
+    entry.size = std::mem::size_of::<ThreadEntry>() as u32;
+    let mut next = unsafe { Thread32First(snapshot.0, &mut entry) };
+    let mut threads = vec![];
+    let mut scanned = 0usize;
+    while next != 0 {
+        scanned += 1;
+        if scanned > 131_072 {
+            return Err(invalid("native thread metadata budget exceeded"));
+        }
+        if entry.size < 16 {
+            return Err(invalid("truncated native thread identity"));
+        }
+        if entry.owner_pid == child.id() {
+            let raw = unsafe { OpenThread(0x0002 | 0x0800, 0, entry.thread_id) };
+            if raw.is_null() {
+                return Err(io::Error::last_os_error());
+            }
+            let handle = OwnedHandle(raw);
+            if unsafe { GetProcessIdOfThread(handle.0) } != child.id() {
+                return Err(invalid("native child thread identity changed"));
+            }
+            threads.push(handle);
+        }
+        entry.size = std::mem::size_of::<ThreadEntry>() as u32;
+        next = unsafe { Thread32Next(snapshot.0, &mut entry) };
+    }
+    let error = io::Error::last_os_error();
+    if error.raw_os_error() != Some(18) {
+        return Err(error);
+    }
+    if threads.len() != 1 || unsafe { WaitForSingleObject(child.as_raw_handle(), 0) } != 258 {
+        return Err(invalid(
+            "native suspended child primary thread is not uniquely owned",
+        ));
+    }
+    if unsafe { ResumeThread(threads[0].0) } != 1 {
+        return Err(invalid(
+            "native child did not resume from its initial suspended state",
+        ));
+    }
+    Ok(())
 }
 #[cfg(windows)]
 impl Group {
@@ -340,7 +460,11 @@ impl Group {
             drop(group);
             return Err(error);
         }
+        resume_owned(child)?;
         Ok(group)
+    }
+    fn memory(&mut self) -> io::Result<Option<u64>> {
+        memory::windows::sample(self.handle)
     }
     fn stop(&mut self, _child: &mut Child) -> io::Result<()> {
         if self.stopped {
