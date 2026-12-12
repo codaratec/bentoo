@@ -18356,3 +18356,49 @@ semantics are ported; whole-document snapshots are not a substitute. Do not
 remove existing editing, import/export, encryption or collaboration paths to
 make a partial implementation appear complete. The actual boundary is tracked
 in docs/RUST-RUNTIME.md. Owner: Codex, at the maintainer's request.
+
+## 2026-12-01 — offline export, protection and mail language upgrades
+
+The next missing-feature pass connects type password set/change/remove and
+offline unlock through the existing kernel envelope, with queued-save revision
+acknowledgement and recovery/version privacy. It keeps the signed-shell and
+document identity contracts unchanged. Identity-key sealed envelopes retain
+their explicit refusal.
+
+Dash XLSX export now includes sparse canvas worksheets and datasets in workbook
+order. Only formulas whose references and functions can be exported safely stay
+live; other expressions export calculated values with findings. Ordinary text
+never becomes a formula. XLSX import remains dataset-based. Draw PNG rasterizes
+the app's own geometry-only SVG offline with bounded dimensions and pixels;
+it does not fetch fonts/images or add another WASM.
+
+Mail embeds English and Simplified Chinese. Viewer-only language changes remount
+and dispose UI views while keeping the live Store and its undo history, open
+reader/search and calendar position. Busy modals/imports/drags finish first.
+Message action dialogs use the native modal top layer; the opaque scriptless
+frame body has a controlled keyboard focus stop. Empty sandbox and explicit
+per-render image consent remain in force. Owner: Codex, maintainer-authorized
+feature completion.
+
+## 2026-12-01 — embedded Word import and Excel package preservation
+
+At the maintainer's explicit request to implement DOCX import, the earlier
+converter-only boundary (#88) has one narrow exception: type's import adapter
+may embed the DOM-free DOCX reader and its data-only dependencies. The complete
+converter, its browser page, DOCX/PPTX writers and other applications' runtimes
+remain outside every editor shell. The boundary rig checks the actual reader
+bundle graph. Parsed content is reviewed before replacement; applying an import
+is one undoable change and retains the open document's identity, sharing,
+readonly restrictions and password.
+
+At the maintainer's request for complete Excel export, preserve the original
+OPC package as an opaque document asset. Compare edits with an import-model
+baseline before patching original cell coordinates. Unmodeled source features
+must survive untouched rather than being reconstructed from the displayed
+grid: drawings, charts, macro projects, styles and unknown extension parts are
+part of the document. Macro-enabled packages export as XLSM; macro bytes are
+preserved without execution. Preserve unhandled formula source and cached
+values and request recalculation in Excel. Reject combinations or structural
+edits that cannot safely preserve references instead of silently discarding
+content. This does not assert that the browser implements all Excel functions
+or VBA. Each application continues to carry only its own WASM module.

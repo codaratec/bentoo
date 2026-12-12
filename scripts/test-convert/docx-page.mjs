@@ -3,9 +3,9 @@
 // The real converter page, CSP included, must make a useful Word output with
 // every network request refused. No unpublished type shell is requested.
 import assert from 'node:assert/strict'
-import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs'
+import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve, dirname, basename } from 'node:path'
 import { makeDocxFixture, EXPECTED } from '../fixtures/type-docx.mjs'
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const dir = mkdtempSync(join(tmpdir(), 'bentoo-docx-converter-')), source = join(dir, 'word.docx')
@@ -30,4 +30,9 @@ try {
   assert(doc.body.some(b => b.kind === 'cell') && doc.body.some(b => b.kind === 'image'))
   assert.deepEqual(requests, []); assert.deepEqual(errors, [])
   console.log('DOCX converter page: real file chooser, offline type JSON download, fidelity report and useful instructions pass; zero requests/errors')
-} finally { await browser.close() }
+} finally {
+  await browser.close()
+  const target = resolve(dir)
+  assert(dirname(target) === resolve(tmpdir()) && basename(target).startsWith('bentoo-docx-converter-'))
+  rmSync(target, { recursive: true, force: true })
+}

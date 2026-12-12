@@ -40,6 +40,16 @@ ok(/\bs="1"/.test(cell(text(output, sheet), 'B2') ?? ''), 'value edits retain th
 for (const [name, data] of parts) if (name !== sheet && name !== workbook) {
   ok(Buffer.from(output.get(name) ?? []).equals(Buffer.from(data)), `${name}: original object/style/relationship bytes are untouched`)
 }
+const freshStyles = '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy-mm-dd"/></numFmts><fonts count="1"><font><name val="Calibri"/><sz val="11"/></font></fonts><fills count="1"><fill><patternFill patternType="none"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0"/></cellXfs></styleSheet>'
+const styled = await readZip((await applyXlsxPackage(bytes, { stylesXml: freshStyles, sheets: [{ part: sheet, cells: [{ ref: 'Z9', xml: '<c r="Z9" s="1"><v>46000</v></c>', style: 'generated' }] }] })).bytes)
+const styleText = text(styled, 'xl/styles.xml'), styledCell = cell(text(styled, sheet), 'Z9') ?? ''
+const styleIndex = Number(/\bs="(\d+)"/.exec(styledCell)?.[1])
+const xfs = [...(/<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/.exec(styleText)?.[1] ?? '').matchAll(/<xf\b[^>]*?(?:\/>|>[\s\S]*?<\/xf>)/g)]
+ok(styleText.includes('numFmtId="165" formatCode="yyyy-mm-dd"') && xfs[styleIndex]?.[0].includes('numFmtId="165"'), 'new custom formats remap collisions instead of replacing the source number format')
+ok(text(styled, sheet).includes('ref="A1:Z9"'), 'new cells grow the used range without shrinking original formatted content')
+const noCustom = await variant(map => put(map, 'xl/styles.xml', text(map, 'xl/styles.xml').replace(/<numFmts\b[^>]*>[\s\S]*?<\/numFmts>/, '').replace(/numFmtId="164"/g, 'numFmtId="0"')))
+const addedCustom = text(await readZip((await applyXlsxPackage(noCustom, { stylesXml: freshStyles, sheets: [{ part: sheet, cells: [{ ref: 'Z9', xml: '<c r="Z9" s="1"><v>46000</v></c>', style: 'generated' }] }] })).bytes), 'xl/styles.xml')
+ok(addedCustom.indexOf('<numFmts') < addedCustom.indexOf('<fonts'), 'a new style collection uses the required OOXML ordering')
 
 const extended = await variant(map => put(map, sheet, text(map, sheet).replace(/(<c\b[^>]*\br="B2")/, '$1 fixture="opaque"').replace(/(<c\b[^>]*\br="B2"[^>]*>[\s\S]*?)(<\/c>)/, '$1<extLst><ext uri="fixture"><keep:opaque xmlns:keep="urn:fixture">keep</keep:opaque></ext></extLst>$2')))
 const cleared = await readZip((await applyXlsxPackage(extended, { sheets: [{ part: sheet, cells: [{ ref: 'B2', xml: null }] }] })).bytes)
@@ -53,6 +63,19 @@ ok(Buffer.from((await applyXlsxPackage(manual)).bytes).equals(Buffer.from(manual
 const auto = text(await readZip((await applyXlsxPackage(manual, { sheets: valuePatch })).bytes), workbook)
 ok(auto.includes('calcMode="auto"') && auto.includes('forceFullCalc="1"') && auto.includes('fullCalcOnLoad="1"'), 'edited exports request automatic full recalculation, including a manual-mode source')
 ok(auto.includes('iterateCount="42"') && auto.includes('iterateDelta="0.001"') && auto.includes('fullPrecision="0"'), 'other calculation options remain intact')
+
+const chained = await variant(map => {
+  put(map, 'xl/calcChain.xml', '<calcChain xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><c r="B6" i="1"/></calcChain>')
+  put(map, 'xl/_rels/workbook.xml.rels', text(map, 'xl/_rels/workbook.xml.rels').replace('</Relationships>', '<Relationship Id="chain" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/calcChain" Target="calcChain.xml"/></Relationships>'))
+  put(map, '[Content_Types].xml', text(map, '[Content_Types].xml').replace('</Types>', '<Override PartName="/xl/calcChain.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.calcChain+xml"/></Types>'))
+})
+const chainedParts = await readZip(chained)
+const chainedValue = await readZip((await applyXlsxPackage(chained, { sheets: valuePatch })).bytes)
+ok(Buffer.from(chainedValue.get('xl/calcChain.xml') ?? []).equals(Buffer.from(chainedParts.get('xl/calcChain.xml')!)), 'ordinary value edits preserve the valid calculation chain byte-for-byte')
+const formulaChanged = await readZip((await applyXlsxPackage(chained, { sheets: [{ part: sheet, cells: [{ ref: 'B6', xml: '<c r="B6"><f>SUM(B2:B4)</f><v>60</v></c>' }] }] })).bytes)
+ok(!formulaChanged.has('xl/calcChain.xml') && !text(formulaChanged, 'xl/_rels/workbook.xml.rels').includes('/calcChain') && !text(formulaChanged, '[Content_Types].xml').includes('/xl/calcChain.xml'), 'formula edits remove the stale calculation chain and both of its bindings')
+const cacheChanged = await readZip((await applyXlsxPackage(chained, { sheets: [{ part: sheet, cells: [{ ref: 'B6', xml: null, preserveFormula: true }] }] })).bytes)
+ok(cacheChanged.has('xl/calcChain.xml') && cell(text(cacheChanged, sheet), 'B6')?.includes('STDEV.S(B2:B4)') && !/<v\b/.test(cell(text(cacheChanged, sheet), 'B6') ?? ''), 'cache-only clears retain original formula source and the valid dependency chain')
 
 const renamed = await applyXlsxPackage(bytes, {
   sheets: [{ part: sheet, name: 'Details' }, { part: 'xl/worksheets/sheet2.xml', name: 'AfterRename' }],
@@ -105,6 +128,11 @@ const signed = await variant(map => {
 const signedNoop = await applyXlsxPackage(signed)
 ok(!signedNoop.signaturesInvalidated && Buffer.from(signedNoop.bytes).equals(Buffer.from(signed)), 'no-op does not claim to invalidate an opaque signed package')
 ok((await applyXlsxPackage(signed, { sheets: valuePatch })).signaturesInvalidated, 'edited signed packages report that their original signatures are invalidated')
+const folders = await variant(map => { map.set('xl/', new Uint8Array()); map.set('xl/media/', new Uint8Array()) })
+ok(Buffer.from((await applyXlsxPackage(folders)).bytes).equals(Buffer.from(folders)), 'valid zero-length ZIP folder records survive an exact no-op')
+const folderEdit = await applyXlsxPackage(folders, { sheets: valuePatch })
+const folderParts = await readZip(folderEdit.bytes)
+ok(folderParts.has('xl/') && folderParts.has('xl/media/') && !folderEdit.changedParts.includes('xl/media/'), 'folder container records survive changed exports without becoming document parts')
 
 const duplicate = await variant(map => map.set('XL/styles.xml', map.get('xl/styles.xml')!))
 await refused(() => captureXlsxPackage(duplicate), 'package', 'case-equivalent duplicate OPC paths are refused')

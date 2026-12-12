@@ -40,6 +40,20 @@ export const TIERS = ['fast', 'full', 'deep']
 
 /** @type {Entry[]} */
 export const ENTRIES = [
+  { rig: 'test-dash-xlsx-metadata.ts', tier: 'fast', why: 'source-preserving column widths, frozen panes, validation and defined-name overlays with original offsets and opaque metadata' },
+  { rig: 'test-dash-xlsx-package.ts', tier: 'fast', why: 'independent compressed OPC package preservation, macro bytes, style-safe clears, formula groups, namespace/path/CRC budgets and safe rename/recalc semantics' },
+  { rig: 'test-dash-xlsx-independent.ts', tier: 'fast', why: 'independently authored Excel package retains native charts, pictures, comments, styles and hidden data through import/edit/intake/export' },
+  { rig: 'test-dash-xlsx-roundtrip.ts', tier: 'fast', why: 'source-vs-model baseline overlays, preserved formulas and macro content, workbook identities and date epochs' },
+  { rig: 'test-dash-xlsx-drawings.ts', tier: 'fast', why: 'native editable DrawingML charts and embedded pictures, worksheet values, caches and package relationship closure' },
+  { rig: 'test-type-docx-import-fixtures.ts', tier: 'fast', why: 'detached DOCX reader over independent compressed Word fixtures, fidelity reports and malformed/encrypted input refusals' },
+  { rig: 'test-type-docx-browser.mjs', tier: 'full', why: 'actual offline Word file chooser, review/apply, undo, sharing/readonly restrictions and encrypted save/reopen' },
+  { rig: 'docx-page.mjs', tier: 'full', why: 'actual CSP-protected converter page imports Word and downloads type JSON with no network requests' },
+  { rig: 'test-dash-excel-functions.ts', tier: 'fast', why: 'Excel compatibility function prefixes, modern lookups and shaped dynamic arrays against independently specified results' },
+  { rig: 'test-dash-xlsx-canvas-browser.mjs', tier: 'full', why: 'real packaged canvas/mixed XLSX downloads, formula mapping, sparse cells and localized findings' },
+  { rig: 'test-mail-reader-local-browser.mjs', tier: 'full', why: 'real loopback server verifies opaque-frame network consent and native keyboard scrolling in the built mail reader' },
+  { rig: 'test-mail-i18n-browser.mjs', tier: 'full', why: 'real mail/calendar translation switching, unsaved state and modal preservation, subscription/timer cleanup and persisted choice' },
+  { rig: 'test-type-password-browser.mjs', tier: 'full', why: 'encrypted word-processor save/unlock flows, recovery privacy and queued-write protection revisions' },
+  { rig: 'test-draw-png-browser.mjs', tier: 'full', why: 'actual offline PNG downloads and pixel/dimension inspection over active pages, selections and export limits' },
   { rig: 'test-spaces-rust-runtime.ts', tier: 'fast', why: 'deterministic page index/parent/backlink projections compared against the original engine and actual embedded WASM' },
   { rig: 'test-runtime-isolation.mjs', tier: 'full', why: 'decodes and checks all eight built compressed app shells and rejects dormant foreign WASM payloads' },
   { rig: 'test-form-rust-runtime.ts', tier: 'fast', why: 'actual embedded form module compared with original logic over deterministic fixtures and compatibility boundaries' },

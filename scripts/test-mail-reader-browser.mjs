@@ -69,6 +69,15 @@ const LIST_BOUND_MS = 150
 
 const stored = (id, raw, flags = {}, labels = []) => ({ id, raw, sum: summarize(raw), flags, labels, added: 1 })
 
+// Opaque frames live on another compositor surface. After scrolling from their
+// contents to an app control, wait for the actual painted geometry before
+// dispatching the pointer; otherwise Chrome can route it into the old frame.
+async function paintedClick(locator, options = {}) {
+  await locator.scrollIntoViewIfNeeded()
+  await locator.page().evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  await locator.click(options)
+}
+
 const picture = (id, from, subject) => stored(id, [
   `From: ${from}`, 'To: you@example.com', `Subject: ${subject}`, 'Date: Sun, 29 Nov 2026 10:00:00 +0000', `Message-ID: <${id}@x.example>`,
   'MIME-Version: 1.0', 'Content-Type: text/html; charset=utf-8', '',
@@ -164,14 +173,14 @@ try {
 
   // ── the deceptive link
   const inFrame = p.frameLocator('iframe.m-frame').locator('a', { hasText: 'mybank' })
-  for (const how of [{}, { modifiers: ['ControlOrMeta'] }, { modifiers: ['Shift'] }, { button: 'middle' }]) await inFrame.click(how)
+  for (const how of [{}, { modifiers: ['ControlOrMeta'] }, { modifiers: ['Shift'] }, { button: 'middle' }]) await paintedClick(inFrame, how)
   await p.waitForTimeout(300)
-  ok(p.url() === shellUrl && popups.length === 0 && requests.length === 0 && (await mf()).url() === 'about:srcdoc' && await p.locator('.mv-linkdlg').count() === 0,
+  ok(p.url() === shellUrl && popups.length === 0 && requests.length === 0 && await (await mf()).evaluate(() => location.href) === 'about:srcdoc' && await p.locator('.mv-linkdlg').count() === 0,
     `clicking the link in the frame, four ways, goes nowhere (${popups.length}, ${JSON.stringify(requests)}, ${(await mf()).url()})`)
   const listed = await p.locator('.mv-link-item').allTextContents()
   ok(listed.length === 2 && listed[0].includes('evil.example') && listed[1].includes('someone@example.com'),
     `the reader lists the web link and the mailto: one with where each really goes, and not the javascript: one (${JSON.stringify(listed)})`)
-  await p.locator('.mv-link-item').first().click()
+  await paintedClick(p.locator('.mv-link-item').first())
   await p.waitForSelector('.mv-linkdlg')
   const dlg = await p.evaluate(() => ({
     host: document.querySelector('.mv-link-host')?.textContent,
@@ -186,11 +195,11 @@ try {
 
   // ── opening a link, only on the dialog's own button
   await p.evaluate(() => { const real = window.open; window.__opens = []; window.open = (...a) => { window.__opens.push(a); return real.apply(window, a) } })
-  await p.locator('.mv-link-item').first().click()
+  await paintedClick(p.locator('.mv-link-item').first())
   await p.waitForSelector('.mv-linkdlg')
   ok(await p.evaluate(() => window.__opens.length) === 0 && popups.length === 0, 'choosing a link in the list opens nothing yet')
   const popup = context.waitForEvent('page')
-  await p.locator('.mv-linkdlg button', { hasText: /^Open$/ }).click()
+  await paintedClick(p.locator('.mv-linkdlg button', { hasText: /^Open$/ }))
   const opened = await popup
   await opened.waitForLoadState()
   const opens = await p.evaluate(() => window.__opens)
@@ -198,6 +207,7 @@ try {
     `Open asks for exactly the shown address, with noopener and noreferrer (${JSON.stringify(opens)})`)
   ok(opened.url() === 'https://evil.example/login' && await opened.evaluate(() => window.opener === null), `the new page is that address and has no opener (${opened.url()})`)
   await opened.close()
+  await p.bringToFront()
   popups.length = 0
   requests.length = 0
   if (await p.locator('.mv-linkdlg').count()) await p.keyboard.press('Escape')
@@ -217,7 +227,7 @@ try {
   await p.waitForTimeout(500)
   const y1 = await (await mf()).evaluate(() => document.scrollingElement.scrollTop)
   ok(reached && y0 === 0 && y1 > 100, `Tab reaches the message (${reached}, ${tabs} presses) and Page Down scrolls it (${y0} to ${y1})`)
-  await p.frameLocator('iframe.m-frame').locator('a', { hasText: 'javascript' }).click()
+  await paintedClick(p.frameLocator('iframe.m-frame').locator('a', { hasText: 'javascript' }))
   await p.waitForTimeout(150)
   ok(await p.locator('.mv-linkdlg').count() === 0 && p.url() === shellUrl && await p.evaluate(() => typeof window.PWNED) === 'undefined',
     'the javascript: link is dead text: no dialog, no navigation, nothing ran')

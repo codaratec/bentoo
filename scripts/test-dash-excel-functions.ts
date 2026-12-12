@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: MIT
+// Copyright (c) 2026 The bentoo authors
 // Imported Excel function spellings must compute, without changing formula
 // source or accepting an unsupported function as if it were implemented.
 import { canonicalFunctionName, dependencies, evaluate, formulaSyntax, FUNCTIONS, isErr, type Cell, type Vec } from '../dash/src/formula.ts'

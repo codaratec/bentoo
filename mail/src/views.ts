@@ -12,6 +12,8 @@ import type { Store } from './store.ts';
 import type { Chrome } from './chrome.ts';
 import { mountMailView } from './mailview.ts';
 import { mountCalendarView } from './calview.ts';
+import { overlayOpen as mailOverlayOpen } from './mail-ui.ts';
+import { overlayOpen as calendarOverlayOpen } from './cal-ui.ts';
 
 const NAMES: ViewName[] = ['mail', 'calendar'];
 
@@ -26,7 +28,7 @@ export function viewerTz(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 }
 
-export function mountViews(store: Store, chrome: Chrome): AppContext {
+export function mountViews(store: Store, chrome: Chrome, snapshot?: unknown): AppContext {
   const key = `bento-mail-view-${store.doc.docId}`;
   const boxes = {} as Record<ViewName, HTMLElement>;
   const tabs = {} as Record<ViewName, HTMLButtonElement>;
@@ -40,6 +42,14 @@ export function mountViews(store: Store, chrome: Chrome): AppContext {
 
   const ctx: AppContext = {
     store, chrome, viewerTz,
+    canRepaint: () => !mailOverlayOpen() && !calendarOverlayOpen() && NAMES.every(n => views[n].canRepaint?.() !== false),
+    snapshot: () => Object.fromEntries(NAMES.map(n => [n, views[n].snapshot?.()])),
+    dispose() {
+      NAMES.forEach(n => views[n].dispose?.());
+      removeEventListener('keydown', onKey);
+      clearTimeout(toastTimer);
+      toastBox.remove();
+    },
     toast(text) {
       toastBox.textContent = text;
       toastBox.hidden = false;
@@ -75,8 +85,11 @@ export function mountViews(store: Store, chrome: Chrome): AppContext {
 
   views.mail = mountMailView(boxes.mail, ctx);
   views.calendar = mountCalendarView(boxes.calendar, ctx);
+  if (snapshot && typeof snapshot === 'object') {
+    for (const n of NAMES) views[n].restore?.((snapshot as Record<string, unknown>)[n]);
+  }
 
-  addEventListener('keydown', (e) => {
+  function onKey(e: KeyboardEvent) {
     const target = e.target as HTMLElement | null;
     const typing = !!target && (target.isContentEditable || /^(?:INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
     if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'z' && !typing) {
@@ -88,7 +101,8 @@ export function mountViews(store: Store, chrome: Chrome): AppContext {
     if (e.key === '1') { ctx.show('mail'); e.preventDefault(); return; }
     if (e.key === '2') { ctx.show('calendar'); e.preventDefault(); return; }
     if (views[current].key?.(e)) e.preventDefault();
-  });
+  }
+  addEventListener('keydown', onKey);
 
   ctx.show(current);
   return ctx;

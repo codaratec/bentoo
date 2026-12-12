@@ -10,7 +10,7 @@ import './styles.css';
 import { configureApp } from '../../kernel/src/app.ts';
 import { capturePristine, readEmbeddedDoc, saveFile } from '../../kernel/src/save.ts';
 import { startTheme } from '../../kernel/src/theme.ts';
-import { t, i18nApi } from './i18n.ts';
+import { t, i18nApi, locale } from './i18n.ts';
 import { parseDoc, FORMAT, type MailDoc } from './model.ts';
 import { outgoing, HeldTokenError } from './outgoing.ts';
 import { Store } from './store.ts';
@@ -35,6 +35,7 @@ capturePristine();
 // Theme after the capture, for exactly that reason: `data-theme` is a viewer
 // preference and must not travel in the document.
 startTheme();
+document.documentElement.lang = locale();
 
 // ───────────────────────────────────────────────────────────── the document
 
@@ -59,9 +60,9 @@ if (parsed.ok) {
     if (style) node.style.cssText = style;
     card.append(node);
   };
-  line('h1', 'This file could not be opened', 'font-size:20px');
+  line('h1', t('This file could not be opened'), 'font-size:20px');
   line('p', parsed.detail);
-  line('p', 'Nothing has been changed. Close this tab rather than saving over it.', 'color:#8d95a3');
+  line('p', t('Nothing has been changed. Close this tab rather than saving over it.'), 'color:#8d95a3');
   document.body.replaceChildren(card);
   // A neutral title: a file this refuses may be sealed (bento/mail opens no
   // envelope itself yet), so the title is the app's name whatever the shell says.
@@ -100,8 +101,21 @@ async function save(forcePicker = false): Promise<void> {
   else chrome.paintSave();
 }
 
-const chrome = mountChrome(store, save);
-const ctx = mountViews(store, chrome);
+let chrome = mountChrome(store, save);
+let ctx = mountViews(store, chrome);
+addEventListener('bentoo-mail-before-locale', (event) => {
+  if (ctx.canRepaint?.() === false) {
+    event.preventDefault();
+    chrome.alert(t('Finish the current action before changing language.'));
+  }
+});
+addEventListener('bentoo-mail-locale', () => {
+  document.documentElement.lang = locale();
+  const snapshot = ctx.snapshot?.();
+  ctx.dispose?.(); chrome.dispose?.();
+  chrome = mountChrome(store, save);
+  ctx = mountViews(store, chrome, snapshot);
+});
 
 addEventListener('keydown', (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
@@ -117,8 +131,8 @@ addEventListener('beforeunload', (e) => { if (store.dirty) { e.preventDefault();
 (window as unknown as Record<string, unknown>).bento = {
   format: FORMAT,
   get doc() { return store.doc; },
-  store, chrome,
-  show: ctx.show,
+  store, get chrome() { return chrome; },
+  show: (view: 'mail' | 'calendar') => ctx.show(view),
   save: (picker = false) => save(picker),
   serialize: () => JSON.stringify(outgoing('doc', store.doc)),
   loadDoc: (json: string) => {

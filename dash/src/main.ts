@@ -46,7 +46,6 @@ import { ICONS as SHARED } from './icons.ts'
 import { ridBase, ridBlockFor, docForExport } from './model.ts'
 import { setRidBlock } from './rowcol.ts'
 import { importXlsx, installNames, installXlsxAssets, exportXlsx, xlsxFileName } from './xlsx.ts'
-import { xlsxErrorMessage } from './xlsx-error.ts'
 import { runPivot, mountPivot, defaultPivot, newPivotSheet, isPivotSheet, readPivotSpec, type PivotSheet, type PivotSpec } from './pivot.ts'
 import { buildPivotFields } from './pivotfields.ts'
 import { buildSheetPreview } from './preview.ts'
@@ -1444,7 +1443,7 @@ function boot(doc: DashDoc, repaired: number, frozen?: 'policy' | 'version', sav
       ? { id: shown.id, computed: grid.computed as Map<string, unknown[]> }
       : null).catch((error) => {
         showFindings(findingsEl, [{ message: t('That Excel workbook could not be exported. {reason}', {
-          reason: xlsxErrorMessage(error),
+          reason: error instanceof Error ? error.message : String(error),
         }) }])
       })
   })
@@ -3068,7 +3067,7 @@ async function pickXlsx(store: Store, host: HTMLElement, grid: Grid): Promise<vo
         showFindings(host, r.findings as never)
       } catch (e) {
         // A refusal, not a crash: the file on disk is untouched.
-        showFindings(host, [{ message: `${t('That .xlsx could not be opened.')} ${xlsxErrorMessage(e)}` }] as never)
+        showFindings(host, [{ message: `${t('That .xlsx could not be opened.')} ${e instanceof Error ? e.message : String(e)}` }] as never)
       }
     })
   })

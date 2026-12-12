@@ -52,6 +52,9 @@ export function messageFrame(safe: SafeHtml, remote: boolean): HTMLIFrameElement
     `<!doctype html><html><head><meta charset="utf-8">` +
     `<meta http-equiv="Content-Security-Policy" content="${framePolicy(remote)}">` +
     `<meta http-equiv="x-dns-prefetch-control" content="off">` +
-    `<base target="_blank"><style>${FRAME_CSS}</style></head><body>${safe.html}</body></html>`;
+    // A body with no href/input has no native tab stop in Chromium, even when
+    // its iframe host has tabindex. Give the trusted wrapper one so keyboard
+    // readers can enter and scroll the opaque message without any scripts.
+    `<base target="_blank"><style>${FRAME_CSS}</style></head><body tabindex="0">${safe.html}</body></html>`;
   return frame;
 }

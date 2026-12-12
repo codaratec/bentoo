@@ -18,10 +18,17 @@ export interface AppContext {
   show(view: ViewName): void;
   /** the IANA zone the viewer reads times in (viewer state, never in the file) */
   viewerTz(): string;
+  dispose?(): void;
+  snapshot?(): unknown;
+  canRepaint?(): boolean;
 }
 
 /** What a view gives back. */
 export interface View {
+  dispose?(): void;
+  snapshot?(): unknown;
+  restore?(state: unknown): void;
+  canRepaint?(): boolean;
   /** the view became visible (also called once at boot for the first one) */
   shown?(): void;
   /** a key the app did not use; return true when handled */

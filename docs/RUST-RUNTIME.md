@@ -118,12 +118,12 @@ Measured local build on 2026-12-01 (KiB rounded, excluding later user assets):
 | --- | ---: | ---: |
 | slides | 242 KiB | 801 KiB |
 | spaces | 250 KiB | 567 KiB |
-| dash | 225 KiB | 663 KiB |
-| type | 243 KiB | 400 KiB |
-| draw | 298 KiB | 296 KiB |
+| dash | 225 KiB | 668 KiB |
+| type | 243 KiB | 408 KiB |
+| draw | 298 KiB | 297 KiB |
 | form | 299 KiB | 304 KiB |
 | talk | 298 KiB | 299 KiB |
-| mail | 254 KiB | 278 KiB |
+| mail | 254 KiB | 288 KiB |
 
 The integrated workspace passed 46 native Rust tests and strict clippy, all
 eight app typechecks/builds/shell gates, actual embedded ABI/host/differential
@@ -132,11 +132,22 @@ fixtures, the eight offline browser loads and packaged-payload isolation with
 draw drag/connector/undo (22), form password flow (35), and the full talk browser
 suite (191). Existing spaces scoped undo and restore rigs also remain green.
 
-Broader UI suites are not fully green locally. The mail reader's frame
-link/dialog test times out under this Chrome environment. The same failure
-reproduces with WASM disabled and the original TypeScript conversation path;
-the thread differential tests and mail boot/reader startup check pass. This is
-not reported as a fully green reader suite. The spaces chrome rig also has a
+The next feature update added type password protection/offline unlock (52
+browser checks), draw page/selection PNG (nine actual downloads with pixel
+checks), and dash sparse/canvas XLSX export (30 OOXML checks, 25 browser checks,
+including whole-workbook replacement). These reuse the browser's APIs and
+existing format writers; they introduce no extra WASM payload.
+
+Mail now embeds 360 English/Simplified Chinese UI keys, switches language
+without losing document/history/search/reader state, and disposes old view
+subscriptions and timers. Native modal dialogs and a controlled focusable
+message body fix the link action and keyboard reader issues. The existing full
+reader rig reaches 69/70 on local Chrome 157: opaque-frame image request
+interception remains stalled. A separate real loopback-server browser rig
+verifies the two actual image requests, no tracker/CSS request, one-render
+consent and keyboard scrolling without DevTools request interception. The
+mail calendar browser rig passes 39/39. Full UI suites are therefore not
+reported as universally green. The spaces chrome rig also has a
 pre-existing button-height assertion (31 px measured against 30 px expected);
 the relevant UI/CSS sources are unchanged by the index port. Its actual offline
 index workflow passed link/backlink edits, nested page navigation and undo/redo,
