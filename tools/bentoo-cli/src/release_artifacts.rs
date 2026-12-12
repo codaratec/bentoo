@@ -18,7 +18,7 @@ mod packs;
 mod signing;
 pub use history::{next_history, sign_history, validate_history, SignHistoryOptions};
 pub use packs::{gate_pack_index, list_packs, sign_packs, SignPacksOptions};
-pub use signing::{release_public_key, sign_payload, verify_envelope};
+pub use signing::{release_public_key, sign_payload, sign_payload_key_json, verify_envelope};
 
 const JSON_LIMIT: u64 = 16 * 1024 * 1024;
 const SHELL_LIMIT: u64 = 128 * 1024 * 1024;
