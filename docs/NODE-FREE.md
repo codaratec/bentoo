@@ -69,7 +69,7 @@ tools/bentoo-cli/target/release/bentoo convert --out local-converter
 | `check` | Current runtimes/catalogs, semantic typechecks, native shell/splice checks and inspection of the actual packed JS for one own WASM and no other app's dormant payload. |
 | `test-runtime` | Actual Wasmi ABI/history checks, 2,000 floating-point patterns, 250 view fixtures, eight app boundaries and all 32 packaged isolation negative controls. |
 | `test-scripts` | 115 unchanged default source rigs with 88,338 original checks, plus three explicit original CI convergence variants with 46,452 checks and authenticated complete seed/step/actor evidence. Real timezone matrices and independent failure controls remain available. |
-| `test-source-files` | Seventy-three complete original rigs, 5,654 checks, bounded actual file/directory snapshots, original per-module URLs/filenames, an explicitly admitted root CWD and authenticated read/context evidence. |
+| `test-source-files` | Seventy-six complete source-based rigs, 5,754 checks, bounded actual file/directory snapshots, original per-module URLs/filenames, an explicitly admitted root CWD and authenticated read/context evidence. Two body-seal filename expectations follow the bentoo rename; the adjustment is reported explicitly. |
 | `model-keys` | Rust TypeScript AST generation/check of the original slides property table; fresh review copies and retained explicit output writes. |
 | `display-table` | Pure Rust Unicode 17 identity refusal-table generation/check from pinned official data; kernel and desktop outputs, fresh review workspaces and retained explicit writes. |
 | `rust-tests --suite NAME` | 35 exact individual CLI-package Cargo test contracts over sealed native executable bodies, full inventories and per-test results. Includes the native development browser contract; whole-step and release credit remain excluded. |
@@ -1320,3 +1320,91 @@ external SIGKILL. These local results do not claim Linux or hosted CI execution.
 The strict migration audit, full sweep/release eligibility and full editor
 migration remain incomplete. No production signing key, release publication or
 production deployment was used.
+
+## Native app development and expanded entry inventory — 2026-12-04 (migration 16)
+
+`dev --app NAME` now provides the native single-app development loop described
+above. It watches source content and directory membership, selected app/core
+Rust sources, catalogs, lifecycle helpers, dependencies and compiler
+configuration. One owned native build child runs at a time. Successful,
+receipt-verified HTML replaces the complete in-memory generation; failures
+retain the last successful generation. The browser preserves its loaded
+document and offers an explicit full refresh. This is not Vite CSS hot
+replacement. Legacy sealed-dev and Node/compiler environment overrides are
+refused explicitly. Output preflight guards the directory and three fixed
+atomic-write leaves. Development client/UI nodes use the existing transient
+save contract.
+
+All eight editor entries in `.claude/launch.json` use this Rust command. The
+remaining npx file-server entry uses the already-existing loopback Python
+recipe. Actual inventory finds eighteen launch declarations: eight declared
+native editor entries, ten Python entries, and zero Node entries. Python
+declarations receive no native execution credit. Root contributor instructions
+now use the native commands while retaining historical rigs as migration
+oracles.
+
+`node-audit.entrypoints` separately inventories bounded package/lock files,
+launch configurations, container declarations and tooling source markers.
+It retains file hashes, literal command locations, locked-bin evidence and
+explicit exclusions. Source markers and executable declarations have separate
+counts; neither proves transitive runtime independence. Type-only imports,
+quoted mentions and absence probes do not become executable Node claims.
+Actual inventory has eleven manifests, eight locks and thirty-six retained
+npm scripts. Historical CI counts remain 833 command lines, 111 JavaScript or
+unreviewed actions, and 614 rigs. Available mapped equivalents rise to 195;
+strict completion remains false.
+
+The three added SourceFS cases passed 38 (`body-seal`), 13 (`bentoo-brand`) and
+49 (`rust-runtime`) assertions. All 76 cases passed 5,754 assertions. The old
+73 approval tuples/order and 5,654-assertion baseline remain fixed. Brand and
+runtime sources are unchanged; body-seal changes only its two obsolete neutral
+filename expectations from `Bento_Test` to `bentoo_Test`. Its report preserves
+the original source digest and explicit adjustment. New closed assertion
+profiles require whole-source pins, AST admission, actual private assertion
+counts and a unique authenticated final audit event. The only additional
+throws signature is the runtime source's real `(function, /disposed/)` call.
+All 41 source-file capability tests, including the real Chrome negative
+controls, passed from the sealed test image at production code `53e04d34`.
+
+Verification on local Windows / Rust 1.95.0 passed format, all-target Clippy
+with warnings denied, and the optimized build. Fresh Cargo preparation sealed
+twenty test images plus their compile-bound CLI. Its initial complete CLI run
+was **not green**: images 0–13 passed 710 default tests with 67 declared
+ignored; image 14 (`native_site_host`) failed one test because its PID/time
+temporary-directory name collided (8 passed, 1 failed, 1 ignored), and images
+15–19 had not run. The initial sealed dev-browser run also failed: it read
+runtime metadata from the legacy object before accessing the published lazy
+`window.bentoo` facade. Both original failure transcripts remain retained.
+
+Test-only corrections `a51f3405` and `80f78965` use the published facade and
+add collision-safe atomic fixture allocation. Production sources are unchanged
+from `53e04d34`. The corrected original two-test Cargo browser step passed,
+including real rebuild/error/recovery, unsaved page/title preservation,
+explicit refresh, transient-free serialization, offline reopen with the same
+docId, English, one real form WASM, and Windows owner-job child cleanup.
+The changed site-host image and previously unexecuted images 15–19 passed all
+59 default tests with three declared ignored. Together with unchanged images
+0–13, current default-body coverage is 769 passed / 70 declared ignored across
+twenty images, including one new allocator regression. This is phased coverage,
+not a relabeled green initial CLI suite or a complete CI-core/sweep receipt.
+The browser step's argument test already belongs to that default coverage;
+its two passing bodies must not both be added to the ordinary total. Postfix
+format and strict all-target Clippy passed again. The finite `rust-tests`
+registry now has 35 contracts, including `dev-browser`.
+
+All eight apps and the converter rebuilt and passed semantic, shell/splice,
+independent-WASM and actual offline browser checks. Runtime ABI/isolation
+testing passed 9,727 assertions and all 32 package mutants; CI registration
+passed 2,912 checks. All eight standalone HTML files match the pre-migration
+baseline byte for byte. Local HTTP returned 200 with matching disk/baseline
+bytes for every app, and four launcher assets matched authored bytes. English
+defaults passed across all eight; mail still has one catalog, while the other
+seven apps have eight, so complete multilingual coverage is not claimed.
+
+No Node/npm/npx invocation was recorded by the denial fixture. This is local
+Windows evidence, not a Linux/hosted-CI or production release claim. Remaining
+work includes required legacy validate coverage, native Worker development,
+guestbook archive/reseed operations, directory operator helpers and complete
+sweep/release/publication orchestration. Production signing keys, release
+publication and production deployment were not used. Full Node removal and
+full editor migration remain unfinished.

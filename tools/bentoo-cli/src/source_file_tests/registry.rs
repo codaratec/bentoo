@@ -43,6 +43,11 @@ mod migration16;
 #[cfg(test)]
 #[path = "migration16_tests.rs"]
 mod migration16_tests;
+#[path = "migration17.rs"]
+mod migration17;
+#[cfg(test)]
+#[path = "migration17_tests.rs"]
+mod migration17_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -53,6 +58,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration14::MIGRATION14.iter())
         .chain(migration15::MIGRATION15.iter())
         .chain(migration16::MIGRATION16.iter())
+        .chain(migration17::MIGRATION17.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -116,6 +122,7 @@ pub(super) fn css_hooks(rig: &Rig) -> bool {
 pub(super) fn ambient_keys(rig: &Rig) -> &'static [&'static str] {
     match rig.name {
         "webauthn" => &["WEBAUTHN_FIXTURE"],
+        "devices" => &["DEVICE_FIXTURE"],
         "spaces-model" => &["TZ"],
         _ => &[],
     }
