@@ -47,11 +47,33 @@ mod qr_page;
 mod recipe_hash;
 mod release_artifacts;
 mod release_commands;
+mod release_orchestrator;
 pub mod release_pins;
 mod runtime;
+mod savequeue_browser;
 mod script_tests;
 mod serve;
 mod shell_gate;
+mod slides_audience_gate;
+mod slides_autolink;
+mod slides_backslash;
+mod slides_bullet_indent;
+mod slides_command_palette;
+mod slides_code_run_exit;
+mod slides_drag_copy;
+mod slides_empty_fold;
+mod slides_fmtbar_indent;
+mod slides_hints;
+mod slides_hover_steady;
+mod slides_paste_spaces;
+mod slides_sidebar_drop_end;
+mod slides_stacks;
+mod slides_steady_chrome;
+mod slides_table_radius;
+mod slides_typed_list;
+mod type_boot;
+mod type_find;
+mod static_serve;
 mod signin_serve;
 pub mod signin_signing;
 mod site_host;
@@ -59,6 +81,12 @@ pub mod site_inventory;
 mod site_prepare;
 mod site_verify;
 mod source_file_tests;
+mod sweep_bisect_plan;
+mod sweep_lock_status;
+mod sweep_result_plan;
+mod sweep_since_green_plan;
+mod sweep_status;
+mod sweep_worktree_plan;
 mod webext_id;
 mod webext_pack;
 mod worker_dev;
@@ -98,6 +126,75 @@ fn main() -> ExitCode {
         .is_some_and(|arg| directory_devvars::handles(arg))
     {
         return match default_root().and_then(|root| directory_devvars::run(&args[1..], &root)) {
+            Ok(code) => ExitCode::from(code),
+            Err(error) => {
+                eprintln!("bentoo: {error}");
+                ExitCode::from(1)
+            }
+        };
+    }
+    if args
+        .first()
+        .is_some_and(|arg| sweep_lock_status::handles(arg))
+    {
+        return match sweep_lock_status::run(&args) {
+            Ok(code) => ExitCode::from(code),
+            Err(error) => {
+                eprintln!("bentoo: {error}");
+                ExitCode::from(1)
+            }
+        };
+    }
+    if args
+        .first()
+        .is_some_and(|arg| sweep_result_plan::handles(arg))
+    {
+        return match sweep_result_plan::run(&args) {
+            Ok(code) => ExitCode::from(code),
+            Err(error) => {
+                eprintln!("bentoo: {error}");
+                ExitCode::from(1)
+            }
+        };
+    }
+    if args
+        .first()
+        .is_some_and(|arg| sweep_since_green_plan::handles(arg))
+    {
+        return match sweep_since_green_plan::run(&args) {
+            Ok(code) => ExitCode::from(code),
+            Err(error) => {
+                eprintln!("bentoo: {error}");
+                ExitCode::from(1)
+            }
+        };
+    }
+    if args
+        .first()
+        .is_some_and(|arg| sweep_bisect_plan::handles(arg))
+    {
+        return match sweep_bisect_plan::run(&args) {
+            Ok(code) => ExitCode::from(code),
+            Err(error) => {
+                eprintln!("bentoo: {error}");
+                ExitCode::from(1)
+            }
+        };
+    }
+    if args
+        .first()
+        .is_some_and(|arg| sweep_worktree_plan::handles(arg))
+    {
+        return match sweep_worktree_plan::run(&args) {
+            Ok(code) => ExitCode::from(code),
+            Err(error) => {
+                eprintln!("bentoo: {error}");
+                ExitCode::from(1)
+            }
+        };
+    }
+    if args.first().is_some_and(|arg| sweep_status::handles(arg)) {
+        return match sweep_status::run(&args) {
             Ok(code) => ExitCode::from(code),
             Err(error) => {
                 eprintln!("bentoo: {error}");
@@ -269,8 +366,33 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-scripts [--all | --test NAME | --list] [--timezone ZONE ...]\n",
             "  reviewed convergence: --test sync --seeds 300; --test sync-spaces|sync-type --seeds 250 --steps 80 --actors 4\n",
             "bentoo test-source-files [--all | --test NAME | --list]\n",
+            "bentoo test-save-browser [--all | --app spaces|slides] [--json]\n",
+            "bentoo test-slides-audience-gate-browser [--json]\n",
+            "bentoo test-slides-autolink-browser [--json]\n",
+            "bentoo test-slides-backslash-browser [--json]\n",
+            "bentoo test-slides-bullet-indent-browser [--json]\n",
+            "bentoo test-slides-command-palette-browser [--json]\n",
+            "bentoo test-slides-code-run-exit-browser [--json]\n",
+            "bentoo test-slides-drag-copy-browser [--json]\n",
+            "bentoo test-slides-empty-fold-browser [--json]\n",
+            "bentoo test-slides-fmtbar-indent-browser [--json]\n",
+            "bentoo test-slides-hints-browser [--json]\n",
+            "bentoo test-slides-hover-steady-browser [--json]\n",
+            "bentoo test-slides-paste-spaces-browser [--json]\n",
+            "bentoo test-slides-table-radius-browser [--json]\n",
+            "bentoo test-slides-sidebar-drop-end-browser [--json]\n",
+            "bentoo test-slides-stacks-browser [--json]\n",
+            "bentoo test-slides-steady-chrome-browser [--json]\n",
+            "bentoo test-slides-typed-list-browser [--json]\n",
+            "bentoo test-type-boot-browser [--json]\n",
+            "bentoo test-type-find-browser [--json]\n",
             "bentoo ci-catalog [--check] [--json] [--out PATH]\n",
             "bentoo affected-plan [--base REF] [--mode affected|full|release] [--out PATH]\n",
+            "bentoo sweep-status <sha> [--release APP] [--dir PATH] [--status] [--json]\n",
+            "bentoo sweep-worktree-plan <sha> [--name NAME] [--worktrees DIR] [--cache DIR] [--stamp ISO] [--json]\n",
+            "bentoo sweep-bisect-plan --commits SHA,SHA,... [--bad SHA,SHA,...] [--json]\n",
+            "bentoo sweep-since-green-plan <sha> --commits SHA,SHA,... [--dir PATH] [--json]\n",
+            "bentoo sweep-lock-status <name> [--worktrees DIR] [--alive PID,...] [--contended] [--json]\n",
             "bentoo native-check/native-sweep [--affected BASE | --full | --release APP] [--only TERMS] [--dry-run]\n",
             "bentoo schema [--check] [--out DIRECTORY]\n",
             "bentoo model-keys [--check | --workspace NAME | --out FILE] [--json]\n",
@@ -307,9 +429,11 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo pins-check --file PATH --pins PATH\n",
             "bentoo sign-payload/sign-release/sign-history/sign-packs [explicit file/key options]\n",
             "bentoo verify-signature/pack-list/pack-index-check/history-next/history-validate [file options]\n",
-            "bentoo serve [--host IP] [--port PORT]\n\n",
+            "bentoo serve [--host IP] [--port PORT]\n",
+            "bentoo serve-dir --dir DIRECTORY --host IP --port PORT\n\n",
             "All commands accept --root PATH. Export defaults to deploy/static/public.\n",
             "Serve defaults to loopback 127.0.0.1:4174; port 0 chooses an available port.\n",
+            "serve-dir is loopback-only, refuses traversal and symlinks, and never lists a directory.\n",
             "These native commands need no Node.js/npm/Python. Production uses static hosting."
         ));
         return Ok(());
@@ -332,6 +456,66 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if args[0] == "test-source-files" {
         return source_file_tests::run(&args, &default_root()?);
+    }
+    if savequeue_browser::handles(&args[0]) {
+        return savequeue_browser::run(&args, &default_root()?);
+    }
+    if slides_audience_gate::handles(&args[0]) {
+        return slides_audience_gate::run(&args, &default_root()?);
+    }
+    if slides_autolink::handles(&args[0]) {
+        return slides_autolink::run(&args, &default_root()?);
+    }
+    if slides_backslash::handles(&args[0]) {
+        return slides_backslash::run(&args, &default_root()?);
+    }
+    if slides_bullet_indent::handles(&args[0]) {
+        return slides_bullet_indent::run(&args, &default_root()?);
+    }
+    if slides_command_palette::handles(&args[0]) {
+        return slides_command_palette::run(&args, &default_root()?);
+    }
+    if slides_code_run_exit::handles(&args[0]) {
+        return slides_code_run_exit::run(&args, &default_root()?);
+    }
+    if slides_drag_copy::handles(&args[0]) {
+        return slides_drag_copy::run(&args, &default_root()?);
+    }
+    if slides_empty_fold::handles(&args[0]) {
+        return slides_empty_fold::run(&args, &default_root()?);
+    }
+    if slides_fmtbar_indent::handles(&args[0]) {
+        return slides_fmtbar_indent::run(&args, &default_root()?);
+    }
+    if slides_hints::handles(&args[0]) {
+        return slides_hints::run(&args, &default_root()?);
+    }
+    if slides_hover_steady::handles(&args[0]) {
+        return slides_hover_steady::run(&args, &default_root()?);
+    }
+    if slides_paste_spaces::handles(&args[0]) {
+        return slides_paste_spaces::run(&args, &default_root()?);
+    }
+    if slides_table_radius::handles(&args[0]) {
+        return slides_table_radius::run(&args, &default_root()?);
+    }
+    if slides_sidebar_drop_end::handles(&args[0]) {
+        return slides_sidebar_drop_end::run(&args, &default_root()?);
+    }
+    if slides_stacks::handles(&args[0]) {
+        return slides_stacks::run(&args, &default_root()?);
+    }
+    if slides_steady_chrome::handles(&args[0]) {
+        return slides_steady_chrome::run(&args, &default_root()?);
+    }
+    if slides_typed_list::handles(&args[0]) {
+        return slides_typed_list::run(&args, &default_root()?);
+    }
+    if type_boot::handles(&args[0]) {
+        return type_boot::run(&args, &default_root()?);
+    }
+    if type_find::handles(&args[0]) {
+        return type_find::run(&args, &default_root()?);
     }
     if args[0] == "affected-plan" {
         return affected_plan::run(&args);
@@ -399,11 +583,17 @@ fn run(args: Vec<String>) -> io::Result<()> {
     if home_release::handles(&args[0]) {
         return home_release::run(&args, &default_root()?);
     }
+    if release_orchestrator::handles(&args[0]) {
+        return release_orchestrator::run(&args, &default_root()?);
+    }
     if release_commands::handles(&args[0]) {
         return release_commands::run(&args);
     }
     if commands::handles(&args[0]) {
         return commands::run(args);
+    }
+    if static_serve::handles(&args[0]) {
+        return static_serve::run(&args);
     }
     if args[0] != "serve" {
         return Err(io::Error::new(

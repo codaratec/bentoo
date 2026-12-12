@@ -87,6 +87,7 @@ fn reviewed_native_syntax_is_a_declaration_never_physical_tool_credit() {
     for command in [
         "tools/bentoo-cli/target/release/bentoo build --all",
         "tools/bentoo-cli/target/release/bentoo dev --app slides --host 127.0.0.1 --port 5199",
+        "tools/bentoo-cli/target/release/bentoo serve-dir --dir site --host 127.0.0.1 --port 5192",
     ] {
         let r = commands::classify(&json!(command), "", &p);
         assert_eq!(r["classification"], "declared-native");
@@ -162,6 +163,7 @@ fn structured_service_and_launch_argv_are_not_shell_text() {
         {"runtimeExecutable":"npm","runtimeArgs":["run","dev"],"cwd":"app"},
         {"runtimeExecutable":"tools/bentoo-cli/target/release/bentoo","runtimeArgs":["dev","--app","slides","--host","127.0.0.1","--port","5199"]},
         {"runtimeExecutable":"python3","runtimeArgs":["-m","http.server"]},
+        {"runtimeExecutable":"tools/bentoo-cli/target/release/bentoo","runtimeArgs":["serve-dir","--dir","site","--host","127.0.0.1","--port","5192"]},
         {"type":"pwa-node","program":"server.js"}
     ]}).to_string(),out).unwrap()
     });
@@ -169,7 +171,7 @@ fn structured_service_and_launch_argv_are_not_shell_text() {
         r.iter()
             .map(|r| r["classification"].as_str().unwrap())
             .collect::<Vec<_>>(),
-        ["node-bound", "declared-native", "unreviewed", "node-bound"]
+        ["node-bound", "declared-native", "unreviewed", "declared-native", "node-bound"]
     );
     let r = collect(&p, |out| {
         formats::compose("compose.yml","services:\n  web:\n    image: node:24\n    command: [node, serve.mjs]\n  other:\n    image: ${UNOBSERVED_IMAGE}\n    entrypoint: [sh, -c, 'node nested.mjs']\n",out).unwrap()
@@ -302,4 +304,56 @@ fn whole_inventory_preserves_package_hosting_empty_manifests_and_exclusion_count
     assert_eq!(r["complete"], false);
     assert_eq!(r["transitive_runtime_proof"], false);
     assert_eq!(r["execution_credit"], false);
+}
+
+#[test]
+fn reviewed_shell_sources_are_declarations_only_at_their_exact_pins() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let p = packages();
+    let paths = formats::reviewed_shell_paths().collect::<Vec<_>>();
+    assert_eq!(paths.len(), 11);
+    for path in paths {
+        let source = fs::read_to_string(root.join(path)).unwrap();
+        assert!(
+            formats::reviewed_shell_pin(path, &source).is_some(),
+            "{path}: pin lookup failed"
+        );
+        let lf = source.replace("\r\n", "\n");
+        for body in [source.clone(), lf.replace('\n', "\r\n")] {
+            let rows = collect(&p, |out| formats::source(path, &body, out));
+            assert_eq!(rows.len(), 1, "{path}");
+            assert_eq!(rows[0]["classification"], "declared-native", "{path}");
+            assert_eq!(rows[0]["execution_credit"], false, "{path}");
+            assert!(rows[0]["reviewed_sha256"].as_str().is_some(), "{path}");
+        }
+        let changed = format!("{source}\n# unreviewed change\n");
+        let rows = collect(&p, |out| formats::source(path, &changed, out));
+        assert_eq!(rows[0]["classification"], "unreviewed", "{path}");
+        assert!(rows[0].get("reviewed_sha256").is_none(), "{path}");
+    }
+}
+
+#[test]
+fn reviewed_static_dockerfile_denial_probe_is_a_declaration_not_execution_credit() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let p = packages();
+    let path = "deploy/static/Dockerfile";
+    let source = fs::read_to_string(root.join(path)).unwrap();
+    for body in [
+        source.clone(),
+        source.replace("\r\n", "\n").replace('\n', "\r\n"),
+    ] {
+        let rows = collect(&p, |out| formats::docker(path, &body, out).unwrap());
+        assert_eq!(rows.len(), 3);
+        assert_eq!(rows[1]["kind"], "docker-run");
+        assert_eq!(rows[1]["denial_probe"], true);
+        assert_eq!(rows[1]["classification"], "declared-native");
+        assert_eq!(rows[1]["execution_credit"], false);
+        assert!(rows[1]["reviewed_sha256"].as_str().is_some());
+    }
+    let changed = format!("{source}\n# unreviewed change\n");
+    let rows = collect(&p, |out| formats::docker(path, &changed, out).unwrap());
+    assert_eq!(rows[1]["classification"], "unreviewed");
+    assert_eq!(rows[1]["denial_probe"], true);
+    assert!(rows[1].get("reviewed_sha256").is_none());
 }

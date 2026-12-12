@@ -235,12 +235,25 @@ impl Snapshot {
     pub fn table(&self, reads: &[&str], missing: &[&str]) -> io::Result<Value> {
         self.table_with_directories(reads, missing, &[])
     }
+    #[cfg(test)]
     pub fn table_with_directories(
         &self,
         reads: &[&str],
         missing: &[&str],
         rules: &[directories::Rule],
     ) -> io::Result<Value> {
+        self.table_with_binary(reads, missing, rules, &[])
+    }
+    /// Admitted binary reads carry their complete base64 content next to the
+    /// usual text/sha evidence; only explicitly reviewed paths may be listed.
+    pub fn table_with_binary(
+        &self,
+        reads: &[&str],
+        missing: &[&str],
+        rules: &[directories::Rule],
+        binary: &[&str],
+    ) -> io::Result<Value> {
+        use base64::{engine::general_purpose, Engine as _};
         let mut entries = serde_json::Map::new();
         for name in reads {
             let input = self
@@ -252,7 +265,13 @@ impl Snapshot {
                 .to_string_lossy()
                 .into_owned();
             // Rust's lossy UTF-8 decoding preserves U+FEFF (unlike TextDecoder's default BOM stripping).
-            entries.insert(path,json!({"path":name,"text":String::from_utf8_lossy(&input.content),"sha256":input.sha256,"bytes":input.bytes}));
+            let mut entry = json!({"path":name,"text":String::from_utf8_lossy(&input.content),"sha256":input.sha256,"bytes":input.bytes});
+            if binary.contains(name) {
+                entry["binary"] = json!(true);
+                entry["base64"] =
+                    json!(general_purpose::STANDARD.encode(&input.content));
+            }
+            entries.insert(path, entry);
         }
         for name in missing {
             if !self.missing.contains(*name) {

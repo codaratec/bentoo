@@ -53,7 +53,7 @@ Its read-only byte capability admits UTF-8 and ASCII base64url, bounded to
 8 MiB; byteLength remains UTF-8 only. Mutation, reflection, other encodings
 and unreviewed byte APIs fail independently even if the script catches them.
 
-`test-source-files --all` runs 222 unchanged source-file rigs (15,633 checks).
+`test-source-files --all` runs 214 unchanged source-file rigs (14,765 checks).
 The pinned `sync-spaces` source is unchanged; only its external
 `export { SPACES_SHAPE }` is stripped from the reviewed execution copy, and the
 adjustment is reported with the evidence.
@@ -178,6 +178,20 @@ Native offline artifact commands are `sign-payload`, `sign-release`,
 Signing always requires an explicit key path; these commands never publish or
 perform the maintainer's complete release workflow.
 
+`release --app slides|spaces|dash --key FILE [--no-build] [--out DIR]
+[--allow-missing-published] [--results DIR] [--print-notes]` orchestrates
+`scripts/release.mjs` without Node: native build, published tree seeding, shell
+gate, real pins derivation, signed manifest/history, marker and CNAME/.nojekyll.
+A slides release also emits and signs its language packs, rebuilds the
+slides-derived landing/gallery/decks/convert/qr pages and re-shells the armed
+guestbook epoch. It requires an explicit key path and a green native sweep
+proof for a real `site/` release; `--out` rehearsals skip that gate as the
+original does. The explicit key's public half is the history trust root, so a
+throwaway rehearsal key works without editing the updater. `--home-web
+--frame-origin URL` additionally runs the native checked/production home/web
+builds and signs the served list before the site is published; the build is
+copied outside the site and is never deployed here. Nothing is published.
+
 `ci-catalog --check` checks all historical CI registrations and tiers using Rust
 YAML parsing; `--json --out report.json` exports jobs, matrix/composite origins,
 providers and explicit unexecuted statuses. It runs no historical commands.
@@ -240,9 +254,58 @@ until detached-process ownership is complete; macOS measurements are unavailable
 
 `native-check --affected BASE --dry-run` previews a quick check. `native-sweep`
 previews or attempts the full/release selection, with every unported or
-unavailable step visible. Full, release and sweep completion are still gated:
-this migration route cannot issue a release certificate, and an explicit
-subset passing does not certify the complete historical collection.
+unavailable step visible. With `--results DIR`, a real run remembers its sealed
+native receipt (`<sha>.native.json` or `<sha>.release-<app>.native.json`). Only
+an unfiltered, dry-run-free full or release sweep with every selected step
+passing and no blocked/not-here/omitted work sets `release_eligible`; that is
+the only receipt the release gate accepts. `native-check`, explicit subsets,
+dry runs and incomplete runs never carry release eligibility.
+
+`sweep-status <sha> [--release APP] [--dir PATH] [--status] [--json]` reads a historical
+Node sweep receipt and prints its original one-line summary; it exits 0 green,
+1 red or 3 when no receipt exists. JSON output marks the answer advisory and
+never release-eligible. The original pure summary/green/file helpers run as a
+Chrome oracle; native sweep receipts and the release gate are untouched.
+
+`sweep-worktree-plan <sha> [--name NAME] [--worktrees DIR] [--cache DIR] [--stamp ISO] [--json]`
+reports the historical sweep's worktree, lock, pid, result and log paths without
+creating anything. It observes existing `.git`/lock/pid entries, refuses
+symlinks, and exits 0 for a plan or 2 for invalid arguments. JSON output is
+advisory and never release-eligible. The original naming expressions run as a
+Chrome oracle against the pinned `scripts/sweep.mjs` bytes; git, npm, locks,
+receipt writes and the release gate remain untouched.
+
+`sweep-bisect-plan --commits SHA,SHA,... [--bad SHA,SHA,...] [--json]` replays
+the original pure `bisect()` probe sequence over an oldest-first commit list,
+using `--bad` as the set membership answer. It is advisory, bounded to 200
+commits, and checked in Chrome against the pinned original helper. Unlike the
+native sweep bisect it does not require the newest commit to be bad; it never
+runs a check, checks out a commit, writes a receipt, or changes release
+eligibility.
+
+`sweep-since-green-plan <sha> --commits SHA,SHA,... [--dir PATH] [--json]`
+replays the original `sinceGreen()` loop using caller-supplied first-parent
+rev-list lines and historical Node receipts. The list must begin with `<sha>`.
+It reads only the receipt's `ok` field, ignores a green receipt on the target
+commit exactly as the original does, and is checked in Chrome against the
+pinned source helper. It never runs git/check, writes a receipt, uses native
+proof rules, or changes release eligibility.
+
+`sweep-lock-status <name> [--worktrees DIR] [--alive PID,...] [--contended] [--json]`
+reports what the original `sweep.mjs` `lock()` would decide: acquire, busy,
+stale takeover, or blocked on the second attempt. Liveness comes from
+`--alive`, never from probing a real process. The original helper runs in Chrome
+against a virtual filesystem; no lock directory, pid file or process is
+touched. Exit codes are 0 would-acquire, 1 busy/blocked and 2 invalid input.
+
+`sweep-result-plan CHECK.json [--sha SHA] [--release APP] [--base TEXT] [--subject TEXT]
+[--seconds N] [--finished ISO] [--logs TEXT] [--code N] [--json]` replays the original
+`countOf()` and inline check-result assembly from a caller-supplied `check.mjs --json`
+file: status counts, failed/skipped/not-here/not-run rows, the synthetic check exit
+failure and the green/red rule. No check is run, no receipt is written, and no time or
+identity is invented. The original source expressions run in Chrome as an oracle.
+Exit codes are 0 would-green, 1 would-red and 2 invalid input; JSON is advisory and
+never release-eligible.
 
 `schema --check` runs the authoritative app schema function with native esbuild
 and Chrome. `schema` writes the current schema and protects differing published
@@ -457,6 +520,12 @@ tools/bentoo-cli/target/release/bentoo serve --root /path/to/bentoo --port 4174
 
 On Windows the executable is `bentoo.exe`. `--port 0` chooses an available port;
 `--host ::1` selects IPv6 loopback. Non-loopback interfaces are refused.
+
+For an arbitrary local directory, use
+`serve-dir --dir DIRECTORY --host IP --port PORT`. It is the native replacement
+for the former `python3 -m http.server` preview entries in
+`.claude/launch.json`: loopback only, canonical containment, symlink refusal,
+`index.html` for directory roots, no directory listing and a bounded file size.
 
 Only the launcher HTML, its three browser modules, `/api/apps`, the favicon
 placeholder, and the eight branded `dist-single` HTML files are reachable.

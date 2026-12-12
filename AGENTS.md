@@ -209,9 +209,12 @@ bentoo node-audit --strict --json
 ```
 
 Native plans keep unported commands visible and blocked. A selected native pass
-does not certify the complete historical sweep or authorize release. Legacy
-JavaScript rigs and workflow definitions remain as migration oracles; do not run
-Node/npm or delete their assertions. See `docs/NODE-FREE.md` for current coverage.
+does not certify the complete historical sweep or authorize release. Only a
+real, unfiltered `native-sweep` whose complete scope passes may write a native
+release proof with `--results DIR`; dry runs, subsets and blocked or omitted
+steps never do. Legacy JavaScript rigs and workflow definitions remain as
+migration oracles; do not run Node/npm or delete their assertions. See
+`docs/NODE-FREE.md` for current coverage.
 
 Test tiers are in `scripts/lib/test-tiers.mjs`, each with a reason. A slow rig
 moves to the full tier there; it is never skipped, weakened or deleted.

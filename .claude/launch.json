@@ -19,16 +19,17 @@
     },
     {
       "name": "serve-dash-wt",
-      "runtimeExecutable": "python3",
+      "cwd": ".",
+      "runtimeExecutable": "tools/bentoo-cli/target/release/bentoo",
       "comment": "LOOPBACK ONLY, see serve-spaces-built.",
       "runtimeArgs": [
-        "-m",
-        "http.server",
-        "5188",
-        "--bind",
+        "serve-dir",
+        "--dir",
+        "dash/dist-single",
+        "--host",
         "127.0.0.1",
-        "--directory",
-        "dash/dist-single"
+        "--port",
+        "5188"
       ],
       "port": 5188
     },
@@ -50,16 +51,17 @@
     },
     {
       "name": "serve-spaces-built",
-      "comment": "LOOPBACK ONLY. http.server defaults to 0.0.0.0 (measured: TCP *:<port> LISTEN, reachable from the LAN), so every entry here pins the interface — a preview server has no reason to be a LAN service, whatever it happens to be serving today.",
-      "runtimeExecutable": "python3",
+      "cwd": ".",
+      "comment": "LOOPBACK ONLY. The native server refuses a non-loopback host and any path outside its served root; every entry here pins the interface — a preview server has no reason to be a LAN service, whatever it happens to be serving today.",
+      "runtimeExecutable": "tools/bentoo-cli/target/release/bentoo",
       "runtimeArgs": [
-        "-m",
-        "http.server",
-        "5195",
-        "--bind",
+        "serve-dir",
+        "--dir",
+        "spaces/dist-single",
+        "--host",
         "127.0.0.1",
-        "--directory",
-        "spaces/dist-single"
+        "--port",
+        "5195"
       ],
       "port": 5195
     },
@@ -83,90 +85,95 @@
       "name": "serve-built",
       "comment": "LOOPBACK ONLY, see serve-spaces-built.",
       "cwd": "slides",
-      "runtimeExecutable": "python3",
+      "runtimeExecutable": "tools/bentoo-cli/target/release/bentoo",
       "runtimeArgs": [
-        "-m",
-        "http.server",
-        "5198",
-        "--bind",
+        "serve-dir",
+        "--dir",
+        "dist-single",
+        "--host",
         "127.0.0.1",
-        "--directory",
-        "dist-single"
+        "--port",
+        "5198"
       ],
       "port": 5198
     },
     {
       "name": "serve-testing",
-      "comment": "LOOPBACK ONLY, and the highest-value of the http.server entries after working/: .gitignore describes testing/ as 'local test decks — never committed (may contain confidential content)'. It bound the wildcard until now (measured: TCP *:5197 LISTEN, LAN curl 200).",
-      "runtimeExecutable": "python3",
+      "cwd": ".",
+      "comment": "LOOPBACK ONLY, and the highest-value of the static entries after working/: .gitignore describes testing/ as 'local test decks — never committed (may contain confidential content)'. The native server never lists the directory and refuses traversal.",
+      "runtimeExecutable": "tools/bentoo-cli/target/release/bentoo",
       "runtimeArgs": [
-        "-m",
-        "http.server",
-        "5197",
-        "--bind",
+        "serve-dir",
+        "--dir",
+        "testing",
+        "--host",
         "127.0.0.1",
-        "--directory",
-        "testing"
+        "--port",
+        "5197"
       ],
       "port": 5197
     },
     {
       "name": "serve-site-src",
+      "cwd": ".",
       "comment": "LOOPBACK ONLY, see serve-spaces-built.",
-      "runtimeExecutable": "python3",
+      "runtimeExecutable": "tools/bentoo-cli/target/release/bentoo",
       "runtimeArgs": [
-        "-m",
-        "http.server",
-        "5192",
-        "--bind",
+        "serve-dir",
+        "--dir",
+        "site-src",
+        "--host",
         "127.0.0.1",
-        "--directory",
-        "site-src"
+        "--port",
+        "5192"
       ],
       "port": 5192
     },
     {
       "name": "serve-site",
+      "cwd": ".",
       "comment": "LOOPBACK ONLY, see serve-spaces-built.",
-      "runtimeExecutable": "python3",
+      "runtimeExecutable": "tools/bentoo-cli/target/release/bentoo",
       "runtimeArgs": [
-        "-m",
-        "http.server",
-        "5195",
-        "--bind",
+        "serve-dir",
+        "--dir",
+        "site",
+        "--host",
         "127.0.0.1",
-        "--directory",
-        "site"
+        "--port",
+        "5195"
       ],
       "port": 5195
     },
     {
       "name": "serve-working",
-      "comment": "LOOPBACK ONLY. working/ is the gitignored secrets drawer — the live guestbook ADMIN_KEY bearer token and the room's owner ECDSA private key sit in it, and http.server serves a directory listing. http.server defaults to 0.0.0.0, so without --bind anyone on the same cafe/office LAN could walk the listing and take both while this entry runs.",
-      "runtimeExecutable": "python3",
+      "cwd": ".",
+      "comment": "LOOPBACK ONLY. working/ is the gitignored secrets drawer — the live guestbook ADMIN_KEY bearer token and the room's owner ECDSA private key sit in it. The native server pins loopback, never lists the directory and refuses traversal or symlinks.",
+      "runtimeExecutable": "tools/bentoo-cli/target/release/bentoo",
       "runtimeArgs": [
-        "-m",
-        "http.server",
-        "5194",
-        "--bind",
+        "serve-dir",
+        "--dir",
+        "working",
+        "--host",
         "127.0.0.1",
-        "--directory",
-        "working"
+        "--port",
+        "5194"
       ],
       "port": 5194
     },
     {
       "name": "serve-working2",
-      "comment": "LOOPBACK ONLY, same local directory and confidentiality constraints as serve-working. Uses the existing Python server recipe without an npm download.",
-      "runtimeExecutable": "python3",
+      "cwd": ".",
+      "comment": "LOOPBACK ONLY, same local directory and confidentiality constraints as serve-working. Uses the native static server without an npm download.",
+      "runtimeExecutable": "tools/bentoo-cli/target/release/bentoo",
       "runtimeArgs": [
-        "-m",
-        "http.server",
-        "5193",
-        "--bind",
+        "serve-dir",
+        "--dir",
+        "working",
+        "--host",
         "127.0.0.1",
-        "--directory",
-        "working"
+        "--port",
+        "5193"
       ],
       "port": 5193
     },
@@ -188,31 +195,33 @@
     },
     {
       "name": "serve-lift-test",
+      "cwd": ".",
       "comment": "LOOPBACK ONLY, see serve-spaces-built. Serves BOTH built shells from the sync-kernel-lift worktree, by absolute path, for hands-on testing of the session/transport lift.",
-      "runtimeExecutable": "python3",
+      "runtimeExecutable": "tools/bentoo-cli/target/release/bentoo",
       "runtimeArgs": [
-        "-m",
-        "http.server",
-        "5190",
-        "--bind",
+        "serve-dir",
+        "--dir",
+        "/Users/andy/devel/bento/.worktrees/type/.testserve",
+        "--host",
         "127.0.0.1",
-        "--directory",
-        "/Users/andy/devel/bento/.worktrees/type/.testserve"
+        "--port",
+        "5190"
       ],
       "port": 5190
     },
     {
       "name": "serve-type-built",
+      "cwd": ".",
       "comment": "LOOPBACK ONLY, see serve-built. Serves the shippable single-file build for collab/dormancy verification.",
-      "runtimeExecutable": "python3",
+      "runtimeExecutable": "tools/bentoo-cli/target/release/bentoo",
       "runtimeArgs": [
-        "-m",
-        "http.server",
-        "5189",
-        "--bind",
+        "serve-dir",
+        "--dir",
+        "type/dist-single",
+        "--host",
         "127.0.0.1",
-        "--directory",
-        "type/dist-single"
+        "--port",
+        "5189"
       ],
       "port": 5189
     },

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-//! Four exact const-arrow helper initializers, never a generic script rewriter.
+//! Five exact const-arrow helper initializers, never a generic script rewriter.
 use super::*;
 use swc_common::{sync::Lrc, FileName, Globals, SourceMap, Spanned, GLOBALS};
 use swc_ecma_ast::*;
@@ -25,6 +25,15 @@ impl Profile {
                 helper: "ok",
                 params: &["cond", "name", "detail"],
                 condition: 0,
+                failures: "FAILS.length",
+                terminal: true,
+            },
+            "anim-elements" => Self {
+                name: "anim-elements",
+                pin: "70f6da9ab473777917f428cab5643e0665377c0a9e0560fafb4ea82e8a697f6d",
+                helper: "check",
+                params: &["name", "cond"],
+                condition: 1,
                 failures: "FAILS.length",
                 terminal: true,
             },

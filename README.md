@@ -159,6 +159,32 @@ Unix ownership stays visibly blocked. The original Node-denial guard remains
 a separate CI assertion. These gates do not approve a release or establish
 that the entire Node migration is complete.
 
+The packaged save-queue check is native too:
+`tools/bentoo-cli/target/release/bentoo test-save-browser --all` needs Chrome
+and locally built `spaces`/`slides` shells, and keeps the original Playwright
+wrappers as pinned source evidence without loading Node or Playwright. The
+slides audience/reader write-gate has the same treatment through
+`tools/bentoo-cli/target/release/bentoo test-slides-audience-gate-browser`.
+Typed-backslash commit behavior is covered by
+`tools/bentoo-cli/target/release/bentoo test-slides-backslash-browser`,
+bullet indentation by `bentoo test-slides-bullet-indent-browser`, space-preserving
+paste by `bentoo test-slides-paste-spaces-browser`, typed and pasted URLs by
+`bentoo test-slides-autolink-browser`, the ⌘K command palette by
+`bentoo test-slides-command-palette-browser`, editor hints by
+`bentoo test-slides-hints-browser`, paint-layer stacks by
+`bentoo test-slides-stacks-browser`, hover and copy-drag by
+`bentoo test-slides-drag-copy-browser`, and code-run end-of-line typing by
+`bentoo test-slides-code-run-exit-browser`,
+empty inspector sections by `bentoo test-slides-empty-fold-browser`,
+formatting-bar list indentation by `bentoo test-slides-fmtbar-indent-browser`,
+hover stability by `bentoo test-slides-hover-steady-browser`, rounded-table
+overflow by `bentoo test-slides-table-radius-browser`, and
+sidebar drop-to-end by `bentoo test-slides-sidebar-drop-end-browser`,
+steady chrome by `bentoo test-slides-steady-chrome-browser`, and typed lists by
+`bentoo test-slides-typed-list-browser`. The bento/type
+inline boot and field wiring are covered by `bentoo test-type-boot-browser`,
+and find opening by `bentoo test-type-find-browser`.
+
 Historical Node-based regression and release orchestration remains unfinished
 migration work. `bentoo node-audit --strict` reports that state explicitly.
 Releases are cut locally by the

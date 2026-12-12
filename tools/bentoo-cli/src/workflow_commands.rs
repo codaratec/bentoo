@@ -250,8 +250,9 @@ struct Completion {
     ok: bool,
     complete: bool,
     partial: bool,
+    release_eligible: bool,
 }
-#[derive(Default)]
+#[derive(Default, Clone, Copy)]
 struct CoverageState {
     only: bool,
     omitted: bool,
@@ -265,18 +266,23 @@ fn completion(
     dry_run: bool,
     state: CoverageState,
 ) -> Completion {
-    let partial = state.only || mode != runner::Mode::Full || state.omitted || state.left;
-    let complete = !dry_run && state.selected_complete && !partial;
+    // A release scope is complete when every step selected for that scope ran;
+    // an affected run and an explicit subset never establish a complete sweep.
+    let scoped = matches!(mode, runner::Mode::Full | runner::Mode::Release);
+    let partial = state.only || mode == runner::Mode::Affected || state.omitted || state.left;
+    let complete = !dry_run && scoped && state.selected_complete && !partial;
     let allowed_check = command == "native-check"
         && match mode {
             runner::Mode::Affected => true,
             runner::Mode::Full => state.only || complete,
             runner::Mode::Release => false,
         };
+    let allowed_sweep = command == "native-sweep" && state.selected_ok && complete;
     Completion {
-        ok: !dry_run && state.selected_ok && allowed_check,
+        ok: !dry_run && state.selected_ok && (allowed_check || allowed_sweep),
         complete,
         partial,
+        release_eligible: allowed_sweep,
     }
 }
 pub fn run(args: &[String]) -> io::Result<()> {
@@ -446,8 +452,9 @@ pub fn run(args: &[String]) -> io::Result<()> {
         },
     );
     result.complete = coverage.complete;
-    // This migration route has deliberately partial historical coverage.
-    result.release_eligible = false;
+    // Native-check and partial/unavailable sweep runs never carry release
+    // eligibility. Only a real, fully selected native-sweep run may prove one.
+    result.release_eligible = coverage.release_eligible;
     let remembered = if let Some(dir) = &args.results {
         Some(runner::sweep::remember(&root.join(dir), &result)?)
     } else {
@@ -461,9 +468,11 @@ pub fn run(args: &[String]) -> io::Result<()> {
         selected_checks_ok: result.ok,
         complete: coverage.complete,
         partial: coverage.partial,
-        release_eligible: false,
+        release_eligible: coverage.release_eligible,
         execution_status: if args.dry_run {
             "not-run-plan-only"
+        } else if coverage.release_eligible {
+            "passed-complete-native-sweep"
         } else if coverage.ok {
             "passed-selected-native-checks"
         } else {
@@ -549,14 +558,15 @@ fn print_summary(report: &WorkflowReport) {
         report.execution_status
     );
     println!(
-        "base {} ({}); statuses {}; selected checks ok: {}; partial: {}; complete: {}; release eligible: false",
+        "base {} ({}); statuses {}; selected checks ok: {}; partial: {}; complete: {}; release eligible: {}",
         &report.source.base[..report.source.base.len().min(12)],
         report.source.base_description,
         counts
             .into_iter()
             .map(|(s, n)| format!("{s}={n}"))
             .collect::<Vec<_>>()
-            .join(", "), report.selected_checks_ok, report.partial, report.complete
+            .join(", "), report.selected_checks_ok, report.partial, report.complete,
+        report.release_eligible
     );
     for entry in &report.run.results {
         println!("  {:?} {}: {}", entry.status, entry.id, entry.note);
@@ -739,7 +749,53 @@ mod tests {
                 ..CoverageState::default()
             },
         );
-        assert!(!sweep.ok);
+        assert!(sweep.ok && sweep.complete && !sweep.partial && sweep.release_eligible);
+        let release = completion(
+            "native-sweep",
+            runner::Mode::Release,
+            false,
+            CoverageState {
+                selected_ok: true,
+                selected_complete: true,
+                ..CoverageState::default()
+            },
+        );
+        assert!(release.ok && release.complete && !release.partial && release.release_eligible);
+    }
+    #[test]
+    fn only_complete_native_sweep_runs_are_release_proofs() {
+        let complete = CoverageState {
+            selected_ok: true,
+            selected_complete: true,
+            ..CoverageState::default()
+        };
+        let check = completion("native-check", runner::Mode::Full, false, complete);
+        assert!(check.ok && check.complete && !check.release_eligible);
+        let dry = completion("native-sweep", runner::Mode::Full, true, complete);
+        assert!(!dry.ok && !dry.complete && !dry.release_eligible);
+        let affected = completion("native-sweep", runner::Mode::Affected, false, complete);
+        assert!(!affected.ok && !affected.complete && !affected.release_eligible);
+        for state in [
+            CoverageState {
+                only: true,
+                ..complete
+            },
+            CoverageState {
+                omitted: true,
+                ..complete
+            },
+            CoverageState {
+                left: true,
+                ..complete
+            },
+            CoverageState {
+                selected_ok: false,
+                ..complete
+            },
+        ] {
+            let partial = completion("native-sweep", runner::Mode::Full, false, state);
+            assert!(!partial.release_eligible);
+        }
     }
     #[test]
     fn explicit_subset_keeps_other_platforms_unexecuted_and_visible() {

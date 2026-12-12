@@ -147,6 +147,12 @@ fn operational_tools(mut report: Value) -> Value {
         json!("guestbook-reseed"),
         json!("directory-logkeys"),
         json!("worker-dev"),
+        json!("test-save-browser"),
+        json!("test-slides-audience-gate-browser"),
+        json!("test-slides-backslash-browser"),
+        json!("test-slides-table-radius-browser"),
+        json!("test-slides-sidebar-drop-end-browser"),
+        json!("test-slides-steady-chrome-browser"),
     ]);
     report["native_tooling_boundaries"]["directory-lever"] = json!({
         "original":"server/directory/lever.mjs",
@@ -190,6 +196,186 @@ fn operational_tools(mut report: Value) -> Value {
         "execution_status":"not executed by the static inventory",
         "generic_wrangler_credit":false,"production_deployment_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
+    report["native_tooling_boundaries"]["test-save-browser"] = json!({
+        "originals":["scripts/test-spaces-save-browser.mjs","scripts/test-slides-save-browser.mjs","scripts/lib/savequeue-browser.mjs"],
+        "original_engine":"Playwright launches Chrome, loads each packaged dist-single shell, holds the file writer open and asserts the real editor save queue",
+        "production_engine":"Rust CDP browser driver: injected file-picker stub, blocked HTTP(S), real keyboard save, bounded waits and explicit exception audit",
+        "source_pins":{"spaces":"beb79b2cd7848434978000c158a2b938a6f1dfcb349f4b815670d3406cda03a1","slides":"37ff973a38686e0d746039b080cc80eac66ca795f1eb16c1b4b11382dd2f61b4","helper":"45bba992af5248ee6bfc4ad3cdb76f13a0beff25aedbca67e3cddba9b8d5254a"},
+        "scope":"packaged spaces/slides save queue and dirty acknowledgement only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-audience-gate-browser"] = json!({
+        "original":"scripts/test-slides-audience-gate-browser.mjs",
+        "original_engine":"Playwright opens six packaged slides pages, delivers collab copies by drop or loadDoc, and checks the write-action allowlist, People row and read-only lock",
+        "production_engine":"Rust CDP browser driver: blocked HTTP(S), dismissed dialogs, page-local DragEvent/loadDoc delivery, bounded waits and explicit exception audit",
+        "source_pin":"0ba649095fff0b8ce04142878bf41305368552a5f190d68fd30839074f481124",
+        "scope":"packaged slides audience/reader/future/owner/writer arrival gate only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-backslash-browser"] = json!({
+        "original":"scripts/test-slides-backslash-browser.mjs",
+        "original_engine":"Playwright double-clicks three text boxes in the packaged slides editor, types escaped markdown with real keys and checks the committed HTML after leaving and reopening",
+        "production_engine":"Rust CDP browser driver: blocked HTTP(S), real clickCount:2 mouse events, one trusted key event per typed character, bounded waits and explicit exception audit",
+        "source_pin":"df67ed6c4382856744aa5d9fc588e2116a097507a92def7fdde3308d2f1fcc39",
+        "scope":"packaged slides typed-backslash commit behavior only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-table-radius-browser"] = json!({
+        "original":"scripts/test-slides-table-radius-browser.mjs",
+        "original_engine":"Playwright loads three rounded/plain tables into the packaged slides editor and measures hit-testing, clipping, corner radii and row heights in the real DOM",
+        "production_engine":"Rust CDP browser driver: blocked HTTP(S), loadDoc delivery, bounded waits, page-local DOM geometry reads and explicit exception audit",
+        "source_pin":"6a553eea231d4f8ff30265132253b6c73927ed69e867eb520e1bc3e073127ccf",
+        "scope":"packaged slides rounded-table overflow behavior only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-sidebar-drop-end-browser"] = json!({
+        "original":"scripts/test-slides-sidebar-drop-end-browser.mjs",
+        "original_engine":"Playwright drags sidebar thumbnails with real DragEvents and a shared DataTransfer, checking drop placement, state-block grouping and non-slide drag refusal",
+        "production_engine":"Rust CDP browser driver: blocked HTTP(S), loadDoc delivery, bounded waits, page-local DragEvent dispatch and explicit exception audit",
+        "source_pin":"f437a9beef9b58b7c6f71019de0ce9b1778c916a716d24eae2b828b17d91ad84",
+        "scope":"packaged slides sidebar drop-to-end behavior only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-steady-chrome-browser"] = json!({
+        "original":"scripts/test-slides-steady-chrome-browser.mjs",
+        "original_engine":"Playwright seeds localStorage before boot, hovers layer rows with a real pointer and measures layout, SVG handles and group row selection",
+        "production_engine":"Rust CDP browser driver: Page.addScriptToEvaluateOnNewDocument seed, blocked HTTP(S), mouseMoved hover, bounded waits, page-local DOM measurement and explicit exception audit",
+        "source_pin":"860b6f9f750d0cbc780f4cbaf4e0fb73680775e6cfebf8a0cf55cf37b007928e",
+        "scope":"packaged slides layer-row hover stability, panel handles and group selection only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-type-boot-browser"] = json!({
+        "original":"scripts/test-type-boot-browser.mjs",
+        "original_engine":"Playwright opens the packaged bento/type shell, checks its loader path, loads a long paginated document and clicks the tokens-into-fields menu action",
+        "production_engine":"Rust CDP browser driver: blocked HTTP(S), loadDoc delivery, trusted mouse clicks, bounded waits, page-local DOM reads and explicit exception audit",
+        "source_pin":"7dbcf9230840ca98217bfc7a8c93b37783abe00d81eb9d552b0b5eb21bb65812",
+        "scope":"packaged bento/type inline boot, page/pages fields and token binding only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-type-find-browser"] = json!({
+        "original":"scripts/test-type-find-browser.mjs",
+        "original_engine":"Playwright opens the packaged bento/type find box from the toolbar, Meta+F and Ctrl+F across four starting states, then types a query and checks the result count",
+        "production_engine":"Rust CDP browser driver: blocked HTTP(S), trusted mouse and shortcut key events, per-character typed input, bounded waits, page-local focus/count reads and explicit exception audit",
+        "source_pin":"efffb4a39a952f002274877f1182624b740c555b3a324edbcca65b796072f756",
+        "scope":"packaged bento/type find opening and focus/search behavior only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-code-run-exit-browser"] = json!({
+        "original":"scripts/test-slides-code-run-exit-browser.mjs",
+        "original_engine":"Playwright loads code runs into the packaged slides editor, double-clicks, types at the end of a code run and checks the committed HTML and dirty state",
+        "production_engine":"Rust CDP browser driver: blocked HTTP(S), loadDoc delivery, real clickCount:2 mouse events, one trusted key event per character, bounded waits and explicit exception audit",
+        "source_pin":"d26f268455512fbd2e16d0d4f649843aaac27fdd868b629ebdb8e99b1df5524e",
+        "scope":"packaged slides inline-code end-of-line typing and inert open/close only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-fmtbar-indent-browser"] = json!({
+        "original":"scripts/test-slides-fmtbar-indent-browser.mjs",
+        "original_engine":"Playwright selects list items in the packaged slides editor, clicks the formatting bar's Indent and Outdent buttons, and measures nested labels on the canvas and sidebar thumbnail",
+        "production_engine":"Rust CDP browser driver: blocked HTTP(S), loadDoc delivery, real clickCount:2 mouse events, page-local TreeWalker/Range selection, trusted toolbar clicks, DOM geometry reads and explicit exception audit",
+        "source_pin":"46da90c50768f327f770d42d3a396c8af5fff0db4187a5f12eefa236141e61f3",
+        "scope":"packaged slides formatting-bar list indentation and rendered nesting only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-hover-steady-browser"] = json!({
+        "original":"scripts/test-slides-hover-steady-browser.mjs",
+        "original_engine":"Playwright seeds the slides shell, hovers an inside and an off-slide shape, then Alt-measures from a selected layer and checks canvas scroll geometry never changes",
+        "production_engine":"Rust CDP browser driver: Page.addScriptToEvaluateOnNewDocument seed, blocked HTTP(S), loadDoc delivery, real mouseMoved hover, trusted Alt key events, page-local scroll/DOM measurement and explicit exception audit",
+        "source_pin":"ffa86591ddc4b1a5fbae3f75bd1998019254f4a8902359fc652120e403f46bf4",
+        "scope":"packaged slides hover outline and Alt-measure scroll stability only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-empty-fold-browser"] = json!({
+        "original":"scripts/test-slides-empty-fold-browser.mjs",
+        "original_engine":"Playwright seeds a stored folded section, selects a shape, and checks an empty inspector section is an inert open chevron while a filled section still folds and becomes a fold button again",
+        "production_engine":"Rust CDP browser driver: Page.addScriptToEvaluateOnNewDocument seed, blocked HTTP(S), loadDoc delivery, page-local layer selection, trusted header/action clicks, DOM state reads and explicit exception audit",
+        "source_pin":"30dbdd8bede92b115a8efa3797924e8da9fa6adab77a54bd5c90ecdd7d75c59f",
+        "scope":"packaged slides inspector empty-section fold behavior only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-typed-list-browser"] = json!({
+        "original":"scripts/test-slides-typed-list-browser.mjs",
+        "original_engine":"Playwright types markdown markers into the packaged editor and checks list creation, nesting, undo, escapes, paste and table-cell behavior",
+        "production_engine":"Rust CDP browser driver: blocked HTTP(S), loadDoc delivery, trusted mouse and per-character keys, platform modifier handling, page-local Range and ClipboardEvent delivery, DOM reads and explicit exception audit",
+        "source_pin":"03fa4eada57a9b4705a6824498ff3d1054e6e6d0511863efc8adaab0e67802c1",
+        "scope":"packaged slides typed-list behavior only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-bullet-indent-browser"] = json!({
+        "original":"scripts/test-slides-bullet-indent-browser.mjs",
+        "original_engine":"Playwright presses Tab, Shift+Tab, undo and panel Indent/Outdent controls over list items and checks nesting, focus, saved HTML and native Tab behavior outside lists",
+        "production_engine":"Rust CDP browser driver: blocked HTTP(S), loadDoc delivery, trusted panel clicks, rawKeyDown Tab and Shift+Tab, keyDown undo, page-local TreeWalker caret placement, DOM reads and explicit exception audit",
+        "source_pin":"f8ee3f7ad623a2040466b6f0a961f2c0fc675176aad637d44d1f6909b34b4713",
+        "scope":"packaged slides bullet indentation only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-paste-spaces-browser"] = json!({
+        "original":"scripts/test-slides-paste-spaces-browser.mjs",
+        "original_engine":"Playwright pastes plain text and preformatted HTML into packaged slides text boxes, then checks NBSP runs in saved HTML, monospace width, sidebar thumbnails, ordinary HTML collapsing and paste with no box open",
+        "production_engine":"Rust CDP browser driver: blocked HTTP(S), loadDoc delivery, trusted mouse and key events, page-local ClipboardEvent and DataTransfer delivery, TreeWalker Range width measurement, DOM reads and explicit exception audit",
+        "source_pin":"025b7774cfa2c8c96dec58e3680373cbd0bb762dc3fa1ecf5758e52c7ed9b804",
+        "scope":"packaged slides space-preserving paste only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-autolink-browser"] = json!({
+        "original":"scripts/test-slides-autolink-browser.mjs",
+        "original_engine":"Playwright types and pastes URLs into packaged slides text boxes, then checks link conversion, undo, saved HTML, thumbnails, safe javascript: refusal, link clicks and presentation-mode window.open arguments",
+        "production_engine":"Rust CDP browser driver: blocked HTTP(S), loadDoc delivery, trusted mouse and per-character keys, NETWORK request audit, page-local ClipboardEvent delivery, F5 presentation, window.open recorder, DOM reads and explicit exception audit",
+        "source_pin":"15c9f18c788dd7c928d6e1e878104ad57cca7f3ff8157595128e898525529275",
+        "scope":"packaged slides autolink and safe link-opening behavior only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-command-palette-browser"] = json!({
+        "original":"scripts/test-slides-command-palette-browser.mjs",
+        "original_engine":"Playwright opens the ⌘K palette, types a fuzzy query, moves and runs a command, then checks keyboard shortcuts, slide navigation, panel toggling, focus suppression and the Undo tooltip",
+        "production_engine":"Rust CDP browser driver: blocked HTTP(S), trusted mouse and per-character keys with CDP modifiers, DOM state reads and explicit exception audit",
+        "source_pin":"a94a01940d95180ee9790f34aab2a76394bdc794d3a0188857df810b422b2343",
+        "scope":"packaged slides command palette and its keyboard commands only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-hints-browser"] = json!({
+        "original":"scripts/test-slides-hints-browser.mjs",
+        "original_engine":"Playwright hovers topbar buttons, checks tooltip timing and borrowed titles, then checks inspector context text and folded section help with real focus and clicks",
+        "production_engine":"Rust CDP browser driver: blocked HTTP(S), trusted mouse moves and clicks, Shift-click modifiers, Tab focus, DOM state reads and explicit exception audit",
+        "source_pin":"25560c47c29121f04916f46775c29b1980302bd8cade48230c3c4fb1d2b8063a",
+        "scope":"packaged slides hints and inspector context text only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-stacks-browser"] = json!({
+        "original":"scripts/test-slides-stacks-browser.mjs",
+        "original_engine":"Playwright checks rendered paint layers, adds and removes fill/stroke layers, hides and reorders them, and checks undo granularity and drag after typing a hex",
+        "production_engine":"Rust CDP browser driver: blocked HTTP(S), trusted mouse clicks and staged drag moves, Alt+ArrowDown, Ctrl+A with insertText hex entry, DOM/model reads and explicit exception audit",
+        "source_pin":"de203c26060fe82d699367b1264dafca966253172c9c1986b9f56706b5555b68",
+        "scope":"packaged slides fill and stroke stacks only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-drag-copy-browser"] = json!({
+        "original":"scripts/test-slides-drag-copy-browser.mjs",
+        "original_engine":"Playwright checks hover outlines with modifier keys, samples every frame of a Ctrl-drag copy with a mid-drag scroll, and checks drop, undo and Escape cancel",
+        "production_engine":"Rust CDP browser driver: blocked HTTP(S), addScriptToEvaluateOnNewDocument, held modifier keys, trusted drag moves and mouseWheel, page-side requestAnimationFrame sampling, DOM/model reads and explicit exception audit",
+        "source_pin":"806f0f3c2a4ba1906984a66104f8b485b7ae6cc396f976c2637b53ecb82f35fa",
+        "scope":"packaged slides hover outlines and drag-copy behavior only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
     let areas = report["remaining_areas"].as_array_mut().unwrap();
     *areas.last_mut().unwrap() = json!("remaining host/server development, other Worker profiles and options, directory drill, complete guestbook daemon regression and publication orchestration");
     report
@@ -225,9 +411,30 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.extend(crate::script_tests::available_sources());
     native.extend(crate::source_file_tests::available_sources());
     native.push("scripts/test-ci-registered.ts".into());
+    native.push("scripts/test-spaces-save-browser.mjs".into());
+    native.push("scripts/test-slides-save-browser.mjs".into());
+    native.push("scripts/test-slides-audience-gate-browser.mjs".into());
+    native.push("scripts/test-slides-backslash-browser.mjs".into());
+    native.push("scripts/test-slides-table-radius-browser.mjs".into());
+    native.push("scripts/test-slides-sidebar-drop-end-browser.mjs".into());
+    native.push("scripts/test-slides-steady-chrome-browser.mjs".into());
+    native.push("scripts/test-type-boot-browser.mjs".into());
+    native.push("scripts/test-type-find-browser.mjs".into());
+    native.push("scripts/test-slides-code-run-exit-browser.mjs".into());
+    native.push("scripts/test-slides-fmtbar-indent-browser.mjs".into());
+    native.push("scripts/test-slides-hover-steady-browser.mjs".into());
+    native.push("scripts/test-slides-empty-fold-browser.mjs".into());
+    native.push("scripts/test-slides-typed-list-browser.mjs".into());
+    native.push("scripts/test-slides-bullet-indent-browser.mjs".into());
+    native.push("scripts/test-slides-paste-spaces-browser.mjs".into());
+    native.push("scripts/test-slides-autolink-browser.mjs".into());
+    native.push("scripts/test-slides-command-palette-browser.mjs".into());
+    native.push("scripts/test-slides-hints-browser.mjs".into());
+    native.push("scripts/test-slides-stacks-browser.mjs".into());
+    native.push("scripts/test-slides-drag-copy-browser.mjs".into());
     let entrypoints = entrypoints::inventory(root)?;
     Ok(operational_tools(
-        json!({"format":1,"goal":"no Node in build, test, CI or release workflows","complete":false,"ci_scan_clear":remaining==0&&actions.is_empty(),"scope":"static CI inventory, not a transitive execution proof; full historical runner and release orchestration are still pending","workflow_files":paths.len(),"legacy_command_lines":remaining,"javascript_or_unreviewed_actions":actions.len(),"registered_legacy_test_rigs":rigs.len(),"native_equivalent_count":native.len(),"native_equivalents_available":native,"entrypoints":entrypoints,"native_tooling":["dev","rust-gates","display-table","rust-tests","site-prepare","model-keys","home-web-release-plan","deck-check","signin-serve","home-hosting-check","id-hosting-check","affected-plan","native-check","native-sweep","schema","site-assets","site-host","site-inventory","site-verify","webext-id","sign-signin-served","history-backfill","home-web-build","home-web-serve","sign-home-status","sign-home-web-served","webext-pack","id-pages","qr-page","guestbook-build","deck-assets-build","test-source-files","build-checked","shell-gate","directory-devvars","guestbook-archive-pull"],"native_tooling_boundaries":{"display-table":{"originals":["scripts/gen-display-table.ts","home/desktop/agent/gen-display-table.mjs"],"unicode":"17.0","default_mode":"read-only check","production_engine":"Rust with pinned complete official Unicode data","original_browser_oracle":"requires actual native category agreement for every Unicode code point"},"rust-tests":{"admitted_scope":"exact individual CLI-package Cargo test command contracts","workspace_test_credit":false,"doctest_credit":false,"composite_step_credit":false,"release_eligible":false},"rust-gates":rust_gate_scope(),"directory-devvars":directory_devvars_scope(),"guestbook-archive-pull":guestbook_archive_scope()},"commands":commands,"actions":actions,"legacy_test_rigs":rigs,"remaining_areas":["unported historical regression steps and strict/environment variants, nested-mutant lease propagation and complete sweep/release orchestration","other unadmitted Cargo, workspace, doctest and compound-step variants","complete site publication orchestration","remaining host/server and Worker development, directory operations beyond local devvars, guestbook daemon and other operational workflows"]}),
+        json!({"format":1,"goal":"no Node in build, test, CI or release workflows","complete":false,"ci_scan_clear":remaining==0&&actions.is_empty(),"scope":"static CI inventory, not a transitive execution proof; full historical runner and release orchestration are still pending","workflow_files":paths.len(),"legacy_command_lines":remaining,"javascript_or_unreviewed_actions":actions.len(),"registered_legacy_test_rigs":rigs.len(),"native_equivalent_count":native.len(),"native_equivalents_available":native,"entrypoints":entrypoints,"native_tooling":["dev","rust-gates","display-table","rust-tests","site-prepare","model-keys","home-web-release-plan","deck-check","signin-serve","home-hosting-check","id-hosting-check","affected-plan","native-check","native-sweep","schema","site-assets","site-host","serve-dir","site-inventory","site-verify","webext-id","sign-signin-served","history-backfill","home-web-build","home-web-serve","sign-home-status","sign-home-web-served","webext-pack","id-pages","qr-page","guestbook-build","deck-assets-build","test-source-files","build-checked","shell-gate","directory-devvars","guestbook-archive-pull"],"native_tooling_boundaries":{"display-table":{"originals":["scripts/gen-display-table.ts","home/desktop/agent/gen-display-table.mjs"],"unicode":"17.0","default_mode":"read-only check","production_engine":"Rust with pinned complete official Unicode data","original_browser_oracle":"requires actual native category agreement for every Unicode code point"},"rust-tests":{"admitted_scope":"exact individual CLI-package Cargo test command contracts","workspace_test_credit":false,"doctest_credit":false,"composite_step_credit":false,"release_eligible":false},"rust-gates":rust_gate_scope(),"directory-devvars":directory_devvars_scope(),"guestbook-archive-pull":guestbook_archive_scope()},"commands":commands,"actions":actions,"legacy_test_rigs":rigs,"remaining_areas":["unported historical regression steps and strict/environment variants, nested-mutant lease propagation and complete sweep/release orchestration","other unadmitted Cargo, workspace, doctest and compound-step variants","complete site publication orchestration","remaining host/server and Worker development, directory operations beyond local devvars, guestbook daemon and other operational workflows"]}),
     ))
 }
 pub fn run(args: &[String]) -> io::Result<()> {
@@ -315,9 +522,16 @@ mod tests {
         );
         // Generators and Cargo execution are available tooling, not additional
         // historical JavaScript test rigs. Keep the test inventory independent.
+        // The two save-browser wrappers, the audience-gate wrapper, the
+        // typed-backslash, code-run-exit, empty-fold, fmtbar-indent,
+        // hover-steady, table-radius, sidebar drop-end, steady-chrome,
+        // typed-list, bullet-indent, paste-spaces, autolink, command-palette,
+        // hints, stacks, drag-copy, type-boot and type-find wrappers are native
+        // equivalents; the shared save helper is source evidence only.
         let expected = 4
             + crate::script_tests::available_sources().len()
-            + crate::source_file_tests::available_sources().len();
+            + crate::source_file_tests::available_sources().len()
+            + 21;
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(
             report["native_equivalents_available"]
@@ -477,8 +691,9 @@ mod tests {
         let sources = report["native_equivalents_available"].as_array().unwrap();
         let expected = 4
             + crate::script_tests::available_sources().len()
-            + crate::source_file_tests::available_sources().len();
-        assert_eq!(expected, 349);
+            + crate::source_file_tests::available_sources().len()
+            + 21;
+        assert_eq!(expected, 358);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));

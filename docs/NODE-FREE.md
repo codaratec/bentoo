@@ -30,6 +30,9 @@ tools/bentoo-cli/target/release/bentoo serve --port 4174
 ```
 
 On Windows the executable is `bentoo.exe`. Open `http://127.0.0.1:4174/`.
+`serve-dir --dir DIRECTORY --host IP --port PORT` replaces the local
+`python3 -m http.server` preview entries: loopback only, canonical containment,
+symlink refusal, `index.html` for directory roots and no directory listing.
 `--app dash` builds/checks a single app; `--root PATH` selects a checkout.
 For a single app's edit/build loop, use:
 
@@ -68,8 +71,8 @@ tools/bentoo-cli/target/release/bentoo convert --out local-converter
 | `dev --app NAME` | Rust source watcher, owned native build child, last-successful in-memory preview and explicit refresh prompt. Loopback only; no Vite/Node server. |
 | `check` | Current runtimes/catalogs, semantic typechecks, native shell/splice checks and inspection of the actual packed JS for one own WASM and no other app's dormant payload. |
 | `test-runtime` | Actual Wasmi ABI/history checks, 2,000 floating-point patterns, 250 view fixtures, eight app boundaries and all 32 packaged isolation negative controls. |
-| `test-scripts` | 116 unchanged default source rigs with 88,356 original checks, plus three explicit original CI convergence variants with 46,452 checks and authenticated complete seed/step/actor evidence. Real timezone matrices and independent failure controls remain available. One reviewed rig runs with the Node event-loop profile. |
-| `test-source-files` | Two hundred twenty-two complete source-based rigs, bounded actual file/directory snapshots, original per-module URLs/filenames, an explicitly admitted root CWD and authenticated read/context evidence. Fourteen rigs run under the reviewed Node event-loop profile and the worker presents the original Node 24 global shape; two body-seal filename expectations follow the bentoo rename and one `sync-spaces` entry re-export is stripped from the reviewed execution copy; all adjustments are reported explicitly. Measured assertions are recorded below. |
+| `test-scripts` | 119 unchanged default source rigs with 88,492 original checks, plus three explicit original CI convergence variants with 46,452 checks and authenticated complete seed/step/actor evidence. Real timezone matrices and independent failure controls remain available. Two reviewed rigs run with the Node event-loop profile. |
+| `test-source-files` | Two hundred fourteen complete source-based rigs, bounded actual file/directory snapshots, original per-module URLs/filenames, an explicitly admitted root CWD and authenticated read/context evidence. Two body-seal filename expectations follow the bentoo rename and one `sync-spaces` entry re-export is stripped from the reviewed execution copy; both adjustments are reported explicitly. Measured assertions are recorded below. |
 | `model-keys` | Rust TypeScript AST generation/check of the original slides property table; fresh review copies and retained explicit output writes. |
 | `display-table` | Pure Rust Unicode 17 identity refusal-table generation/check from pinned official data; kernel and desktop outputs, fresh review workspaces and retained explicit writes. |
 | `rust-tests --suite NAME` | 39 exact individual CLI-package Cargo test contracts over sealed native executable bodies, full inventories and per-test results. Includes native development, directory configuration/lever and guestbook archive/reseed contracts; whole-step and release credit remain excluded. |
@@ -78,10 +81,18 @@ tools/bentoo-cli/target/release/bentoo convert --out local-converter
 | `site-prepare` | Owned local site candidate, metadata-aware rsync replay and isolated Git difference; original release gates; no publication. |
 | `ci-catalog [--check]` | Native parsing of the historical workflows, matrices, composite actions, providers and tier registrations. Registration is recorded separately from execution. |
 | `affected-plan` | Native Git snapshots, dependency graph, tier/budget selection and conservative Rust/deleted-import/CI-context edges. Planning executes no listed commands. |
-| `native-check` / `native-sweep` | Exact admitted commands in a sealed local clone, native providers, OS job leases per run, bounded process trees/logs and source/artifact/tool evidence. Unsupported steps remain visible and blocked; partial passes cannot certify a full sweep or release. |
+| `native-check` / `native-sweep` | Exact admitted commands in a sealed local clone, native providers, OS job leases per run, bounded process trees/logs and source/artifact/tool evidence. Unsupported steps remain visible and blocked; only a real, unfiltered full/release sweep with every selected step passing and no blocked/not-here/omitted work may write a native receipt eligible for the release gate. Native-check, subsets, dry runs and partial runs never certify a release. |
+| `sweep-status <sha> [--release APP] [--dir PATH] [--status] [--json]` | Read-only advisory interpretation of a historical Node sweep receipt: original result naming, one-line summary and status exit codes (0 green / 1 red / 3 none), checked in Chrome against the original pure helpers. Never runs a check, writes/replaces a receipt, or grants release eligibility. |
+| `sweep-worktree-plan <sha> [--name NAME] [--worktrees DIR] [--cache DIR] [--stamp ISO] [--json]` | Read-only advisory worktree/lock/result/log path layout from the original sweep naming rules, checked in Chrome against the pinned source expressions. Observes existing `.git`/lock/pid entries but never creates a worktree, takes a lock, runs a check, writes a receipt, or grants release eligibility. |
+| `sweep-bisect-plan --commits SHA,SHA,... [--bad SHA,SHA,...] [--json]` | Read-only advisory replay of the original pure `bisect()` decision sequence, checked in Chrome against the pinned source helper. Does not use the stricter native bisect rule, run a check, check out a commit, write a receipt, or grant release eligibility. |
+| `sweep-since-green-plan <sha> --commits SHA,SHA,... [--dir PATH] [--json]` | Read-only advisory replay of the original pure `sinceGreen()` helper over caller-supplied rev-list lines and historical Node receipts, checked in Chrome against the pinned source helper. Does not run git/check, write a receipt, use native proof rules, or grant release eligibility. |
+| `sweep-lock-status <name> [--worktrees DIR] [--alive PID,...] [--contended] [--json]` | Read-only advisory decision of the original `lock()` tree, checked in Chrome against the real helper running on a virtual filesystem. Uses caller-supplied liveness instead of probing processes; never creates, writes or removes a lock, runs a check, or grants release eligibility. |
+| `sweep-result-plan CHECK.json [--sha SHA] [--release APP] [--base TEXT] [--subject TEXT] [--seconds N] [--finished ISO] [--logs TEXT] [--code N] [--json]` | Read-only advisory replay of the original `countOf()` and inline check-result assembly over a caller-supplied check JSON: status counts, failure/skip/not-here/not-run rows and the green/red rule, checked in Chrome against the pinned source expressions. No check runs, no receipt is written, no time or identity is invented, and no release eligibility is granted. |
+| `release --app slides\|spaces\|dash --key FILE [--no-build] [--out DIR] [--allow-missing-published] [--results DIR] [--print-notes] [--home-web --frame-origin URL [--home-web-out DIR] [--home-web-dev] [--home-web-first] [--home-web-identity]]` | Native orchestration of `scripts/release.mjs`, reusing native build, shell gate, pins, signing and history commands, with the pinned original app registry. A slides release also emits/signs language packs, rebuilds slides-derived site content and re-shells the armed guestbook epoch. Opt-in `--home-web` runs the native checked/production builds and signs the served list; its output stays outside the site and is never deployed here. Explicit key only; real releases require a green native sweep proof; `--out` rehearsals skip that gate. Nothing is published. |
 | `schema [--check]` | The authoritative schema function runs through native esbuild and Chrome. Published version snapshots retain their exact bytes. |
 | `site-assets --shell PATH --out DIRECTORY` | Native assembly of the landing page, embedded fonts/posters, download size and static root assets. Gallery templates use `deck-assets-build`; publication remains separate migration work. |
 | `site-host --tree DIRECTORY` | Local staging of the four original host routing/configuration files, with exact valid-output parity and guarded paths. Does not publish. |
+| `serve-dir --dir DIRECTORY --host IP --port PORT` | Loopback-only native replacement for the local `python3 -m http.server` preview entries. Canonical containment, symlink refusal, `index.html` for directory roots, no directory listing and a bounded file size; `.claude/launch.json` uses it. Does not publish. |
 | `site-inventory --staged DIRECTORY --published DIRECTORY` | Read-only file hashes, superseded language packs and planned deletions using the original publisher's algorithms. Does not stage, delete, publish or approve a release. |
 | `home-web-build --frame-origin ORIGIN [--dev] [--check]` | Native home library/frame/offline build, public signed-history verification and original policy guards. Output stays in an owned local cache workspace; checked mode validates without publishing output. |
 | `home-web-serve --dist DIRECTORY` | Read-only loopback library, isolated frame and release-fixture origins, including original hot file reads and release CORS/cache rules. |
@@ -1720,3 +1731,888 @@ tools/bentoo-cli/.cache/migration19-final-proof.json. These are local Windows
 checks. Full historical sweep, hosted CI/Linux execution, complete business
 Rust migration and release/publication remain unfinished. No production
 credential, production operation or publication was used.
+
+## Original design-token rig — 2026-12-09
+
+`bentoo test-scripts --test slides-tokens` now runs the unchanged original
+`scripts/test-slides-tokens.ts`: 57 assertions cover token binding, mode
+switches, hand edits, rename/delete, palette derivation and component copies.
+Its two `node:module` registrations are admitted as an exact, inert adapter for
+`./lib/ts-resolve-hooks.mjs`; the native bundler has already resolved the same
+relative imports, and a Chrome control refuses a different hook or a different
+host script. No original assertion, subject source or fixture was changed.
+
+The original Node runtime trace printed 57/57 checks. The release CLI then
+passed all 117 default native rigs at 88,413 originally measured checks; the
+new rig also passed from the optimized executable. The full CLI suite passed
+663 tests with 83 ignored once ambient `NODE_OPTIONS`/`NODE_PATH` were removed;
+with those variables present, one pre-existing environment assertion fails by
+design. Strict Clippy on the CLI binary, the release build and the focused
+terminal-adapter Chrome control passed. `node-audit --json` now lists 334 native
+equivalents; `complete` remains false with 831 legacy command lines, 107
+JavaScript/unreviewed actions and 614 historical rigs. No GitHub workflow,
+release, signing key or publication was touched.
+
+## Reviewed local shell declarations — 2026-12-09
+
+The eleven local shell/batch sources still reported as `unreviewed` were read
+in full: Gradle's Windows launcher, the agent's FIDO/keyring/supply-chain/TPM
+rigs, the desktop host's binary gate and release check, the D-Bus/lock/H2 rig
+helpers, and the WebView2 version probe. None invokes Node, npm or npx. The
+entry inventory now pins their complete CRLF-normalized bodies and reports them
+as `declared-native` shell-tool sources; a changed body returns to
+`unreviewed`. This is a declaration only: `execution_credit` stays false, no
+shell body is run, and no historical check is weakened.
+
+`node-audit --json` now reports `unreviewed_source_markers: 0` and eleven
+`declared-native` shell-tool sources; command declarations, native-equivalent
+count (334), 831 legacy command lines, 107 JavaScript/unreviewed actions and
+614 historical rigs are unchanged. The full CLI suite passed 664 tests with
+83 ignored, strict binary Clippy and the release build passed. Cargo's
+`--all-targets` Clippy and repository-wide rustfmt still have pre-existing
+failures in untouched files. No GitHub workflow, release or publication was
+touched.
+
+## Reviewed static-host Node denial probe — 2026-12-09
+
+`deploy/static/Dockerfile` was read in full. Its `RUN` clause only asserts that
+Node/npm are absent and that the eight published app entries exist; it invokes
+neither. The entry inventory pins that complete CRLF-normalized Dockerfile and
+reports the clause as a reviewed `declared-native` denial probe. A changed
+body, or the same probe in any other Dockerfile, stays unreviewed. This grants
+no execution credit and runs no container.
+
+`node-audit --json` now reports `unreviewed_entry_declarations: 0` and 21
+declared-native command declarations; `unreviewed_source_markers` remains 0.
+The native-equivalent count stays 334, with 831 legacy command lines, 107
+JavaScript/unreviewed actions and 614 historical rigs still explicitly open.
+The full CLI suite passed 665 tests with 83 ignored; strict binary Clippy and
+the release build passed. GitHub workflows, release and publication were not
+touched.
+
+## Reviewed live-cell rig — 2026-12-09
+
+`bentoo test-scripts --test type-live` now runs the unchanged original
+`scripts/test-type-live.ts`: 30 assertions cover address parsing, row/column
+stability, typed cell values, sheet disambiguation and the ordinary field path.
+Its `checks`/`bad` counters are read by a source-pinned bridge over the existing
+completion protocol; the original conditional `if (bad) process.exit(1)` stays
+in force, and success completes through `__bentooDone`. The complete
+CRLF-normalized source is pinned at
+`45a93de38c47ac70901bfddd260e8de54add2413430f58d6aea9f34ba1bb7209`. Its one
+`node:module` registration uses the same inert `./lib/ts-resolve-hooks.mjs`
+adapter as `slides-tokens`, now admitting this rig's file URL; a Chrome control
+still refuses a different hook host.
+
+Native esbuild emits one warning at the original `=== null ?? true`: the
+boolean comparison can never be nullish, so the operator is a no-op and the
+warning cannot change the assertion. Bundling exits 0. The original Node trace
+printed 30/30 checks, and the release CLI passed 30 original assertions. All
+118 native rigs passed at 88,443 originally measured checks; the full CLI suite
+passed 665 tests with 83 ignored, strict binary Clippy and the release build
+passed, and the focused Chrome adapter control passed. `node-audit --json` lists
+335 native equivalents with `complete: false`, 831 legacy command lines, 107
+JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native declarations. No GitHub workflow, release,
+signing key or publication was touched.
+
+## Reviewed spaces undo rig — 2026-12-09
+
+`bento test-scripts --test spaces-undo` now runs the unchanged original
+`scripts/test-spaces-undo.ts`: 49 assertions cover undo depth on a 200-page
+document, page/doc scope interleaving, redo, identity preservation across Stop
+sharing and Duplicate, and `replaceDoc`. The original Node baseline needs a
+bundle because `store.ts` imports `./model` without an extension; the native
+CLI already bundles the same source graph. It printed 49/49 checks. No new
+worker capability was added: the only timer use is `Store.runEdit`'s
+`setTimeout`, which `endRun` clears immediately in every assertion block. The
+rig is admitted to the existing reviewed Node event-loop profile with a 15 s
+idle deadline; network and other workers remain refused. It follows the usual
+current-source `rig` model, so no new source-pin mechanism was introduced.
+
+The release CLI passed 49 original assertions and then all 119 native rigs at
+88,492 originally measured checks. The full CLI suite passed 665 tests with 83
+ignored; strict binary Clippy, the release build and changed-file rustfmt
+passed. `node-audit --json` lists 336 native equivalents with `complete: false`,
+831 legacy command lines, 107 JavaScript/unreviewed actions, 614 historical
+rigs, zero unreviewed entry declarations and 21 declared-native declarations.
+No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed MathML element rig — 2026-12-09
+
+`bentoo test-source-files --test anim-elements` now runs the unchanged original
+`scripts/test-anim-elements.ts`: 10 assertions prove MathML tokens take the
+element style channel, HTML/SVG tokens keep working, plain count-up objects stay
+property-tweened, style-less elements do not throw, and the spring ease settles
+at 1. The complete CRLF-normalized entry is pinned at
+`70f6da9ab473777917f428cab5643e0665377c0a9e0560fafb4ea82e8a697f6d`; its only
+module, `kernel/src/anim.ts`, is pinned at
+`07ee321f5a4d48c48ffa9b766625f40bf187f6aa46525b248d60826f283afd33`.
+
+No new capability was added. The rig reuses the source-pinned const-helper
+observer already admitted for `tokenize`/`codediff`: only the exact original
+arrow initializer is wrapped, all assertion text and call sites are byte-exact,
+and the runtime call count must agree with the original `FAILS.length`. The one
+new profile is the already-reviewed Node event-loop global shape with a 15 s
+idle deadline, needed only because the original rig assigns its own
+`requestAnimationFrame` stub; network and other workers remain refused.
+
+The original Node trace printed 10/10 checks. The release CLI passed 10 original
+assertions in the focused run; `test-source-files --all` passed the full 214-rig
+set with the frozen 14,765-check baseline, and `test-scripts --all` stayed at
+119 rigs / 88,492 checks. The full CLI suite passed 667 tests with 83 ignored
+and one known HTTP flake filtered out; that `dev` HTTP test then passed on its
+own. Strict binary Clippy, the release build and rustfmt on both new migration
+files passed; the touched legacy files retain their pre-existing formatting
+differences under this rustfmt version.
+`node-audit --json` lists 337 native equivalents with `complete: false`, 831
+legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
+zero unreviewed entry declarations and 21 declared-native declarations. No
+GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed packaged save-browser queue — 2026-12-10
+
+`bentoo test-save-browser [--all | --app spaces|slides] [--json]` now drives the
+real packaged `dist-single` shells through Rust/CDP. The two original wrappers
+and their shared helper stay unchanged: `scripts/test-spaces-save-browser.mjs`
+is pinned at
+`beb79b2cd7848434978000c158a2b938a6f1dfcb349f4b815670d3406cda03a1`,
+`scripts/test-slides-save-browser.mjs` at
+`37ff973a38686e0d746039b080cc80eac66ca795f1eb16c1b4b11382dd2f61b4`, and
+`scripts/lib/savequeue-browser.mjs` at
+`45bba992af5248ee6bfc4ad3cdb76f13a0beff25aedbca67e3cddba9b8d5254a`. No
+Playwright module, Node host or dynamic import is loaded. The native driver
+injects the same `showSaveFilePicker` writer stub, aborts HTTP(S) through
+`Fetch.enable`, uses the original 1280×900 viewport, sends a real Ctrl+S, holds
+the first write open, and checks the two in-flight snapshots, serialized
+writers, dirty acknowledgement, empty exception list and restored clean state.
+The two save-browser wrappers are counted as native equivalents; the shared
+helper remains source evidence and is not counted as another historical rig.
+
+The worktree had no `spaces/dist-single/Bento_Spaces.bento.html`, so the
+standard shell was generated locally with `bentoo build --app spaces`. That
+build also rewrote `spaces/src/runtime-bytes.generated.ts`; it was restored
+before verification, so every historical source pin stays byte-exact. The
+focused pin test passed, and both spaces and slides passed the real browser
+check; `--all --json` reports seven assertions per app, both `passed`, with
+shell hashes `973e56cea8dbffff794670cb8022151495861fb123aaeafaf97e64d25dcde824`
+and `79065e79214da6b4bb50263ad08a5bca176a21a9706d085cb0bc0789e54807f9`.
+
+The full CLI suite passed 668 tests with 83 ignored and one known HTTP test
+filtered out; that `dev` HTTP test was then rerun on its own and passed. Strict
+binary Clippy, the release build, rustfmt on the new module and `git diff
+--check` passed; the touched legacy files retain their pre-existing formatting
+differences under this rustfmt version. `node-audit --json` lists 339 native
+equivalents with `complete: false`, 831 legacy command lines, 107
+JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native declarations. `node-audit --strict` still
+exits 1 and reports the migration as incomplete. No GitHub workflow, release,
+signing key or publication was touched.
+
+## Reviewed slides audience-gate browser rig — 2026-12-10
+
+`bentoo test-slides-audience-gate-browser [--json]` now drives the packaged
+slides editor through Rust/CDP. The complete original
+`scripts/test-slides-audience-gate-browser.mjs` is unchanged and pinned at
+`0ba649095fff0b8ce04142878bf41305368552a5f190d68fd30839074f481124`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver opens six pages from the already-built
+`slides/dist-single/Bento_Slides.bento.html` (SHA-256
+`79065e79214da6b4bb50263ad08a5bca176a21a9706d085cb0bc0789e54807f9`), blocks
+HTTP(S), dismisses dialogs, and delivers the same audience/reader/future/owner/
+writer collab copies by page-local `DragEvent` or `loadDoc`. It checks the
+write-action allowlist, People row, read-only lock, banner count and page errors
+without adding a new CDP capability. All 16 assertions passed: audience-by-drop
+arrives but is locked with Viewer and no write actions; audience-by-loadDoc is
+not adopted; a reader and an unknown role fail closed; owner and writer keep
+their actions and say Owner/Editor.
+
+The full CLI suite passed with two known concurrency flakes skipped: the `dev`
+HTTP test and a `deps` link test that failed once with `AlreadyExists`. Both
+were rerun in isolation and passed. Strict binary Clippy, the release build,
+rustfmt on the new module and `git diff --check` passed; touched legacy files
+retain their pre-existing formatting differences under this rustfmt version.
+`node-audit --json` lists 340 native equivalents with `complete: false`, 831
+legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
+zero unreviewed entry declarations and 21 declared-native declarations.
+`node-audit --strict` still exits 1. No GitHub workflow, release, signing key
+or publication was touched.
+
+## Reviewed slides typed-backslash browser rig — 2026-12-10
+
+`bentoo test-slides-backslash-browser [--json]` now drives the packaged slides
+editor through Rust/CDP. The complete original
+`scripts/test-slides-backslash-browser.mjs` is unchanged and pinned at
+`df67ed6c4382856744aa5d9fc588e2116a097507a92def7fdde3308d2f1fcc39`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver loads the already-built
+`slides/dist-single/Bento_Slides.bento.html` (SHA-256
+`79065e79214da6b4bb50263ad08a5bca176a21a9706d085cb0bc0789e54807f9`) at a
+1440×1000 viewport, blocks HTTP(S), inserts three text boxes with `loadDoc`,
+then opens each one with a real two-step CDP double-click (`clickCount: 2`).
+Text is typed one trusted key event per character, matching Playwright's
+`keyboard.type`: `a\-b` and `a\\-b` survive commit and a second open/leave,
+while `\*x\*` still collapses to `*x*`. All 6 assertions passed, including the
+page-error audit; no new CDP capability was introduced.
+
+The full CLI suite passed with the two known concurrency flakes skipped: the
+`dev` HTTP test and a `deps` link test that failed once with `AlreadyExists`.
+Both were rerun in isolation and passed. Strict binary Clippy, the release
+build, rustfmt on the new module and `git diff --check` passed; touched legacy
+files retain their pre-existing formatting differences under this rustfmt
+version. `node-audit --json` lists 341 native equivalents with
+`complete: false`, 831 legacy command lines, 107 JavaScript/unreviewed actions,
+614 historical rigs, zero unreviewed entry declarations and 21 declared-native
+declarations. `node-audit --strict` still exits 1. No GitHub workflow, release,
+signing key or publication was touched.
+
+## Reviewed slides rounded-table browser rig — 2026-12-10
+
+`bentoo test-slides-table-radius-browser [--json]` now drives the packaged
+slides editor through Rust/CDP. The complete original
+`scripts/test-slides-table-radius-browser.mjs` is unchanged and pinned at
+`6a553eea231d4f8ff30265132253b6c73927ed69e867eb520e1bc3e073127ccf`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver loads the already-built
+`slides/dist-single/Bento_Slides.bento.html` (SHA-256
+`79065e79214da6b4bb50263ad08a5bca176a21a9706d085cb0bc0789e54807f9`) at a
+1440×1000 viewport, blocks HTTP(S), inserts an overflowing rounded table, a
+fitted rounded table and a fitted square table with `loadDoc`, and reads the
+same DOM geometry as the original: box/table heights, `elementFromPoint`
+hit-testing of the last row, wrapper bottom, computed corner radii and per-row
+heights. All 9 assertions passed, including the page-error audit; no new CDP
+capability was introduced and no input events were needed.
+
+The full CLI suite passed with the two known concurrency flakes skipped: the
+`dev` HTTP test and a `deps` link test that failed once with `AlreadyExists`.
+Both were rerun in isolation and passed. Strict binary Clippy, the release
+build, rustfmt on the new module and `git diff --check` passed; touched legacy
+files retain their pre-existing formatting differences under this rustfmt
+version. `node-audit --json` lists 342 native equivalents with
+`complete: false`, 831 legacy command lines, 107 JavaScript/unreviewed actions,
+614 historical rigs, zero unreviewed entry declarations and 21 declared-native
+declarations. `node-audit --strict` still exits 1. No GitHub workflow, release,
+signing key or publication was touched.
+
+## Reviewed slides sidebar drop-to-end browser rig — 2026-12-10
+
+`bentoo test-slides-sidebar-drop-end-browser [--json]` now drives the packaged
+slides editor through Rust/CDP. The complete original
+`scripts/test-slides-sidebar-drop-end-browser.mjs` is unchanged and pinned at
+`f437a9beef9b58b7c6f71019de0ce9b1778c916a716d24eae2b828b17d91ad84`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver opens the already-built
+`slides/dist-single/Bento_Slides.bento.html` (SHA-256
+`79065e79214da6b4bb50263ad08a5bca176a21a9706d085cb0bc0789e54807f9`) at a
+1440×900 viewport, blocks HTTP(S), loads four slides (A, its state, B, C) with
+`loadDoc`, and dispatches the same page-local `dragstart` / `dragover` / `drop`
+events with one shared `DataTransfer`: a thumb-middle drop as a control, the
+New slide button, the gap after the last thumbnail, and a non-slide MIME type.
+It checks the resulting document order at every step, that `dragover` is
+claimed only for slide drags, that A's state stays with it, and page errors.
+All 9 assertions passed; no new CDP capability was introduced.
+
+The full CLI suite passed with the two known concurrency flakes skipped: the
+`dev` HTTP test and a `deps` link test that failed once with `AlreadyExists`.
+Both were rerun in isolation and passed. Strict binary Clippy, the release
+build, rustfmt on the new module and `git diff --check` passed; touched legacy
+files retain their pre-existing formatting differences under this rustfmt
+version. `node-audit --json` lists 343 native equivalents with
+`complete: false`, 831 legacy command lines, 107 JavaScript/unreviewed actions,
+614 historical rigs, zero unreviewed entry declarations and 21 declared-native
+declarations. `node-audit --strict` still exits 1. No GitHub workflow, release,
+signing key or publication was touched.
+
+## Reviewed slides steady-chrome browser rig — 2026-12-10
+
+`bentoo test-slides-steady-chrome-browser [--json]` now drives the packaged
+slides editor through Rust/CDP. The complete original
+`scripts/test-slides-steady-chrome-browser.mjs` is unchanged and pinned at
+`860b6f9f750d0cbc780f4cbaf4e0fb73680775e6cfebf8a0cf55cf37b007928e`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver opens the already-built
+`slides/dist-single/Bento_Slides.bento.html` (SHA-256
+`79065e79214da6b4bb50263ad08a5bca176a21a9706d085cb0bc0789e54807f9`) at a
+1440×900 viewport, seeds the three original localStorage keys with
+`Page.addScriptToEvaluateOnNewDocument` before navigation, blocks HTTP(S), and
+hovers six visible layer rows with real `mouseMoved` events. It compares the
+row geometry before and after each hover, checks the hovered row's action
+opacity, measures SVG handle centring and direction, loads a grouped pair and
+checks that only the group row carries the selection highlight while members
+carry the faint tint. All 8 assertions passed, including the page-error audit;
+no new CDP capability was introduced.
+
+The full CLI suite passed with the two known concurrency flakes skipped: the
+`dev` HTTP test and a `deps` link test that failed once with `AlreadyExists`.
+Both were rerun in isolation and passed. Strict binary Clippy, the release
+build, rustfmt on the new module and `git diff --check` passed; touched legacy
+files retain their pre-existing formatting differences under this rustfmt
+version. `node-audit --json` lists 344 native equivalents with
+`complete: false`, 831 legacy command lines, 107 JavaScript/unreviewed actions,
+614 historical rigs, zero unreviewed entry declarations and 21 declared-native
+declarations. `node-audit --strict` still exits 1. No GitHub workflow, release,
+signing key or publication was touched.
+
+## Reviewed bento/type boot browser rig — 2026-12-10
+
+`bentoo test-type-boot-browser [--json]` now drives the packaged bento/type
+shell through Rust/CDP. The complete original
+`scripts/test-type-boot-browser.mjs` is unchanged and pinned at
+`7dbcf9230840ca98217bfc7a8c93b37783abe00d81eb9d552b0b5eb21bb65812`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The rig uses the shell built by `bentoo build-checked --app type --single`
+(SHA-256
+`4628e8f2807e29fc8537e5bc152d9bd4c85f78c1c479ddae98232981a9249f92`). The
+checked form matters: plain `bentoo build --app type --single` rebuilds the WASM
+and rewrites the tracked `type/src/runtime-bytes.generated.ts`, which is pinned
+by the historical source-file graphs; that unrelated generated change was
+restored before the shell was packed. At a 1440×900 viewport the native driver
+blocks HTTP(S), waits for the inline loader, loads the long paginated document,
+reads the `page`/`pages` field values, then uses trusted mouse clicks on ⋯ and
+the tokens-into-fields menu row. All 5 assertions passed: inline boot with the
+three original behaviors, plus boot and post-interaction exception audits. No
+new CDP capability was introduced.
+
+The full CLI suite passed with the two known concurrency flakes skipped: the
+`dev` HTTP test and a `deps` link test that failed once with `AlreadyExists`.
+Both were rerun in isolation and passed. Strict binary Clippy, the release
+build, rustfmt on the new module and `git diff --check` passed; touched legacy
+files retain their pre-existing formatting differences under this rustfmt
+version. All native browser rigs were rerun serially after the release build:
+type 5/5, steady chrome 8/8, sidebar drop-end 9/9, table radius 9/9,
+backslash 6/6, audience gate 16/16, and both save-queue shells passed.
+`node-audit --json` lists 345 native equivalents with `complete: false`, 831
+legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
+zero unreviewed entry declarations and 21 declared-native declarations.
+`node-audit --strict` still exits 1. No GitHub workflow, release, signing key
+or publication was touched.
+
+## Reviewed bento/type find browser rig — 2026-12-10
+
+`bentoo test-type-find-browser [--json]` now drives the packaged bento/type
+shell through Rust/CDP. The complete original
+`scripts/test-type-find-browser.mjs` is unchanged and pinned at
+`efffb4a39a952f002274877f1182624b740c555b3a324edbcca65b796072f756`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The rig reuses the shell built by `bentoo build-checked --app type --single`
+(SHA-256
+`4628e8f2807e29fc8537e5bc152d9bd4c85f78c1c479ddae98232981a9249f92`). For each
+of four starting states (editor as opened, side panel hidden, Review tab,
+Pages view) and each of three openers (toolbar button, ⌘F, Ctrl+F) it creates a
+fresh page at 1440×900, blocks HTTP(S), places the caret in the first paragraph,
+checks the find box starts hidden, opens it with a trusted mouse click or a CDP
+modifier key event, verifies it is visible and focused, types `Payment` with
+one trusted key event per character, and checks the result count reports `1 of
+3`. All 12 original scenarios passed, plus a cross-page exception audit: 13/13
+assertions. No new CDP capability was introduced.
+
+The full CLI suite passed with three known concurrency flakes skipped: the
+`dev` HTTP test, a `deps` link test and a `deps` cache test that failed once
+with `AlreadyExists`. All three were rerun in isolation and passed. Strict
+binary Clippy, the release build, rustfmt on the new module and
+`git diff --check` passed; touched legacy files retain their pre-existing
+formatting differences under this rustfmt version. All native browser rigs
+were rerun serially after the release build: type find 13/13, type boot 5/5,
+steady chrome 8/8, sidebar drop-end 9/9, table radius 9/9, backslash 6/6,
+audience gate 16/16, and both save-queue shells passed. `node-audit --json`
+lists 346 native equivalents with `complete: false`, 831 legacy command lines,
+107 JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native declarations. `node-audit --strict` still
+exits 1. No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed slides code-run-exit browser rig — 2026-12-10
+
+`bentoo test-slides-code-run-exit-browser [--json]` now drives the packaged
+slides editor through Rust/CDP. The complete original
+`scripts/test-slides-code-run-exit-browser.mjs` is unchanged and pinned at
+`d26f268455512fbd2e16d0d4f649843aaac27fdd868b629ebdb8e99b1df5524e`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver loads the already-built
+`slides/dist-single/Bento_Slides.bento.html` (SHA-256
+`79065e79214da6b4bb50263ad08a5bca176a21a9706d085cb0bc0789e54807f9`) at a
+1440×1000 viewport, blocks HTTP(S), and uses real `clickCount:2` mouse events
+to open a text box that already ends in a code run. Clicking right of the code,
+or using Control+ArrowDown/End on the last of two lines, then typing ` after`
+with one trusted key event per character produces plain text. A code run ending
+the first line behaves the same. Opening and closing two boxes without typing
+leaves the HTML byte-identical, saves no zero-width space and does not dirty the
+deck further. All 8 assertions passed, including the page-error audit; no new
+CDP capability was introduced.
+
+The full CLI suite passed with three known concurrency flakes skipped: the
+`dev` HTTP test and two `deps` tests that failed once with `AlreadyExists`.
+All three were rerun in isolation and passed. Strict binary Clippy, the release
+build, rustfmt on the new module and `git diff --check` passed; touched legacy
+files retain their pre-existing formatting differences under this rustfmt
+version. All native browser rigs were rerun serially after the release build:
+code-run-exit 8/8, backslash 6/6, table radius 9/9, sidebar drop-end 9/9,
+steady chrome 8/8, audience gate 16/16, type boot 5/5, type find 13/13, and both
+save-queue shells passed. `node-audit --json` lists 347 native equivalents with
+`complete: false`, 831 legacy command lines, 107 JavaScript/unreviewed actions,
+614 historical rigs, zero unreviewed entry declarations and 21 declared-native
+declarations. `node-audit --strict` still exits 1. No GitHub workflow, release,
+signing key or publication was touched.
+
+## Reviewed slides formatting-bar indent browser rig — 2026-12-10
+
+`bentoo test-slides-fmtbar-indent-browser [--json]` now drives the packaged
+slides editor through Rust/CDP. The complete original
+`scripts/test-slides-fmtbar-indent-browser.mjs` is unchanged and pinned at
+`46da90c50768f327f770d42d3a396c8af5fff0db4187a5f12eefa236141e61f3`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver loads the already-built
+`slides/dist-single/Bento_Slides.bento.html` (SHA-256
+`79065e79214da6b4bb50263ad08a5bca176a21a9706d085cb0bc0789e54807f9`) at a
+1440×1000 viewport, blocks HTTP(S), and builds a deck with a bulleted list, a
+numbered list and plain text. Real `clickCount:2` mouse events open each box;
+page-local TreeWalker/Range selection selects a list item, and trusted clicks on
+`.ed-fmtbar [data-indent="1"]` and `[data-indent="-1"]` nest and flatten it.
+The bar and selection survive, nested labels measure further in on the canvas
+and in the sidebar thumbnail, first/top-level no-ops leave the HTML unchanged,
+off-list buttons are disabled and a forced click changes nothing, and no page
+errors are raised. All 22 assertions passed; no new CDP capability was
+introduced.
+
+The full CLI suite passed with three known concurrency flakes skipped: the
+`dev` HTTP test, a `deps` link test and a `deps` cache test that failed once
+with `AlreadyExists`. The main unit suite reported 675 passed, 0 failed and 83
+ignored; all three skipped tests were rerun individually and passed. Strict
+binary Clippy and the release build passed; `--all-targets` still reports four
+pre-existing test-code lints in the untouched `savequeue_browser.rs` and
+`release_orchestrator.rs`. rustfmt on the new module and `git diff --check`
+passed; touched legacy files retain their pre-existing formatting differences
+under this rustfmt version. All native browser rigs were rerun serially after
+the release build: fmtbar indent 22/22, code-run-exit 8/8, backslash 6/6,
+table radius 9/9, sidebar drop-end 9/9, steady chrome 8/8, audience gate 16/16,
+type boot 5/5, type find 13/13, and both save-queue shells passed.
+`node-audit --json` lists 348 native equivalents with `complete: false`, 831
+legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
+zero unreviewed entry declarations and 21 declared-native declarations.
+`node-audit --strict` still exits 1. No GitHub workflow, release, signing key or
+publication was touched.
+
+## Reviewed slides hover-steady browser rig — 2026-12-10
+
+`bentoo test-slides-hover-steady-browser [--json]` now drives the packaged
+slides editor through Rust/CDP. The complete original
+`scripts/test-slides-hover-steady-browser.mjs` is unchanged and pinned at
+`ffa86591ddc4b1a5fbae3f75bd1998019254f4a8902359fc652120e403f46bf4`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver seeds `bento-slideshow-started`, loads the already-built
+`slides/dist-single/Bento_Slides.bento.html` (SHA-256
+`79065e79214da6b4bb50263ad08a5bca176a21a9706d085cb0bc0789e54807f9`) at a
+1440×900 viewport, blocks HTTP(S), and places one shape inside the slide and one
+running past its right and bottom edges. Nine real `mouseMoved` events across
+both shapes leave the canvas scroll size, scroll position and stage origin
+byte-identical while the pick outline appears. Clicking the inside layer and
+holding Alt with a trusted key event over the off-slide shape also leaves the
+scroll area unchanged. All 4 assertions passed, including the page-error audit;
+no new CDP capability was introduced.
+
+The full CLI suite passed with three known concurrency flakes skipped: the
+`dev` HTTP test, a `deps` link test and a `deps` cache test that failed once
+with `AlreadyExists`. The main unit suite reported 676 passed, 0 failed and 83
+ignored; all three skipped tests were rerun individually and passed. Strict
+binary Clippy and the release build passed; `--all-targets` still reports four
+pre-existing test-code lints in the untouched `savequeue_browser.rs` and
+`release_orchestrator.rs`. rustfmt on the new module and `git diff --check`
+passed; touched legacy files retain their pre-existing formatting differences
+under this rustfmt version. All native browser rigs were rerun serially after
+the release build: hover steady 4/4, fmtbar indent 22/22, code-run-exit 8/8,
+backslash 6/6, table radius 9/9, sidebar drop-end 9/9, steady chrome 8/8,
+audience gate 16/16, type boot 5/5, type find 13/13, and both save-queue shells
+passed. `node-audit --json` lists 349 native equivalents with `complete: false`,
+831 legacy command lines, 107 JavaScript/unreviewed actions, 614 historical
+rigs, zero unreviewed entry declarations and 21 declared-native declarations.
+`node-audit --strict` still exits 1. No GitHub workflow, release, signing key or
+publication was touched.
+
+## Reviewed slides empty-fold browser rig — 2026-12-10
+
+`bentoo test-slides-empty-fold-browser [--json]` now drives the packaged slides
+inspector through Rust/CDP. The complete original
+`scripts/test-slides-empty-fold-browser.mjs` is unchanged and pinned at
+`30dbdd8bede92b115a8efa3797924e8da9fa6adab77a54bd5c90ecdd7d75c59f`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver seeds the panel tab and a stored folded Shadow section, loads
+the already-built `slides/dist-single/Bento_Slides.bento.html` (SHA-256
+`79065e79214da6b4bb50263ad08a5bca176a21a9706d085cb0bc0789e54807f9`) at a
+1440×1000 viewport, blocks HTTP(S), and selects a single rectangle through the
+Layers list. Shadow with no content shows an open chevron but has no role, tab
+stop or aria-expanded, does not use a pointer cursor, and a trusted click on its
+header folds nothing. Fill remains a fold button; adding a shadow restores
+Shadow as a fold button. All 8 assertions passed, including the page-error
+audit; no new CDP capability was introduced.
+
+The full CLI suite passed with the three known concurrency flakes skipped; each
+was rerun individually and passed. A later main-unit-only rerun hit a fourth
+concurrency flake,
+`check_runner::slots::tests::exclusive_waiter_blocks_new_shared_work_then_runs_alone_across_processes`
+(676 passed, 1 failed, 83 ignored, 3 filtered out); it passed in isolation.
+Strict binary Clippy and the release build passed; `--all-targets` still reports
+four pre-existing test-code lints in the untouched `savequeue_browser.rs` and
+`release_orchestrator.rs`. Changed-file rustfmt (edition 2021, matching
+`Cargo.toml`) and `git diff --check` passed; whole-crate `cargo fmt --check`
+still reports pre-existing differences in legacy files. All native browser rigs
+were rerun serially after the release build: empty fold 8/8, hover steady 4/4,
+fmtbar indent 22/22, code-run-exit 8/8, backslash 6/6, table radius 9/9,
+sidebar drop-end 9/9, steady chrome 8/8, audience gate 16/16, type boot 5/5,
+type find 13/13, and both save-queue shells passed. `node-audit --json` lists
+350 native equivalents with `complete: false`, 831 legacy command lines, 107
+JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native declarations. `node-audit --strict` still
+exits 1. No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed slides typed-list browser rig — 2026-12-10
+
+`bentoo test-slides-typed-list-browser [--json]` now drives the packaged slides
+editor through Rust/CDP. The complete original
+`scripts/test-slides-typed-list-browser.mjs` is unchanged and pinned at
+`03fa4eada57a9b4705a6824498ff3d1054e6e6d0511863efc8adaab0e67802c1`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver loads the already-built
+`slides/dist-single/Bento_Slides.bento.html` (SHA-256
+`79065e79214da6b4bb50263ad08a5bca176a21a9706d085cb0bc0789e54807f9`) at a
+1440×1000 viewport, blocks HTTP(S), and resets the document through `loadDoc`
+between scenarios. It types `- ` and `* ` one trusted character at a time,
+places the caret with a page-local Range, sends Enter with a `keyDown` carrying
+`\r` (a `rawKeyDown` does not produce the browser's list insertion), sends Tab
+and Shift+Tab with `rawKeyDown`, uses the platform modifier for undo and
+select-all, and delivers the paste scenario with an in-page `ClipboardEvent`.
+All 19 assertions passed in real Chrome, including the page-error audit; no new
+CDP capability was introduced.
+
+The full CLI suite with four known concurrency flakes skipped hit a fifth
+`check_runner::slots` flake,
+`owner_process_death_invalidates_its_context_and_wakes_attached_waiters`
+(676 passed, 1 failed, 83 ignored, 4 filtered out). That test and all four
+skipped tests were rerun individually and passed. Strict binary Clippy and the
+release build passed; `--all-targets` still reports four pre-existing test-code
+lints in the untouched `savequeue_browser.rs` and `release_orchestrator.rs`.
+Changed-file rustfmt (edition 2021, matching `Cargo.toml`) and `git diff --check`
+passed; whole-crate `cargo fmt --check` still reports pre-existing differences
+in legacy files. All native browser rigs were rerun serially after the release
+build: typed list 19/19, empty fold 8/8, hover steady 4/4, fmtbar indent 22/22,
+code-run-exit 8/8, backslash 6/6, table radius 9/9, sidebar drop-end 9/9,
+steady chrome 8/8, audience gate 16/16, type boot 5/5, type find 13/13, and both
+save-queue shells passed. `node-audit --json` lists 351 native equivalents with
+`complete: false`, 831 legacy command lines, 107 JavaScript/unreviewed actions,
+614 historical rigs, zero unreviewed entry declarations and 21 declared-native
+declarations. `node-audit --strict` still exits 1. No GitHub workflow, release,
+signing key or publication was touched.
+
+## Reviewed slides bullet-indent browser rig — 2026-12-10
+
+`bentoo test-slides-bullet-indent-browser [--json]` now drives the packaged
+slides editor through Rust/CDP. The complete original
+`scripts/test-slides-bullet-indent-browser.mjs` is unchanged and pinned at
+`f8ee3f7ad623a2040466b6f0a961f2c0fc675176aad637d44d1f6909b34b4713`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver loads the already-built
+`slides/dist-single/Bento_Slides.bento.html` (SHA-256
+`79065e79214da6b4bb50263ad08a5bca176a21a9706d085cb0bc0789e54807f9`) at a
+1440×1000 viewport, blocks HTTP(S), and loads one document containing a list, a
+plain text box and a two-column table. It places the caret with a page-local
+TreeWalker, sends Tab and Shift+Tab with `rawKeyDown`, Enter with a `keyDown`
+carrying `\r`, undo with the platform modifier, and trusted mouse clicks to the
+`.ed-props` Indent/Outdent buttons. The 18 assertions cover live and stored
+nesting, caret and focus retention, no-op edges, undo granularity, typed
+bullets, panel buttons outside edit mode, and native Tab behavior in a plain
+box and a table cell. All 18 assertions passed in real Chrome, including the
+page-error audit; no new CDP capability was introduced.
+
+The full CLI suite passed with five known concurrency flakes skipped: 677
+passed, 0 failed, 83 ignored and 5 filtered out in the main unit suite. All five
+skipped tests were rerun individually and passed. Strict binary Clippy and the
+release build passed; `--all-targets` still reports four pre-existing test-code
+lints in the untouched `savequeue_browser.rs` and `release_orchestrator.rs`.
+Changed-file rustfmt (edition 2021, matching `Cargo.toml`) and `git diff --check`
+passed; whole-crate `cargo fmt --check` still reports pre-existing differences
+in legacy files. All native browser rigs were rerun serially after the release
+build: bullet indent 18/18, typed list 19/19, empty fold 8/8, hover steady 4/4,
+fmtbar indent 22/22, code-run-exit 8/8, backslash 6/6, table radius 9/9, sidebar
+drop-end 9/9, steady chrome 8/8, audience gate 16/16, type boot 5/5, type find
+13/13, and both save-queue shells passed. `node-audit --json` lists 352 native
+equivalents with `complete: false`, 831 legacy command lines, 107
+JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native declarations. `node-audit --strict` still
+exits 1. No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed slides paste-spaces browser rig — 2026-12-10
+
+`bentoo test-slides-paste-spaces-browser [--json]` now drives the packaged
+slides editor through Rust/CDP. The complete original
+`scripts/test-slides-paste-spaces-browser.mjs` is unchanged and pinned at
+`025b7774cfa2c8c96dec58e3680373cbd0bb762dc3fa1ecf5758e52c7ed9b804`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver loads the already-built
+`slides/dist-single/Bento_Slides.bento.html` (SHA-256
+`79065e79214da6b4bb50263ad08a5bca176a21a9706d085cb0bc0789e54807f9`) at a
+1440×1000 viewport, blocks HTTP(S), and loads three text boxes. It uses trusted
+double-click, ControlOrMeta+A, Delete and Escape keys, page-local
+`ClipboardEvent`/`DataTransfer` delivery, TreeWalker/Range width measurement,
+DOM reads and an explicit exception audit. The original asks for generic
+`monospace`; on this host Chrome resolves that face's NBSP through a
+double-width fallback, making `a   b` seven cells wide. The rig therefore pins
+the installed concrete face `Courier New` for the measured boxes, keeping the
+original five-cell assertion on the real canvas without relaxing the threshold.
+
+The eight assertions cover plain-text space runs in saved HTML, monospace
+column width, the sidebar thumbnail, `<pre>` and `white-space: pre-wrap`
+clipping sources, ordinary HTML collapsing, paste with no box open, and the
+page-error audit. All eight passed in real Chrome.
+
+The full CLI suite passed with five known concurrency flakes skipped: 678
+passed, 0 failed, 83 ignored and 5 filtered out in the main unit suite. All five
+skipped tests were rerun individually and passed. Strict binary Clippy and the
+release build passed. New-module rustfmt (edition 2021, matching `Cargo.toml`)
+and `git diff --check` passed; whole-file rustfmt on `main.rs` follows legacy
+child modules and reports pre-existing differences. All native browser rigs were
+rerun serially after the release build: paste spaces 8/8, bullet indent 18/18,
+typed list 19/19, empty fold 8/8, hover steady 4/4, fmtbar indent 22/22,
+code-run-exit 8/8, backslash 6/6, table radius 9/9, sidebar drop-end 9/9, steady
+chrome 8/8, audience gate 16/16, type boot 5/5, type find 13/13, and both
+save-queue shells passed. `node-audit --json` lists 353 native equivalents with
+`complete: false`, 831 legacy command lines, 107 JavaScript/unreviewed actions,
+614 historical rigs, zero unreviewed entry declarations and 21 declared-native
+declarations. `node-audit --strict` still exits 1. No GitHub workflow, release,
+signing key or publication was touched.
+
+## Reviewed slides autolink browser rig — 2026-12-10
+
+`bentoo test-slides-autolink-browser [--json]` now drives the packaged slides
+editor through Rust/CDP. The complete original
+`scripts/test-slides-autolink-browser.mjs` is unchanged and pinned at
+`15c9f18c788dd7c928d6e1e878104ad57cca7f3ff8157595128e898525529275`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver loads the already-built
+`slides/dist-single/Bento_Slides.bento.html` (SHA-256
+`79065e79214da6b4bb50263ad08a5bca176a21a9706d085cb0bc0789e54807f9`) at a
+1440×1000 viewport, blocks HTTP(S), and installs a Network request audit, then
+loads four text boxes. It types every URL character with a trusted key event,
+uses the platform modifier for undo/select-all, sends `keyDown` for Enter
+(`\r`), delivers the paste scenario with a page-local `ClipboardEvent`, audits
+saved HTML and the sidebar thumbnail, activates a tiny thumbnail anchor
+directly as the original does, and drives F5 into the real presentation. The
+presentation's `window.open` wrapper records the exact call and returns null
+instead of opening a second tab, so the assertion still checks the URL, target
+and features while the proof stays in one tab. All 15 assertions passed in real
+Chrome, including the network and page-error audits; no new CDP capability was
+introduced.
+
+The full CLI suite passed with five known concurrency flakes skipped: 679
+passed, 0 failed, 83 ignored and 5 filtered out in the main unit suite. All five
+skipped tests were rerun individually and passed. Strict binary Clippy and the
+release build passed; `--all-targets` still reports four pre-existing test-code
+lints in the untouched `savequeue_browser.rs` and `release_orchestrator.rs`.
+New-module rustfmt (edition 2021, matching `Cargo.toml`) and `git diff --check`
+passed; whole-crate `cargo fmt --check` still reports pre-existing differences
+in legacy files. All native browser rigs were rerun serially after the release
+build: autolink 15/15, paste spaces 8/8, bullet indent 18/18, typed list 19/19,
+empty fold 8/8, hover steady 4/4, fmtbar indent 22/22, code-run-exit 8/8,
+backslash 6/6, table radius 9/9, sidebar drop-end 9/9, steady chrome 8/8,
+audience gate 16/16, type boot 5/5, type find 13/13, and both save-queue shells
+passed. `node-audit --json` lists 354 native equivalents with `complete: false`,
+831 legacy command lines, 107 JavaScript/unreviewed actions, 614 historical
+rigs, zero unreviewed entry declarations and 21 declared-native declarations.
+`node-audit --strict` still exits 1. No GitHub workflow, release, signing key or
+publication was touched.
+
+## Reviewed slides command-palette browser rig — 2026-12-10
+
+`bentoo test-slides-command-palette-browser [--json]` now drives the packaged
+slides editor through Rust/CDP. The complete original
+`scripts/test-slides-command-palette-browser.mjs` is unchanged and pinned at
+`a94a01940d95180ee9790f34aab2a76394bdc794d3a0188857df810b422b2343`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver loads the already-built
+`slides/dist-single/Bento_Slides.bento.html` (SHA-256
+`79065e79214da6b4bb50263ad08a5bca176a21a9706d085cb0bc0789e54807f9`) at a
+1440×900 viewport, blocks HTTP(S), and drives the starter deck with trusted
+mouse clicks and per-character key events. CDP modifiers cover ⌘K/⌘D/⌘Z/⇧⌘Z/⌘A,
+bracket and page keys go through `rawKeyDown`, and all reads are DOM/model
+state plus an explicit exception audit. The 24 assertions cover palette open
+and focus, fuzzy filtering, arrow selection, command execution, recency order,
+Escape behavior, duplication/undo/redo, panel and slide navigation, shortcuts
+suppressed inside a text field, and the Undo tooltip's key text. All 24 passed
+in real Chrome; no new CDP capability was introduced.
+
+The full CLI suite passed with five known concurrency flakes skipped: 680
+passed, 0 failed, 83 ignored and 5 filtered out in the main unit suite; all 20
+test binaries reported `ok`, and all five skipped tests passed when rerun
+individually. Strict binary Clippy, the release build,
+new-module rustfmt (edition 2021, matching `Cargo.toml`) and `git diff --check`
+passed; whole-crate `cargo fmt --check` still reports pre-existing differences
+in legacy files. All native browser rigs were rerun serially after the release
+build: command palette 24/24, autolink 15/15, paste spaces 8/8, bullet indent
+18/18, typed list 19/19, empty fold 8/8, hover steady 4/4, fmtbar indent 22/22,
+code-run-exit 8/8, backslash 6/6, table radius 9/9, sidebar drop-end 9/9,
+steady chrome 8/8, audience gate 16/16, type boot 5/5, type find 13/13, and both
+save-queue shells passed. `node-audit --json` lists 355 native equivalents with
+`complete: false`, 831 legacy command lines, 107 JavaScript/unreviewed actions,
+614 historical rigs, zero unreviewed entry declarations and 21 declared-native
+declarations. `node-audit --strict` still exits 1. No GitHub workflow, release,
+signing key or publication was touched.
+
+## Reviewed slides hints browser rig — 2026-12-10
+
+`bentoo test-slides-hints-browser [--json]` now drives the packaged slides
+editor through Rust/CDP. The complete original
+`scripts/test-slides-hints-browser.mjs` is unchanged and pinned at
+`25560c47c29121f04916f46775c29b1980302bd8cade48230c3c4fb1d2b8063a`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver loads the already-built
+`slides/dist-single/Bento_Slides.bento.html` (SHA-256
+`79065e79214da6b4bb50263ad08a5bca176a21a9706d085cb0bc0789e54807f9`) at a
+1440×900 viewport, blocks HTTP(S), and uses trusted mouse moves, clicks and
+Tab focus. Playwright's held Shift is reproduced by dispatching a `Shift`
+`rawKeyDown` before the click and `keyUp` after it; the mouse event's `modifiers`
+field alone did not set the editor's `shiftKey`. All 22 assertions passed in
+real Chrome, including hover timing, key chips, borrowed titles, warm hand-off,
+inspector context text and the folded section help; no new CDP capability was
+introduced.
+
+The full CLI suite passed with five known concurrency flakes skipped: 681
+passed, 0 failed, 83 ignored and 5 filtered out in the main unit suite; all 20
+test binaries reported `ok`, and all five skipped tests passed when rerun
+individually. Strict binary Clippy, the release build, new-module rustfmt
+(edition 2021, matching `Cargo.toml`) and `git diff --check` passed; whole-crate
+`cargo fmt --check` still reports pre-existing differences in legacy files. All
+native browser rigs were rerun serially after the release build: hints 22/22,
+command palette 24/24, autolink 15/15, paste spaces 8/8, bullet indent 18/18,
+typed list 19/19, empty fold 8/8, hover steady 4/4, fmtbar indent 22/22,
+code-run-exit 8/8, backslash 6/6, table radius 9/9, sidebar drop-end 9/9,
+steady chrome 8/8, audience gate 16/16, type boot 5/5, type find 13/13, and both
+save-queue shells passed. `node-audit --json` lists 356 native equivalents with
+`complete: false`, 831 legacy command lines, 107 JavaScript/unreviewed actions,
+614 historical rigs, zero unreviewed entry declarations and 21 declared-native
+declarations. `node-audit --strict` still exits 1. No GitHub workflow, release,
+signing key or publication was touched.
+
+## Reviewed slides fill/stroke stacks browser rig — 2026-12-10
+
+`bentoo test-slides-stacks-browser [--json]` now drives the packaged slides
+editor through Rust/CDP. The complete original
+`scripts/test-slides-stacks-browser.mjs` is unchanged and pinned at
+`de203c26060fe82d699367b1264dafca966253172c9c1986b9f56706b5555b68`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver loads the already-built
+`slides/dist-single/Bento_Slides.bento.html` (SHA-256
+`79065e79214da6b4bb50263ad08a5bca176a21a9706d085cb0bc0789e54807f9`) at a
+1600×1000 viewport, blocks HTTP(S), and uses trusted clicks, Alt+ArrowDown,
+Ctrl+A with `Input.insertText` for the hex field, and the row's own `data-layer`
+value as the drag payload. Chromium does not start a native HTML5 drag from CDP
+mouse events in this headless build, so `Input.dispatchDragEvent` replays
+dragEnter/dragOver/drop with an `application/x-bento-layer` token derived from
+that row (`fill:1`), matching the data its dragstart handler would write. All 17
+assertions passed in real Chrome, including the render order, add/remove/undo
+granularity and drag after typing a hex; no change to `browser.rs` was needed.
+
+The full CLI suite passed with five known concurrency flakes skipped: 682
+passed, 0 failed, 83 ignored and 5 filtered out in the main unit suite; all 20
+test binaries reported `ok`, and all five skipped tests passed when rerun
+individually. Strict binary Clippy, the release build, new-module rustfmt
+(edition 2021, matching `Cargo.toml`) and `git diff --check` passed; whole-crate
+`cargo fmt --check` still reports pre-existing differences in legacy files. All
+native browser rigs were rerun serially after the release build: stacks 17/17,
+hints 22/22, command palette 24/24, autolink 15/15, paste spaces 8/8, bullet
+indent 18/18, typed list 19/19, empty fold 8/8, hover steady 4/4, fmtbar indent
+22/22, code-run-exit 8/8, backslash 6/6, table radius 9/9, sidebar drop-end 9/9,
+steady chrome 8/8, audience gate 16/16, type boot 5/5, type find 13/13, and both
+save-queue shells passed. `node-audit --json` lists 357 native equivalents with
+`complete: false`, 831 legacy command lines, 107 JavaScript/unreviewed actions,
+614 historical rigs, zero unreviewed entry declarations and 21 declared-native
+declarations. `node-audit --strict` still exits 1. No GitHub workflow, release,
+signing key or publication was touched.
+
+## Reviewed slides drag-copy browser rig — 2026-12-10
+
+`bentoo test-slides-drag-copy-browser [--json]` now drives the packaged slides
+editor through Rust/CDP. The complete original
+`scripts/test-slides-drag-copy-browser.mjs` is unchanged and pinned at
+`806f0f3c2a4ba1906984a66104f8b485b7ae6cc396f976c2637b53ecb82f35fa`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver loads the already-built
+`slides/dist-single/Bento_Slides.bento.html` (SHA-256
+`79065e79214da6b4bb50263ad08a5bca176a21a9706d085cb0bc0789e54807f9`) at a
+1440×900 viewport, seeds the first-run localStorage key through
+`Page.addScriptToEvaluateOnNewDocument`, blocks HTTP(S), and holds modifier keys
+with real CDP key events before the mouse drag. The page-side
+`requestAnimationFrame` sampler watched 45 frames of a Ctrl-drag with a
+mid-drag `mouseWheel`, and found the copied element's original spot drawn in
+every one. All 12 assertions passed in real Chrome, including hover outlines,
+Alt digging, drop/undo and Escape cancel; no new CDP capability was introduced.
+
+The full CLI suite passed with five known concurrency flakes skipped: 683
+passed, 0 failed, 83 ignored and 5 filtered out in the main unit suite; all 20
+test binaries reported `ok`, and all five skipped tests passed when rerun
+individually. Strict binary Clippy, the release build, new-module rustfmt
+(edition 2021, matching `Cargo.toml`) and `git diff --check` passed; whole-crate
+`cargo fmt --check` still reports pre-existing differences in legacy files. All
+native browser rigs were rerun serially after the release build: drag-copy
+12/12, stacks 17/17, hints 22/22, command palette 24/24, autolink 15/15, paste
+spaces 8/8, bullet indent 18/18, typed list 19/19, empty fold 8/8, hover steady
+4/4, fmtbar indent 22/22, code-run-exit 8/8, backslash 6/6, table radius 9/9,
+sidebar drop-end 9/9, steady chrome 8/8, audience gate 16/16, type boot 5/5,
+type find 13/13, and both save-queue shells passed. `node-audit --json` lists 358
+native equivalents with `complete: false`, 831 legacy command lines, 107
+JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native declarations. `node-audit --strict` still
+exits 1. No GitHub workflow, release, signing key or publication was touched.

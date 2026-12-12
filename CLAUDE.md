@@ -35,7 +35,8 @@ names provisional.
   Do not run Node/npm, drop original assertions or claim a full check from a
   selected pass. `bentoo node-audit --strict --json` reports remaining work.
 - **Release checks remain maintainer-only.** The native release planner can
-  show requirements with `bentoo native-sweep --release <app> --dry-run`.
+  show requirements with `bentoo native-sweep --release <app> --dry-run`; a real
+  unfiltered run with `--results DIR` is the only native release proof source.
   Full historical sweep/release parity is unfinished; agents must not sign,
   publish or deploy. The required hosted `validate` still uses the retained
   legacy runner until all its coverage has native equivalents.
