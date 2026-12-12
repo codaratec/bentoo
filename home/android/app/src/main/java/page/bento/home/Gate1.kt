@@ -486,7 +486,7 @@ object Gate1 {
     /** The CSP a verified document is served under, byte-identical to the reference's hostPolicy. */
     fun hostPolicy(pins: Pins, frameAncestors: String = "'none'"): String = listOf(
         "default-src 'none'",
-        "script-src ${pins.scriptSrc.joinToString(" ") { "'$it'" }} blob:",
+        "script-src ${pins.scriptSrc.joinToString(" ") { "'$it'" }} blob: 'wasm-unsafe-eval'",
         "style-src 'unsafe-inline'",
         "img-src data: blob: https:",
         "media-src data: blob: https:",

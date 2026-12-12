@@ -61,6 +61,10 @@ fn served_rows() {
         if let ServedVerdict::Genuine { release, csp } = &v {
             for s in &release.pins.script_src { assert!(csp.contains(&format!("'{s}'")), "{case}: CSP lacks {s}") }
             assert!(csp.starts_with("default-src 'none'; script-src 'sha256-"), "{case}: {csp}");
+            let script_src = csp.split("; ").find(|d| d.starts_with("script-src ")).unwrap();
+            assert_eq!(script_src, format!("script-src {} blob: 'wasm-unsafe-eval'", release.pins.script_src.iter().map(|h| format!("'{h}'")).collect::<Vec<_>>().join(" ")), "{case}");
+            assert!(!script_src.contains("'unsafe-eval'") && !script_src.contains("'unsafe-inline'"), "{case}: {csp}");
+            assert!(csp.contains("worker-src 'none'"), "{case}: {csp}");
         }
     }
     assert!(wrong.is_empty(), "served rows the port reads differently:\n{}", wrong.join("\n"));

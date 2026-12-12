@@ -50,7 +50,7 @@ for (const row of E.served) {
   ok(got === want, `${row.case.replace('served/', '')}: ${want}${v.verdict === 'unknown' ? ` (${v.reason})` : ''}`)
   if (v.verdict === 'genuine') {
     const p = v.csp
-    ok(p.includes(`'${v.release.pins.scriptSrc[0]}'`) && !/unsafe-eval|'unsafe-inline'[^;]*script|script-src[^;]*\*/.test(p) && p.startsWith("default-src 'none'"),
+    ok(p.includes(`'${v.release.pins.scriptSrc[0]}'`) && !/'unsafe-eval'|'unsafe-inline'[^;]*script|script-src[^;]*\*/.test(p) && p.startsWith("default-src 'none'"),
       `  …served under its own pins, with no unsafe-eval or wildcard script source`)
   }
 }
@@ -137,9 +137,20 @@ for (const row of E.history) ok(acceptHistory(row.held, row.incoming, E.app).ok 
 console.log('\nthe CSP a host serves under (security §17 verifies the string)')
 {
   const p = hostPolicy(history.releases[0].pins)
-  ok(/script-src 'sha256-[A-Za-z0-9+/=]+' 'sha256-[A-Za-z0-9+/=]+' blob:;/.test(p), 'script-src is the two pins plus blob:, nothing else')
-  ok(!p.includes('unsafe-eval') && !/script-src[^;]*unsafe-inline/.test(p), 'no unsafe-eval, no unsafe-inline scripts')
+  ok(/script-src 'sha256-[A-Za-z0-9+/=]+' 'sha256-[A-Za-z0-9+/=]+' blob: 'wasm-unsafe-eval';/.test(p), 'script-src is the two pins, blob: and wasm-unsafe-eval, nothing else')
+  ok(!p.includes("'unsafe-eval'") && !/script-src[^;]*unsafe-inline/.test(p), 'no JavaScript eval or unsafe-inline scripts')
+  ok(p.includes("worker-src 'none'"), 'WASM does not enable workers')
   ok(p.includes("object-src 'none'") && p.includes("base-uri 'none'") && p.includes("form-action 'none'"), "object-src, base-uri and form-action are 'none'")
+}
+
+console.log('\nthe extension enables WASM only in its document sandbox')
+{
+  const manifest = JSON.parse(readFileSync(join(DIR, '../../../home/webext/manifest.json'), 'utf8'))
+  const csp = manifest.content_security_policy
+  const directive = (policy: string, name: string) => policy.split(';').map((s) => s.trim()).find((s) => s.startsWith(name + ' '))
+  ok(directive(csp.sandbox, 'script-src') === "script-src 'self' blob: 'wasm-unsafe-eval'", 'the document sandbox permits embedded WASM, with no JavaScript eval or extra script sources')
+  ok(directive(csp.sandbox, 'worker-src') === "worker-src 'none'", 'the document sandbox still refuses workers')
+  ok(csp.extension_pages === "script-src 'self'; object-src 'self'", 'extension pages keep their existing policy: document WASM grants them nothing')
 }
 
 console.log(`\n${checks - failures}/${checks} checks passed`)
