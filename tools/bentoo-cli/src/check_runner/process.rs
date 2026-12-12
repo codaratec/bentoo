@@ -14,6 +14,51 @@ pub(super) struct Outcome {
     pub note: String,
     pub memory: memory::Usage,
 }
+#[allow(clippy::too_many_arguments)]
+pub(super) fn execute_leased(
+    program: &Path,
+    args: &[String],
+    cwd: &Path,
+    env: &BTreeMap<String, String>,
+    log: &Path,
+    timeout_ms: u64,
+    cancel: &AtomicBool,
+    pool: &slots::Pool,
+    kind: slots::Kind,
+    deadline: Option<Instant>,
+) -> io::Result<Outcome> {
+    let began = Instant::now();
+    let acquired = pool.acquire(kind, cancel, deadline)?;
+    let (status, note) = match acquired {
+        slots::Acquire::Lease(lease) => {
+            // execute returns only after stopping the owned group, joining its
+            // output capture and writing evidence. Keep capacity through all
+            // of that cleanup, including failures and cancellation.
+            let _lease = lease;
+            return execute(program, args, cwd, env, log, timeout_ms, cancel);
+        }
+        slots::Acquire::Cancelled => (
+            Status::Cancelled,
+            "cancelled while waiting for an owned native job slot",
+        ),
+        slots::Acquire::Deadline => (
+            Status::Deferred,
+            "not started: affected deadline expired while waiting for an owned native job slot",
+        ),
+        slots::Acquire::OwnerGone => (
+            Status::Blocked,
+            "not started: owned native job-slot context ended",
+        ),
+    };
+    fs::write(log, format!("native runner: {note}\n"))?;
+    Ok(Outcome {
+        status,
+        code: None,
+        ms: began.elapsed().as_millis() as u64,
+        note: note.into(),
+        memory: memory::Usage::default(),
+    })
+}
 struct Capture {
     bytes: Vec<u8>,
     overflow: bool,

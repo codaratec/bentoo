@@ -53,13 +53,15 @@ tools/bentoo-cli/target/release/bentoo convert --out local-converter
 | `build` | Fresh isolated sources, native esbuild 0.28.1, audited Reveal/Moveable transforms, inline assets, Rust Zopfli packing and shell/splice checks. Both branded and historical filenames are written. |
 | `check` | Current runtimes/catalogs, semantic typechecks, native shell/splice checks and inspection of the actual packed JS for one own WASM and no other app's dormant payload. |
 | `test-runtime` | Actual Wasmi ABI/history checks, 2,000 floating-point patterns, 250 view fixtures, eight app boundaries and all 32 packaged isolation negative controls. |
-| `test-scripts` | Forty-five unchanged source rigs in isolated Chrome workers, with 15,637 original checks, explicit assertion/byte capabilities, real timezone matrices and independent driver failure controls. |
+| `test-scripts` | Sixty-four unchanged source rigs in isolated Chrome workers, with 17,238 original checks, explicit assertion/byte capabilities, real timezone matrices and independent driver failure controls. |
 | `ci-catalog [--check]` | Native parsing of the historical workflows, matrices, composite actions, providers and tier registrations. Registration is recorded separately from execution. |
 | `affected-plan` | Native Git snapshots, dependency graph, tier/budget selection and conservative Rust/deleted-import/CI-context edges. Planning executes no listed commands. |
 | `native-check` / `native-sweep` | Exact admitted commands in a sealed local clone, native providers, bounded process trees/logs and source/artifact/tool evidence. Unsupported steps remain visible and blocked; partial passes cannot certify a full sweep or release. |
 | `schema [--check]` | The authoritative schema function runs through native esbuild and Chrome. Published version snapshots retain their exact bytes. |
 | `site-assets --shell PATH --out DIRECTORY` | Native assembly of the landing page, embedded fonts/posters, download size and static root assets. Gallery/QR/guestbook/publication remain separate migration work. |
 | `site-host --tree DIRECTORY` | Local staging of the four original host routing/configuration files, with exact valid-output parity and guarded paths. Does not publish. |
+| `build-checked` | Source-contract-guarded CI build; validates existing generated inputs before output and never repairs them. |
+| `shell-gate` | Full original conformance gate, including uncompressed shells, three carriers, hostile pack/preview controls and mutable save-source guards. |
 | `node-audit [--strict] [--json]` | Static CI inventory and explicit unfinished work. Not a proof of transitive execution or full historical coverage. |
 | `browser-check` / `check --browser` | Native WebSocket CDP driver and Chrome/Chromium. Offline startup, English default, one own module, no remote WASM, screenshots, synchronous loader conformance and key DOCX/XLSX editor workflows. |
 | `serve` | Read-only loopback HTTP server with fixed routes, GET/HEAD, bounded workers/headers and traversal/symlink rejection. |
@@ -313,3 +315,52 @@ while the 614-rig historical collection, remaining CI/action paths, shared
 machine/nested-mutant scheduling and complete release/site/host orchestration
 are not fully migrated. No historical regression gate was removed, no signing
 key was accessed, and no release or remote publication occurred.
+
+The next increment adds 19 unchanged suites and 1,601 original assertions:
+default coverage is now 64 suites and 17,238 checks. These include canvas
+convergence, chart bindings, conditional formatting, imports, printing, SQL,
+row/column operations, validation, 3D visualization, caret behavior and talk
+sync. Story's eleven built-in mutation controls were all caught. Original
+scripts and their checked source hashes remain unchanged; custom convergence
+environments still require separate admission.
+
+Fourteen historical compiler/catalog commands now have source-contract-guarded
+native replacements, including kernel/converter project selection. Reviewed
+algorithm hashes, strict typed tsconfig shapes, package/lock declarations,
+installation/build hooks and build recipes are checked against actual source
+snapshot bytes. Direct native routes share these guards. Source proofs are
+deduplicated in the execution plan, with their digests bound into invocations
+and the plan definition. Platform, environment, condition and unknown-provider
+guards remain in force; a mapping is not a claim that every legacy variant ran.
+
+CI providers now use `build-checked`, which validates existing WASM and packed
+catalog inputs before output and never regenerates them. Seven actual CLI
+fault-injection controls rejected stale runtime/catalog bytes, build/install
+hooks, Vite recipe drift, altered native typecheck configuration and changed
+generator logic. No mutated input was repaired, no app output hash changed,
+and original input bytes were restored. Normal build generation remains an
+explicit separate mode.
+
+The complete original shell gate is now an independent native command. Its
+full original function bodies and payload readers run in Chrome as an oracle:
+59 cases matched (23 accepted, 36 refused). Uncompressed shells, all permanent
+carriers, scanner/JSON/UTF-8 compatibility, hostile pack/preview probes, test
+key hooks and every mutable save-source guard are retained. Original authority
+drift fails closed; file/expansion limits are explicit native hardening. The
+real CLI preserved usage exit2 and non-root working-directory target semantics.
+
+Final verification on Windows, 2026-12-02: 234 ordinary native CLI tests passed
+under the Node-denial PATH; the explicit whole-gate Chrome oracle, fmt and
+strict Clippy passed. Native TypeScript checked both kernel and converter, and
+the actual eight built apps passed the full gate. The optimized CLI rebuilt
+and checked all apps; each HTML payload remained byte-identical to its previous
+browser-verified build. Isolated execution at `6a9d3f66` passed 17 providers and
+11 commands, binding 34 source-contract proofs with matching actual/staged
+source hashes and no diagnostics. The 64 UTC suites plus 18 timezone cases
+passed 19,093 original assertions. Node/npm/npx denial fixtures recorded no
+invocation, and the Rust preview returned HTTP 200.
+
+The strict audit still fails intentionally. There are 68 available equivalents,
+while the 614-rig historical collection and remaining CI/release/site/host
+orchestration are not fully migrated. No historical gate or provider constraint
+was removed and no release or remote publication occurred.

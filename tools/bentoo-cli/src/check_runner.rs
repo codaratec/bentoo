@@ -12,6 +12,8 @@ pub mod lifecycle;
 pub mod memory;
 #[path = "check_runner/process.rs"]
 mod process;
+#[path = "check_runner/slots.rs"]
+pub mod slots;
 #[path = "check_runner/sweep.rs"]
 pub mod sweep;
 #[cfg(test)]
@@ -130,6 +132,7 @@ pub struct ExecutionPlan {
     pub items: Vec<Item>,
     pub omitted: Vec<String>,
     pub diagnostics: Vec<String>,
+    pub contract_proofs: BTreeMap<String, lifecycle::Proof>,
     pub planned_source: evidence::Snapshot,
     pub definition_sha256: String,
     pub execution_status: &'static str,
@@ -259,6 +262,8 @@ pub fn plan(root: &Path, catalog: &Catalog, options: &Options) -> io::Result<Exe
     validate_options(options)?;
     let root = root.canonicalize()?;
     let planned_source = evidence::snapshot(&root, &options.git)?;
+    let contracts = lifecycle::Contracts::load(&root, &planned_source)?;
+    let mut contract_proofs = BTreeMap::new();
     let mut selected = BTreeMap::new();
     if let Some(values) = &options.selected {
         for selection in values {
@@ -304,7 +309,36 @@ pub fn plan(root: &Path, catalog: &Catalog, options: &Options) -> io::Result<Exe
             ));
         }
         seen.insert(step.id.clone());
-        let (invocation, mut blocked) = translate(step, options.mode);
+        let (mut invocation, mut blocked) = translate(step, options.mode);
+        let mut proof_ids = BTreeSet::new();
+        if let Some(candidate) = words(&step.run)
+            .ok()
+            .and_then(|tokens| lifecycle::candidate(step, &tokens))
+        {
+            match contracts.admit(&candidate) {
+                Ok(proof) => {
+                    let key = digest(&proof)?;
+                    proof_ids.insert(key.clone());
+                    contract_proofs.insert(key, proof);
+                }
+                Err(notes) => blocked.extend(notes),
+            }
+        }
+        if let Some(operations) = invocation
+            .as_ref()
+            .and_then(|i| lifecycle::native_operations(&i.args))
+        {
+            for operation in operations {
+                match contracts.operation(&operation) {
+                    Ok(proof) => {
+                        let key = digest(&proof)?;
+                        proof_ids.insert(key.clone());
+                        contract_proofs.insert(key, proof);
+                    }
+                    Err(notes) => blocked.extend(notes),
+                }
+            }
+        }
         let sequential = catalog
             .jobs
             .iter()
@@ -323,17 +357,38 @@ pub fn plan(root: &Path, catalog: &Catalog, options: &Options) -> io::Result<Exe
         };
         if invocation.as_ref().is_some_and(|i| {
             i.kind == "original-source-rig"
+                || i.kind == "native-lifecycle-replacement"
                 || i.kind == "native-regression-command"
-                    && i.args
-                        .first()
-                        .is_some_and(|s| s == "test-scripts" || s == "schema")
+                    && i.args.first().is_some_and(|s| {
+                        matches!(
+                            s.as_str(),
+                            "test-scripts" | "schema" | "typecheck" | "build-checked"
+                        )
+                    })
         }) && !needs.iter().any(|n| n == "native-tools")
         {
             needs.push("native-tools".into());
         }
         for name in &needs {
+            match contracts.provider(name) {
+                Ok(Some(proof)) => {
+                    let key = digest(&proof)?;
+                    proof_ids.insert(key.clone());
+                    contract_proofs.insert(key, proof);
+                }
+                Ok(None) => {}
+                Err(notes) => blocked.extend(notes),
+            }
             if provider_invocation(name).is_none() && name != "browser" {
                 blocked.push(format!("provider {name} has no native equivalent"));
+            }
+        }
+        if let Some(native) = invocation.as_mut() {
+            if !proof_ids.is_empty() {
+                native.proof.push_str(&format!(
+                    "; source contracts: {}",
+                    proof_ids.into_iter().collect::<Vec<_>>().join(",")
+                ));
             }
         }
         let memory_mb = options
@@ -375,6 +430,7 @@ pub fn plan(root: &Path, catalog: &Catalog, options: &Options) -> io::Result<Exe
         &items,
         &omitted,
         &diagnostics,
+        &contract_proofs,
     ))?;
     Ok(ExecutionPlan {
         format: 1,
@@ -384,6 +440,7 @@ pub fn plan(root: &Path, catalog: &Catalog, options: &Options) -> io::Result<Exe
         items,
         omitted,
         diagnostics,
+        contract_proofs,
         planned_source,
         definition_sha256,
         execution_status: "not-run-plan-only",
@@ -512,19 +569,38 @@ fn translate(step: &Step, mode: Mode) -> (Option<Invocation>, Vec<String>) {
     }
     (invocation, blocked)
 }
+pub(crate) fn native_regression_command(args: &[&str]) -> Option<&'static str> {
+    if crate::script_tests::native_invocation(args) {
+        return Some("test-scripts");
+    }
+    match args {
+        ["test-runtime", "--all"] => Some("test-runtime"),
+        ["ci-catalog", "--check"] => Some("ci-catalog"),
+        ["schema", "--check"] => Some("schema"),
+        ["typecheck", "--all"] => Some("typecheck"),
+        ["typecheck", "--app", app] if crate::runtime::APPS.contains(app) => Some("typecheck"),
+        ["typecheck", "--project", "kernel" | "convert"] => Some("typecheck"),
+        ["i18n", "--all", "--check"] => Some("i18n"),
+        ["i18n", "--app", app, "--check"] if crate::runtime::APPS.contains(app) => Some("i18n"),
+        ["build-checked", "--all"] => Some("build-checked"),
+        ["build-checked", "--app", app] if crate::runtime::APPS.contains(app) => {
+            Some("build-checked")
+        }
+        ["shell-gate", "--all"] => Some("shell-gate"),
+        _ => None,
+    }
+}
 fn translate_tokens(step: &Step, tokens: &[String]) -> Option<Invocation> {
+    if let Some(candidate) = lifecycle::candidate(step, tokens) {
+        return Some(candidate.invocation);
+    }
     if tokens.first().is_some_and(|s| {
         s == "tools/bentoo-cli/target/release/bentoo"
             || s == "tools/bentoo-cli/target/release/bentoo.exe"
     }) && step.wd == "."
     {
         let args = tokens[1..].iter().map(String::as_str).collect::<Vec<_>>();
-        if crate::script_tests::native_invocation(&args)
-            || matches!(
-                args.as_slice(),
-                ["test-runtime", "--all"] | ["ci-catalog", "--check"] | ["schema", "--check"]
-            )
-        {
+        if native_regression_command(&args).is_some() {
             return Some(Invocation {
                 args: tokens[1..].to_vec(),
                 kind: "native-regression-command".into(),
@@ -533,6 +609,23 @@ fn translate_tokens(step: &Step, tokens: &[String]) -> Option<Invocation> {
             });
         }
         return None;
+    }
+    if tokens.len() == 3
+        && tokens[0] == "node"
+        && normalized(&step.wd, &tokens[1]).ok().as_deref() == Some("scripts/shell-gate.mjs")
+    {
+        let target = normalized(&step.wd, &tokens[2]).ok()?;
+        let supported = crate::runtime::APPS.iter().any(|app| {
+            let legacy = format!(
+                "{app}/dist-single/Bento_{}.bento.html",
+                app[..1].to_uppercase() + &app[1..]
+            );
+            target == legacy || target == format!("{app}/dist-single/bentoo_{app}.bento.html")
+        });
+        if !supported {
+            return None;
+        }
+        return Some(Invocation {args:vec!["shell-gate".into(),tokens[2].clone()],kind:"native-regression-equivalent".into(),proof:"complete original shell gate contract, hostile probes and mutable save guards; pinned authorities checked at execution".into()});
     }
     if tokens.len() == 3
         && tokens[0] == "node"
@@ -583,7 +676,7 @@ fn provider_invocation(name: &str) -> Option<Invocation> {
     }
     let args = match kind {
         "install" => vec!["tools".into()],
-        "build" => vec!["build".into(), "--app".into(), app.into()],
+        "build" => vec!["build-checked".into(), "--app".into(), app.into()],
         _ => return None,
     };
     Some(Invocation {
@@ -619,6 +712,7 @@ pub fn run(root: &Path, plan: &ExecutionPlan, options: &Options) -> io::Result<R
         &plan.items,
         &plan.omitted,
         &plan.diagnostics,
+        &plan.contract_proofs,
     ))? != plan.definition_sha256
     {
         return Err(invalid("execution plan was modified after translation"));
@@ -704,6 +798,10 @@ pub fn run(root: &Path, plan: &ExecutionPlan, options: &Options) -> io::Result<R
         evidence::write_json(&logs.join("run.json"), &report)?;
         return Ok(report);
     }
+    // A run owns its capacity; independent native-check invocations do not
+    // silently acquire a different global --jobs policy. Dry/all-blocked paths
+    // returned before allocating any slot context.
+    let slot_pool = slots::Pool::create_owned(&logs, options.jobs)?;
     let stage = evidence::Stage::create(&root, &current, &options.git)?;
     let execution_root = &stage.root;
     report.staged_artifacts_sha256 = digest(&stage.copied_artifacts)?;
@@ -757,7 +855,7 @@ pub fn run(root: &Path, plan: &ExecutionPlan, options: &Options) -> io::Result<R
             let log = logs.join(format!("provider-{}.log", stamp(&name)));
             let mut args = invocation.args.clone();
             args.extend(["--root".into(), execution_root.display().to_string()]);
-            let outcome = process::execute(
+            let outcome = process::execute_leased(
                 &executable,
                 &args,
                 execution_root,
@@ -765,6 +863,9 @@ pub fn run(root: &Path, plan: &ExecutionPlan, options: &Options) -> io::Result<R
                 &log,
                 options.timeout_ms,
                 &options.cancellation,
+                &slot_pool,
+                slots::Kind::Shared,
+                None,
             )?;
             ProviderResult {
                 name: name.clone(),
@@ -807,6 +908,7 @@ pub fn run(root: &Path, plan: &ExecutionPlan, options: &Options) -> io::Result<R
             let queue = queue.clone();
             let results = results.clone();
             let memory = memory.clone();
+            let slot_pool = &slot_pool;
             let providers = &provider_results;
             let logs = &logs;
             let current = &staged_source;
@@ -836,6 +938,7 @@ pub fn run(root: &Path, plan: &ExecutionPlan, options: &Options) -> io::Result<R
                         &report.environment_sha256,
                         &report.staged_artifacts_sha256,
                         &memory,
+                        slot_pool,
                         false,
                     );
                     if let Ok(mut values) = results.lock() {
@@ -863,6 +966,7 @@ pub fn run(root: &Path, plan: &ExecutionPlan, options: &Options) -> io::Result<R
                 &report.environment_sha256,
                 &report.staged_artifacts_sha256,
                 &memory,
+                &slot_pool,
                 false,
             );
             results
@@ -896,6 +1000,7 @@ pub fn run(root: &Path, plan: &ExecutionPlan, options: &Options) -> io::Result<R
                 &report.environment_sha256,
                 &report.staged_artifacts_sha256,
                 &memory,
+                &slot_pool,
                 true,
             )?;
             outcome.flaky = again.status == Status::Passed;
@@ -1078,6 +1183,7 @@ fn run_item(
     env_hash: &str,
     artifacts_hash: &str,
     memory: &Arc<Mutex<usize>>,
+    slot_pool: &slots::Pool,
     rerun: bool,
 ) -> io::Result<ResultEntry> {
     let note = item.blocked.join("; ");
@@ -1180,7 +1286,24 @@ fn run_item(
         stamp(&item.step.id),
         if rerun { "-rerun-alone" } else { "" }
     ));
-    let outcome = process::execute(
+    let kind = if rerun
+        || item.memory_mb > options.memory_mb
+        || options.mode != Mode::Affected && item.step.tier.alone
+    {
+        slots::Kind::Exclusive
+    } else {
+        slots::Kind::Shared
+    };
+    let deadline = if item.always || options.deadline_ms == u64::MAX {
+        None
+    } else {
+        clock.checked_add(Duration::from_millis(
+            options
+                .deadline_ms
+                .saturating_sub(options.elapsed_before_run_ms),
+        ))
+    };
+    let outcome = process::execute_leased(
         executable,
         &args,
         &cwd,
@@ -1188,6 +1311,9 @@ fn run_item(
         &log,
         options.timeout_ms,
         &options.cancellation,
+        slot_pool,
+        kind,
+        deadline,
     )?;
     let mut result = entry(item, outcome.status, outcome.note);
     result.ms = outcome.ms;

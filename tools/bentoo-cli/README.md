@@ -29,7 +29,7 @@ ports three foundational rigs; the historical full collection remains separate.
 `node-audit --json` lists that remaining migration work; `--strict` fails while
 full regression/release orchestration remains unfinished.
 
-`test-scripts --all` runs forty-five original TypeScript regression rigs (15,637
+`test-scripts --all` runs sixty-four original TypeScript regression rigs (17,238
 checks) in isolated Chrome module workers, bundled by native esbuild and
 driven by Rust CDP. `--list` names the supported rigs; `--test type-math` selects
 one. Assertions and fixtures come from the existing scripts unchanged. Worker
@@ -130,6 +130,28 @@ original MIME table deliberately refuses unsupported extensions, including the
 Nginx launcher's `.mjs` files. Links, unsafe routing paths and inherited MIME
 prototype names are refused before output writes. This command only stages local
 files; it does not publish a site.
+
+`build-checked --all` is the strict CI build path: it checks the reviewed build
+recipe and existing WASM/catalog bytes before preparing dependencies or writing
+outputs. It never regenerates authored generated inputs. Ordinary `build`
+retains explicit runtime/catalog generation. Both paths refuse unreviewed npm
+hooks, dependency lock drift and build/generator configuration changes.
+
+`typecheck --project kernel` and `typecheck --project convert` cover the shared
+kernel and converter in addition to the eight app projects. Fourteen historical
+typecheck/catalog commands have exact native replacements, guarded by actual
+source snapshots, reviewed generator hashes and strict project shapes. Native
+TypeScript7 and deflate-b86 replace the old toolchain; old compiler diagnostics
+and Vite/LZMA bundle bytes are not identity claims. Unsupported providers such
+as jsdom, platform requirements, environments and conditions stay blocked.
+
+`shell-gate path/to/document.html` ports the complete original gate, including
+uncompressed shells, all three permanent carriers, hostile language packs and
+previews, transient CSS and test-key hooks. `shell-gate --all` checks all eight
+built apps. Missing target returns exit2; conformance failure returns exit1.
+Five original algorithm files have reviewed fixed hashes; mutable save-source
+guards still inspect actual source. File/expansion budgets are explicit native
+hardening. The complete original gate runs in Chrome as a differential oracle.
 
 Build a standalone executable once, then run it without a Rust installation:
 

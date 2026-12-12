@@ -204,6 +204,28 @@ fn native_ci_commands_are_explicit_and_keep_variant_guards() {
     .is_some());
 }
 #[test]
+fn shell_gate_mapping_preserves_original_relative_target_and_refuses_other_outputs() {
+    let mut local = step("node ../scripts/shell-gate.mjs dist-single/Bento_Slides.bento.html");
+    local.wd = "slides".into();
+    let (invocation, blocked) = translate(&local, Mode::Affected);
+    assert!(blocked.is_empty(), "{blocked:?}");
+    assert_eq!(
+        invocation.unwrap().args,
+        ["shell-gate", "dist-single/Bento_Slides.bento.html"]
+    );
+    for command in [
+        "node scripts/shell-gate.mjs slides/dist-sealtest/Bento_Slides.bento.html",
+        "node scripts/shell-gate.mjs ../outside.html",
+        "node scripts/shell-gate.mjs slides/dist-single/Bento_Slides.bento.html --json",
+        "node scripts/shell-gate.mjs slides/dist-single/Bento_Slides.bento.html; true",
+    ] {
+        assert!(
+            translate(&step(command), Mode::Full).0.is_none(),
+            "{command}"
+        );
+    }
+}
+#[test]
 fn compiled_recipe_reader_uses_the_exact_builder_fingerprint() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     assert_eq!(

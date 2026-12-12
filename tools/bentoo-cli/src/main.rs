@@ -26,13 +26,24 @@ pub mod release_pins;
 mod runtime;
 mod script_tests;
 mod serve;
+mod shell_gate;
 mod site_host;
 mod workflow_commands;
 
 use std::{env, io, path::PathBuf, process::ExitCode};
 
 fn main() -> ExitCode {
-    match run(env::args().skip(1).collect()) {
+    let args: Vec<String> = env::args().skip(1).collect();
+    if args.first().is_some_and(|arg| shell_gate::handles(arg)) {
+        return match run_shell_gate(&args) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("bentoo: {}", error.message);
+                ExitCode::from(u8::try_from(error.exit_code).unwrap_or(1))
+            }
+        };
+    }
+    match run(args) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("bentoo: {error}");
@@ -40,15 +51,49 @@ fn main() -> ExitCode {
         }
     }
 }
+fn run_shell_gate(args: &[String]) -> Result<(), shell_gate::GateError> {
+    let error = |message: String| shell_gate::GateError {
+        exit_code: 2,
+        message,
+    };
+    let default = default_root().map_err(|e| shell_gate::GateError {
+        exit_code: 1,
+        message: e.to_string(),
+    })?;
+    if args.get(1).is_none_or(|value| value != "--all") {
+        return shell_gate::run(args, &default);
+    }
+    let root = match &args[2..] {
+        [] => default,
+        [flag, path] if flag == "--root" && !path.starts_with('-') => PathBuf::from(path),
+        _ => {
+            return Err(error(
+                "shell-gate --all accepts only an optional --root PATH".into(),
+            ))
+        }
+    };
+    let root = canonical_root(root).map_err(|e| shell_gate::GateError {
+        exit_code: 1,
+        message: e.to_string(),
+    })?;
+    for app in runtime::APPS {
+        let target = root.join(format!("{app}/dist-single/bentoo_{app}.bento.html"));
+        let report = shell_gate::gate_file(&root, &target)?;
+        println!("bentoo/{app}: {}", report.success_message());
+    }
+    Ok(())
+}
 
 fn run(args: Vec<String>) -> io::Result<()> {
     if args.is_empty() || matches!(args[0].as_str(), "help" | "--help" | "-h") {
         println!(concat!(
             "bentoo build [--all | --app NAME] [--single]\n",
+            "bentoo build-checked [--all | --app NAME]\n",
             "bentoo runtime [--all | --app NAME] [--check]\n",
             "bentoo i18n [--all | --app NAME] [--check]\n",
-            "bentoo typecheck [--all | --app NAME]\n",
+            "bentoo typecheck [--all | --app NAME | --project kernel|convert]\n",
             "bentoo check [--all | --app NAME] [--browser]\n",
+            "bentoo shell-gate <shell.html> [--json] | --all\n",
             "bentoo browser-check [--all | --app NAME]\n",
             "bentoo export [--out DIRECTORY]\n",
             "bentoo online-check --base-url URL [--all | --app NAME]\n",
