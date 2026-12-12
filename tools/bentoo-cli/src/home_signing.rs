@@ -18,8 +18,10 @@ pub use describe::{
     describe_build, document_elements, document_scripts, inline_script_texts, Description,
 };
 pub use io_guard::Receipt as InputReceipt;
+pub(crate) use io_guard::Inputs as InputSnapshot;
 pub use output::{run, write_plan, Emission, OutputReport};
 pub use policy::{next_served, status_payload, StatusDraft, StatusPolicy};
+pub(crate) use policy::next_served_typed;
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::{
@@ -33,6 +35,14 @@ pub const SERVED_V: u8 = 1;
 pub const KEEP: usize = 24;
 pub const SAFE: u64 = 9_007_199_254_740_991;
 pub const JSON_LIMIT: u64 = 16 * 1024 * 1024;
+
+pub(crate) fn clock_iso(raw: Option<&str>) -> Result<String, ToolError> {
+    let at = raw.map_or_else(commands::now, |s| Ok(s.to_string()))?;
+    if !commands::iso_milliseconds(&at) {
+        return Err(refused("--at must be a valid UTC ISO timestamp with milliseconds (YYYY-MM-DDTHH:MM:SS.sssZ)"));
+    }
+    Ok(at)
+}
 
 #[derive(Debug)]
 pub struct ToolError {
@@ -120,6 +130,26 @@ pub struct Artifacts {
     pub prior_envelope: Option<EnvelopeSnapshot>,
     #[serde(skip_serializing)]
     snapshot: io_guard::Inputs,
+}
+
+/// Bind a sibling offline artifact tool to exact retained inputs, without
+/// exposing private input bytes through the output report or Debug.
+pub(crate) fn from_snapshot(
+    envelope: String,
+    scripts: BTreeMap<String, String>,
+    warnings: Vec<String>,
+    snapshot: InputSnapshot,
+    prior: Option<&Path>,
+) -> io::Result<Artifacts> {
+    snapshot.verify()?;
+    Ok(Artifacts {
+        envelope,
+        scripts,
+        warnings,
+        inputs: snapshot.receipts(),
+        prior_envelope: snapshot.envelope(prior),
+        snapshot,
+    })
 }
 
 /// Recheck held direct files and complete directory entries immediately before

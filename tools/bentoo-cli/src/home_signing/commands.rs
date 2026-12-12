@@ -147,7 +147,7 @@ pub fn plan(args: &[String], default_root: &Path) -> Result<CommandPlan, ToolErr
         output,
     })
 }
-fn iso_milliseconds(s: &str) -> bool {
+pub(super) fn iso_milliseconds(s: &str) -> bool {
     let b = s.as_bytes();
     if b.len() != 24
         || [4, 7, 10, 13, 16, 19, 23]
@@ -184,7 +184,7 @@ fn iso_milliseconds(s: &str) -> bool {
     };
     d >= 1 && d <= days && n(11, 13) < 24 && n(14, 16) < 60 && n(17, 19) < 60
 }
-fn now() -> io::Result<String> {
+pub(super) fn now() -> io::Result<String> {
     use std::time::{SystemTime, UNIX_EPOCH};
     let ms = SystemTime::now()
         .duration_since(UNIX_EPOCH)
