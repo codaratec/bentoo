@@ -304,6 +304,32 @@ limits are refused. Writes retain old/new evidence; an uncertain write leaves
 a marker that blocks a later pull until explicit review. This command does not
 reseed, write daemon state or publish a guestbook.
 
+`directory-lever keygen --out FILE` creates a fresh private P-256 operator key.
+`directory-lever --directory URL --key FILE --id ID open|run|close --t0 TIME
+[--t1 TIME] [--page N] [--cursor CURSOR] [--apply]` runs the incident lever with
+Rust signing and native HTTP. The default is dry; applying `run` obtains a plan
+before paging, and prints each resume cursor immediately. Original exits 0, 1,
+2 and 3 are preserved. Output files never overwrite a key. Times admit unsigned
+epoch milliseconds and valid supported Gregorian ISO forms; local-time and
+other `Date.parse` forms are refused. Response values outside Rust's JSON
+representation, including non-finite numbers and lone UTF-16 surrogate escapes,
+are explicitly unsupported. Malformed JSON retains the original empty-object
+fallback. Requests have bounded bodies/time, no redirects and no retries. The
+full original CLI executes as a Chrome test oracle; production uses Rust only.
+This command does not replace the directory drill or Worker development server.
+
+`guestbook-reseed --base ORIGIN --admin-key FILE --shell FILE [--dry] [--json]`
+loads the public guestbook without credentials, compares its application hash
+and carries its full existing document into the supplied fresh shell. The
+document's identity, room, walls, epoch and unknown fields survive. Applying
+sends an authenticated PUT only to the same origin's seed route; dry mode sends
+none. There is no production origin or key discovery default. Original
+best-effort operational skips still exit zero; `outcome`, `operationComplete`,
+`putAttempted` and `seedAcknowledged` report whether a seed actually completed.
+Original dollar-replacement corruption is refused before PUT. Inputs are
+verified before sending; uncertain network outcomes must be inspected before
+retrying. This command does not roll, deploy or supervise the daemon.
+
 `site-host --tree DIRECTORY [--json]` stages `_headers`, `_redirects`,
 `wrangler.toml` and `.assetsignore` from the original authored host templates.
 It preserves the original routing, charset/MIME rules, rule limits and UTF-16

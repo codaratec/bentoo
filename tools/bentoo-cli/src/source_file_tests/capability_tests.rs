@@ -305,11 +305,20 @@ fn pinned_process_contract_is_ast_checked_not_string_grep() {
             (
                 registry::cwd_context(rig),
                 registry::ambient_keys(rig),
-                !registry::strict_assertions(rig),
+                !registry::strict_assertions(rig) && !migration19_relay::is_relay(rig),
             ),
         );
         paths.insert(path);
         paths.extend(rig.modules.iter().map(|(path, _)| path.to_string()));
+    }
+    // Only the three complete pinned relay graphs have a process exit in a
+    // runtime module: the unchanged original finish() checks its own tally.
+    // This explicit module exception grants no env/CWD/other process reads.
+    if registry::all().any(migration19_relay::is_relay) {
+        entries.insert(
+            migration19_relay::HARNESS.to_string(),
+            (false, &[][..], true),
+        );
     }
     let snapshot = Snapshot::capture(&root, paths.iter().cloned()).unwrap();
     let stage = frontend::Stage::new().unwrap();
