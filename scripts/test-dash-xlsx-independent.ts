@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs'
 import { importXlsx, exportXlsx } from '../dash/src/xlsx.ts'
 import { parseDoc, type DashDoc } from '../dash/src/model.ts'
 import { readZip } from '../dash/src/zip.ts'
+import { parseXml, descendants, attr } from '../convert/src/xml.ts'
 
 const source = new Uint8Array(readFileSync(new URL('./fixtures/dash-excel-independent.xlsx', import.meta.url)))
 const original = await readZip(source)
@@ -54,6 +55,22 @@ try {
   assert.deepEqual(added.get('xl/charts/chart1.xml'), original.get('xl/charts/chart1.xml'), 'adding an authored chart retains original chart bytes')
   assert.deepEqual(added.get('xl/media/image1.png'), original.get('xl/media/image1.png'), 'adding a chart retains original picture bytes')
   assert.equal([...added.keys()].filter(name => /\/charts\/[^/]+\.xml$/.test(name)).length, 2, 'source and authored charts coexist as two native chart parts')
+  const styledSheet = read.doc.sheets.find(s => s.id === sales.id)!
+  if (styledSheet.kind !== 'table') throw new Error('fixture must remain a dataset')
+  styledSheet.cells = { ...styledSheet.cells, [editedKey]: { ...styledSheet.cells?.[editedKey], bold: false } }
+  const styled = await readZip((await exportXlsx(read.doc)).bytes)
+  const ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
+  const styledXml = parseXml(new TextDecoder().decode(styled.get('xl/worksheets/sheet1.xml')!))
+  const styledCell = descendants(styledXml, ns, 'c').find(c => attr(c, 'r') === 'B2')!
+  const styleRoot = parseXml(new TextDecoder().decode(styled.get('xl/styles.xml')!))
+  const children = (node: typeof styleRoot, local: string) => node.children.filter((child): child is typeof styleRoot => typeof child !== 'string' && child.ns === ns && child.local === local)
+  const styleIndex = Number(attr(styledCell, 's') ?? 0)
+  const xf = children(descendants(styleRoot, ns, 'cellXfs')[0], 'xf')[styleIndex]
+  const font = children(descendants(styleRoot, ns, 'fonts')[0], 'font')[Number(attr(xf, 'fontId') ?? 0)]
+  assert.equal(attr(descendants(font, ns, 'sz')[0], 'val'), '13', 'changing bold preserves original unmodeled font size')
+  assert.equal(attr(descendants(font, ns, 'name')[0], 'val'), 'Calibri', 'changing bold preserves original font face')
+  const bold = descendants(font, ns, 'b')[0]
+  assert(!bold || ['0', 'false'].includes(attr(bold, 'val') ?? ''), 'the requested bold removal still takes effect')
   assert.equal(requests, 0, 'external image and hyperlink relationships are never fetched')
-  console.log(`Independent Excel round-trip: ${protectedParts.length} original object/style parts retained; edited B2, source formula, names, formatting and added native chart verified`)
+  console.log(`Independent Excel round-trip: ${protectedParts.length} original object/style parts retained; edited B2, source formula, names, original font details and added native chart verified`)
 } finally { globalThis.fetch = prior }

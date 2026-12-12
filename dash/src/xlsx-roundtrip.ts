@@ -4,11 +4,12 @@
 // Raw source XML is deliberately not the baseline: import may coerce a value or
 // display only part of an original style, which must not become a false edit.
 import { type WriteOpts, type ZipEntry } from './zip.ts'
-import { captureXlsxPackage, applyXlsxPackage, insertWorksheetDrawing, readXlsxPackageParts, xlsxXmlTools, type XlsxPackageCellEdit } from './xlsx-package.ts'
+import { captureXlsxPackage, applyXlsxPackage, insertWorksheetDrawing, readXlsxPackageParts, xlsxXmlTools, XlsxPackageError, type XlsxPackageCellEdit } from './xlsx-package.ts'
 import { _internals as xml, classifyFormat, escapeXml, unescapeXml } from './xlsx.ts'
 import { parseRef, colToLetters, mapRefs, formatRef, quoteSheet } from './a1.ts'
 import { t } from './i18n.ts'
 import type { DashDoc, ExcelSourceRef, ExcelSourceGroup, TableSheet } from './model.ts'
+import { overlayXlsxMetadata } from './xlsx-metadata.ts'
 
 const enc = new TextEncoder(), dec = new TextDecoder()
 const REL = 'http://schemas.openxmlformats.org/package/2006/relationships'
@@ -32,7 +33,7 @@ function refOf(sheet: { [key: string]: unknown }): ExcelSourceRef | undefined {
     && typeof ref.generatedPart === 'string' && Number.isInteger(ref.rowOffset) && ref.rowOffset! >= 0
     && Array.isArray(ref.columns) && Array.isArray(ref.rids) ? ref as ExcelSourceRef : undefined
 }
-interface Cell { xml: string; value: string; style: string; format: string; formula?: string }
+interface Cell { xml: string; value: string; style: string; styleIndex: number; format: string; formula?: string }
 function cellsOf(part: string, sharedXml: string, stylesXml: string): Map<string, Cell> {
   const shared = xml.readSharedStrings(sharedXml), styles = xml.readStyles(stylesXml)
   const xfs = [...xml.elements(xml.element(stylesXml, 'cellXfs')?.body ?? '', 'xf')]
@@ -51,6 +52,7 @@ function cellsOf(part: string, sharedXml: string, stylesXml: string): Map<string
       xml: `<c${attrs}>${cell.body}</c>`,
       value: JSON.stringify([type === 's' || type === 'inlineStr' ? 'text' : type, text, formula ?? null]),
       style: JSON.stringify([styles.xf[style] ?? '', styles.look[style] ?? null, alignment ? [...alignment.a].sort() : null]),
+      styleIndex: style,
       format: styles.xf[style] ?? '', formula,
     })
   }
@@ -59,6 +61,9 @@ function cellsOf(part: string, sharedXml: string, stylesXml: string): Map<string
 const partText = (parts: Map<string, Uint8Array>, path: string) => parts.has(path) ? dec.decode(parts.get(path)!) : ''
 function packageGlobals(parts: Map<string, Uint8Array>): { shared: string; styles: string } {
   return { shared: partText(parts, 'xl/sharedStrings.xml'), styles: partText(parts, 'xl/styles.xml') }
+}
+function generatedStyleKey(format: string, look: unknown, alignment: unknown = null): string {
+  return JSON.stringify([format, look ?? null, alignment])
 }
 /** The base workbook owns the date system, including newly added sheets. */
 function into1904Epoch(worksheet: string, stylesXml: string): string {
@@ -78,8 +83,8 @@ function prefixOf(doc: DashDoc): string {
 /** Source groups are registered independently of the live sheet list so a
  * deliberately deleted imported worksheet does not reappear in the export. */
 export async function preserveExcelPackage(
-  doc: DashDoc, fresh: Uint8Array, generated: Array<{ id: string; part: string }>, opts: WriteOpts = {},
-): Promise<{ bytes: Uint8Array; extension: 'xlsx' | 'xlsm'; mime: string } | null> {
+  doc: DashDoc, fresh: Uint8Array, generated: Array<{ id: string; part: string; name: string }>, opts: WriteOpts = {},
+): Promise<{ bytes: Uint8Array; extension: 'xlsx' | 'xlsm'; mime: string; signaturesInvalidated: boolean } | null> {
   const groups: Record<string, ExcelSourceGroup> = { ...doc.excelSources }
   for (const sheet of doc.sheets) {
     const ref = refOf(sheet)
@@ -95,9 +100,23 @@ export async function preserveExcelPackage(
   const source = await captureXlsxPackage(original)
   const [base, current] = await Promise.all([readXlsxPackageParts(baselineBytes), readXlsxPackageParts(fresh)])
   const globals = packageGlobals(current), baseGlobals = packageGlobals(base)
+  const baseStyles = xml.readStyles(baseGlobals.styles)
+  const baseXfs = [...xml.elements(xml.element(baseGlobals.styles, 'cellXfs')?.body ?? '', 'xf')]
+  const blankStyleIndices = new Map(baseStyles.xf.flatMap((format, index) => xml.element(baseXfs[index]?.body ?? '', 'alignment') ? []
+    : [[generatedStyleKey(format, baseStyles.look[index]), index] as const]))
+  let originalParts: Map<string, Uint8Array> | undefined, originalStyles: ReturnType<typeof xml.readStyles> | undefined
   const edits: Array<{ part: string; name?: string; cells: XlsxPackageCellEdit[] }> = []
   const sourceParts = new Set(source.sheets.map((sheet) => sheet.part))
   const paths = new Map(generated.map((sheet) => [sheet.id, sheet.part]))
+  const nativeNames = new Map(generated.map((sheet) => [sheet.id, sheet.name]))
+  const formulaIntoOriginal = (formula: string, ownerId?: string) => mapRefs(formula, (unit) => {
+    const targetId = unit.sheet === undefined ? ownerId : generated.find((sheet) => sheet.name.toLowerCase() === unit.sheet!.toLowerCase())?.id
+    const target = doc.sheets.find((sheet) => sheet.id === targetId)
+    const ref = target ? refOf(target) : undefined
+    const delta = ref?.source === key ? ref.rowOffset - 1 : 0
+    const move = (point: typeof unit.from) => formatRef({ ...point, row: point.row + delta })
+    return (unit.sheet === undefined ? '' : `${quoteSheet(unit.sheet)}!`) + move(unit.from) + (unit.to ? `:${move(unit.to)}` : '')
+  })
   const originalById = new Map(group.sheets.map((sheet) => [sheet.id, sheet]))
   const retainedParts = new Set<string>()
   for (const sheet of doc.sheets) {
@@ -108,14 +127,26 @@ export async function preserveExcelPackage(
       || JSON.stringify((sheet as TableSheet).rids) !== JSON.stringify(ref.rids)) {
       throw new Error(t('Rows, columns or sheet kind changed in an imported Excel worksheet. Export was stopped because its unsupported references and drawing anchors cannot be rewritten safely.'))
     }
+    if ((sheet as TableSheet).columns.some((column) => column.formula)) {
+      throw new Error(t('A new dataset column formula cannot be safely overlaid on the original Excel worksheet.'))
+    }
     retainedParts.add(ref.part)
     const nowPath = paths.get(sheet.id)
     if (!nowPath || !base.has(ref.generatedPart)) throw new Error(t('The Excel import baseline has an invalid cell mapping.'))
     const before = cellsOf(partText(base, ref.generatedPart), baseGlobals.shared, baseGlobals.styles)
     const after = cellsOf(partText(current, nowPath), globals.shared, globals.styles)
+    const formatsByColumn = new Map<number, Set<string>>()
+    for (const [address, cell] of before) {
+      const point = parseRef(address)!
+      if (point.row === 0) continue
+      const formats = formatsByColumn.get(point.col) ?? new Set<string>()
+      formats.add(cell.format); formatsByColumn.set(point.col, formats)
+    }
+    let sourceStylesByCell: Map<string, number> | undefined
     const cells: XlsxPackageCellEdit[] = []
     for (const address of new Set([...before.keys(), ...after.keys()])) {
-      const was = before.get(address), next = after.get(address)
+      let was = before.get(address)
+      const next = after.get(address)
       if (was?.value === next?.value && was?.style === next?.style) continue
       const position = parseRef(address)!
       // Row zero is the synthetic dataset header. A headerless original has
@@ -124,25 +155,42 @@ export async function preserveExcelPackage(
       const originalRow = position.row === 0 ? ref.rowOffset - 1 : ref.rowOffset + position.row - 1
       if (originalRow < 0 || originalRow >= 1_048_576 || position.col >= 16_384) throw new Error(t('The Excel import baseline has an invalid cell mapping.'))
       const target = `${colToLetters(position.col)}${originalRow + 1}`
+      // Earlier generated baselines allocated blank-cell styles but omitted the
+      // cells themselves. Recover only that proven projection, so merely using
+      // the newer writer cannot turn an untouched source blank into a style edit.
+      if (!was && position.row > 0 && next) {
+        originalParts ??= await readXlsxPackageParts(original)
+        if (!originalStyles) {
+          const relations = partText(originalParts, source.workbookPart.replace(/([^/]+)$/, '_rels/$1.rels'))
+          const rel = [...xml.elements(relations, 'Relationship')].find((item) => xml.attr(item.a, 'Type')?.endsWith('/styles'))
+          originalStyles = xml.readStyles(rel ? partText(originalParts, xml.resolvePart(source.workbookPart, xml.attr(rel.a, 'Target')!)) : '')
+        }
+        sourceStylesByCell ??= new Map(xml.readSheetCells(partText(originalParts, ref.part), []).cells
+          .map((cell) => [`${colToLetters(cell.col)}${cell.row + 1}`, cell.s]))
+        const formats = formatsByColumn.get(position.col) ?? new Set([''])
+        if (formats.size !== 1) throw new XlsxPackageError('style', 'A blank cell has no unambiguous generated style baseline')
+        const format = formats.values().next().value!, sourceStyle = sourceStylesByCell.get(target)
+        // Styling-only source cells were never projected by readSheetCells.
+        const index = blankStyleIndices.get(generatedStyleKey(format, sourceStyle === undefined ? undefined : originalStyles.look[sourceStyle]))
+        if (index === undefined) throw new XlsxPackageError('style', 'A blank cell style is missing from its generated import baseline')
+        was = { xml: '', value: JSON.stringify(['', '', null]), style: generatedStyleKey(format, baseStyles.look[index]), styleIndex: index, format }
+        if (was.value === next.value && was.style === next.style) continue
+      }
       let value = next?.xml.replace(/\br="[^"]*"/, `r="${target}"`) ?? null
       const preserveFormula = was?.formula !== undefined && was.formula === next?.formula
       if (value && next?.formula !== undefined && !preserveFormula) {
-        const formula = mapRefs(unescapeXml(next.formula), (unit) => {
-          const targetSheet = unit.sheet === undefined ? sheet : doc.sheets.find((s) => s.name.toLowerCase() === unit.sheet!.toLowerCase())
-          const targetRef = targetSheet ? refOf(targetSheet) : undefined
-          const delta = targetRef?.source === key ? targetRef.rowOffset - 1 : 0
-          const move = (ref: typeof unit.from) => formatRef({ ...ref, row: ref.row + delta })
-          return (unit.sheet === undefined ? '' : `${quoteSheet(unit.sheet)}!`) + move(unit.from) + (unit.to ? `:${move(unit.to)}` : '')
-        })
+        const formula = formulaIntoOriginal(unescapeXml(next.formula), sheet.id)
         value = value.replace(/(<f\b[^>]*>)[\s\S]*?(<\/f>)/, (_, open, close) => open + escapeXml(formula) + close)
       }
       if (value && source.epoch1904 && classifyFormat(next!.format) === 'date') {
         value = value.replace(/<v>([^<]+)<\/v>/, (whole, number: string) => Number.isFinite(Number(number)) ? `<v>${Number(number) - 1462}</v>` : whole)
       }
       cells.push({ ref: target, xml: value, style: !next || was?.style === next.style ? 'preserve' : 'generated',
+        ...(was ? { beforeStyle: was.styleIndex } : {}),
         preserveFormula, styleOnly: !!was && !!next && was.value === next.value && was.style !== next.style })
     }
-    if (cells.length || sheet.name !== ref.name) edits.push({ part: ref.part, name: sheet.name, cells })
+    const name = nativeNames.get(sheet.id) ?? sheet.name
+    if (cells.length || name !== ref.name) edits.push({ part: ref.part, name, cells })
   }
 
   const namespace = prefixOf(doc)
@@ -157,7 +205,9 @@ export async function preserveExcelPackage(
     const path = xml.resolvePart('xl/workbook.xml', target)
     if (liveSourcePaths.has(path)) continue
     const state = xml.attr(sheet.a, 'state')
-    const worksheet = partText(current, path)
+    const ownerId = generated.find((sheet) => sheet.part === path)?.id
+    const worksheet = partText(current, path).replace(/(<f\b[^>]*>)([\s\S]*?)(<\/f>)/g,
+      (_, open, formula: string, close) => open + escapeXml(formulaIntoOriginal(unescapeXml(formula), ownerId)) + close)
     newSheets.push({ part: `${namespace}/${path}`, name: xml.attr(sheet.a, 'name') ?? 'Sheet', xml: source.epoch1904 ? into1904Epoch(worksheet, globals.styles) : worksheet,
       ...(state === 'hidden' || state === 'veryHidden' ? { state } : {}) })
   }
@@ -205,8 +255,19 @@ export async function preserveExcelPackage(
     const ref = refOf(sheet), part = paths.get(sheet.id)
     return ref?.source === key ? [ref.part] : part ? [`${namespace}/${part}`] : []
   })
-  const result = await applyXlsxPackage(original, { sheets: edits, sharedStringsXml: globals.shared, stylesXml: globals.styles,
+  let result = await applyXlsxPackage(original, { sheets: edits, sharedStringsXml: globals.shared, stylesXml: globals.styles, baselineStylesXml: baseGlobals.styles,
     newSheets, parts: extra, contentTypes: types, removeSheets: deleted, sheetOrder: order }, opts)
+  let signaturesInvalidated = result.signaturesInvalidated
+  const metadata = await overlayXlsxMetadata({ source: result.bytes, baseline: baselineBytes, generated: fresh,
+    mappings: doc.sheets.flatMap((sheet) => {
+      const ref = refOf(sheet), currentPart = paths.get(sheet.id)
+      return ref?.source === key && currentPart ? [{ id: sheet.id, sourcePart: ref.part, baselinePart: ref.generatedPart, currentPart,
+        rowOffset: ref.rowOffset, sourceName: ref.name, currentName: nativeNames.get(sheet.id) ?? sheet.name }] : []
+    }) })
+  if (metadata.parts.length) {
+    result = await applyXlsxPackage(result.bytes, { parts: metadata.parts }, opts)
+    signaturesInvalidated ||= result.signaturesInvalidated
+  }
   const drawingParts: ZipEntry[] = []
   let updated: Map<string, Uint8Array> | undefined
   for (const sheet of doc.sheets) {
@@ -259,7 +320,7 @@ export async function preserveExcelPackage(
   }
   if (drawingParts.length) {
     const combined = await applyXlsxPackage(result.bytes, { parts: drawingParts }, opts)
-    return { bytes: combined.bytes, extension: combined.extension, mime: combined.mime }
+    return { bytes: combined.bytes, extension: combined.extension, mime: combined.mime, signaturesInvalidated: signaturesInvalidated || combined.signaturesInvalidated }
   }
-  return { bytes: result.bytes, extension: result.extension, mime: result.mime }
+  return { bytes: result.bytes, extension: result.extension, mime: result.mime, signaturesInvalidated }
 }
