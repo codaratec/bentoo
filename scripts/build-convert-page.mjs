@@ -22,10 +22,9 @@
 // `frame-ancestors` is not settable from a meta tag and is omitted rather than
 // written somewhere it would be silently ignored.
 
-import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import { createRequire } from 'node:module'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -33,16 +32,21 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const out = process.argv[2]
 if (!out) { console.error('usage: build-convert-page.mjs <out/index.html>'); process.exit(2) }
 
-const esbuild = path.join(root, 'slides/node_modules/.bin/esbuild')
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bento-convert-page-'))
-const bundle = path.join(tmp, 'page.js')
-const built = spawnSync(esbuild, [
-  path.join(root, 'convert/page/convert-page.ts'), '--bundle', '--format=esm', '--minify',
-  '--platform=browser', '--target=es2022', '--log-level=error', `--outfile=${bundle}`,
-], { encoding: 'utf8' })
-if (built.status !== 0) { console.error(built.stderr); process.exit(1) }
-let js = fs.readFileSync(bundle, 'utf8')
-fs.rmSync(tmp, { recursive: true, force: true })
+// Use the installed API instead of a POSIX-only .bin launcher. This also
+// avoids temporary files (and cleanup on failed builds) on every platform.
+const require = createRequire(path.join(root, 'slides/package.json'))
+const { buildSync } = require('esbuild')
+let js
+try {
+  const built = buildSync({
+    entryPoints: [path.join(root, 'convert/page/convert-page.ts')], bundle: true,
+    format: 'esm', minify: true, platform: 'browser', target: 'es2022',
+    logLevel: 'error', write: false,
+  })
+  js = built.outputFiles[0].text
+} catch (error) {
+  console.error(error instanceof Error ? error.message : String(error)); process.exit(1)
+}
 
 // Same belt as save.ts (PLATFORM hard-won detail #4): the bundle is inlined into
 // a <script>, so it must never contain a literal close tag.

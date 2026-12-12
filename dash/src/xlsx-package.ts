@@ -41,8 +41,6 @@ export interface XlsxPackageCellEdit {
   remove?: boolean
   /** Value/formula edits retain unsupported original style details by default. */
   style?: 'preserve' | 'generated'
-  /** Style in the generated import MODEL baseline, before this edit. */
-  beforeStyle?: number
   /** Recalculation-only edits retain original shared/array formula metadata. */
   preserveFormula?: boolean
   /** Formatting-only edit: retain the source value/formula payload verbatim. */
@@ -52,8 +50,6 @@ export interface XlsxPackagePatch {
   sheets?: Array<{ part: string; name?: string; cells?: XlsxPackageCellEdit[] }>
   sharedStringsXml?: string
   stylesXml?: string
-  /** Generated import-model styles, used to prove individual style changes. */
-  baselineStylesXml?: string
   /** Fresh generated worksheets, not replacements for existing source sheets. */
   newSheets?: Array<{ part: string; name: string; xml: string; state?: 'hidden' | 'veryHidden' }>
   removeSheets?: string[]
@@ -68,10 +64,7 @@ export interface XlsxPackageOutput extends XlsxPackageInfo {
   bytes: Uint8Array; changedParts: string[]; signaturesInvalidated: boolean
 }
 
-function keyOf(name: string, directory = false): string {
-  // Some producers explicitly store empty ZIP folders. They are container
-  // records, not OPC parts, and cannot be relationship/content-type targets.
-  if (directory && name.endsWith('/')) return '\u0000directory:' + keyOf(name.slice(0, -1))
+function keyOf(name: string): string {
   if (!name || name.length > 1024 || name.startsWith('/') || name.endsWith('/') || /[\\?#\x00-\x20\x7f]/.test(name) || /^[A-Za-z]:/.test(name)) refuse('Unsafe OPC part name')
   let decoded: string
   try { decoded = decodeURIComponent(name) } catch { return refuse('Invalid percent encoding in OPC part name') }
@@ -107,7 +100,7 @@ function directory(bytes: Uint8Array): Directory {
     if (flags & 0x41 || (method !== 0 && method !== 8)) refuse('Encrypted or unsupported ZIP entry')
     let name: string
     try { name = dec.decode(bytes.subarray(at + 46, at + 46 + nameLength)) } catch { return refuse('ZIP names must be valid UTF-8') }
-    const key = keyOf(name, size === 0)
+    const key = keyOf(name)
     if (names.has(key)) refuse('Duplicate or case-equivalent OPC part name')
     names.add(key)
     total += size
@@ -295,9 +288,7 @@ function base64(bytes: Uint8Array): string {
 async function open(source: Uint8Array | string): Promise<Opened> {
   const bytes = decodeSource(source), dir = directory(bytes)
   const parts = await readZip(bytes, { maxEntryBytes: XLSX_PACKAGE_LIMITS.partBytes })
-  // Keep folder records even if a future ZIP facade omits their empty data.
-  for (const entry of dir.entries) if (entry.name.endsWith('/') && !parts.has(entry.name)) parts.set(entry.name, new Uint8Array())
-  const names = new Map([...parts.keys()].map(name => [keyOf(name, true), name]))
+  const names = new Map([...parts.keys()].map(name => [keyOf(name), name]))
   const text = (name: string) => { const data = parts.get(name); if (!data) return refuse(`Missing Excel package part: ${name}`); try { return dec.decode(data) } catch { return refuse('Excel XML metadata must be UTF-8') } }
   const allRels = new Map<string, Relation[]>()
   for (const name of parts.keys()) if (fold(name).endsWith('.rels')) allRels.set(name, readRelations(text(name), ownerOfRelationships(name), names))
@@ -353,10 +344,10 @@ export async function readXlsxPackageParts(bytes: Uint8Array): Promise<Map<strin
 // handling here prevents the importer/exporter from inventing another resolver.
 
 const STYLE_ORDER = ['numFmts', 'fonts', 'fills', 'borders', 'cellStyleXfs', 'cellXfs', 'cellStyles', 'dxfs', 'tableStyles', 'colors', 'extLst']
-function appendCollection(text: string, name: string, values: string[], source = false): string {
+function appendCollection(text: string, name: string, values: string[]): string {
   if (!values.length) return text
   const root = xml(text), collection = child(root, name)
-  const content = values.map(value => source ? value : adopt(value, collection?.prefix ?? root.prefix)).join('')
+  const content = values.map(value => adopt(value, collection?.prefix ?? root.prefix)).join('')
   if (collection) return append(text, collection, content, { count: String(collection.children.length + values.length) })
   const next = root.children.find(n => STYLE_ORDER.indexOf(n.local) > STYLE_ORDER.indexOf(name))
   if (root.self) return append(text, root, `<${root.prefix}${name} count="${values.length}">${content}</${root.prefix}${name}>`)
@@ -367,12 +358,7 @@ function setAttrs(text: string, values: Record<string, string | null>): string {
   const root = xml(text)
   return opening(text, root, values) + text.slice(root.open)
 }
-interface StyleMapping {
-  ids: number[]
-  resolve(source: number, before: number | undefined, after: number): number
-  finish(): string
-}
-function mergeStyles(original: string, generated: string, baseline?: string): StyleMapping {
+function mergeStyles(original: string, generated: string): { text: string; ids: number[] } {
   const old = xml(original), fresh = xml(generated)
   if (old.local !== 'styleSheet' || fresh.local !== 'styleSheet') throw new XlsxPackageError('style', 'Expected Excel style sheets')
   const oldItems = (name: string) => child(old, name)?.children ?? []
@@ -407,139 +393,7 @@ function mergeStyles(original: string, generated: string, baseline?: string): St
   for (const name of ['fonts', 'fills', 'borders']) text = appendCollection(text, name, freshItems(name).map(n => raw(generated, n)))
   text = appendCollection(text, 'cellStyleXfs', freshItems('cellStyleXfs').map(n => remapXf(n, true)))
   text = appendCollection(text, 'cellXfs', freshItems('cellXfs').map(n => remapXf(n, false)))
-  const ids = freshItems('cellXfs').map((_n, i) => oldItems('cellXfs').length + i)
-  const before = baseline ? xml(baseline) : undefined
-  if (before && before.local !== 'styleSheet') throw new XlsxPackageError('style', 'Expected generated baseline styles')
-  const extras = new Map<string, string[]>(), cache = new Map<string, number>()
-  const extraAt = new Map<string, Map<string, number>>()
-  let addedChars = 0
-  const add = (collection: string, value: string): number => {
-    const seen = extraAt.get(collection) ?? new Map<string, number>()
-    if (seen.has(value)) return seen.get(value)!
-    addedChars += value.length
-    if (text.length + addedChars > XLSX_PACKAGE_LIMITS.xmlChars) budget('Edited Excel styles exceed preservation budgets')
-    const values = extras.get(collection) ?? []
-    const id = oldItems(collection).length + freshItems(collection).length + values.length
-    values.push(value); extras.set(collection, values); seen.set(value, id); extraAt.set(collection, seen)
-    return id
-  }
-  const item = (root: Xml, collection: string, index: number): Xml => {
-    const value = child(root, collection)?.children[index]
-    if (!Number.isSafeInteger(index) || index < 0 || !value) throw new XlsxPackageError('style', 'A style component or baseline index is missing')
-    return value
-  }
-  const component = (root: Xml, xf: Xml, collection: string, key: string) => item(root, collection, Number(attr(xf, key) ?? 0))
-  return {
-    ids,
-    resolve(sourceIndex, beforeIndex, afterIndex) {
-      if (ids[afterIndex] === undefined) throw new XlsxPackageError('style', 'Generated cell style does not exist')
-      if (beforeIndex === undefined) return ids[afterIndex]
-      if (!before || !baseline) throw new XlsxPackageError('style', 'Granular style edits need their generated import baseline')
-      const key = `${sourceIndex}/${beforeIndex}/${afterIndex}`, cached = cache.get(key)
-      if (cached !== undefined) return cached
-      const sourceXf = item(old, 'cellXfs', sourceIndex), beforeXf = item(before, 'cellXfs', beforeIndex), afterXf = item(fresh, 'cellXfs', afterIndex)
-      let xf = raw(original, sourceXf)
-      for (const [collection, attribute] of [['fonts', 'fontId'], ['fills', 'fillId'], ['borders', 'borderId']] as const) {
-        const sourceNode = component(old, sourceXf, collection, attribute)
-        const beforeNode = component(before, beforeXf, collection, attribute), afterNode = component(fresh, afterXf, collection, attribute)
-        const sourceValue = raw(original, sourceNode)
-        const value = overlayStyleComponent(collection, sourceValue, raw(baseline, beforeNode), raw(generated, afterNode))
-        if (value !== sourceValue) xf = setAttrs(xf, { [attribute]: String(add(collection, value)), [collection === 'fonts' ? 'applyFont' : collection === 'fills' ? 'applyFill' : 'applyBorder']: '1' })
-      }
-      const format = (root: Xml, node: Xml) => {
-        const id = Number(attr(node, 'numFmtId') ?? 0)
-        if (id < 164) return `builtin:${id}`
-        const format = child(root, 'numFmts')?.children.find(n => Number(attr(n, 'numFmtId')) === id)
-        if (!format) throw new XlsxPackageError('style', 'Generated custom number format is missing')
-        return attr(format, 'formatCode') ?? ''
-      }
-      if (format(before, beforeXf) !== format(fresh, afterXf)) {
-        const id = Number(attr(afterXf, 'numFmtId') ?? 0)
-        xf = setAttrs(xf, { numFmtId: String(fmt.get(id) ?? id), applyNumberFormat: '1' })
-      }
-      const beforeAlign = child(beforeXf, 'alignment'), afterAlign = child(afterXf, 'alignment')
-      const changes: Record<string, string | null> = {}
-      const wrap = (node?: Xml) => !!node && ['1', 'true'].includes(attr(node, 'wrapText') ?? '')
-      if (wrap(beforeAlign) !== wrap(afterAlign)) changes.wrapText = wrap(afterAlign) ? '1' : '0'
-      if ((beforeAlign && attr(beforeAlign, 'horizontal')) !== (afterAlign && attr(afterAlign, 'horizontal'))) changes.horizontal = afterAlign && attr(afterAlign, 'horizontal') || 'general'
-      if (Object.keys(changes).length) {
-        const node = xml(xf), alignment = child(node, 'alignment')
-        const value = alignment ? setAttrs(raw(xf, alignment), changes) : setAttrs(`<${node.prefix}alignment/>`, changes)
-        xf = styleChild(xf, 'alignment', value, ['alignment', 'protection', 'extLst'], true)
-        xf = setAttrs(xf, { applyAlignment: '1' })
-      }
-      const index = xf === raw(original, sourceXf) ? sourceIndex : add('cellXfs', xf)
-      cache.set(key, index)
-      return index
-    },
-    finish() {
-      for (const collection of ['fonts', 'fills', 'borders', 'cellXfs']) text = appendCollection(text, collection, extras.get(collection) ?? [], true)
-      extras.clear()
-      return text
-    },
-  }
-}
-
-/** Patch known children without reserializing source attributes or extensions. */
-function styleChild(text: string, name: string, value: string | null, order: string[], sourceValue = false): string {
-  const root = xml(text), node = child(root, name)
-  const content = value ? sourceValue ? value : adoptKnownStyle(value, root.prefix) : ''
-  if (node) return replace(text, [{ start: node.start, end: node.end, value: content }])
-  if (!content) return text
-  const next = root.children.find(n => order.indexOf(n.local) > order.indexOf(name))
-  if (root.self) return append(text, root, content)
-  const at = next?.start ?? root.close
-  return replace(text, [{ start: at, end: at, value: content }])
-}
-// Only generated snippets change prefix. Source component clones retain all
-// original namespaces, including extension children in unrelated namespaces.
-function adoptKnownStyle(text: string, prefix: string): string {
-  const root = xml(text)
-  return root.prefix === prefix ? text : adopt(text, prefix)
-}
-function overlayStyleComponent(collection: string, source: string, baseline: string, generated: string): string {
-  const before = xml(baseline), after = xml(generated)
-  let result = source
-  const signature = (node?: Xml): string => node ? JSON.stringify([node.local, node.attrs.filter(a => !a.name.startsWith('xmlns')).map(a => [a.name, a.value]).sort(), node.children.map(n => signature(n))]) : ''
-  const swap = (name: string, order: string[]) => {
-    if (signature(child(before, name)) === signature(child(after, name))) return
-    const next = child(after, name)
-    result = styleChild(result, name, next ? raw(generated, next) : null, order)
-  }
-  if (collection === 'fonts') {
-    const order = ['name', 'charset', 'family', 'b', 'i', 'strike', 'outline', 'shadow', 'condense', 'extend', 'color', 'sz', 'u', 'vertAlign', 'scheme', 'extLst']
-    const on = (root: Xml, name: string) => { const node = child(root, name); return !!node && !['0', 'false', 'none'].includes(attr(node, 'val') ?? '') }
-    for (const name of ['b', 'i', 'u']) if (on(before, name) !== on(after, name)) {
-      const next = child(after, name)
-      result = styleChild(result, name, on(after, name) && next ? raw(generated, next) : null, order)
-    }
-    swap('color', order)
-  } else if (collection === 'fills') {
-    const low = child(before, 'patternFill'), high = child(after, 'patternFill')
-    if ((low && attr(low, 'patternType') || 'none') !== (high && attr(high, 'patternType') || 'none') || signature(low && child(low, 'fgColor')) !== signature(high && child(high, 'fgColor'))) {
-      const sourceRoot = xml(result), pattern = child(sourceRoot, 'patternFill')
-      let value = pattern ? raw(result, pattern) : `<${sourceRoot.prefix}patternFill/>`
-      value = setAttrs(value, { patternType: high && attr(high, 'patternType') || 'none' })
-      const foreground = high && child(high, 'fgColor')
-      value = styleChild(value, 'fgColor', foreground ? raw(generated, foreground) : null, ['fgColor', 'bgColor', 'extLst'])
-      result = styleChild(result, 'gradientFill', null, ['patternFill', 'gradientFill', 'extLst'])
-      result = styleChild(result, 'patternFill', value, ['patternFill', 'gradientFill', 'extLst'], true)
-    }
-  } else {
-    const order = ['start', 'end', 'left', 'right', 'top', 'bottom', 'diagonal', 'vertical', 'horizontal', 'extLst']
-    for (const name of ['left', 'right', 'top', 'bottom']) {
-      const low = child(before, name), high = child(after, name)
-      const lowStyle = low && attr(low, 'style') || '', highStyle = high && attr(high, 'style') || ''
-      const lowColor = low && child(low, 'color'), highColor = high && child(high, 'color')
-      if (lowStyle === highStyle && signature(lowColor) === signature(highColor)) continue
-      const sourceEdge = child(xml(result), name)
-      let value = sourceEdge ? raw(result, sourceEdge) : `<${xml(result).prefix}${name}/>`
-      if (lowStyle !== highStyle) value = setAttrs(value, { style: highStyle || null })
-      if (signature(lowColor) !== signature(highColor)) value = styleChild(value, 'color', highColor ? raw(generated, highColor) : null, ['color', 'extLst'])
-      result = styleChild(result, name, value, order, true)
-    }
-  }
-  return result
+  return { text, ids: freshItems('cellXfs').map((_n, i) => oldItems('cellXfs').length + i) }
 }
 
 function address(ref: string): { row: number; col: number } {
@@ -557,10 +411,10 @@ function sharedItems(text?: string): string[] {
   if (root.local !== 'sst') refuse('Expected generated shared strings')
   return root.children.filter(n => n.local === 'si').map(n => inside(text, n))
 }
-function preparedCell(edit: XlsxPackageCellEdit, original: string | undefined, prefix: string, shared: string[], styles?: StyleMapping, inheritedStyle = 0): string {
+function preparedCell(edit: XlsxPackageCellEdit, original: string | undefined, prefix: string, shared: string[], styles?: number[]): string {
   if (edit.xml === null) {
     if (edit.remove || !original) return ''
-    return preparedCell({ ...edit, xml: `<c r="${edit.ref}"/>` }, original, prefix, shared, styles, inheritedStyle)
+    return preparedCell({ ...edit, xml: `<c r="${edit.ref}"/>` }, original, prefix, shared, styles)
   }
   const fresh = xml(edit.xml)
   if (fresh.local !== 'c') throw new XlsxPackageError('mapping', 'Cell patch must contain one c element')
@@ -579,8 +433,8 @@ function preparedCell(edit: XlsxPackageCellEdit, original: string | undefined, p
   if (!keepStyle) {
     const index = Number(attr(next, 's') ?? '0')
     if (styles) {
-      if (!Number.isSafeInteger(index) || styles.ids[index] === undefined) throw new XlsxPackageError('style', 'Generated cell style does not exist')
-      values.s = String(prior ? styles.resolve(Number(attr(prior, 's') ?? inheritedStyle), edit.beforeStyle, index) : styles.ids[index])
+      if (!Number.isSafeInteger(index) || styles[index] === undefined) throw new XlsxPackageError('style', 'Generated cell style does not exist')
+      values.s = String(styles[index])
     } else if (index !== 0) throw new XlsxPackageError('style', 'Generated styles are required for this cell')
   }
   cell = setAttrs(cell, values)
@@ -603,7 +457,7 @@ function preparedCell(edit: XlsxPackageCellEdit, original: string | undefined, p
   }
   return opening(original!, prior, attributes, true) + replace(body, replacements) + `</${prior.name}>`
 }
-function patchWorksheet(text: string, edits: XlsxPackageCellEdit[], shared: string[], styles?: StyleMapping): string {
+function patchWorksheet(text: string, edits: XlsxPackageCellEdit[], shared: string[], styles?: number[]): string {
   if (edits.length > XLSX_PACKAGE_LIMITS.edits) budget('Too many original worksheet cell edits')
   const root = xml(text), data = child(root, 'sheetData')
   if (root.local !== 'worksheet' || !data) throw new XlsxPackageError('mapping', 'A mapped source part is not a worksheet')
@@ -661,7 +515,6 @@ function patchWorksheet(text: string, edits: XlsxPackageCellEdit[], shared: stri
   }
   const replacements: Array<{ start: number; end: number; value: string }> = []
   const rowNumbers = new Set<number>()
-  const columns = child(root, 'cols')?.children.filter(n => n.local === 'col' && attr(n, 'style') !== undefined) ?? []
   for (const row of data.children.filter(n => n.local === 'row')) {
     const rowNumber = Number(attr(row, 'r'))
     if (!Number.isSafeInteger(rowNumber) || rowNumber < 1 || rowNumbers.has(rowNumber)) throw new XlsxPackageError('mapping', 'Source worksheet row identity is ambiguous')
@@ -671,19 +524,7 @@ function patchWorksheet(text: string, edits: XlsxPackageCellEdit[], shared: stri
     for (const cell of cells) {
       const ref = attr(cell, 'r') ?? '', edit = pending.get(ref)
       if (!edit) continue
-      let inherited = 0
-      if (attr(cell, 's') === undefined && edit.beforeStyle !== undefined && (edit.style === 'generated' || edit.styleOnly)) {
-        const rowStyle = attr(row, 's')
-        if (rowStyle !== undefined && !['0', 'false'].includes(attr(row, 'customFormat') ?? '1')) inherited = Number(rowStyle)
-        else {
-          const col = address(ref).col
-          const matches = columns.filter(n => Number(attr(n, 'min')) <= col && Number(attr(n, 'max')) >= col)
-          const values = new Set(matches.map(n => Number(attr(n, 'style'))))
-          if (values.size > 1) throw new XlsxPackageError('style', 'Overlapping inherited column styles require an explicit mapping')
-          inherited = values.values().next().value ?? 0
-        }
-      }
-      changes.push({ start: cell.start - row.open, end: cell.end - row.open, value: preparedCell(edit, raw(text, cell), cell.prefix, shared, styles, inherited) })
+      changes.push({ start: cell.start - row.open, end: cell.end - row.open, value: preparedCell(edit, raw(text, cell), cell.prefix, shared, styles) })
       pending.delete(ref)
     }
     for (const edit of [...(byRow.get(rowNumber) ?? [])].sort((a, b) => address(a.ref).col - address(b.ref).col)) if (pending.has(edit.ref)) {
@@ -776,8 +617,8 @@ export async function applyXlsxPackage(input: Uint8Array | string, patch: XlsxPa
   const source = await open(input), parts = new Map(source.parts)
   const getText = (name: string) => { const data = parts.get(name); if (!data) return refuse(`Missing source part: ${name}`); return dec.decode(data) }
   const put = (name: string, value: string | Uint8Array) => {
+    keyOf(name)
     const data = typeof value === 'string' ? enc.encode(value) : value, old = parts.get(name)
-    keyOf(name, data.length === 0)
     if (data.length > XLSX_PACKAGE_LIMITS.partBytes) budget('Edited Excel part exceeds the preservation budget')
     if (old && old.length === data.length && old.every((byte, i) => byte === data[i])) return
     parts.set(name, data)
@@ -810,16 +651,17 @@ export async function applyXlsxPackage(input: Uint8Array | string, patch: XlsxPa
     const root = xml(getText(s.part)), refs = new Set(child(root, 'sheetData')?.children.flatMap(row => row.children.map(c => attr(c, 'r'))) ?? [])
     return (s.cells ?? []).some(c => c.xml !== null && (c.style === 'generated' || c.styleOnly || !refs.has(c.ref)))
   })
-  let styles: StyleMapping | undefined
+  let styles: number[] | undefined
   let stylesPart = source.stylesPart
   if (needsStyles && patch.stylesXml) {
     if (!stylesPart) {
       const dir = source.workbookPart.slice(0, source.workbookPart.lastIndexOf('/') + 1)
       let i = 0
-      do { stylesPart = dir + `bentoo-styles${i ? `-${i}` : ''}.xml`; i++ } while ([...parts.keys()].some(n => keyOf(n, true) === keyOf(stylesPart!)))
+      do { stylesPart = dir + `bentoo-styles${i ? `-${i}` : ''}.xml`; i++ } while ([...parts.keys()].some(n => keyOf(n) === keyOf(stylesPart!)))
     }
     const baseline = parts.has(stylesPart) ? getText(stylesPart) : `<styleSheet xmlns="${source.mainNamespace}"/>`
-    styles = mergeStyles(baseline, patch.stylesXml, patch.baselineStylesXml)
+    const merged = mergeStyles(baseline, patch.stylesXml)
+    put(stylesPart, merged.text); styles = merged.ids
   }
   let workbook = getText(source.workbookPart)
   for (const sheet of patch.sheets ?? []) {
@@ -871,7 +713,6 @@ export async function applyXlsxPackage(input: Uint8Array | string, patch: XlsxPa
     newOverrides.push({ part: sheet.part, contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml' })
   }
   if (stylesPart && !source.stylesPart) newOverrides.push({ part: stylesPart, contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml' })
-  if (stylesPart && styles) put(stylesPart, styles.finish())
   for (const part of patch.parts ?? []) put(part.name, part.data)
   const workbookOverride = patch.parts?.find(part => part.name === source.workbookPart)
   const relationshipsOverride = patch.parts?.find(part => part.name === source.workbookRels)
@@ -923,16 +764,16 @@ export async function applyXlsxPackage(input: Uint8Array | string, patch: XlsxPa
   if (!finalSheets.length || !finalSheets.some(n => !['hidden', 'veryHidden'].includes(attr(n, 'state') ?? ''))) {
     throw new XlsxPackageError('mapping', 'Excel output needs at least one visible worksheet or chartsheet')
   }
-  for (const name of patch.removeParts ?? []) { keyOf(name, parts.get(name)?.length === 0); if (source.sheets.some(s => s.part === name) || [source.workbookPart, source.workbookRels, '[Content_Types].xml', '_rels/.rels'].includes(name)) throw new XlsxPackageError('mapping', 'Removing a workbook identity part requires explicit workbook graph edits'); parts.delete(name) }
+  for (const name of patch.removeParts ?? []) { keyOf(name); if (source.sheets.some(s => s.part === name) || [source.workbookPart, source.workbookRels, '[Content_Types].xml', '_rels/.rels'].includes(name)) throw new XlsxPackageError('mapping', 'Removing a workbook identity part requires explicit workbook graph edits'); parts.delete(name) }
   if (invalidateChain) {
-    const root = xml(rels), names = new Map([...parts.keys()].map(name => [keyOf(name, true), name]))
+    const root = xml(rels), names = new Map([...parts.keys()].map(name => [keyOf(name), name]))
     const chain = root.children.filter(n => attr(n, 'Type')?.endsWith('/calcChain') && attr(n, 'TargetMode') !== 'External')
     for (const node of chain) parts.delete(resolveTarget(source.workbookPart, attr(node, 'Target')!, names))
     rels = replace(rels, chain.map(n => ({ start: n.start, end: n.end, value: '' })))
   }
   put(source.workbookPart, workbook); put(source.workbookRels, rels)
   let types = getText('[Content_Types].xml')
-  const removedTypes = xml(types).children.filter(n => n.local === 'Override' && ![...parts.keys()].some(name => keyOf(name, true) === keyOf((attr(n, 'PartName') ?? '/').slice(1))))
+  const removedTypes = xml(types).children.filter(n => n.local === 'Override' && ![...parts.keys()].some(name => keyOf(name) === keyOf((attr(n, 'PartName') ?? '/').slice(1))))
   if (removedTypes.length) types = replace(types, removedTypes.map(n => ({ start: n.start, end: n.end, value: '' })))
   const macroEnabled = source.macroEnabled || [...parts.keys()].some(n => /(^|\/)vbaProject\.bin$/i.test(n))
     || xml(rels).children.some(n => attr(n, 'Type')?.endsWith('/vbaProject'))

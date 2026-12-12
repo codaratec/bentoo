@@ -1,8 +1,10 @@
 # Contributing to convert/ — PowerPoint in and out
 
 `convert/` turns PowerPoint decks into Bento decks and back. It is a library
-and a command-line tool, not part of any app: nothing here ships inside a
-`.bento.html` file. Import came first: you can drop a `.pptx` on
+and a command-line tool. The explicitly requested offline Word reader is also
+used by type: only `src/import-docx.ts`, `docx-read/`, `xml.ts`, `report.ts` and
+the shared kernel ZIP helper enter that shell. The PowerPoint converters,
+Word writer and converter page remain outside every app shell. Import came first: you can drop a `.pptx` on
 [bento.page/import](https://bento.page/import). Export is a library and a
 command-line tool, so every shared file stays small and the app stays
 focused.
@@ -193,3 +195,21 @@ Each task is self-contained and has a rig to extend. Tasks marked
 - You opened an exported deck in a real presentation app, and the PR says
   which one.
 - New files carry the SPDX header used throughout (`MIT`).
+
+## Word import
+
+`importDocx(bytes, { name })` in `src/import-docx.ts` returns a detached type
+model, a coded fidelity report and counts of imported paragraphs, tables, images
+and footnotes. `docx-read/package.ts` checks container/XML budgets before recursive
+parsing or decompression. No relationship target is fetched. The converter’s
+`docx-to-type-json` row works offline and produces `.type.json`; it does not claim
+to download an unpublished signed type shell. The type editor provides the actual
+file chooser and applies the detached result through its existing store, after
+review, preserving the open document’s identity and protection.
+
+Fixtures include hand-authored OPC parts plus a committed file produced by
+python-docx (`scripts/fixtures/type-docx-python.py` is optional regeneration, not
+a CI dependency). `test-type-docx-import-fixtures.ts` reads these through the real
+parser; `test-type-docx-browser.mjs` drives the packaged editor and encrypted
+save/reopen. The boundary rig allows only type’s exact reader binding and proves
+its bundle contains no writer, PowerPoint, page, app runtime or foreign WASM.

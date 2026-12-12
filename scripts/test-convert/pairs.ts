@@ -14,6 +14,7 @@ import { extractDoc } from '../../convert/src/deliver.ts'
 import { loadDocJson } from '../../convert/page/load-json.ts'
 import { SAMPLE_DECK } from '../../convert/page/sample-deck.ts'
 import { fxMinimal } from './_fixtures.ts'
+import { makeDocxFixture } from '../fixtures/type-docx.mjs'
 
 let failures = 0
 let checks = 0
@@ -113,6 +114,16 @@ if (haveShell) {
   ok(cr.report.entries.some((e) => e.code === 'text-height-provisional' && e.where === 'slide 1'),
     'a text box nothing measured is reported, on its slide')
 } else console.log('  ⚠ SKIPPED shell pairs — no built shell (cd slides && npm run build:single)')
+
+const word = detect('independent.docx', await makeDocxFixture())
+ok(word.kind === 'docx' && describe(word).meta.startsWith('Word document'), 'Word ZIP input is recognized and described')
+const wordChoices = optionsFor(word).filter(o => o.ok)
+ok(wordChoices.length === 1 && wordChoices[0].conversion.id === 'docx-to-type-json' && !wordChoices[0].conversion.network, 'Word has an offline type JSON conversion without an unpublished release dependency')
+const callsBeforeWord = shellCalls
+const wordResult = await wordChoices[0].conversion.run(word, { shell: async () => { throw new Error('Word JSON conversion must not fetch a shell') } })
+const typeJson = JSON.parse(new TextDecoder().decode(wordResult.bytes))
+ok(typeJson.format === 'bento/type' && typeJson.body.some((b: { kind: string }) => b.kind === 'cell') && wordResult.fileName === 'independent.type.json' && wordResult.mime === 'application/json', 'Word conversion runs end to end and outputs a usable type document JSON')
+ok(shellCalls === callsBeforeWord && wordResult.report.entries.length > 0, 'Word conversion returns an honest fidelity report without any shell request')
 
 console.log(`\n${checks - failures}/${checks} checks passed`)
 if (failures) process.exit(1)
