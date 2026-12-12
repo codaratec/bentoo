@@ -53,15 +53,17 @@ tools/bentoo-cli/target/release/bentoo convert --out local-converter
 | `build` | Fresh isolated sources, native esbuild 0.28.1, audited Reveal/Moveable transforms, inline assets, Rust Zopfli packing and shell/splice checks. Both branded and historical filenames are written. |
 | `check` | Current runtimes/catalogs, semantic typechecks, native shell/splice checks and inspection of the actual packed JS for one own WASM and no other app's dormant payload. |
 | `test-runtime` | Actual Wasmi ABI/history checks, 2,000 floating-point patterns, 250 view fixtures, eight app boundaries and all 32 packaged isolation negative controls. |
-| `test-scripts` | Seventy-eight unchanged source rigs in isolated Chrome workers, with 18,205 original checks, explicit assertion/byte capabilities, real timezone matrices and independent driver failure controls. |
+| `test-scripts` | 115 unchanged source rigs in isolated Chrome workers, with 88,338 original checks, explicit assertion/byte capabilities, real timezone matrices and independent driver failure controls. |
+| `test-source-files` | Twenty complete original source-file rigs, 833 original checks, bounded actual Git-visible input snapshots, per-module file URLs and authenticated read evidence. |
 | `ci-catalog [--check]` | Native parsing of the historical workflows, matrices, composite actions, providers and tier registrations. Registration is recorded separately from execution. |
 | `affected-plan` | Native Git snapshots, dependency graph, tier/budget selection and conservative Rust/deleted-import/CI-context edges. Planning executes no listed commands. |
 | `native-check` / `native-sweep` | Exact admitted commands in a sealed local clone, native providers, OS job leases per run, bounded process trees/logs and source/artifact/tool evidence. Unsupported steps remain visible and blocked; partial passes cannot certify a full sweep or release. |
 | `schema [--check]` | The authoritative schema function runs through native esbuild and Chrome. Published version snapshots retain their exact bytes. |
-| `site-assets --shell PATH --out DIRECTORY` | Native assembly of the landing page, embedded fonts/posters, download size and static root assets. Gallery/guestbook/publication remain separate migration work. |
+| `site-assets --shell PATH --out DIRECTORY` | Native assembly of the landing page, embedded fonts/posters, download size and static root assets. Gallery/publication remain separate migration work. |
 | `site-host --tree DIRECTORY` | Local staging of the four original host routing/configuration files, with exact valid-output parity and guarded paths. Does not publish. |
 | `id-pages --facts FILE --out DIRECTORY` / `--preview DIRECTORY` | Native privacy/deletion text-page assembly, escaped supplied facts, original text/planned-label rules and placeholder refusal. Preview cannot write inside a `site` tree. |
 | `qr-page [--out PATH] [--check]` | Native compression, original pinned QR SVG sources and CSP/page assembly. `--check` exercises the actual projector before replacing output. Defaults to the ignored local cache. |
+| `guestbook-build [--workspace NAME]` | Native P256/PKCS8/P1363 credentials, the full nine-slide document, public/owner separation, immutable epochs and exact previous-public archives in an owned private cache workspace. |
 | `build-checked` | Source-contract-guarded CI build; validates existing generated inputs before output and never repairs them. |
 | `shell-gate` | Full original conformance gate, including uncompressed shells, three carriers, hostile pack/preview controls and mutable save-source guards. |
 | `node-audit [--strict] [--json]` | Static CI inventory and explicit unfinished work. Not a proof of transitive execution or full historical coverage. |
@@ -418,3 +420,71 @@ The strict migration audit remains intentionally red: 82 available equivalents,
 unreviewed actions. Remaining historical tests, nested mutants, complete
 CI/sweep/release orchestration, gallery/guestbook and host development flows
 still require migration. Selected native passes do not certify that full scope.
+
+## 2026-12-02 — original source files, full sync defaults and guestbook minting
+
+The pure driver now runs 115 unchanged source suites and 88,338 original checks.
+Thirty-seven additional suites cover slide editing/layout/paint/vector/math,
+shape/parent/text collaboration, drawing, themes and validation; dash sync alone
+runs 23,107 checks and the original shared sync rig runs 45,370. The form seal
+rig runs its complete 132 checks, including the frozen v1 envelope and the
+independent frame constructor, using the bounded read-only base64url capability.
+All prior 78 source registrations and measured baselines remain unchanged.
+
+The two original sync entry modules export their shape binding for reuse.
+Source-pinned import-only facades retain those exports and all original code
+while preserving the final bundle's no-export guard. Three original mutation
+generators are copied verbatim with fixed complete-source pins. Both spaces
+and type ran the complete default 120 seeds × 60 steps × 3 actors; the original
+OPEN diagnostics remain visible (43/120 and 9/120 respectively). These are
+default-mode passes, not strict-mode certification. The audience projection
+rig still requires an unreviewed argv capability and remains unregistered.
+
+The new separate source-file driver runs twenty complete original rigs and
+833 checks. Rust snapshots only declared actual Git-visible inputs, including
+mutable source/CSS data; runtime imports and complete rig bodies have reviewed
+fixed pins. Each module receives its own original file URL through native
+esbuild AST transformation. The shared counter/exit protocol receives a second
+authenticated, ordered read-evidence channel. Unknown paths, binary reads,
+directory APIs, writes and subprocesses are not approximated. A single declared
+missing print source retains the original ENOENT fallback; before/after absence,
+parent traversal, dangling links and unexpected appearances are checked.
+Real raw BOM/invalid UTF-8/NUL/emoji bytes pass through Snapshot→alias→Chrome,
+with an independently failing BOM-stripping control and Windows/UNC cases.
+
+Direct source CLI calls now reject supplied nondefault environment keys read
+by the selected original rigs. An independent contract scans every registered
+entry and mutation fixture; actual CLI probes cover empty/custom STRICT,
+seed/step/actor/trace overrides and prove early refusal without logging values.
+TZ remains the explicit six-zone Chrome matrix. This closes the risk that a
+caller requested strict/custom checks but unknowingly received a default pass.
+
+The entire local guestbook builder is now native Rust: P256/PKCS8/P1363,
+read-key/room generation, all nine slides/fonts, plaintext splicing, immutable
+epochs and exact prior-public archives. The report never contains credentials.
+Only owned private cache workspaces are writable; old owner files and real
+release keys are not inputs. Public/owner browser startup, signature
+positives/negatives, WS interception and failed-transaction/link controls all
+pass. The unchanged original builder/definition run in Chrome as a whole-output
+oracle. Additional native hardening includes safe host/output selection,
+literal dollar replacement and an atomic current pointer. Actual CLI mint and
+roll produced two distinct document identities and byte-identical archival
+copies, using an unreachable loopback host without opening a real room.
+
+Final Windows evidence at fdb22d3e: 336 ordinary test executions passed before
+the final default-variant guard; its two additional contract and two real CLI
+tests passed, followed by strict all-target Clippy and the optimized build.
+Twenty-one shared-driver controls, eight source-file controls and all nine
+guestbook integration tests passed. The tool rebuilt eight apps and the
+converter; every app passed semantic/splice/independent-WASM checks. All eight
+HTML payloads remained byte-identical to their earlier browser-verified builds.
+Sealed execution passed 17 providers and 12 commands with equal actual/staged
+source hashes, no diagnostics and 12 clean memory measurements. Its 135 default
+suites plus 18 timezone cases passed 91,026 original checks. Node/npm/npx denial
+logs stayed absent, and the read-only native preview returned HTTP200.
+
+The strict audit still reports incomplete scope: 139 available equivalents,
+614 historical registered rigs, 833 legacy command lines and 111 JavaScript or
+unreviewed actions. The remaining collection, strict/environment variants,
+nested mutants, legacy CI/full release/sweep, gallery/publication and host or
+daemon development still need migration. Original gates remain in place.

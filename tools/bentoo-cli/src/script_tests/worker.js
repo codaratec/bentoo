@@ -86,7 +86,7 @@ const __bentooLog = (...args) => {
 };
 Object.defineProperty(self, 'console', { value: Object.freeze({ log: __bentooLog, warn: __bentooLog, error: __bentooLog, info: __bentooLog }) });
 Object.defineProperty(self, 'process', { value: Object.freeze({
-  env: Object.freeze({ TZ: __bentooTimezone }),
+  env: Object.freeze({ ...__bentooSourceEnvironment, TZ: __bentooTimezone }),
   exit(code) {
     __bentooTerminalProtocol.exit(code);
   }

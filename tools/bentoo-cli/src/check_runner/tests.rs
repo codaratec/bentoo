@@ -203,6 +203,50 @@ fn native_ci_commands_are_explicit_and_keep_variant_guards() {
     )
     .is_some());
 }
+
+#[test]
+fn source_file_commands_keep_original_path_providers_and_variant_guards() {
+    for (run, wd, name) in [
+        (
+            "node scripts/test-slides-accent-contrast.ts",
+            ".",
+            "slides-accent-contrast",
+        ),
+        ("node ../scripts/test-type-theme.mjs", "type", "type-theme"),
+    ] {
+        let mut original = step(run);
+        original.wd = wd.into();
+        let (mapped, blocked) = translate(&original, Mode::Affected);
+        assert!(blocked.is_empty(), "{blocked:?}");
+        assert_eq!(mapped.unwrap().args, ["test-source-files", "--test", name]);
+        original.env.insert("STRICT".into(), json!("1"));
+        assert!(!translate(&original, Mode::Full).1.is_empty());
+    }
+    let root = repository();
+    let options = Options {
+        git: git_program(),
+        dry_run: true,
+        ..Options::default()
+    };
+    let mut native = step("tools/bentoo-cli/target/release/bentoo test-source-files --all");
+    native.legacy_catalog = false;
+    let planned = plan(&root.path, &catalog(vec![native]), &options).unwrap();
+    assert!(planned.items[0]
+        .needs
+        .iter()
+        .any(|need| need == "native-tools"));
+    for command in [
+        "node scripts/test-slides-accent-contrast.ts --extra",
+        "node scripts/test-no-registered-source.ts",
+        "tools/bentoo-cli/target/release/bentoo test-source-files --all --root other",
+        "tools/bentoo-cli/target/release/bentoo test-source-files --test unknown",
+    ] {
+        assert!(
+            translate(&step(command), Mode::Affected).0.is_none(),
+            "{command}"
+        );
+    }
+}
 #[test]
 fn shell_gate_mapping_preserves_original_relative_target_and_refuses_other_outputs() {
     let mut local = step("node ../scripts/shell-gate.mjs dist-single/Bento_Slides.bento.html");

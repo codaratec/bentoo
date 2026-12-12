@@ -18634,3 +18634,43 @@ decoder and restore the exact document. Browser request evidence distinguishes
 CSP-prevented resource loads from actual Fetch interception, with real negative
 controls for both. Checked builds validate a candidate before atomic output;
 local generation does not authorize site publication or a release.
+
+## 2026-12-02 — authenticated source reads and native guestbook epochs
+
+Execute reviewed source-file rigs against actual bounded Git-visible snapshots.
+Keep full source/runtime pins, transform each module's original file URL through
+the native bundler's AST and preserve original assertions. Bind every read to
+its input hash/size and the required read set. Explicit missing leaves require
+absence checks before and after execution; a dangling link is never absence.
+Known missing reads may throw the original ENOENT fallback, while unknown
+paths and unimplemented writes/process/directory capabilities fail independently.
+
+Share the existing terminal/counter protocol rather than copying it. Read
+evidence uses a second independent capability, authenticated by both the private
+worker sink and parent receiver; stripping that token from report frames is
+mandatory. A public completion's kind override must not forge file evidence.
+Bound both event count and serialized evidence, retaining sticky failure.
+
+Admit a finite read-only UTF-8/ASCII base64url byte capability, including
+noncanonical spare-bit decoding needed to test the product's canonicality
+checks. The [Node Buffer contract](https://nodejs.org/api/buffer.html) defines
+base64url's regular-alphabet acceptance and unpadded output. Other encodings,
+mutation/reflection and unknown byte operations remain unsupported; byteLength
+is UTF-8 only. This supersedes the prior form-seal test exclusion. Original
+v1 cryptographic vectors and malformed-envelope tests stay unchanged.
+
+Default source-test variants must reject relevant inherited overrides before
+tool setup; ignoring STRICT or seed/trace flags could falsely label a default
+pass. Keep an independent contract check against every original environment
+read. Original sync-spaces/type OPEN diagnostics remain visible, and their
+default passes never certify strict variants.
+
+Mint local guestbook keys, documents and epochs in Rust. Preserve complete
+original default document/splice/credential output, with the reviewed visible
+brand change and literal replacement of dollar sequences. Output is confined
+to explicitly owned private cache workspaces, with separate public/owner/key
+files, immutable epoch bundles, exact prior-public archives and an atomic
+current pointer. Reusing a workspace creates a new document/room exactly as an
+epoch reset; it does not change any existing epoch's docId. Never discover or
+read production owner/signing keys. Browser verification must block actual
+room traffic. Local construction does not publish or roll a production room.
