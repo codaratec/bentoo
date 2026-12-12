@@ -11,6 +11,42 @@ use std::{
 };
 
 const MAX_SECRET: usize = 64 * 1024;
+
+/// Recheck an existing secret's exact mode/DACL before a caller reads it.
+/// This reads metadata only; callers still bind their own contents and identity.
+pub(crate) fn verify_private_path(path: &Path) -> io::Result<()> {
+    let path = native_file_ops::normalized_file_path(path)?;
+    let (held, _) = native_file_ops::file_identity(&path)?;
+    if native_file_ops::file_link_count(&path)? != 1 {
+        return Err(io::Error::other("private file has an unexpected hard link"));
+    }
+    let mut options = std::fs::OpenOptions::new();
+    options.read(true);
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        // READ_CONTROL | FILE_READ_ATTRIBUTES: no secret content access.
+        options.access_mode(0x0002_0080).share_mode(1 | 2).custom_flags(0x0020_0000);
+    }
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.custom_flags(0x0020_0000 | 0x0002_0000); // O_PATH | O_NOFOLLOW
+    }
+    let file = options.open(&path)?;
+    let metadata = file.metadata()?;
+    if !metadata.is_file() || metadata.len() > MAX_SECRET as u64 {
+        return Err(io::Error::other("private file is not a bounded regular object"));
+    }
+    held.check()?;
+    platform::verify(&file)?;
+    held.check()?;
+    if native_file_ops::file_link_count(&path)? != 1 {
+        return Err(io::Error::other("private file link count changed"));
+    }
+    Ok(())
+}
+
 pub(crate) struct NewPrivateFile {
     directory: HeldDirectory,
     path: PathBuf,
