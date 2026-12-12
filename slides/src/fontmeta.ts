@@ -72,7 +72,7 @@ async function woffTables(bytes: Uint8Array, v: DataView): Promise<Tables> {
 }
 
 async function inflate(data: Uint8Array): Promise<Uint8Array> {
-  const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate'))
+  const stream = new Blob([data.slice()]).stream().pipeThrough(new DecompressionStream('deflate'))
   return new Uint8Array(await new Response(stream).arrayBuffer())
 }
 

@@ -1,5 +1,15 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The bentoo authors
+mod browser;
+mod commands;
+mod convert;
+mod deploy;
+mod deps;
+mod frontend;
+mod history;
+mod i18n;
+mod pack;
+mod runtime;
 mod serve;
 
 use std::{env, io, path::PathBuf, process::ExitCode};
@@ -16,12 +26,31 @@ fn main() -> ExitCode {
 
 fn run(args: Vec<String>) -> io::Result<()> {
     if args.is_empty() || matches!(args[0].as_str(), "help" | "--help" | "-h") {
-        println!("bentoo serve [--root PATH] [--host IP] [--port PORT]\n\nServe the eight local application builds. Defaults: loopback 127.0.0.1:4174.\nUse port 0 to choose an available port. No Node.js environment is needed.");
+        println!(concat!(
+            "bentoo build [--all | --app NAME] [--single]\n",
+            "bentoo runtime [--all | --app NAME] [--check]\n",
+            "bentoo i18n [--all | --app NAME] [--check]\n",
+            "bentoo typecheck [--all | --app NAME]\n",
+            "bentoo check [--all | --app NAME] [--browser]\n",
+            "bentoo browser-check [--all | --app NAME]\n",
+            "bentoo export [--out DIRECTORY]\n",
+            "bentoo online-check --base-url URL [--all | --app NAME]\n",
+            "bentoo convert [--out DIRECTORY]\n",
+            "bentoo release-history [--warn]\n",
+            "bentoo tools\n",
+            "bentoo serve [--host IP] [--port PORT]\n\n",
+            "All commands accept --root PATH. Export defaults to deploy/static/public.\n",
+            "Serve defaults to loopback 127.0.0.1:4174; port 0 chooses an available port.\n",
+            "These native commands need no Node.js/npm/Python. Production uses static hosting."
+        ));
         return Ok(());
     }
     if matches!(args[0].as_str(), "--version" | "-V") {
         println!("bentoo {}", env!("CARGO_PKG_VERSION"));
         return Ok(());
+    }
+    if commands::handles(&args[0]) {
+        return commands::run(args);
     }
     if args[0] != "serve" {
         return Err(io::Error::new(
@@ -63,10 +92,57 @@ fn run(args: Vec<String>) -> io::Result<()> {
     serve::serve(&root, &bind, port)
 }
 
+fn typecheck(root: &std::path::Path, app: &str, native: &deps::NativeDeps) -> io::Result<()> {
+    // Native TypeScript does not resolve Windows verbatim paths in JSON paths.
+    let modules = canonical_root(native.modules.clone())?;
+    let config = root.join(format!("tools/bentoo-cli/.cache/{app}.tsconfig.json"));
+    let settings = serde_json::json!({
+        "extends": root.join(app).join("tsconfig.json"),
+        "files": [root.join("tools/bentoo-cli/browser-assets.d.ts")],
+        "compilerOptions": {
+            "paths": {
+                "reveal.js": [modules.join("@types/reveal.js/index.d.ts")],
+                "*": [format!("{}/*", modules.display()).replace('\\', "/")]
+            },
+            "typeRoots": [modules.join("@types")],
+            "types": []
+        }
+    });
+    std::fs::write(&config, serde_json::to_vec_pretty(&settings)?)?;
+    let status = std::process::Command::new(&native.typescript)
+        .arg("--project")
+        .arg(config)
+        .arg("--noEmit")
+        .current_dir(root)
+        .status()?;
+    if !status.success() {
+        return Err(io::Error::other(format!(
+            "bentoo/{app} native semantic typecheck failed"
+        )));
+    }
+    println!("bentoo/{app}: native semantic typecheck passed");
+    Ok(())
+}
+
 fn default_root() -> io::Result<PathBuf> {
     let cwd = env::current_dir()?;
     if cwd.join("home/local-preview/index.html").is_file() {
         return Ok(cwd);
     }
     Ok(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."))
+}
+
+fn canonical_root(path: PathBuf) -> io::Result<PathBuf> {
+    let path = path.canonicalize()?;
+    #[cfg(windows)]
+    {
+        let text = path.to_string_lossy();
+        if let Some(unc) = text.strip_prefix(r"\\?\UNC\") {
+            return Ok(PathBuf::from(format!(r"\\{unc}")));
+        }
+        if let Some(disk) = text.strip_prefix(r"\\?\") {
+            return Ok(PathBuf::from(disk));
+        }
+    }
+    Ok(path)
 }

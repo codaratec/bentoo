@@ -221,7 +221,8 @@ function headers(value: string, shared: string[]): Map<number, string> {
   for (const cell of row.children.filter(n => n.local === 'c' && main(n, row, data!, root))) {
     const ref = parseRef(x.attr(cell, 'r') ?? '')
     if (!ref || ref.row !== 0 || ref.col >= 16384 || out.has(ref.col)) return fail('table', 'Generated header cells cannot be mapped safely.')
-    const type = x.attr(cell, 't'), v = cell.children.find(n => n.local === 'v' && main(n, cell, row, data!, root))
+    const type = x.attr(cell, 't')
+    const v: Node | undefined = cell.children.find(n => n.local === 'v' && main(n, cell, row, data!, root))
     if (type === 's') {
       const index = v ? Number(body(value, v)) : NaN
       if (!Number.isInteger(index) || shared[index] === undefined) fail('table', 'Generated header shared strings are missing.')

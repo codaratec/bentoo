@@ -22,6 +22,9 @@ fn native_pack_preserves_all_eight_app_identities_plaintext_docs_and_shell_parts
         let input = frontend(app);
         let output = pack::pack_html(&root(), app, &input).unwrap();
         pack::gate_html(&output).unwrap();
+        assert!(pack::runtime_javascript(&output)
+            .unwrap()
+            .contains("__nativePackRuns"));
         for expected in [
             format!("content=\"bento-{app}\""),
             format!("<title>bentoo/{app}</title>"),

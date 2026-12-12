@@ -234,6 +234,20 @@ fn packed(text: &str) -> Result<String, String> {
 
 /// Gate newly built native deflate-b86 shells. Historical b64/LZMA release
 /// gates remain in the maintainer's existing release workflow.
+pub fn runtime_javascript(html: &str) -> Result<String, String> {
+    gate_html(html)?;
+    let parsed = scan(html)?;
+    let script = parsed
+        .elements
+        .iter()
+        .find(|e| e.attr("id") == "bento-rt")
+        .ok_or_else(|| error("missing runtime block"))?;
+    let bytes = decode86(script.body(html).trim())?;
+    let value = miniz_oxide::inflate::decompress_to_vec_with_limit(&bytes, MAX_PAYLOAD)
+        .map_err(|e| format!("runtime does not inflate: {e:?}"))?;
+    String::from_utf8(value).map_err(|_| error("runtime is not UTF-8"))
+}
+
 pub fn gate_html(html: &str) -> Result<(), String> {
     if html.len() > MAX_HTML {
         return Err(error("shell exceeds the inspection budget"));

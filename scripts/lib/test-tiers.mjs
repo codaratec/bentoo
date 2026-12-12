@@ -40,6 +40,7 @@ export const TIERS = ['fast', 'full', 'deep']
 
 /** @type {Entry[]} */
 export const ENTRIES = [
+  { rig: 'test-dash-session-replace.ts', tier: 'fast', why: 'real Store and BroadcastChannel document replacement re-adopts identities, positions and retained Excel source state before local edits' },
   { rig: 'test-dash-xlsx-style-overlay.ts', tier: 'fast', why: 'granular source-style edits preserve original font size, face, themes, borders, alignment, protection, inheritance and unknown extension data' },
   { rig: 'test-dash-xlsx-edits.ts', tier: 'fast', why: 'real Grid/Store content replacement, preserved Excel source and cache updates, one-step undo, paste/find/fill/dropdown and computed-column guards' },
   { rig: 'test-dash-xlsx-metadata.ts', tier: 'fast', why: 'source-preserving column widths, frozen panes, validation and defined-name overlays with original offsets and opaque metadata' },

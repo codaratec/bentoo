@@ -332,9 +332,9 @@ fn refuses_linked_destination_ancestors_and_linked_inputs() {
 
 #[test]
 fn nginx_container_is_a_closed_static_runtime() {
-    let docker = include_str!("../../../deploy/static/Dockerfile");
-    let nginx = include_str!("../../../deploy/static/nginx.conf");
-    let context = include_str!("../../../deploy/static/.dockerignore");
+    let docker = include_str!("../../../deploy/static/Dockerfile").replace("\r\n", "\n");
+    let nginx = include_str!("../../../deploy/static/nginx.conf").replace("\r\n", "\n");
+    let context = include_str!("../../../deploy/static/.dockerignore").replace("\r\n", "\n");
     assert!(docker.starts_with("FROM nginx:stable-alpine\n"));
     assert_eq!(docker.matches("FROM ").count(), 1);
     assert!(docker.contains("! command -v node && ! command -v npm"));

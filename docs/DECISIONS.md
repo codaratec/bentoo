@@ -18402,3 +18402,26 @@ values and request recalculation in Excel. Reject combinations or structural
 edits that cannot safely preserve references instead of silently discarding
 content. This does not assert that the browser implements all Excel functions
 or VBA. Each application continues to carry only its own WASM module.
+
+## 2026-12-01 — native development toolchain without Node
+
+Online running must not require Node.js. Build, test and release tooling may
+use Node; these tools are excluded from the static runtime deployment. Add
+`tools/bentoo-cli` as the native source-build/typecheck/catalog/packing/check/
+browser/preview entry point for the eight independent applications. Cargo and
+Wasmi build and validate each app WASM separately; no combined suite binary is
+introduced. The native esbuild and Microsoft TypeScript executables operate
+without JavaScript command wrappers. Browser dependency sources and native
+tools are fetched from immutable checksum-pinned archives without package
+installation scripts. Source staging must not discover installed workspace
+dependencies or consume old compiled application artifacts.
+
+Native development builds use the existing deflate-b86 carrier and frozen
+plaintext document/splice contract. Compression and local identifier names may
+differ from the historical maintainer release pipeline. No signing, release or
+deployment is implied. Native CDP/Chrome checks replace the Node/Playwright
+dependency for the new workflow's actual offline UI tests. The converter page
+and iOS public release-history prebuild validation also receive native paths.
+Retain the supported Node regression and release tooling and its existing
+coverage. The optional native development route is not a claim that every
+editor engine is already Rust-only.
