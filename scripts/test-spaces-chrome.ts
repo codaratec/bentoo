@@ -51,9 +51,10 @@ const ok = (cond: unknown, msg: string): void => {
 console.log('\nthe source\n')
 const SRC = join(root, 'spaces/src')
 const files = readdirSync(SRC).filter((f) => f.endsWith('.ts'))
-const read = (f: string) => readFileSync(join(SRC, f), 'utf8')
+// Source assertions share the same line boundaries on LF and CRLF checkouts.
+const read = (f: string) => readFileSync(join(SRC, f), 'utf8').replace(/\r\n/g, '\n')
 const editor = read('editor.ts')
-const css = readFileSync(join(SRC, 'styles.css'), 'utf8')
+const css = readFileSync(join(SRC, 'styles.css'), 'utf8').replace(/\r\n/g, '\n')
 
 const menuImports = files.filter((f) => /from '\.\.\/\.\.\/kernel\/src\/ui\/menu\.ts'/.test(read(f)))
 ok(menuImports.length === 1 && menuImports[0] === 'menus.ts',
@@ -84,8 +85,8 @@ ok(/createPanel\(/.test(editor) && !/private makeResizer\(/.test(editor) && !/sp
 // THE TOP BAR IS SLIDES' BAR. Its numbers are read out of slides' own source,
 // so the day slides changes its bar this rig says the two apps have parted,
 // rather than asserting a copy of a number that has already moved.
-const slidesCss = readFileSync(join(root, 'slides/src/styles.css'), 'utf8')
-const slidesEd = readFileSync(join(root, 'slides/src/editor/editor.ts'), 'utf8')
+const slidesCss = readFileSync(join(root, 'slides/src/styles.css'), 'utf8').replace(/\r\n/g, '\n')
+const slidesEd = readFileSync(join(root, 'slides/src/editor/editor.ts'), 'utf8').replace(/\r\n/g, '\n')
 const edBar = /\n\.ed-topbar \{([\s\S]*?)\n\}/.exec(slidesCss)?.[1] ?? ''
 const SLIDES_BAR = {
   gap: /\bgap:\s*(\d+px)/.exec(edBar)?.[1],
@@ -1045,7 +1046,7 @@ async function browser(chrome: string, html: string): Promise<void> {
     // renamed to slides' word for the same command
     const ALIAS: Record<string, string> = { 'Set a password…': 'Encrypt with password…', 'Export as Markdown': 'Export as Markdown…',
       // slides' labels, adopted 2026-09-26 (the walk keeps a name up to its first " (" or " — ")
-      'About this space': 'About bento/spaces', 'Keyboard shortcuts': 'Shortcuts & tips', 'More': 'More actions',
+      'About this space': 'About bentoo/spaces', 'Keyboard shortcuts': 'Shortcuts & tips', 'More': 'More actions',
       'Other ways to save': 'Save as…', 'Print or save as PDF': 'Export PDF', 'Duplicate as a new space…': 'Duplicate as new space…',
       // the one Insert menu became slides' insert group (2026-09-26): its
       // trigger is a container, not a command, and its rows took family names

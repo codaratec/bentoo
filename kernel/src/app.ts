@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The Bento authors
-// Per-app identity for the kernel. Every Bento app calls configureApp() once,
+// Per-app identity for the kernel. Every bentoo app calls configureApp() once,
 // first thing at boot, before any kernel module is used.
 //
 // Only three values are app-specific across the whole kernel: the id the
@@ -16,6 +16,9 @@
 // reads appConfig() LAZILY, inside openDb(), for exactly that reason: its
 // IndexedDB database is named per app, and resolving that at module scope
 // would make importing it before configureApp() throw.
+
+import { brandText } from './brand.ts'
+import { runtimeInfo } from './runtime.ts'
 
 export interface AppConfig {
   /** Manifest `app` field this shell will accept — e.g. 'bento-slides'.
@@ -42,7 +45,7 @@ let config: AppConfig | null = null
 
 /** Called once at boot, before kernel modules are used. */
 export function configureApp(cfg: AppConfig): void {
-  config = cfg
+  config = { ...cfg, appName: brandText(cfg.appName) }
   announceRuntime()
 }
 
@@ -73,6 +76,21 @@ function announceRuntime(): void {
     const v = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.0.0'
     Object.defineProperty(window, '__bentoRuntime', {
       value: v, writable: false, configurable: true, enumerable: false,
+    })
+    Object.defineProperty(window, '__bentooRuntime', {
+      value: v, writable: false, configurable: true, enumerable: false,
+    })
+    // The shipped loader and older agents still use window.bento. Expose the
+    // renamed API as a live alias, including locked/read-only boot states.
+    Object.defineProperty(window, 'bentoo', {
+      configurable: true,
+      get() {
+        const api = (window as unknown as { bento?: Record<string, unknown> }).bento
+        if (api && !Object.hasOwn(api, 'runtime')) {
+          Object.defineProperty(api, 'runtime', { value: runtimeInfo(), configurable: true })
+        }
+        return api
+      },
     })
   } catch {
     /* already defined (a second configureApp in tests), or no window at all */

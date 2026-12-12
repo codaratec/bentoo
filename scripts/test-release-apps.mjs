@@ -32,6 +32,7 @@
 // package.json build script, and the configureApp() call in its main.ts.
 
 import { APPS, tagFor } from './apps.mjs'
+import { legacyShellName } from './lib/app-artifacts.mjs'
 import { existsSync, readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -56,7 +57,7 @@ for (const [key, app] of Object.entries(APPS)) {
   const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'))
   const build = pkg.scripts?.['build:single'] ?? ''
   ok(!!build, `${key}: has a build:single script`)
-  ok(build.includes(app.shell),
+  ok(build.includes(app.shell) || (build.includes('../scripts/build-app.mjs') && legacyShellName(app.dir) === app.shell),
     `${key}: build:single produces ${app.shell} (the name the release stages)`)
 
   // appId is the silent one — pin it to the app's own configureApp() call.

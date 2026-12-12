@@ -13,7 +13,7 @@ guides. It preserves the following compatibility surface deliberately:
 | `bento/*`, `application/bento+json`, `bento/enc` | On-disk formats, MIME types and encryption envelopes already read by distributed files |
 | `.bento.html`, `.bento-response`, existing build output filenames | Files and download links already used by installed hosts and build tooling |
 | `#bento-doc`, CSS/DOM identifiers, `window.bento`, `__bento*` | Existing shells, host bridges and automation clients |
-| Storage keys, sync messages, file-picker IDs, package/bundle IDs | Persistent user data, collaboration sessions and installed app identities |
+| Storage keys, sync messages, file-picker IDs, installed package/bundle IDs | Persistent user data, collaboration sessions and installed app identities |
 | Cryptographic domain strings, keys and signature identities | Changing these would invalidate existing data or verification |
 | `bento.page`, upstream GitHub and plugin installation identifiers | Existing services and published artifacts; the rename does not move them |
 | `The Bento authors` | Existing copyright attribution |
@@ -22,6 +22,9 @@ guides. It preserves the following compatibility surface deliberately:
 The preferred scripting name is `window.bentoo`; `window.bento` remains a
 supported alias. A JSON example continues to use `"format": "bento/slides"`.
 These identifiers describe the compatible file format, not the visible brand.
+Private npm package names use `bentoo-*`; installed application identities stay
+compatible. Fresh interfaces default to English, with saved language choices
+retained across reloads.
 
 Each app's locale list comes from its i18n generator, with dash deriving its
 list from catalogs on disk. Update brand names in catalog **values**, preserve

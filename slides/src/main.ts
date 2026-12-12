@@ -312,6 +312,7 @@ dismissSplash()
 // Small scripting surface for tooling and automation: read/replace the
 // document model and serialize the full .bento.html file.
 ;(window as any).bento = {
+  get runtime() { return store.runtimeInfo },
   format: doc.format,
   /**
    * The LIVE document object, exactly as stored — including `collab`, the

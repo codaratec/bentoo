@@ -26,6 +26,9 @@ export const WORKFLOWS_DIR = '.github/workflows'
 /** Step lists that are not GitHub workflows: the check reads them (2026-11-28). */
 export const CHECKS_DIR = '.github/checks'
 export const ACTIONS_DIR = '.github/actions'
+// YAML permits either line ending. Windows checkouts must reach the same
+// registration assertions as GitHub's LF checkout, without relaxing them.
+const readCI = (path) => readFileSync(path, 'utf8').replaceAll('\r\n', '\n')
 
 export function ciFiles(root) {
   // the GitHub workflow(s) and the check files: both define steps that run
@@ -33,14 +36,14 @@ export function ciFiles(root) {
     const d = join(root, dir)
     return existsSync(d)
       ? readdirSync(d).filter((f) => /\.ya?ml$/.test(f)).sort()
-        .map((f) => ({ path: `${dir}/${f}`, text: readFileSync(join(d, f), 'utf8') }))
+        .map((f) => ({ path: `${dir}/${f}`, text: readCI(join(d, f)) }))
       : []
   })
   const adir = join(root, ACTIONS_DIR)
   const actions = existsSync(adir)
     ? readdirSync(adir).sort()
       .filter((d) => existsSync(join(adir, d, 'action.yml')))
-      .map((d) => ({ name: d, path: `${ACTIONS_DIR}/${d}/action.yml`, text: readFileSync(join(adir, d, 'action.yml'), 'utf8') }))
+      .map((d) => ({ name: d, path: `${ACTIONS_DIR}/${d}/action.yml`, text: readCI(join(adir, d, 'action.yml')) }))
     : []
   // `uses: ./.github/actions/<name>` from a workflow or from another action.
   const usesOf = (text) => [...text.matchAll(/^\s*(?:-\s+)?uses:\s*\.\/\.github\/actions\/([A-Za-z0-9._-]+)\s*$/gm)].map((m) => m[1])

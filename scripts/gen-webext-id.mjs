@@ -34,7 +34,7 @@ export function generate() {
     const f = todo.shift()
     if (seen.has(f)) continue
     seen.add(f)
-    const src = readFileSync(join(root, 'kernel/src', f), 'utf8')
+    const src = readFileSync(join(root, 'kernel/src', f), 'utf8').replaceAll('\r\n', '\n')
     for (const m of src.matchAll(VALUE_IMPORT)) todo.push(`${m[1]}.ts`)
     let js = stripTypeScriptTypes(src, { mode: 'strip' })
     // a type-only import vanishes; value imports point at the generated siblings
