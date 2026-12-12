@@ -74,7 +74,14 @@ fn linked(m: &fs::Metadata) -> bool {
         m.file_type().is_symlink()
     }
 }
-fn direct(path: &Path) -> io::Result<()> {
+pub(crate) fn direct(path: &Path) -> io::Result<()> {
+    checked_direct_path(path).map(|_| ())
+}
+
+/// Reconstruct only after checking each actual ancestor. A Windows verbatim
+/// spelling may contain slash-separated Normal components which Win32's open
+/// does not itself accept; never canonicalize first and hide a link or '..'.
+pub(crate) fn checked_direct_path(path: &Path) -> io::Result<PathBuf> {
     if !path.is_absolute() {
         return Err(invalid("deck assets require an absolute local path"));
     }
@@ -82,6 +89,25 @@ fn direct(path: &Path) -> io::Result<()> {
     for component in path.components() {
         if matches!(component, Component::ParentDir | Component::CurDir) {
             return Err(invalid("relative components in deck asset path"));
+        }
+        // Rust keeps '/' inside a Normal component after a Windows verbatim
+        // prefix. Win32 still resolves that separator; checking the whole
+        // component would miss an intermediate junction or hidden '..'.
+        #[cfg(windows)]
+        if let Component::Normal(name) = component {
+            let text = name
+                .to_str()
+                .ok_or_else(|| invalid("non-UTF8/WTF8 deck asset component"))?;
+            for part in text.split(['/', '\\']) {
+                if part.is_empty() || matches!(part, "." | "..") || part.contains(':') {
+                    return Err(invalid("non-normal deck asset component"));
+                }
+                current.push(part);
+                if linked(&fs::symlink_metadata(&current)?) {
+                    return Err(invalid("deck asset links and reparse points are forbidden"));
+                }
+            }
+            continue;
         }
         current.push(component);
         if matches!(component, Component::Prefix(_)) {
@@ -91,16 +117,16 @@ fn direct(path: &Path) -> io::Result<()> {
             return Err(invalid("deck asset links and reparse points are forbidden"));
         }
     }
-    Ok(())
+    Ok(current)
 }
 fn read(path: &Path, limit: u64) -> io::Result<Vec<u8>> {
-    direct(path)?;
-    let meta = fs::symlink_metadata(path)?;
+    let path = checked_direct_path(path)?;
+    let meta = fs::symlink_metadata(&path)?;
     if !meta.is_file() || meta.len() > limit {
         return Err(invalid("deck asset must be a bounded regular file"));
     }
     let mut bytes = vec![];
-    File::open(path)?.take(limit + 1).read_to_end(&mut bytes)?;
+    File::open(&path)?.take(limit + 1).read_to_end(&mut bytes)?;
     if bytes.len() as u64 > limit {
         return Err(invalid("deck asset grew beyond its budget"));
     }
@@ -549,20 +575,20 @@ fn create(path: &Path, bytes: &[u8]) -> io::Result<()> {
     f.write_all(bytes)?;
     f.sync_all()
 }
-struct Stage {
-    path: PathBuf,
+pub(crate) struct Stage {
+    pub(crate) path: PathBuf,
     parent: PathBuf,
     identity: DirectoryIdentity,
     nonce: Vec<u8>,
     _handle: File,
 }
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-struct DirectoryIdentity {
+pub(crate) struct DirectoryIdentity {
     volume: u64,
     id: [u8; 16],
 }
-fn directory_identity(path: &Path) -> io::Result<(File, DirectoryIdentity)> {
-    direct(path)?;
+pub(crate) fn directory_identity(path: &Path) -> io::Result<(File, DirectoryIdentity)> {
+    let path = checked_direct_path(path)?;
     let mut options = OpenOptions::new();
     options.read(true);
     #[cfg(windows)]
@@ -570,7 +596,7 @@ fn directory_identity(path: &Path) -> io::Result<(File, DirectoryIdentity)> {
         use std::os::windows::fs::OpenOptionsExt;
         options.custom_flags(0x02000000 | 0x00200000);
     }
-    let handle = options.open(path)?;
+    let handle = options.open(&path)?;
     if !handle.metadata()?.is_dir() || linked(&handle.metadata()?) {
         return Err(invalid("stage is not a direct directory"));
     }
@@ -641,7 +667,7 @@ fn directory_identity(path: &Path) -> io::Result<(File, DirectoryIdentity)> {
     }
 }
 impl Stage {
-    fn owned(&self) -> io::Result<()> {
+    pub(crate) fn owned(&self) -> io::Result<()> {
         if self.path.parent() != Some(self.parent.as_path())
             || !self
                 .path
@@ -659,7 +685,7 @@ impl Stage {
         }
         Ok(())
     }
-    fn publish(&self, target: &Path) -> io::Result<()> {
+    pub(crate) fn publish(&self, target: &Path) -> io::Result<()> {
         self.owned()?;
         if target.parent() != Some(self.parent.as_path()) {
             return Err(invalid("deck publication escaped its owned cache"));
@@ -749,7 +775,7 @@ impl Drop for Stage {
         }
     }
 }
-fn owned_stage(parent: &Path) -> io::Result<Stage> {
+pub(crate) fn owned_stage(parent: &Path) -> io::Result<Stage> {
     direct(parent)?;
     let path = parent.join(format!(".pending-{}", token()?));
     guestbook::private_dir(&path)?;
@@ -970,6 +996,17 @@ pub fn run(args: &[String], root: &Path) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    #[cfg(windows)]
+    fn decks_verbatim_components_check_each_real_ancestor_and_refuse_hidden_parents() {
+        let fixture = Fixture::new();
+        let canonical = fixture.path.canonicalize().unwrap();
+        fs::create_dir_all(canonical.join("parent").join("child")).unwrap();
+        let raw = |tail| PathBuf::from(format!("{}\\{tail}", canonical.display()));
+        directory_identity(&raw("parent/child")).unwrap();
+        assert!(directory_identity(&raw("parent/../parent/child")).is_err());
+        assert!(directory_identity(&raw("parent/./child")).is_err());
+    }
     fn root() -> PathBuf {
         Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../..")

@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: MIT
+import {parseHeaders,startServers,freePorts,releaseDir} from '__original_home_server';
+import {state,invoke} from './adapter.mjs';
+import data from './data.mjs';
+let checks=0,failures=0;
+const ok=value=>{checks++;if(!value)failures++};
+for(const[path,bytes]of Object.entries(data.files))state.files.set(path,new Uint8Array(bytes));
+const ports=await freePorts(3);
+ok(ports.length===3&&new Set(ports).size===3);
+const map=releaseDir('/release-dir');
+map.set('/releases/opener.html','<p>release</p>');
+const seen=[];
+const s=await startServers({dist:'/fixture',ports:{library:data.ports[0],frame:data.ports[1],release:data.ports[2]},files:map,onRequest:r=>seen.push({method:r.method,url:r.url,host:r.headers.host})});
+ok(s.library===data.origins[0]&&s.frame===data.origins[1]&&s.release===data.origins[2]);
+const servers=state.servers.slice(-3),responses=[];
+for(const row of data.rows)responses.push(await invoke(servers[row.site],row));
+state.files.set('/fixture/library/index.html',new TextEncoder().encode('hot bytes'));
+state.files.set('/fixture/library/_headers',new TextEncoder().encode('/\n  X-Deploy: hot\n'));
+responses.push(await invoke(servers[0],{method:'GET',url:'/',headers:{host:String(data.ports[0])}}));
+state.files.set('/fixture/frame/probe.html',new TextEncoder().encode('probe bytes'));
+responses.push(await invoke(servers[1],{method:'GET',url:'/probe.html',headers:{}}));
+map.set('/releases/slow.json',async req=>{await Promise.resolve();return req.method+' '+req.url});
+responses.push(await invoke(servers[2],{method:'PUT',url:'/releases/slow.json',headers:{}}));
+map.delete('/releases/slides/history.json');
+responses.push(await invoke(servers[2],{method:'GET',url:'/releases/slides/history.json',headers:{}}));
+const parsed=parseHeaders('  Orphan: ignored\r\n/*\r\n  X-Test: a\r\n\ufeffX-Other: b\r\n/index.html\r\n  x-TEST: c\r\n  X-Test: d\r\n');
+const parserResults=data.parserInputs.map(parseHeaders);
+// This last case documents an intentional refusal, separately from parity.
+state.files.set('/fixture/library/_headers',new TextEncoder().encode('/*\n  __proto__: x\n  Constructor: x\n  CONSTRUCTOR: y\n'));
+const reserved=await invoke(servers[0],{method:'GET',url:'/',headers:{}});
+await s.close();
+ok(servers.every(server=>server.closed)&&seen.length===data.rows.length+5);
+__bentooDone({checks,failures,responses,parsed,parserResults,reserved,seen,reads:state.reads});
