@@ -49,7 +49,8 @@
 // same findings and the same single undo checkpoint. The xlsx path has no such
 // shared function to borrow (main.ts's lives inside its file picker), so it is
 // spelled out below.
-import { importXlsx, installNames } from './xlsx.ts'
+import { importXlsx, installNames, installXlsxAssets } from './xlsx.ts'
+import { xlsxErrorMessage } from './xlsx-error.ts'
 import { parseDoc } from './model.ts'
 import { swapWorkbook, type WorkbookHost } from './recovery.ts'
 import { adoptFileHandle, hasFileHandle, isBodySealed } from '../../kernel/src/save.ts'
@@ -238,7 +239,7 @@ async function handleDrop(host: DropHost, ev: DragEvent): Promise<void> {
     // workbook on screen — the message says which file failed, because by now
     // the drag is over and the user has nothing else to go on.
     host.notice(t('“{name}” could not be opened. {why}',
-      { name, why: e instanceof Error ? e.message : String(e) }))
+      { name, why: kind === 'xlsx' ? xlsxErrorMessage(e) : e instanceof Error ? e.message : String(e) }))
   }
 }
 
@@ -264,6 +265,7 @@ async function openXlsx(host: DropHost, file: File): Promise<void> {
   }
   host.store.doc.sheets.push(...r.sheets)
   installNames(host.store.doc, r.names)
+  installXlsxAssets(host.store.doc, r)
   host.store.replaceDoc(host.store.doc)
   host.showSheet(r.sheets[0].id)
   // The array, unflattened. One bullet per finding, the same as the menu path.

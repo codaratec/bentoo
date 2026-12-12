@@ -24,6 +24,8 @@ import { isTemporal } from './datetime.ts'
 import type { CanvasCell, CanvasSheet, CellOverride, Column, ColumnType, Sheet, TableSheet } from './model.ts'
 import { appearanceCss } from './cellfmt.ts'
 import { colW } from './model.ts'
+import { replacementOverride as replaceCellFormula, hasContentOverride as hasCellContentsOverride } from './cellcontents.ts'
+
 import { readCell, type Patch, type Store } from './store.ts'
 import { recalc, isErr, type Vec } from './formula.ts'
 import {
@@ -54,6 +56,7 @@ import {
   DROPDOWN_HTML, INVALID_CLASS, canvasRuleAt, canvasRules, closeListMenu, columnRule,
   hasDropdown, listOptions, openListMenu, violationOf, type DataRule,
 } from './datavalid.ts'
+
 
 /**
  * Row height, in px — SPREADSHEET density, not web-table density.
@@ -1579,8 +1582,9 @@ export class Grid {
           // instead" — so it is marked, here, with the same ring a validation
           // rule draws and a title that says what the number did.
           const why = rule ? violationOf(rule, v) : mistypedWhy(c, v)
-          const dvCls = (why !== null ? ` ${INVALID_CLASS}` : '') + (rule && hasDropdown(rule) ? ' dv-list' : '')
-          const dvArrow = rule && hasDropdown(rule) ? DROPDOWN_HTML : ''
+          const editableList = rule && hasDropdown(rule) && !c.formula
+          const dvCls = (why !== null ? ` ${INVALID_CLASS}` : '') + (editableList ? ' dv-list' : '')
+          const dvArrow = editableList ? DROPDOWN_HTML : ''
           const dvTitle = why !== null ? ` title="${esc(why)}"` : ''
           return `<div class="dg-cell${note}${bad}${inSel ? ' dg-sel' : ''}${isCursor ? ' dg-cursor' : ''}${hit}${fz.cls}${dvCls}"${dvTitle} ` +
             `role="gridcell" aria-colindex="${ariaColIndex(ci)}" aria-selected="${inSel}" ` +
@@ -1906,52 +1910,36 @@ export class Grid {
     const vis = cols(s)
     const patches: Patch[] = [...extra]
     const byCol = new Map<string, { rids: number[]; v: unknown[] }>()
+    const keys: string[] = [], overrides: Array<CellOverride | null> = []
     block.forEach((line, dr) => {
       line.forEach((val, dc) => {
         const c = vis[ci + dc]
         if (!c || c.formula) return          // a computed column is defined by
         const rid = ridAt(this.store, s, row + dr)  // its expression, not by a paste
         if (rid < 0) return
+        const key = `${c.id}:${rid}`, had = s.cells?.[key]
+        if (hasCellContentsOverride(had)) {
+          keys.push(key); overrides.push(replaceCellFormula(had))
+        }
         const e = byCol.get(c.id) ?? { rids: [], v: [] }
         e.rids.push(rid); e.v.push(val)
         byCol.set(c.id, e)
       })
     })
     for (const [col, e] of byCol) patches.push({ op: 'setCells', sheet: s.id, col, rids: e.rids, v: e.v })
+    if (keys.length) patches.push({ op: 'setOverrides', sheet: s.id, keys, v: overrides, dropEmpty: true })
     if (patches.length) this.store.commit(patches)
   }
 
   /** Clear every selected cell — one undo step, formula COLUMNS untouched. */
   clearSelection(): void {
     if (this.canvas) { this.clearCanvasSelection(); return }
-    const s = this.sheet
     const b = this.sel.bounds()
     const block: unknown[][] = []
     for (let r = b.top; r <= b.bottom; r++) block.push(new Array(b.right - b.left + 1).fill(null))
-    // Clearing a cell has to drop its FORMULA too, not just blank the stored
-    // value underneath it. Writing nulls alone left the formula in place and it
-    // simply recomputed, so a cut appeared to do nothing and Delete on a
-    // formula cell was a no-op.
-    const keys: string[] = []
-    const overs: Array<Record<string, unknown> | null> = []
-    const vis = cols(s)
-    for (let r = b.top; r <= b.bottom; r++) {
-      for (let c = b.left; c <= b.right; c++) {
-        const col = vis[c]
-        if (!col) continue
-        const rid = ridAt(this.store, s, r)
-        const key = `${col.id}:${rid}`
-        const had = s.cells?.[key]
-        if (had?.f === undefined) continue
-        const { f: _f, ...rest } = had
-        keys.push(key)
-        overs.push(Object.keys(rest).length ? rest : null)
-      }
-    }
-    // ONE commit, so one ⌘Z puts back both the values and the formulas.
-    this.writeBlock(b.top, b.left, block, keys.length
-      ? [{ op: 'setOverrides', sheet: s.id, keys, v: overs as never, dropEmpty: true }]
-      : [])
+    // writeBlock drops both live and preserved Excel formulas in the same
+    // commit, so one undo restores their source, values and formatting.
+    this.writeBlock(b.top, b.left, block)
   }
 
   /**
@@ -2205,17 +2193,16 @@ export class Grid {
           const dRow = cut ? 0 : dataRow(s, rid) - (srcTop + dr)
           const dColIdx = cut ? 0 : s.columns.findIndex((x) => x.id === c.id) - (srcLeft + dc)
           keys.push(key)
-          overs.push({ ...(s.cells?.[key] ?? {}), f: translateCellFormula(cellv.f, dRow, dColIdx) })
+          overs.push(replaceCellFormula(s.cells?.[key], translateCellFormula(cellv.f, dRow, dColIdx)))
         } else {
           const e = byCol.get(c.id) ?? { rids: [], v: [] }
           e.rids.push(rid); e.v.push(cellv.v)
           byCol.set(c.id, e)
           // pasting a plain value over a formula cell must REMOVE the formula
           const had = s.cells?.[key]
-          if (had?.f !== undefined) {
-            const { f: _f, ...rest } = had
+          if (hasCellContentsOverride(had)) {
             keys.push(key)
-            overs.push(Object.keys(rest).length ? rest : null)
+            overs.push(replaceCellFormula(had))
           }
         }
       })
@@ -2371,7 +2358,7 @@ export class Grid {
           const srcRid = ridAt(this.store, s, b.top + (cell.src ?? 0))
           const dRow = dataRow(s, rid) - dataRow(s, srcRid)
           keys.push(key)
-          overs.push({ ...(s.cells?.[key] ?? {}), f: translateCellFormula(cell.f, dRow, 0) })
+          overs.push(replaceCellFormula(s.cells?.[key], translateCellFormula(cell.f, dRow, 0)))
           continue
         }
         // THE LAST GATE. An error is a computed thing and has no business in
@@ -2383,10 +2370,9 @@ export class Grid {
         byCol.set(col.id, e)
         // filling a plain value over a formula cell removes the formula
         const had = s.cells?.[key]
-        if (had?.f !== undefined) {
-          const { f: _f, ...rest } = had
+        if (hasCellContentsOverride(had)) {
           keys.push(key)
-          overs.push(Object.keys(rest).length ? rest : null)
+          overs.push(replaceCellFormula(had))
         }
       }
     }
@@ -3330,7 +3316,7 @@ export class Grid {
         const colId = cell.dataset.col
         const rid = Number(cell.parentElement?.dataset.rid)
         const col = s.columns.find((c) => c.id === colId)
-        if (!col || !Number.isFinite(rid) || rid < 0) return
+        if (!col || col.formula || !Number.isFinite(rid) || rid < 0) return
         const rule = columnRule(col)
         if (!rule) return
         openListMenu({
@@ -3338,13 +3324,17 @@ export class Grid {
           options: listOptions(rule),
           current: readCell(s.data[col.id], dataRow(s, rid)),
           onPick: (v) => {
+            if (col.formula || this.store.readOnly) return
             // Through `coerceForColumn`, exactly as a typed entry is: a list on
             // a number column stores numbers, or the dropdown would be the one
             // door into the sheet that writes the wrong type.
-            this.store.commit({
+            const patches: Patch[] = [{
               op: 'setCells', sheet: s.id, col: col.id, rids: [rid],
               v: [coerceForColumn(v, col.type)],
-            })
+            }]
+            const key = `${col.id}:${rid}`, had = s.cells?.[key]
+            if (hasCellContentsOverride(had)) patches.push({ op: 'setOverrides', sheet: s.id, keys: [key], v: [replaceCellFormula(had)], dropEmpty: true })
+            this.store.commit(patches)
             this.paint(); this.announce()
           },
         })
@@ -3850,7 +3840,7 @@ export class Grid {
           // the document holds the expression and the number is derived, so a
           // file can never carry a result that disagrees with its own formula.
           this.store.runEdit(key, {
-            op: 'setOverrides', sheet: s.id, keys: [key], v: [{ ...had, f: text }],
+            op: 'setOverrides', sheet: s.id, keys: [key], v: [replaceCellFormula(had, text)],
           })
         } else {
           const v = coerceForColumn(text, col.type)
@@ -3859,11 +3849,10 @@ export class Grid {
           ]
           // Typing over a formula REMOVES it. Leaving `f` in place would show
           // the typed number for one paint and then quietly recompute over it.
-          if (had?.f !== undefined) {
-            const { f: _f, ...rest } = had
+          if (hasCellContentsOverride(had)) {
             patches.push({
               op: 'setOverrides', sheet: s.id, keys: [key],
-              v: [Object.keys(rest).length ? rest : null], dropEmpty: true,
+              v: [replaceCellFormula(had)], dropEmpty: true,
             })
           }
           this.store.runEdit(key, patches)
