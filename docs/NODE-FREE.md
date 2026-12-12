@@ -160,9 +160,52 @@ the strict audit is expected to fail until those contracts are replaced.
 The next native testing increment adds `bentoo test-scripts --all`: the original
 spaces calculation, dash formula/filter/pivot and type math/layout/block/toc/
 citation rigs run unchanged under a Rust driver, native esbuild and isolated
-Chrome module workers. All nine passed their 777 assertions with Node commands
+Chrome module workers. The preview/encryption rig adds 28 original assertions,
+for ten rigs and 805 assertions. All ten passed with Node commands
 shadowed by denial executables. A Chrome driver control verifies that a failed
 original assertion, process exit, thrown or asynchronous error, forbidden
 network attempt, repeated result and zero assertions cannot report success.
 These source rigs still use TypeScript as browser test code; no Node runtime is
 needed. Remaining rigs and affected-check/sweep scheduling remain open work.
+
+`bentoo ci-catalog --check` now parses the actual workflow/check lists and
+recursive composite actions using Rust YAML. It preserves matrix variants,
+environment/defaults, source chains, providers, script dependencies and shards.
+All 614 historical rigs have registrations and one fastest tier; 2,912
+registration assertions pass. The original JavaScript tier policy also runs in
+Chrome as a differential oracle: 723 legacy command steps plus 82 boundary
+cases, 10,704 assertions with no mismatch. These prove registration and
+classification; the report explicitly records legacy commands as unexecuted.
+Ignored installed dependencies are excluded before resolving imports, while
+links at actual source/script/action paths remain refused.
+
+`bentoo derive-pins --shell PATH --out pins.json` ports the real save/download,
+identity-preserving reopen and pinned-CSP browser phases. Its complete native
+gate1 scanner is held to the existing served/held/ambiguous corpus and frozen
+real releases, with exact raw hashes and UTF-16 source coordinates. A fresh
+profile and rejecting Rust proxy isolate each phase, including popup/worker
+requests. Only successful current-release proofs write pins. Explicit historic
+mode retains the backfill allowances. `bentoo pins-check --file PATH --pins PATH`
+checks every code and executable block against one release's pins.
+
+Form, talk and mail now register fixed-style title cards for saved-file
+previews, completing the adapters the strict pins gate requires. Cards use text
+nodes, include no form responses/messages/email body, and retain the existing
+kernel encryption veto, safe-markup check and parser-time preview remover.
+
+Final verification of this increment on Windows, 2026-12-02: 153 ordinary CLI
+tests and seven explicit Chrome/freshness integration tests passed (160
+distinct tests), along with fmt and strict Clippy. All eight source builds,
+semantic typechecks, receipt/shell checks and independent WASM boundaries passed.
+The eight real-save/CSP proofs exercised 194 trusted UI clicks with two designed
+loader refusals per app, no unexpected refusals and no page errors. Three
+JavaScript-disabled preview screenshots were rendered and visually inspected.
+The 805 original source assertions, 9,727 Wasmi assertions, 10,704 tier oracle
+assertions and 2,912 registration assertions passed. The CLI's failed-derive
+output sentinel remained unchanged. Real Nginx served the refreshed static
+export, and all eight HTTP browser flows, including DOCX import and XLSX/XLSM
+retention/export, passed. Node/npm/npx denial fixtures recorded no invocation.
+
+The full Node-removal goal remains incomplete: the strict audit still reports
+the retained legacy execution paths. No historical rig was removed or weakened,
+no real signing key was accessed, and no release or remote publication occurred.

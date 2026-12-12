@@ -297,3 +297,79 @@ fn pins_browser_actual_eight_apps_save_and_boot() {
         );
     }
 }
+
+#[test]
+#[ignore = "requires Chrome and built apps; set BENTOO_PINS_ROOT for static preview checks"]
+fn pins_browser_title_cards_render_without_scripts() {
+    let root = PathBuf::from(std::env::var_os("BENTOO_PINS_ROOT").expect("set BENTOO_PINS_ROOT"));
+    let work = Work::new().unwrap();
+    let proxy = http::Server::deny().unwrap();
+    let browser = Browser::launch_with_proxy(&proxy.addr).unwrap();
+    let screenshots = root.join("tools/bentoo-cli/.cache/screenshots");
+    fs::create_dir_all(&screenshots).unwrap();
+    for app in ["form", "talk", "mail"] {
+        let proof = saved_by(
+            &root.join(format!("{app}/dist-single/bentoo_{app}.bento.html")),
+            false,
+        )
+        .unwrap();
+        let blocks = release_pins::scan_blocks(&proof.html);
+        let document: Value = serde_json::from_str(
+            blocks
+                .iter()
+                .find(|b| b.id.as_deref() == Some("bento-doc"))
+                .unwrap()
+                .text,
+        )
+        .unwrap();
+        let path = work.path.join(format!("{app}.html"));
+        fs::write(&path, proof.html.as_bytes()).unwrap();
+        let mut page = browser.page().unwrap();
+        prepare(&mut page).unwrap();
+        page.command(
+            "Emulation.setScriptExecutionDisabled",
+            json!({"value":true}),
+        )
+        .unwrap();
+        page.command("Page.navigate", json!({"url":file_url(&path).unwrap()}))
+            .unwrap();
+        page.wait("document.readyState==='complete'").unwrap();
+        let state=page.evaluate("(()=>{const p=document.querySelector('div[data-bento-preview]');const c=p?.firstElementChild;return{count:document.querySelectorAll('[data-bento-preview]').length,text:p?.textContent,title:p?.querySelector('h1')?.textContent,plain:p?.querySelectorAll('script,img,iframe,input').length,visible:!!document.elementFromPoint(innerWidth/2,innerHeight/2)?.closest('[data-bento-preview]'),position:c&&getComputedStyle(c).position,live:!!window.bento}})()").unwrap();
+        assert_eq!(
+            state["count"], 2,
+            "{app}: static preview and remover remain when scripts are disabled"
+        );
+        assert_eq!(
+            state["plain"], 0,
+            "{app}: title card must contain only text and fixed styling"
+        );
+        assert_eq!(
+            state["visible"], true,
+            "{app}: title card must cover the boot splash"
+        );
+        assert_eq!(state["position"], "fixed");
+        assert_eq!(
+            state["live"], false,
+            "{app}: scripting must actually be disabled"
+        );
+        let title = document["title"].as_str().unwrap();
+        // Current fixtures have short titles; the renderer caps arbitrary titles at 200 UTF-16 units.
+        assert!(title.encode_utf16().count() < 200);
+        assert_eq!(state["title"], title);
+        assert_eq!(
+            state["text"],
+            format!("bentoo/{app}{title}"),
+            "responses and message bodies must not appear in title cards"
+        );
+        let shot = page
+            .command("Page.captureScreenshot", json!({"format":"png"}))
+            .unwrap();
+        fs::write(
+            screenshots.join(format!("{app}-static-preview.png")),
+            STANDARD.decode(shot["data"].as_str().unwrap()).unwrap(),
+        )
+        .unwrap();
+        page.command("Page.close", json!({})).unwrap();
+    }
+    proxy.denied().unwrap();
+}

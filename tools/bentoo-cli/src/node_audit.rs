@@ -109,6 +109,7 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
         "scripts/test-runtime-isolation.mjs".to_string(),
     ];
     native.extend(crate::script_tests::available_sources());
+    native.push("scripts/test-ci-registered.ts".into());
     Ok(
         json!({"format":1,"goal":"no Node in build, test, CI or release workflows","complete":false,"ci_scan_clear":remaining==0&&actions.is_empty(),"scope":"static CI inventory, not a transitive execution proof; full historical runner and release orchestration are still pending","workflow_files":paths.len(),"legacy_command_lines":remaining,"javascript_or_unreviewed_actions":actions.len(),"registered_legacy_test_rigs":rigs.len(),"native_equivalents_available":native,"commands":commands,"actions":actions,"legacy_test_rigs":rigs,"remaining_areas":["historical regression collection and affected-check/sweep planner","release/site/gallery orchestration","host/server development workflows"]}),
     )

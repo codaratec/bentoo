@@ -29,20 +29,34 @@ ports three foundational rigs; the historical full collection remains separate.
 `node-audit --json` lists that remaining migration work; `--strict` fails while
 full regression/release orchestration remains unfinished.
 
-`test-scripts --all` runs nine original pure TypeScript regression rigs (777
+`test-scripts --all` runs ten original pure TypeScript regression rigs (805
 assertions) in isolated Chrome module workers, bundled by native esbuild and
 driven by Rust CDP. `--list` names the supported rigs; `--test type-math` selects
 one. Assertions and fixtures come from the existing scripts unchanged. Worker
 exceptions, process exit, empty/repeated completion and forbidden network
 capabilities fail the run. The narrow CSS import hook is resolved at bundle
 time; unsupported Node imports fail. Reports go to the ignored native cache.
-This covers selected original rigs, not the complete historical collection.
+The preview rig retains its encryption veto, hostile markup and historical
+PBKDF2 envelope assertions. This covers selected original rigs, not the complete
+historical collection.
 
 Native offline artifact commands are `sign-payload`, `sign-release`,
 `sign-history`, `sign-packs`, `verify-signature`, `pack-list`, `pack-index-check`,
 `history-next` and `history-validate`. Use their `--help` for file options.
 Signing always requires an explicit key path; these commands never publish or
 perform the maintainer's complete release workflow.
+
+`ci-catalog --check` checks all historical CI registrations and tiers using Rust
+YAML parsing; `--json --out report.json` exports jobs, matrix/composite origins,
+providers and explicit unexecuted statuses. It runs no historical commands.
+`derive-pins --shell slides/dist-single/bentoo_slides.bento.html --out pins.json`
+performs real Ctrl+S download, identity-preserving reopen and pinned-CSP UI
+checks in fresh Chrome profiles. A Rust rejecting proxy covers child windows
+and workers. Pins are written only after success. `--historic` retains the
+old-release backfill allowances; new releases use the strict default.
+`pins-check --file saved.html --pins pins.json` checks every block with the full
+native gate1 scanner. These are local proof/artifact tools; publication and
+affected-check/sweep orchestration remain migration work.
 
 Build a standalone executable once, then run it without a Rust installation:
 

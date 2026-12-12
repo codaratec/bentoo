@@ -135,7 +135,7 @@ fn derived_pins_match_the_existing_exact_signed_pin_values() {
     let p = derive_pins(&historic, &historic, true).unwrap();
     assert!(p.remover.is_none());
     assert_eq!(p.script_src.len(), 1);
-    let policy = host_policy(&pins, "'none'");
+    let policy = host_policy(&pins, "'none'").unwrap();
     assert!(policy.contains("'wasm-unsafe-eval'"));
     assert!(!policy.contains("'unsafe-eval'"));
     assert!(policy.contains("worker-src 'none'"));
@@ -318,4 +318,37 @@ fn raw_text_crlf_attributes_and_every_injected_execution_position_are_preserved_
             .contains("</scriptx>")
     );
     assert!(check_against_pins(&saved, &pins).is_empty());
+}
+
+#[test]
+fn external_pins_cannot_inject_or_desynchronize_csp_hashes() {
+    let pins = derive_pins(
+        &fixture("served/genuine-1.0.0-shell.html"),
+        &fixture("served/genuine-1.0.0.html"),
+        false,
+    )
+    .unwrap();
+    assert!(pins.validate().is_ok());
+    assert_eq!(Pins::from_json(&pins.to_json()).unwrap(), pins);
+    for attack in [
+        "sha256-x' 'unsafe-eval",
+        "sha256-AAAA",
+        "",
+        "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+    ] {
+        let mut changed = pins.clone();
+        changed.script_src[0] = attack.into();
+        assert!(changed.validate().is_err());
+        assert!(Pins::from_json(&changed.to_json()).is_err());
+        assert!(host_policy(&changed, "'none'").is_err());
+    }
+    let mut changed = pins.clone();
+    changed.loader = changed.loader.to_ascii_uppercase();
+    assert!(Pins::from_json(&changed.to_json()).is_err());
+    let mut changed = pins.clone();
+    changed.script_src.reverse();
+    assert!(Pins::from_json(&changed.to_json()).is_err());
+    let mut changed = pins;
+    changed.remover = None;
+    assert!(Pins::from_json(&changed.to_json()).is_err());
 }
