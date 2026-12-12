@@ -2,6 +2,7 @@
 //! Exact Cargo/libtest contracts over fresh, sealed native test executables.
 mod build;
 mod environment;
+mod failure;
 mod gate_tools;
 mod gates;
 mod policy;
@@ -194,12 +195,7 @@ fn child(
     let out =
         crate::check_runner::test_child(&executable, args, &cwd, env, log, 45 * 60 * 1000, cancel)?;
     if out.status != crate::check_runner::Status::Passed || out.code != Some(0) {
-        return Err(invalid(format!(
-            "native test child did not pass ({:?}, {:?}); inspect {}",
-            out.status,
-            out.code,
-            log.display()
-        )));
+        return Err(failure::child_error(&out, log));
     }
     Ok(out)
 }
