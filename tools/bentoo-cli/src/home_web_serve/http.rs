@@ -130,7 +130,10 @@ impl Drop for Server {
     }
 }
 
-fn request(stream: &mut TcpStream, site: Site) -> io::Result<(RequestObservation, usize, Instant)> {
+pub(super) fn request(
+    stream: &mut TcpStream,
+    site: Site,
+) -> io::Result<(RequestObservation, usize, Instant)> {
     stream.set_read_timeout(Some(Duration::from_millis(100)))?;
     stream.set_write_timeout(Some(Duration::from_secs(3)))?;
     let mut data = vec![];
@@ -245,7 +248,11 @@ fn request(stream: &mut TcpStream, site: Site) -> io::Result<(RequestObservation
         deadline,
     ))
 }
-fn drain_body(stream: &mut TcpStream, mut remaining: usize, deadline: Instant) -> io::Result<()> {
+pub(super) fn drain_body(
+    stream: &mut TcpStream,
+    mut remaining: usize,
+    deadline: Instant,
+) -> io::Result<()> {
     let mut chunk = [0; 2048];
     while remaining > 0 {
         if Instant::now() >= deadline {
@@ -476,7 +483,7 @@ fn content_type(path: &str) -> &'static str {
         _ => "application/octet-stream",
     }
 }
-fn respond(
+pub(super) fn respond(
     stream: &mut TcpStream,
     status: u16,
     headers: &Headers,

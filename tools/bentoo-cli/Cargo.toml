@@ -19,6 +19,11 @@ serde_json = { version = "=1.0.154", features = ["preserve_order", "float_roundt
 serde = { version = "=1.0.228", features = ["derive"] }
 serde_yaml_ng = "=0.10.0"
 sha2 = "=0.10.9"
+swc_ts_fast_strip = { version = "=52.0.0", default-features = false }
+swc_common = { version = "=23.0.0", default-features = false }
+swc_ecma_parser = { version = "=41.0.0", default-features = false, features = ["typescript"] }
+swc_ecma_ast = { version = "=25.0.0", default-features = false }
+swc_ecma_visit = { version = "=25.0.0", default-features = false }
 tar = "=0.4.46"
 tungstenite = "=0.28.0"
 wasmi = "=0.46.0"

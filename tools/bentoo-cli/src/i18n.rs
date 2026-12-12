@@ -1041,11 +1041,12 @@ pub fn generate(root: &Path, app: Option<&str>, check: bool) -> io::Result<Vec<I
         let output = if app == "slides" {
             let groups = constant(&script, "GROUPS")?;
             let everything = keys.join("")
-                + &catalogs
+                + catalogs
                     .iter()
                     .flat_map(|catalog| catalog.values())
                     .filter_map(Value::as_str)
-                    .collect::<String>();
+                    .collect::<String>()
+                    .as_str();
             let free = strings(&constant(&script, "free")?)?
                 .into_iter()
                 .filter(|separator| !everything.contains(separator))

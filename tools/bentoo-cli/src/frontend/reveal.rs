@@ -26,18 +26,18 @@ fn stub(body: String) -> String {
 fn stubs() -> BTreeMap<&'static str, String> {
     BTreeMap::from([
         ("controllers/autoanimate.js", stub(noop(&["run", "reset"]))),
-        ("controllers/scrollview.js", stub("isActive(){return false}".to_string() + &noop(&["activate", "deactivate", "layout", "toggle", "next", "prev", "getSlideByIndices", "scrollToSlide"]))),
-        ("controllers/printview.js", stub("isActive(){return false}".to_string() + &noop(&["activate"]))),
+        ("controllers/scrollview.js", stub("isActive(){return false}".to_string() + noop(&["activate", "deactivate", "layout", "toggle", "next", "prev", "getSlideByIndices", "scrollToSlide"]).as_str())),
+        ("controllers/printview.js", stub("isActive(){return false}".to_string() + noop(&["activate"]).as_str())),
         ("controllers/touch.js", stub(noop(&["bind", "unbind"]))),
-        ("controllers/notes.js", stub("getSlideNotes(){return null}isSpeakerNotesWindow(){return false}".to_string() + &noop(&["configure", "render", "update", "updateVisibility", "destroy"]))),
+        ("controllers/notes.js", stub("getSlideNotes(){return null}isSpeakerNotesWindow(){return false}".to_string() + noop(&["configure", "render", "update", "updateVisibility", "destroy"]).as_str())),
         ("controllers/location.js", stub(concat!(
             "getIndicesFromHash(s=window.location.hash,o={}){const b=s.replace(/^#\\/?/,\"\").split(\"/\");if(!/^[0-9]*$/.test(b[0]))return null;const k=o.oneBasedIndex?1:0;return{h:parseInt(b[0],10)-k||0,v:parseInt(b[1],10)-k||0}}",
             "readURL(){const R=this.Reveal,c=R.getIndices(),n=this.getIndicesFromHash();n?(n.h!==c.h||n.v!==c.v)&&R.slide(n.h,n.v):R.slide(c.h||0,c.v||0)}getHash(){return\"/\"}",
             "bind(){this.h=this.h||(()=>this.readURL());window.addEventListener(\"hashchange\",this.h)}unbind(){window.removeEventListener(\"hashchange\",this.h)}writeURL(){}"
         ).into())),
-        ("controllers/backgrounds.js", stub("element=Object.assign(document.createElement(\"div\"),{className:\"backgrounds\",hidden:true});".to_string() + &noop(&["render", "create", "sync", "update", "updateParallax", "destroy", "bubbleSlideContrastClassToElement"]))),
-        ("controllers/fragments.js", stub("sort(){return[]}sync(){return[]}update(){return{shown:[],hidden:[]}}goto(){return false}next(){return false}prev(){return false}availableRoutes(){return{prev:false,next:false}}".to_string() + &noop(&["configure", "sortAll"]))),
-        ("controllers/plugins.js", stub("load(){return Promise.resolve()}hasPlugin(){return false}getRegisteredPlugins(){return{}}".to_string() + &noop(&["destroy", "registerPlugin", "getPlugin"]))),
+        ("controllers/backgrounds.js", stub("element=Object.assign(document.createElement(\"div\"),{className:\"backgrounds\",hidden:true});".to_string() + noop(&["render", "create", "sync", "update", "updateParallax", "destroy", "bubbleSlideContrastClassToElement"]).as_str())),
+        ("controllers/fragments.js", stub("sort(){return[]}sync(){return[]}update(){return{shown:[],hidden:[]}}goto(){return false}next(){return false}prev(){return false}availableRoutes(){return{prev:false,next:false}}".to_string() + noop(&["configure", "sortAll"]).as_str())),
+        ("controllers/plugins.js", stub("load(){return Promise.resolve()}hasPlugin(){return false}getRegisteredPlugins(){return{}}".to_string() + noop(&["destroy", "registerPlugin", "getPlugin"]).as_str())),
         ("controllers/overlay.js", stub(concat!(
             "isOpen(){return!!this.dom}getState(){return{}}destroy(){this.close()}close(){if(!this.dom)return false;this.dom.remove();this.dom=null;this.Reveal.dispatchEvent({type:\"closeoverlay\"});return true}",
             "toggleHelp(o){(typeof o==\"boolean\"?o:!this.dom)?this.showHelp():this.close()}showHelp(){const R=this.Reveal;if(!R.getConfig().help)return;this.close();",

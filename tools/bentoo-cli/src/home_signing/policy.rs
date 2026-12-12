@@ -174,7 +174,9 @@ pub(crate) fn next_served_typed(
             || held["v"] != SERVED_V
             || safe_integer(&held["serial"]).is_none()
         {
-            return Err(refused(format!("the held release list is not a v1 {type_id} list")));
+            return Err(refused(format!(
+                "the held release list is not a v1 {type_id} list"
+            )));
         }
         let older = held["releases"]
             .as_array()
