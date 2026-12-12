@@ -24,7 +24,11 @@ const AUTHORITIES: [(&str, &str); 7] = [
     ),
     (
         "home/webext/src/tripwire-judge.js",
-        "648679500ce37af0c8dc3482c0e6a096b64fa9779b278657a2c742c4ab823213",
+        "0dfdbfa79b4d0d5a5a2487dca016860508690010e0591a9ac2bd9773003a8b04",
+    ),
+    (
+        "home/webext/src/release.js",
+        "b9288d0c28e679394d6d4ae776d2a3f06c01b247931562f7c692844aac980c37",
     ),
     (
         "home/webext/src/release.js",

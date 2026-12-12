@@ -21,7 +21,6 @@ use std::{
 const MAX_ARTIFACT: usize = 16 * 1024 * 1024;
 const MAX_BATCH: usize = 128 * 1024 * 1024;
 const MAX_SCRIPTS: usize = 512;
-const MAX_PROTECTED: usize = 4096;
 const MAX_HISTORY_BYTES: u64 = 512 * 1024 * 1024;
 const MAX_HISTORY_ENTRIES: usize = 4096;
 const MAX_GENERATIONS: usize = 128;
@@ -113,7 +112,11 @@ fn create_directory(
     parent.check()?;
     let path = parent.path().join(name);
     #[cfg(windows)]
-    fs::create_dir(&path)?;
+    if private {
+        crate::guestbook::private_dir(&path)?;
+    } else {
+        fs::create_dir(&path)?;
+    }
     #[cfg(target_os = "linux")]
     linux::mkdir(parent, name, private)?;
     #[cfg(not(any(windows, target_os = "linux")))]
@@ -123,15 +126,6 @@ fn create_directory(
     ));
     parent.check()?;
     let directory = native_file_ops::hold_directory(&path)?;
-    // Pin the newly-created child itself BEFORE a path-based ACL command.
-    // Its held Windows handle/ancestor chain denies rename/delete; if it was
-    // replaced by a reparse object before the open, holding fails with no ACL
-    // operation performed on that object or an external destination.
-    #[cfg(windows)]
-    if private {
-        crate::guestbook::protect_private_dir(directory.path())?;
-        directory.check()?;
-    }
     sync_directory(&directory)?;
     sync_directory(parent)?;
     Ok(directory)
@@ -190,7 +184,7 @@ struct Protected {
     id: FileIdentity,
 }
 fn protected_inputs(paths: &[PathBuf]) -> io::Result<Vec<Protected>> {
-    if paths.len() > MAX_PROTECTED {
+    if paths.len() > MAX_SCRIPTS {
         return Err(invalid("too many protected artifact inputs"));
     }
     paths
@@ -417,11 +411,6 @@ pub fn write_artifact(
     };
     let history = ensure_directory(&history_path)?;
     outside_history(&output, &history)?;
-    // Fresh output must obey the same retained-evidence volume contract as
-    // repeat output; otherwise its first write succeeds but a later update
-    // cannot retain the actual displaced object. Explicit --backup-dir can
-    // select a local archive on the output volume.
-    native_file_ops::check_same_volume(output.handle(), history.handle())?;
     let lock = owned_lock(&history)?;
     let additional =
         (bytes.len() * 2 + expected_prior.map_or(0, <[u8]>::len) * 2 + MAX_INTENT) as u64;
