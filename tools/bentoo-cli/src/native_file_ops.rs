@@ -544,6 +544,9 @@ impl HeldFile {
     }
 }
 fn held(path: &Path, lock: bool) -> io::Result<HeldFile> {
+    if !cfg!(any(windows, target_os = "linux")) {
+        return Err(unsupported());
+    }
     let path = normalize(path)?;
     let parent = parent(&path)?;
     let file = open_file(&parent, path.file_name().unwrap(), lock)?;
@@ -936,6 +939,34 @@ mod linux {
 #[cfg(all(test, windows))]
 #[path = "native_file_ops/in_place_tests.rs"]
 mod in_place_tests;
-#[cfg(test)]
+#[cfg(all(test, any(windows, target_os = "linux")))]
 #[path = "native_file_ops/tests.rs"]
 mod tests;
+
+#[cfg(all(test, not(any(windows, target_os = "linux"))))]
+mod unsupported_tests {
+    use super::*;
+
+    #[test]
+    fn native_file_operations_unreviewed_platform_refuses_before_io() {
+        let source = Path::new("/bentoo-absent-native-file-ops/source");
+        let target = Path::new("/bentoo-absent-native-file-ops/target");
+        let displaced = Path::new("/bentoo-absent-native-file-ops/displaced");
+        assert!(matches!(file_identity(source), Err(e) if e.kind() == io::ErrorKind::Unsupported));
+        assert_eq!(
+            atomic_replace_retaining(source, target, displaced)
+                .unwrap_err()
+                .error
+                .kind(),
+            io::ErrorKind::Unsupported
+        );
+        assert_eq!(
+            pinned_in_place(source, target, displaced, "", "")
+                .unwrap_err()
+                .error
+                .kind(),
+            io::ErrorKind::Unsupported
+        );
+        assert!(!source.parent().unwrap().exists());
+    }
+}
