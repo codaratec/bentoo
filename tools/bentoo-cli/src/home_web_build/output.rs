@@ -1251,13 +1251,13 @@ fn update_inner(
 /// keeps unrelated files and a bounded prior-generation archive. Linux retains
 /// displaced objects; Windows retains candidate and backup bytes while writing
 /// the pinned target non-atomically. Unowned legacy trees are not adopted.
-pub fn publish(
+pub fn publish_with_mode(
     root: &Path,
     requested: Option<&Path>,
     workspace: Option<&str>,
     files: &BTreeMap<String, Vec<u8>>,
     receipts: &Value,
-) -> io::Result<PathBuf> {
+) -> io::Result<(PathBuf, bool)> {
     files_valid(files)?;
     let (parent, target) = destination(root, requested, workspace, true)?;
     let cache_guard = Held::new(&parent)?;
@@ -1292,7 +1292,7 @@ pub fn publish(
             stage.publish(&target)?;
             sync_directory(&parent)?;
             cache_guard.check()?;
-            Ok(target)
+            Ok((target, false))
         }
         Err(e) => Err(e),
         Ok(_) => {
@@ -1315,9 +1315,20 @@ pub fn publish(
                 return Err(primary);
             }
             cache_guard.check()?;
-            Ok(target)
+            Ok((target, true))
         }
     }
+}
+
+#[cfg(all(test, any(windows, target_os = "linux")))]
+fn publish(
+    root: &Path,
+    requested: Option<&Path>,
+    workspace: Option<&str>,
+    files: &BTreeMap<String, Vec<u8>>,
+    receipts: &Value,
+) -> io::Result<PathBuf> {
+    publish_with_mode(root, requested, workspace, files, receipts).map(|(path, _)| path)
 }
 
 #[cfg(all(test, any(windows, target_os = "linux")))]
@@ -1338,14 +1349,16 @@ mod tests {
             &self.stage.path
         }
         fn initial(&self) -> PathBuf {
-            publish(
+            let (path, replaced) = publish_with_mode(
                 self.root(),
                 None,
                 Some("fixture"),
                 &files(1),
                 &json!({"test":1}),
             )
-            .unwrap()
+            .unwrap();
+            assert!(!replaced);
+            path
         }
     }
     fn files(n: u8) -> BTreeMap<String, Vec<u8>> {
@@ -1408,10 +1421,10 @@ mod tests {
         )
         .unwrap();
         let before = snapshot(&out);
-        assert_eq!(
-            publish(f.root(), Some(&out), None, &files(2), &json!({"test":2})).unwrap(),
-            out
-        );
+        let (published, replaced) =
+            publish_with_mode(f.root(), Some(&out), None, &files(2), &json!({"test":2})).unwrap();
+        assert_eq!(published, out);
+        assert!(replaced, "report the branch that performed the update");
         let owned = Owned::open(&out).unwrap();
         assert_eq!(owned.manifest().unwrap().generation, 2);
         assert_eq!(
@@ -1664,18 +1677,20 @@ mod tests {
                     serde_json::to_string(&owned.lock_identity).unwrap()
                 );
             }
-            Err(_) => {
+            Err(error) => {
                 // Windows' pinned handle forbids deleting/renaming the lock.
-                assert!(
-                    cfg!(windows),
-                    "Unix lock pathname unexpectedly could not be renamed"
-                );
-                owned.check().unwrap();
-                assert_eq!(
-                    lock_evidence(&out.join(LOCK)),
-                    serde_json::to_string(&owned.lock_identity).unwrap()
-                );
-                assert!(Owned::open(&out).unwrap().lock().is_err());
+                #[cfg(windows)]
+                {
+                    assert!(matches!(error.raw_os_error(), Some(5 | 32 | 33)), "{error}");
+                    owned.check().unwrap();
+                    assert_eq!(
+                        lock_evidence(&out.join(LOCK)),
+                        serde_json::to_string(&owned.lock_identity).unwrap()
+                    );
+                    assert!(Owned::open(&out).unwrap().lock().is_err());
+                }
+                #[cfg(not(windows))]
+                panic!("Unix lock pathname unexpectedly could not be renamed: {error}");
             }
         }
     }

@@ -610,7 +610,9 @@ pub(crate) fn directory_identity(path: &Path) -> io::Result<(File, DirectoryIden
 pub(crate) fn handle_identity(handle: &File) -> io::Result<DirectoryIdentity> {
     let metadata = handle.metadata()?;
     if linked(&metadata) || !(metadata.is_file() || metadata.is_dir()) {
-        return Err(invalid("filesystem identity requires a direct regular object"));
+        return Err(invalid(
+            "filesystem identity requires a direct regular object",
+        ));
     }
     #[cfg(windows)]
     {

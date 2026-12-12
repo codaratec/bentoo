@@ -266,6 +266,61 @@ fn verbatim_raw_separators_do_not_hide_junctions_or_relative_components() {
     assert!(start(&root(), &Options::new(raw("link/../real"))).is_err());
     fs::remove_dir(canonical.join("link")).unwrap();
 }
+
+#[test]
+fn verified_build_input_reader_keeps_bytes_and_distinguishes_missing_directory_limit_and_reparse() {
+    let stage = frontend::Stage::new().unwrap();
+    let canonical = stage.path.canonicalize().unwrap();
+    let body = [0xef, 0xbb, 0xbf, 0, 0xff, 0x80];
+    let file = canonical.join("input.bin");
+    fs::write(&file, body).unwrap();
+    assert_eq!(
+        read_verified_file(&file, body.len() as u64).unwrap(),
+        Some(body.to_vec())
+    );
+    assert!(read_verified_file(&file, body.len() as u64 - 1).is_err());
+    let empty = canonical.join("empty.bin");
+    fs::write(&empty, []).unwrap();
+    assert_eq!(read_verified_file(&empty, 0).unwrap(), Some(vec![]));
+    let missing = canonical.join("missing.bin");
+    assert_eq!(read_verified_file(&missing, 16).unwrap(), None);
+    assert!(!missing.exists());
+    assert_eq!(
+        read_verified_file(&canonical.join("absent-dir").join("missing.bin"), 16).unwrap(),
+        None
+    );
+    assert!(!canonical.join("absent-dir").exists());
+    assert!(read_verified_file(&canonical, 16).is_err());
+    assert!(read_verified_file(Path::new("input.bin"), 16).is_err());
+    let linked = canonical.join("linked.bin");
+    #[cfg(windows)]
+    std::os::windows::fs::symlink_file(&file, &linked).unwrap();
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(&file, &linked).unwrap();
+    assert!(read_verified_file(&linked, 16).is_err());
+    let dangling = canonical.join("dangling.bin");
+    #[cfg(windows)]
+    std::os::windows::fs::symlink_file(&missing, &dangling).unwrap();
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(&missing, &dangling).unwrap();
+    assert!(
+        read_verified_file(&dangling, 16).is_err(),
+        "dangling links must not be treated as absent inputs"
+    );
+    #[cfg(windows)]
+    {
+        let direct = canonical.join("direct");
+        fs::create_dir(&direct).unwrap();
+        fs::write(direct.join("input.bin"), body).unwrap();
+        let reparse = canonical.join("junction");
+        junction(&reparse, &direct);
+        assert!(read_verified_file(&reparse.join("input.bin"), 16).is_err());
+        let raw = PathBuf::from(format!("{}\\junction/../input.bin", canonical.display()));
+        assert!(read_verified_file(&raw, 16).is_err());
+        fs::remove_dir(reparse).unwrap();
+    }
+    assert_eq!(fs::read(&file).unwrap(), body);
+}
 #[test]
 fn actual_tcp_hot_files_headers_404_head_methods_and_generic_frame_paths() {
     let f = fixture();

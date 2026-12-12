@@ -29,7 +29,7 @@ pub struct Browser {
 }
 impl Browser {
     pub fn launch() -> io::Result<Self> {
-        Self::launch_inner(None)
+        Self::launch_inner(None, false)
     }
     pub fn launch_with_proxy(proxy: &SocketAddr) -> io::Result<Self> {
         if !proxy.ip().is_loopback() || proxy.port() == 0 {
@@ -37,9 +37,19 @@ impl Browser {
                 "browser proxy must be an explicit loopback socket with a nonzero port",
             ));
         }
-        Self::launch_inner(Some(proxy))
+        Self::launch_inner(Some(proxy), false)
     }
-    fn launch_inner(proxy: Option<&SocketAddr>) -> io::Result<Self> {
+    #[cfg(test)]
+    pub(crate) fn launch_for_extension_checks(proxy: &SocketAddr, extension: Option<&Path>) -> io::Result<Self> {
+        if !proxy.ip().is_loopback() || proxy.port() == 0 {
+            return Err(invalid("extension check proxy must be an explicit loopback socket with a nonzero port"));
+        }
+        Self::launch_inner_with_extension(Some(proxy), true, extension)
+    }
+    fn launch_inner(proxy: Option<&SocketAddr>, extension_checks: bool) -> io::Result<Self> {
+        Self::launch_inner_with_extension(proxy, extension_checks, None)
+    }
+    fn launch_inner_with_extension(proxy: Option<&SocketAddr>, extension_checks: bool, extension: Option<&Path>) -> io::Result<Self> {
         let executable = chrome_path()?;
         let nonce = SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -59,6 +69,16 @@ impl Browser {
             "--remote-debugging-port=0",
             "--allow-file-access-from-files",
         ]);
+        if extension_checks {
+            command.arg("--enable-unsafe-extension-debugging");
+        }
+        if let Some(path) = extension {
+            if !extension_checks || !path.is_absolute() || !path.is_dir() {
+                return Err(invalid("extension check directory must be an explicit absolute directory"));
+            }
+            command.arg(format!("--load-extension={}", path.display()))
+                .arg(format!("--disable-extensions-except={}", path.display()));
+        }
         if let Some(proxy) = proxy {
             command.arg(format!("--proxy-server=http://{proxy}")).args([
                 "--proxy-bypass-list=<-loopback>",
@@ -628,7 +648,8 @@ mod event_tests {
     fn attached_target_messages_share_the_evidence_budget() {
         let mut queue = EventQueue::default();
         let reply = json!({"method":"Target.receivedMessageFromTarget","params":{"sessionId":"owned-session","message":"{\"id\":1,\"result\":{}}"}});
-        let detached = json!({"method":"Target.detachedFromTarget","params":{"sessionId":"owned-session"}});
+        let detached =
+            json!({"method":"Target.detachedFromTarget","params":{"sessionId":"owned-session"}});
         queue.push(&reply, 7).unwrap();
         queue.push(&detached, 9).unwrap();
         assert_eq!(queue.take(), vec![reply.clone(), detached]);

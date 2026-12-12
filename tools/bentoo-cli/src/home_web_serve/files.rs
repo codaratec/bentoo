@@ -228,7 +228,12 @@ pub(super) fn read_regular(root: &Path, name: &str, limit: u64) -> io::Result<Op
     read_inner(root, name, limit, false)
 }
 
-fn read_inner(root: &Path, name: &str, limit: u64, directory_is_missing: bool) -> io::Result<Option<Vec<u8>>> {
+fn read_inner(
+    root: &Path,
+    name: &str,
+    limit: u64,
+    directory_is_missing: bool,
+) -> io::Result<Option<Vec<u8>>> {
     relative(name)?;
     let (mut file, _held) = match open_direct(root, name) {
         Ok(f) => f,
@@ -241,7 +246,9 @@ fn read_inner(root: &Path, name: &str, limit: u64, directory_is_missing: bool) -
         return if directory_is_missing {
             Ok(None)
         } else {
-            Err(invalid("a regular input file was required, found a directory"))
+            Err(invalid(
+                "a regular input file was required, found a directory",
+            ))
         };
     }
     if !before.is_file() || before.len() > limit {

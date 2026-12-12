@@ -371,6 +371,7 @@ pub fn plan(root: &Path, catalog: &Catalog, options: &Options) -> io::Result<Exe
                                 | "schema"
                                 | "typecheck"
                                 | "build-checked"
+                                | "home-web-build"
                         )
                     })
         }) && !needs.iter().any(|n| n == "native-tools")
@@ -602,6 +603,9 @@ pub(crate) fn native_regression_command(args: &[&str]) -> Option<&'static str> {
             Some("build-checked")
         }
         ["shell-gate", "--all"] => Some("shell-gate"),
+        ["home-web-build", "--dev", "--library-origin", "http://127.0.0.1:5310", "--frame-origin", "http://localhost:5311", "--check"] => {
+            Some("home-web-build")
+        }
         _ => None,
     }
 }

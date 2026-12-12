@@ -122,7 +122,11 @@ fn resolve_installed(root: &Path, extra: &[&str], install_missing: bool) -> io::
         &cache,
         Path::new(&esbuild_key),
         esbuild_spec,
-        if cfg!(windows) { "esbuild.exe" } else { "bin/esbuild" },
+        if cfg!(windows) {
+            "esbuild.exe"
+        } else {
+            "bin/esbuild"
+        },
     )?;
     let typescript = ts_dir.join(if cfg!(windows) {
         "lib/tsc.exe"
@@ -148,7 +152,12 @@ fn resolve_installed(root: &Path, extra: &[&str], install_missing: bool) -> io::
     })
 }
 
-fn archived_file_hash(cache: &Path, relative: &Path, spec: &Value, file: &str) -> io::Result<String> {
+fn archived_file_hash(
+    cache: &Path,
+    relative: &Path,
+    spec: &Value,
+    file: &str,
+) -> io::Result<String> {
     let integrity = spec["integrity"]
         .as_str()
         .ok_or_else(|| invalid("locked archive has no integrity"))?;
@@ -157,7 +166,9 @@ fn archived_file_hash(cache: &Path, relative: &Path, spec: &Value, file: &str) -
     let archive = checked_path(&destination, Path::new(SOURCE), false)?;
     let bytes = bounded_read(&archive, ARCHIVE_LIMIT)?;
     if !verified_archive(&bytes, &expected) {
-        return Err(invalid("tool source archive no longer matches its lock SRI"));
+        return Err(invalid(
+            "tool source archive no longer matches its lock SRI",
+        ));
     }
     let manifest = inspect_archive(&bytes, spec, |_, _, _| Ok(()))?;
     manifest
@@ -781,18 +792,49 @@ mod tests {
         locked["integrity"] = json!(sri(&bytes));
         let expected = digest(b"export const safe=1");
         assert_eq!(
-            archived_file_hash(&fixture.cache, Path::new("node_modules/pkg"), &locked, "lib/tool.js").unwrap(),
+            archived_file_hash(
+                &fixture.cache,
+                Path::new("node_modules/pkg"),
+                &locked,
+                "lib/tool.js"
+            )
+            .unwrap(),
             expected
         );
-        fs::write(destination.join("lib/tool.js"), b"changed between verification and copy").unwrap();
+        fs::write(
+            destination.join("lib/tool.js"),
+            b"changed between verification and copy",
+        )
+        .unwrap();
         assert_eq!(
-            archived_file_hash(&fixture.cache, Path::new("node_modules/pkg"), &locked, "lib/tool.js").unwrap(),
+            archived_file_hash(
+                &fixture.cache,
+                Path::new("node_modules/pkg"),
+                &locked,
+                "lib/tool.js"
+            )
+            .unwrap(),
             expected
         );
-        assert_ne!(digest(&fs::read(destination.join("lib/tool.js")).unwrap()), expected);
-        assert!(archived_file_hash(&fixture.cache, Path::new("node_modules/pkg"), &locked, "unknown.exe").is_err());
+        assert_ne!(
+            digest(&fs::read(destination.join("lib/tool.js")).unwrap()),
+            expected
+        );
+        assert!(archived_file_hash(
+            &fixture.cache,
+            Path::new("node_modules/pkg"),
+            &locked,
+            "unknown.exe"
+        )
+        .is_err());
         fs::write(destination.join(SOURCE), b"changed archive").unwrap();
-        assert!(archived_file_hash(&fixture.cache, Path::new("node_modules/pkg"), &locked, "lib/tool.js").is_err());
+        assert!(archived_file_hash(
+            &fixture.cache,
+            Path::new("node_modules/pkg"),
+            &locked,
+            "lib/tool.js"
+        )
+        .is_err());
     }
     #[test]
     fn locked_nested_dependency_resolution() {

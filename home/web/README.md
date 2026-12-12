@@ -226,11 +226,28 @@ ships or in-place handle writes are turned off for live opens (export only).
 ## Build and run locally
 
 ```sh
-node home/web/build.mjs --dev --library-origin http://127.0.0.1:5310 \
-  --frame-origin http://localhost:5311 --release-base http://127.0.0.1:5312/releases/
-node home/web/serve.mjs --library 5310 --frame 5311 --release-port 5312
+cargo build --release --locked --manifest-path tools/bentoo-cli/Cargo.toml
+tools/bentoo-cli/target/release/bentoo home-web-build --dev \
+  --library-origin http://127.0.0.1:5310 --frame-origin http://localhost:5311 \
+  --release-base http://127.0.0.1:5312/releases/
+tools/bentoo-cli/target/release/bentoo home-web-serve --dist <reported-output-directory> \
+  --releases <release-fixture-directory> \
+  --library 5310 --frame 5311 --release-port 5312
 # open http://127.0.0.1:5310/
 ```
+
+Use `bentoo.exe` on Windows. Building requires Chrome/Chromium; set `CHROME_PATH`
+if it is outside the detected locations. Native tools must first be installed with
+`bentoo tools`; the builder verifies those existing tools without repairing
+them. The build report names a fresh owned cache directory; explicit `--out`
+also stays inside that cache. Add `--check` for validation without publishing
+an output tree. Pass the directory containing both `library/` and `frame/`
+to `--dist`. Release fixtures load once from `<directory>/<app>/<file>`;
+omit `--releases` for an empty release server (all release requests return 404).
+The library/frame files and headers are read on each request. Local builds
+and this server need no Node. Complete release
+orchestration described below is still historical tooling awaiting migration;
+see [the native migration status](../../docs/NODE-FREE.md).
 
 `127.0.0.1` and `localhost` are different sites, as the two production domains
 are. `--frame-origin` has no default: the frame domain and its DNS are the
