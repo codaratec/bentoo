@@ -451,7 +451,7 @@ fn safe_name(s: &str) -> bool {
                 | "LPT9"
         )
 }
-fn private_dir(path: &Path) -> io::Result<()> {
+pub(crate) fn private_dir(path: &Path) -> io::Result<()> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
