@@ -18,6 +18,7 @@
 // Pure: no DOM, so the rig runs it under node. Nothing here copies a message.
 
 import type { Folder, StoredMessage } from './model.ts';
+import { invokeRuntime } from './runtime.ts';
 
 export interface ThreadMessage { msg: StoredMessage; folder: Folder }
 
@@ -43,7 +44,47 @@ export const isApart = (f: Folder): boolean => f.role === 'trash' || f.role === 
 /** When a message is dated; one with no usable Date header sorts by when it was added. */
 export const when = (m: StoredMessage): number => (m.sum.date > 0 ? m.sum.date : m.added || 0);
 
+/** Rust decides reference membership and stable order. Keep the exact message
+ * and folder objects, as the reader and selection maps depend on their identity.
+ * Raw MIME, account credentials, bodies and attachments never cross the ABI. */
+function runtimeThreads(folders: Folder[]): ThreadIndex | null {
+  const projection = folders.map((folder) => ({
+    id: folder.id, role: folder.role,
+    messages: folder.messages.map((msg) => ({ id: msg.id, msgid: msg.sum.msgid, refs: msg.sum.refs, when: when(msg) })),
+  }));
+  // JS-only legacy values stay on the compatibility path rather than being
+  // coerced by JSON.stringify (NaN/Infinity and malformed timestamp strings).
+  if (projection.some((folder) => folder.messages.some((msg) => !Number.isFinite(msg.when)))) return null;
+  const reply = invokeRuntime({ op: 'mail.threads', folders: projection });
+  if (!reply?.ok) return null;
+  const groups = reply.groups;
+  const order = reply.order;
+  if (!Array.isArray(groups) || !Array.isArray(order) || order.length !== groups.length) return null;
+  const all = folders.flatMap((folder) => folder.messages.map((msg) => ({ msg, folder })));
+  const seen = new Set<number>();
+  for (const group of groups) {
+    if (!Array.isArray(group) || !group.length) return null;
+    for (const index of group) {
+      if (!Number.isInteger(index) || index < 0 || index >= all.length || seen.has(index)) return null;
+      seen.add(index);
+    }
+  }
+  if (seen.size !== all.length || new Set(order).size !== groups.length
+    || order.some((index) => !Number.isInteger(index) || index < 0 || index >= groups.length)) return null;
+  const threads: Thread[] = groups.map((indices: number[]) => {
+    const items = indices.map((index) => all[index]);
+    return { id: items[0].msg.id, items, latest: when(items[items.length - 1].msg) };
+  });
+  const of = new Map<string, Thread>();
+  // Build `of` BEFORE sorting threads, like the original algorithm: a damaged
+  // file can repeat a stored id in isolated folders, and its last group wins.
+  for (const thread of threads) for (const item of thread.items) of.set(item.msg.id, thread);
+  return { threads: order.map((index: number) => threads[index]), of };
+}
+
 export function buildThreads(folders: Folder[]): ThreadIndex {
+  const derived = runtimeThreads(folders);
+  if (derived) return derived;
   // union-find over reference keys, path-halving, by index
   const index = new Map<string, number>();
   const parent: number[] = [];
