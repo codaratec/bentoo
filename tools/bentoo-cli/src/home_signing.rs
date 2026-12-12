@@ -4,11 +4,8 @@
 mod commands;
 mod describe;
 mod io_guard;
-#[cfg(test)]
-mod oracle;
+mod output;
 mod policy;
-#[cfg(test)]
-mod row_oracle;
 #[cfg(test)]
 mod tests;
 
@@ -17,6 +14,7 @@ pub use describe::{
     describe_build, document_elements, document_scripts, inline_script_texts, Description,
 };
 pub use io_guard::Receipt as InputReceipt;
+pub use output::{run, write_plan, Emission, OutputReport};
 pub use policy::{next_served, status_payload, StatusDraft, StatusPolicy};
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -125,6 +123,14 @@ pub struct Artifacts {
 /// JSON output; public receipts alone do not prove that no served file appeared.
 pub fn verify_inputs(artifacts: &Artifacts) -> io::Result<()> {
     artifacts.snapshot.verify()
+}
+
+/// Outputs may not change any tree the release description captured. This
+/// applies even when a verified --held/--from envelope is also a served asset.
+/// The caller checks both its envelope target and script-sidecar directory
+/// before creating output and again at its final pre-mutation boundary.
+pub fn check_output_destination(artifacts: &Artifacts, destination: &Path) -> io::Result<()> {
+    artifacts.snapshot.check_output_destination(destination)
 }
 
 pub fn sign_status(root: &Path, options: &StatusOptions<'_>) -> Result<Artifacts, ToolError> {
