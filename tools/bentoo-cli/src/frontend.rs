@@ -7,6 +7,7 @@ mod reveal;
 
 use regex::Regex;
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs, io,
@@ -20,6 +21,7 @@ pub struct FrontendBuild {
     pub javascript: String,
     pub css: String,
     pub inputs: Vec<PathBuf>,
+    pub staged_inputs: BTreeMap<PathBuf, String>,
 }
 const APPS: [&str; 8] = [
     "slides", "spaces", "dash", "type", "draw", "form", "talk", "mail",
@@ -76,10 +78,19 @@ impl Drop for Stage {
         }
     }
 }
-fn copy_tree(source: &Path, target: &Path) -> io::Result<()> {
-    copy_tree_mode(source, target, true)
+fn copy_tree(
+    source: &Path,
+    target: &Path,
+    copied: &mut BTreeMap<PathBuf, String>,
+) -> io::Result<()> {
+    copy_tree_mode(source, target, true, copied)
 }
-fn copy_tree_mode(source: &Path, target: &Path, workspace: bool) -> io::Result<()> {
+fn copy_tree_mode(
+    source: &Path,
+    target: &Path,
+    workspace: bool,
+    copied: &mut BTreeMap<PathBuf, String>,
+) -> io::Result<()> {
     fs::create_dir_all(target)?;
     let mut entries = fs::read_dir(source)?.collect::<Result<Vec<_>, _>>()?;
     entries.sort_by_key(|e| e.file_name());
@@ -103,9 +114,11 @@ fn copy_tree_mode(source: &Path, target: &Path, workspace: bool) -> io::Result<(
             )));
         }
         if kind.is_dir() {
-            copy_tree_mode(&entry.path(), &target.join(name), false)?;
+            copy_tree_mode(&entry.path(), &target.join(name), false, copied)?;
         } else if kind.is_file() {
-            fs::copy(entry.path(), target.join(name))
+            let bytes = fs::read(entry.path())?;
+            copied.insert(entry.path(), format!("{:x}", Sha256::digest(&bytes)));
+            fs::write(target.join(name), bytes)
                 .map_err(|e| invalid(format!("stage {}: {e}", entry.path().display())))?;
         }
     }
@@ -114,7 +127,12 @@ fn copy_tree_mode(source: &Path, target: &Path, workspace: bool) -> io::Result<(
 
 /// Only lock-pinned browser dependencies are copied; installed build tools are
 /// never searched, invoked, copied or used as a fallback.
-fn browser_dependencies(root: &Path, dependency_root: &Path, stage: &Path) -> io::Result<()> {
+fn browser_dependencies(
+    root: &Path,
+    dependency_root: &Path,
+    stage: &Path,
+    copied: &mut BTreeMap<PathBuf, String>,
+) -> io::Result<()> {
     let lock = json(&root.join("slides/package-lock.json"))?;
     let packages = lock["packages"]
         .as_object()
@@ -152,7 +170,12 @@ fn browser_dependencies(root: &Path, dependency_root: &Path, stage: &Path) -> io
                 "browser dependency {name} differs from the lockfile"
             )));
         }
-        copy_tree_mode(&source, &stage.join("node_modules").join(&name), false)?;
+        copy_tree_mode(
+            &source,
+            &stage.join("node_modules").join(&name),
+            false,
+            copied,
+        )?;
         if let Some(dependencies) = expected["dependencies"].as_object() {
             pending.extend(dependencies.keys().cloned());
         }
@@ -336,10 +359,19 @@ pub fn build_frontend(
     let root = root.canonicalize()?;
     let executable = esbuild.canonicalize()?;
     let stage = Stage::new()?;
-    copy_tree(&root.join(app), &stage.path.join(app))?;
-    copy_tree(&root.join("kernel"), &stage.path.join("kernel"))?;
+    let mut staged_inputs = BTreeMap::new();
+    copy_tree(&root.join(app), &stage.path.join(app), &mut staged_inputs)?;
+    copy_tree(
+        &root.join("kernel"),
+        &stage.path.join("kernel"),
+        &mut staged_inputs,
+    )?;
     if app == "type" {
-        copy_tree(&root.join("convert/src"), &stage.path.join("convert/src"))?;
+        copy_tree(
+            &root.join("convert/src"),
+            &stage.path.join("convert/src"),
+            &mut staged_inputs,
+        )?;
     }
     let dependencies = dependency_root.map(Path::canonicalize).transpose()?;
     if app == "slides" {
@@ -349,6 +381,7 @@ pub fn build_frontend(
                 invalid("slides requires the isolated lock-verified browser dependency directory")
             })?,
             &stage.path,
+            &mut staged_inputs,
         )?;
     }
     let virtuals = inline_queries(&stage.path)?;
@@ -477,6 +510,7 @@ pub fn build_frontend(
         javascript,
         css,
         inputs,
+        staged_inputs,
     })
 }
 

@@ -212,9 +212,10 @@ only the reader's display and persists no language in the document.
 The native eight-app source build, typecheck, shell checks, browser driver and
 preview server now live in `tools/bentoo-cli`. Use the commands in
 [NODE-FREE.md](NODE-FREE.md); they do not invoke Node/npm. This removes Node as
-a prerequisite for that optional workflow. Online deployments contain only
-static browser assets, with no Node runtime. Node remains permitted for build,
-test and release tooling. This does not complete the Rust editor port.
+a prerequisite for the native workflow. Online deployments contain only static
+browser assets, with no Node runtime. The expanded goal also removes Node from
+build, test, CI and release tools; historical runner/release orchestration still
+needs migration. This does not complete either the full toolchain or editor port.
 
 The following commands describe the retained legacy reference checks:
 

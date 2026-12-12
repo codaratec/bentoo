@@ -770,6 +770,16 @@ fn check_runtime(js: &str, app: &str, payloads: &BTreeMap<String, Embedded>) -> 
     }
     Ok(())
 }
+pub fn verify_javascript(root: &Path, app: &str, js: &str) -> io::Result<()> {
+    if !APPS.contains(&app) {
+        return Err(error("unknown isolation application"));
+    }
+    let payloads = APPS
+        .iter()
+        .map(|a| Ok((a.to_string(), embedded(root, a)?)))
+        .collect::<io::Result<BTreeMap<_, _>>>()?;
+    check_runtime(js, app, &payloads)
+}
 fn isolation(
     js: &str,
     app: &str,

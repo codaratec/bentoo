@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The bentoo authors
-use crate::{browser, deps, frontend, i18n, pack, runtime};
-use serde_json::json;
-use sha2::{Digest, Sha256};
+use crate::{browser, build_receipt, deps, frontend, i18n, pack, runtime};
 use std::{
     fs, io,
     path::{Path, PathBuf},
@@ -22,6 +20,7 @@ pub fn handles(command: &str) -> bool {
             | "release-history"
             | "online-check"
             | "export"
+            | "test-runtime"
     )
 }
 struct Options {
@@ -32,6 +31,7 @@ struct Options {
     output: Option<PathBuf>,
     warn: bool,
     base: Option<String>,
+    artifacts: Option<PathBuf>,
 }
 fn parse(args: &[String]) -> io::Result<Options> {
     let mut root = crate::default_root()?;
@@ -43,8 +43,22 @@ fn parse(args: &[String]) -> io::Result<Options> {
     let mut warn = false;
     let mut base = None;
     let mut at = 1;
+    let mut artifacts = None;
     while at < args.len() {
         match args[at].as_str() {
+            "--artifacts" if args[0] == "test-runtime" => {
+                artifacts = Some(PathBuf::from(
+                    args.get(at + 1)
+                        .filter(|s| !s.starts_with("--"))
+                        .ok_or_else(|| {
+                            io::Error::new(
+                                io::ErrorKind::InvalidInput,
+                                "--artifacts needs a repository root",
+                            )
+                        })?,
+                ));
+                at += 2;
+            }
             "--base-url" if args[0] == "online-check" => {
                 base = Some(
                     args.get(at + 1)
@@ -127,6 +141,7 @@ fn parse(args: &[String]) -> io::Result<Options> {
         output,
         warn,
         base,
+        artifacts,
     })
 }
 pub fn run(args: Vec<String>) -> io::Result<()> {
@@ -138,6 +153,14 @@ pub fn run(args: Vec<String>) -> io::Result<()> {
         |s| vec![s.into()],
     );
     match args[0].as_str() {
+        "test-runtime" => {
+            let report = if let Some(artifacts) = options.artifacts {
+                runtime::tests_runner::run_with_artifacts(root, &root.join(artifacts), &apps)?
+            } else {
+                runtime::tests_runner::run(root, &apps)?
+            };
+            println!("native runtime tests: {} assertions, {} apps, {} float patterns, {} view fixtures, {} isolation negative controls",report.checks,report.apps.len(),report.abi_floats,report.view_fixtures,report.negative_controls);
+        }
         "export" => crate::deploy::export(
             root,
             &options
@@ -190,6 +213,7 @@ pub fn run(args: Vec<String>) -> io::Result<()> {
             print_locales(i18n::generate(root, app, false)?);
             for app in apps {
                 crate::typecheck(root, &app, &tools)?;
+                let before = build_receipt::snapshot(root, &app)?;
                 let built = frontend::build_frontend(
                     root,
                     &app,
@@ -199,13 +223,28 @@ pub fn run(args: Vec<String>) -> io::Result<()> {
                 )?;
                 isolation(root, &app, &built.javascript)?;
                 let html = pack::pack_html(root, &app, &built.html).map_err(io::Error::other)?;
+                let actual_js = pack::runtime_javascript(&html).map_err(io::Error::other)?;
+                let actual_css = pack::runtime_stylesheet(&html).map_err(io::Error::other)?;
+                if actual_js != format!("\n{}\n", built.javascript) || actual_css != built.css {
+                    return Err(io::Error::other(
+                        "native packed JavaScript/CSS differs from the fresh frontend",
+                    ));
+                }
+                let hashes = build_receipt::create(
+                    root,
+                    &app,
+                    &before,
+                    &built,
+                    &html,
+                    &actual_js,
+                    &actual_css,
+                )?;
                 let output = root.join(&app).join("dist-single");
                 fs::create_dir_all(&output)?;
                 let legacy = format!("Bento_{}.bento.html", app[..1].to_uppercase() + &app[1..]);
                 atomic_write(&output.join(&legacy), html.as_bytes())?;
                 let branded = output.join(format!("bentoo_{app}.bento.html"));
                 atomic_write(&branded, html.as_bytes())?;
-                let hashes = json!({"format":1,"builder":"bentoo native Rust CLI","app":app,"html_sha256":hash(html.as_bytes()),"javascript_sha256":hash(built.javascript.as_bytes()),"css_sha256":hash(built.css.as_bytes()),"source_inputs":built.inputs.iter().map(|p|p.to_string_lossy().replace('\\',"/")).collect::<Vec<_>>()});
                 atomic_write(
                     &output.join("native-build.json"),
                     &serde_json::to_vec_pretty(&hashes)?,
@@ -225,6 +264,7 @@ pub fn run(args: Vec<String>) -> io::Result<()> {
             }
         }
         "check" => {
+            pack::check_source_contract(root).map_err(io::Error::other)?;
             print_runtimes(runtime::check(root, app)?);
             print_locales(i18n::generate(root, app, true)?);
             let tools = deps::prepare(root)?;
@@ -234,6 +274,8 @@ pub fn run(args: Vec<String>) -> io::Result<()> {
                     root.join(format!("{app}/dist-single/bentoo_{app}.bento.html")),
                 )?;
                 let js = pack::runtime_javascript(&html).map_err(io::Error::other)?;
+                let css = pack::runtime_stylesheet(&html).map_err(io::Error::other)?;
+                build_receipt::verify(root, app, &html, &js, &css)?;
                 isolation(root, app, &js)?;
                 println!("bentoo/{app}: native shell/splice and packaged module isolation passed");
             }
@@ -244,9 +286,6 @@ pub fn run(args: Vec<String>) -> io::Result<()> {
         _ => unreachable!(),
     }
     Ok(())
-}
-fn hash(bytes: &[u8]) -> String {
-    format!("{:x}", Sha256::digest(bytes))
 }
 fn atomic_write(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let staged = path.with_extension(format!("native-{}.tmp", std::process::id()));
@@ -273,23 +312,7 @@ fn print_locales(reports: Vec<i18n::I18nReport>) {
     }
 }
 fn isolation(root: &Path, app: &str, javascript: &str) -> io::Result<()> {
-    for candidate in runtime::APPS {
-        let source =
-            fs::read_to_string(root.join(candidate).join("src/runtime-bytes.generated.ts"))?;
-        let payload = source
-            .split_once("export const WASM_BASE64 = '")
-            .and_then(|(_, s)| s.split_once('\''))
-            .map(|(s, _)| s)
-            .ok_or_else(|| io::Error::other("missing app WASM payload"))?;
-        let count = javascript.matches(payload).count();
-        let expected = usize::from(candidate == app);
-        if count != expected {
-            return Err(io::Error::other(format!(
-                "bentoo/{app} contains {count} {candidate} payloads; expected {expected}"
-            )));
-        }
-    }
-    Ok(())
+    runtime::tests_runner::verify_javascript(root, app, javascript)
 }
 
 #[cfg(test)]

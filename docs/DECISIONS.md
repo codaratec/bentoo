@@ -18476,3 +18476,23 @@ Chrome version (opaque-frame request interception and the rendering-time
 threshold); compare both the old and new artifacts and report them explicitly.
 The real loopback consent/security checks and the new native search interactions
 remain required; a green focused migration test is not a universal UI pass.
+
+## 2026-12-02 — extend Node removal to the entire toolchain
+
+The maintainer now requires build, tests, CI and release tools to become
+independent of Node, replacing the earlier tooling allowance. Make the native
+CLI the documented default. Retain historical regression coverage while its
+equivalents and affected-check/sweep orchestration are migrated; eight startup
+checks cannot certify hundreds of unported rigs. Report remaining execution
+paths explicitly rather than declaring full-toolchain completion.
+
+Use Rust for owned-buffer/package-isolation tests and offline signing artifacts.
+Keep all permanent shell codecs, signed byte formats and trust roots compatible.
+No real key access, signing release, publication or remote deployment is implied
+by implementation/testing. Native CI checkout must also avoid JavaScript Actions
+that invoke a runner-bundled Node outside the project's PATH.
+
+Native artifact checks must bind actual staged source bytes and output hashes
+to the compiled builder recipe. Typechecking a changed source tree does not
+make an older packed HTML current. An outdated CLI executable must fail rather
+than attest newly edited builder sources.

@@ -38,7 +38,8 @@ concurrency:
 
 jobs:
   native-tools:
-    # This independent route must not rely on the legacy Node setup below.
+    # Native checkout too: JavaScript actions invoke the runner's bundled Node
+    # by absolute path and are not stopped by a project PATH denial fixture.
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -49,7 +50,21 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out the exact CI commit without JavaScript actions
+        env:
+          BENTOO_CI_READ_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$GITHUB_SHA" =~ ^[0-9a-fA-F]{40}$ ]] || exit 1
+          git init .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          auth="$(printf 'x-access-token:%s' "$BENTOO_CI_READ_TOKEN" | base64 | tr -d '\r\n')"
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0=http.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+          git fetch --no-tags --depth=2 origin "$GITHUB_SHA"
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 auth BENTOO_CI_READ_TOKEN
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - name: Install the native Rust toolchain
         run: |
           rustup toolchain install 1.100.0 --profile minimal --component clippy --component rustfmt
@@ -72,6 +87,7 @@ jobs:
           if node --version; then echo "the Node denial fixture did not take effect"; exit 1; fi
           cargo fmt --manifest-path tools/bentoo-cli/Cargo.toml --check
           cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml
+          cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml release_artifacts -- --include-ignored
           cargo clippy --locked --manifest-path tools/bentoo-cli/Cargo.toml --all-targets -- -Dwarnings
           cargo test --locked --manifest-path runtime/Cargo.toml --workspace
       - name: Build every app and converter from clean sources
@@ -80,6 +96,15 @@ jobs:
           tools/bentoo-cli/target/release/bentoo build --all
       - name: Check native shells and real offline editors
         run: tools/bentoo-cli/target/release/bentoo check --all --browser
+      - name: Native owned-buffer ABI and every packaged isolation negative control
+        run: tools/bentoo-cli/target/release/bentoo test-runtime --all
+      - name: Reject stale frontend and obsolete native builder executables
+        run: |
+          binary="$PWD/tools/bentoo-cli/target/release/bentoo"
+          if [[ "$RUNNER_OS" == "Windows" ]]; then binary="$binary.exe"; fi
+          BENTOO_BUILT_ROOT="$PWD" BENTOO_CHECK_BIN="$binary" cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --test native_build_freshness -- --include-ignored --test-threads=1
+      - name: Report remaining full-toolchain migration work
+        run: tools/bentoo-cli/target/release/bentoo node-audit
       - name: Export the static online runtime
         run: tools/bentoo-cli/target/release/bentoo export --out deploy/static/public
       - name: Exercise the Nginx runtime without Node
