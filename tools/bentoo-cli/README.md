@@ -29,6 +29,15 @@ ports three foundational rigs; the historical full collection remains separate.
 `node-audit --json` lists that remaining migration work; `--strict` fails while
 full regression/release orchestration remains unfinished.
 
+`test-scripts --all` runs nine original pure TypeScript regression rigs (777
+assertions) in isolated Chrome module workers, bundled by native esbuild and
+driven by Rust CDP. `--list` names the supported rigs; `--test type-math` selects
+one. Assertions and fixtures come from the existing scripts unchanged. Worker
+exceptions, process exit, empty/repeated completion and forbidden network
+capabilities fail the run. The narrow CSS import hook is resolved at bundle
+time; unsupported Node imports fail. Reports go to the ignored native cache.
+This covers selected original rigs, not the complete historical collection.
+
 Native offline artifact commands are `sign-payload`, `sign-release`,
 `sign-history`, `sign-packs`, `verify-signature`, `pack-list`, `pack-index-check`,
 `history-next` and `history-validate`. Use their `--help` for file options.

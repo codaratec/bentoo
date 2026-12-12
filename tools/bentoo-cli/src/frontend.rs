@@ -38,12 +38,12 @@ fn json(path: &Path) -> io::Result<Value> {
     serde_json::from_slice(&bytes).map_err(|e| invalid(format!("{}: {e}", path.display())))
 }
 
-struct Stage {
-    path: PathBuf,
+pub(crate) struct Stage {
+    pub(crate) path: PathBuf,
     parent: PathBuf,
 }
 impl Stage {
-    fn new() -> io::Result<Self> {
+    pub(crate) fn new() -> io::Result<Self> {
         let parent = std::env::temp_dir().canonicalize()?;
         let seed = SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -78,7 +78,7 @@ impl Drop for Stage {
         }
     }
 }
-fn copy_tree(
+pub(crate) fn copy_tree(
     source: &Path,
     target: &Path,
     copied: &mut BTreeMap<PathBuf, String>,

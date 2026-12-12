@@ -98,6 +98,10 @@ jobs:
         run: tools/bentoo-cli/target/release/bentoo check --all --browser
       - name: Native owned-buffer ABI and every packaged isolation negative control
         run: tools/bentoo-cli/target/release/bentoo test-runtime --all
+      - name: Run original pure regression assertions without Node
+        run: |
+          cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml chrome_worker_failure_controls -- --include-ignored
+          tools/bentoo-cli/target/release/bentoo test-scripts --all
       - name: Reject stale frontend and obsolete native builder executables
         run: |
           binary="$PWD/tools/bentoo-cli/target/release/bentoo"

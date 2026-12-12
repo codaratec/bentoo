@@ -103,8 +103,14 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
         .iter()
         .filter(|v| v["kind"] == "legacy-node-command")
         .count();
+    let mut native = vec![
+        "runtime/tests/abi.mjs".to_string(),
+        "runtime/tests/apps.mjs".to_string(),
+        "scripts/test-runtime-isolation.mjs".to_string(),
+    ];
+    native.extend(crate::script_tests::available_sources());
     Ok(
-        json!({"format":1,"goal":"no Node in build, test, CI or release workflows","complete":false,"ci_scan_clear":remaining==0&&actions.is_empty(),"scope":"static CI inventory, not a transitive execution proof; full historical runner and release orchestration are still pending","workflow_files":paths.len(),"legacy_command_lines":remaining,"javascript_or_unreviewed_actions":actions.len(),"registered_legacy_test_rigs":rigs.len(),"native_equivalents_available":["runtime/tests/abi.mjs","runtime/tests/apps.mjs","scripts/test-runtime-isolation.mjs"],"commands":commands,"actions":actions,"legacy_test_rigs":rigs,"remaining_areas":["historical regression collection and affected-check/sweep planner","release/site/gallery orchestration","host/server development workflows"]}),
+        json!({"format":1,"goal":"no Node in build, test, CI or release workflows","complete":false,"ci_scan_clear":remaining==0&&actions.is_empty(),"scope":"static CI inventory, not a transitive execution proof; full historical runner and release orchestration are still pending","workflow_files":paths.len(),"legacy_command_lines":remaining,"javascript_or_unreviewed_actions":actions.len(),"registered_legacy_test_rigs":rigs.len(),"native_equivalents_available":native,"commands":commands,"actions":actions,"legacy_test_rigs":rigs,"remaining_areas":["historical regression collection and affected-check/sweep planner","release/site/gallery orchestration","host/server development workflows"]}),
     )
 }
 pub fn run(args: &[String]) -> io::Result<()> {
@@ -134,7 +140,7 @@ pub fn run(args: &[String]) -> io::Result<()> {
         );
     } else {
         println!("Node migration: {} legacy command lines, {} JavaScript/unreviewed actions, {} historical test rigs",value["legacy_command_lines"],value["javascript_or_unreviewed_actions"],value["registered_legacy_test_rigs"]);
-        println!("Native runtime ABI, app boundary and payload isolation equivalents are available; the full historical regression collection remains required.");
+        println!("Native runtime ABI, app boundary, payload isolation and {} original source rig drivers are available; the full historical collection remains required.",crate::script_tests::available_sources().len());
     }
     if strict && value["complete"] != true {
         return Err(invalid("Node-free migration is incomplete; inspect bentoo node-audit --json. Existing regression gates have not been removed."));
