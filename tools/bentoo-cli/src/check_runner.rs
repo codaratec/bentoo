@@ -297,7 +297,12 @@ pub fn plan(root: &Path, catalog: &Catalog, options: &Options) -> io::Result<Exe
             && words(&step.run)
                 .ok()
                 .and_then(|tokens| translate_tokens(step, &tokens))
-                .is_none_or(|i| i.kind != "native-regression-command")
+                .is_none_or(|i| {
+                    !matches!(
+                        i.kind.as_str(),
+                        "native-regression-command" | "native-cargo-test-contract"
+                    )
+                })
         {
             continue;
         }
@@ -313,6 +318,17 @@ pub fn plan(root: &Path, catalog: &Catalog, options: &Options) -> io::Result<Exe
         }
         seen.insert(step.id.clone());
         let (mut invocation, mut blocked) = translate(step, options.mode);
+        if !cfg!(windows)
+            && invocation
+                .as_ref()
+                .is_some_and(|native| native.args.first().is_some_and(|arg| arg == "rust-tests"))
+        {
+            // Each nested Unix supervisor creates another process group. An
+            // outer SIGKILL cannot run the CLI's Drop or kill those groups.
+            // Keep the selected operation visible, without claiming ownership
+            // that the current Linux RSS observation intentionally cannot prove.
+            blocked.push("Unix nested Cargo/test process groups are not yet owned by the outer native runner; native-check Rust tests are blocked on this platform".into());
+        }
         let mut proof_ids = BTreeSet::new();
         if let Some(candidate) = words(&step.run)
             .ok()
@@ -702,6 +718,11 @@ fn translate_tokens(step: &Step, tokens: &[String]) -> Option<Invocation> {
     })
 }
 fn provider_invocation(name: &str) -> Option<Invocation> {
+    if name == "rust-tests:cli" && !cfg!(windows) {
+        // Also refuse at provider dispatch: a mixed plan must not accidentally
+        // start the compiler through another otherwise-admitted operation.
+        return None;
+    }
     if name == "native-tools" {
         return Some(Invocation {
             args: vec!["tools".into()],
