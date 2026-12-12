@@ -106,6 +106,29 @@ pub(crate) fn bundle_original_lever(
     fs_source: &str,
     url_source: &str,
 ) -> String {
+    bundle_original_directory(root, stage, entry_source, fs_source, url_source, true)
+}
+
+/// The complete logkeys CLI shares the same original source snapshot and
+/// finite compiler boundaries, but must not execute the unrelated lever CLI.
+pub(crate) fn bundle_original_logkeys(
+    root: &Path,
+    stage: &Path,
+    entry_source: &str,
+    fs_source: &str,
+    url_source: &str,
+) -> String {
+    bundle_original_directory(root, stage, entry_source, fs_source, url_source, false)
+}
+
+fn bundle_original_directory(
+    root: &Path,
+    stage: &Path,
+    entry_source: &str,
+    fs_source: &str,
+    url_source: &str,
+    lever: bool,
+) -> String {
     let graph = graph::Graph::capture(root).unwrap();
     graph.copy(stage).unwrap();
     let mut own = BTreeMap::new();
@@ -154,7 +177,7 @@ pub(crate) fn bundle_original_lever(
         .as_object()
         .filter(|v| !v.is_empty())
         .expect("actual original source graph");
-    assert!(inputs.contains_key("server/directory/lever.mjs"));
+    assert_eq!(inputs.contains_key("server/directory/lever.mjs"), lever);
     assert!(inputs.contains_key("server/directory/logkeys.mjs"));
     for name in inputs.keys() {
         assert!(
