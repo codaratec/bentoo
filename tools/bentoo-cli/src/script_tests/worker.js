@@ -3,7 +3,16 @@
 const __bentooLogs = [];
 let __bentooLogBytes = 0;
 const __bentooEmit = self.postMessage.bind(self);
-const __bentooDone = (result) => __bentooEmit({ kind: 'result', ...result, logs: __bentooLogs });
+let __bentooNodeAssertions = 0;
+let __bentooUnsupportedAssertSeen = false;
+Object.defineProperty(self, '__bentooCountAssert', {value: () => { __bentooNodeAssertions++; }});
+Object.defineProperty(self, '__bentooUnsupportedAssert', {value: (message) => {
+  const error = 'unsupported assertion capability: ' + message;
+  if (!__bentooUnsupportedAssertSeen) __bentooEmit({kind:'failure', error});
+  __bentooUnsupportedAssertSeen = true;
+  throw Object.assign(new Error(error), {bentooUnsupported:true});
+}});
+const __bentooDone = (result) => __bentooEmit({ kind: 'result', ...result, nodeAssertions: __bentooNodeAssertions, logs: __bentooLogs });
 const __bentooLog = (...args) => {
   const line = args.map(x => String(x)).join(' ');
   __bentooLogBytes += line.length;
