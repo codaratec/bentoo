@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Complete original bodies / actual native esbuild graphs reviewed at 58ebb9c8.
-// Trial minimums stay nonvacuous until Root measures both entire original runs.
+// Minimums measured from complete original runs, with the real performance clock.
 use super::Rig;
 pub(super) const MIGRATION15: &[Rig] = &[
     Rig {
@@ -8,7 +8,7 @@ pub(super) const MIGRATION15: &[Rig] = &[
         extension: "ts",
         pin: "3cfaf3dd2fd3b49f5dbc589c536f16c6ad518508c82ee434341f980f1c991930",
         terminal: false,
-        minimum: 2,
+        minimum: 54,
         // The original globs every direct .ts source through its directory
         // rule; it has no runtime imports. Do not replace that with a list.
         reads: &[],
@@ -19,7 +19,7 @@ pub(super) const MIGRATION15: &[Rig] = &[
         extension: "ts",
         pin: "1488cd30dcfb9eca8e9e76ae30b173efe098feae97fabe6eda06b7e1320841f9",
         terminal: true,
-        minimum: 2,
+        minimum: 59,
         reads: &[],
         modules: &[
             (

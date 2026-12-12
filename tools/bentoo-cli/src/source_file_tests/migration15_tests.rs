@@ -36,6 +36,7 @@ fn migration15_has_only_two_pinned_counter_profiles_and_existing_capabilities() 
     let names = all().map(|rig| rig.name).collect::<Vec<_>>();
     assert_eq!(names.len(), names.iter().collect::<BTreeSet<_>>().len());
     assert_eq!(names.len(), 73);
+    assert_eq!(all().map(|rig| rig.minimum).sum::<usize>(), 5654);
     assert_eq!(
         migration15::MIGRATION15
             .iter()

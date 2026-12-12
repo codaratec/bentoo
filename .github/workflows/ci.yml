@@ -86,9 +86,10 @@ jobs:
           rustc "$trap_dir/deny.rs" -o "$trap_dir/node$suffix"
           for command in nodejs npm npx; do cp "$trap_dir/node$suffix" "$trap_dir/$command$suffix"; done
           echo "$trap_dir" >> "$GITHUB_PATH"
+      - name: Assert the Node denial fixture
+        run: if node --version; then echo "the Node denial fixture did not take effect"; exit 1; fi
       - name: Native tool tests and lint
         run: |
-          if node --version; then echo "the Node denial fixture did not take effect"; exit 1; fi
           cargo fmt --manifest-path tools/bentoo-cli/Cargo.toml --check
           cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml -- --test-threads=2
           cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml release_artifacts -- --include-ignored

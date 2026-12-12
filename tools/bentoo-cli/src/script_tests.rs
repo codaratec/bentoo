@@ -107,6 +107,8 @@ pub(crate) fn terminal_registration_token() -> io::Result<String> {
     OsRng.try_fill_bytes(&mut bytes).map_err(invalid)?;
     Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
 }
+mod named_counters;
+pub(crate) use named_counters::{source_entry_with_named_counters, NamedSourceCounters};
 pub(crate) fn source_entry(
     source: &str,
     failure_counter: bool,

@@ -322,6 +322,9 @@ pub fn annotate(
 fn native_command(run: &str) -> Option<&'static str> {
     let normalized = run.replace("\r\n", "\n");
     let run = normalized.trim_matches([' ', '\t', '\n']);
+    if crate::native_tests::gate_recipe(run).is_some() {
+        return Some("rust-gates");
+    }
     if run.contains([
         '\n', '\r', ';', '&', '|', '>', '<', '$', '`', '\\', '\'', '"',
     ]) {
