@@ -322,9 +322,11 @@ fn validate_audits_for(
         context,
         context_required,
     } = contract;
+    let empty_contract = required.is_empty() && allowed.is_empty() && missing.is_empty()
+        && rules.is_empty() && context.is_none() && !*context_required;
     let events = result["fileAudits"]
         .as_array()
-        .filter(|v| !v.is_empty())
+        .filter(|v| !v.is_empty() || empty_contract)
         .ok_or_else(|| invalid("missing authenticated source-file read evidence"))?;
     let mut seen = BTreeSet::new();
     let mut seen_directories = BTreeSet::new();
@@ -597,6 +599,13 @@ pub fn run(args: &[String], default_root: &Path) -> io::Result<()> {
         return Err(invalid(
             "unsupported source-file rig; unported tests remain blocked",
         ));
+    }
+    for rig in &selected {
+        for key in registry::ambient_keys(rig) {
+            if std::env::var_os(key).is_some() {
+                return Err(invalid(format!("source-file rig {} refuses inherited {key}; only its reviewed default fixture is supported", rig.name)));
+            }
+        }
     }
     let root = crate::canonical_root(root)?;
     let rules = selected
