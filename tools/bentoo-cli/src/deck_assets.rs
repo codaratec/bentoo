@@ -75,13 +75,6 @@ fn linked(m: &fs::Metadata) -> bool {
     }
 }
 pub(crate) fn direct(path: &Path) -> io::Result<()> {
-    checked_direct_path(path).map(|_| ())
-}
-
-/// Reconstruct only after checking each actual ancestor. A Windows verbatim
-/// spelling may contain slash-separated Normal components which Win32's open
-/// does not itself accept; never canonicalize first and hide a link or '..'.
-pub(crate) fn checked_direct_path(path: &Path) -> io::Result<PathBuf> {
     if !path.is_absolute() {
         return Err(invalid("deck assets require an absolute local path"));
     }
@@ -117,16 +110,16 @@ pub(crate) fn checked_direct_path(path: &Path) -> io::Result<PathBuf> {
             return Err(invalid("deck asset links and reparse points are forbidden"));
         }
     }
-    Ok(current)
+    Ok(())
 }
 fn read(path: &Path, limit: u64) -> io::Result<Vec<u8>> {
-    let path = checked_direct_path(path)?;
-    let meta = fs::symlink_metadata(&path)?;
+    direct(path)?;
+    let meta = fs::symlink_metadata(path)?;
     if !meta.is_file() || meta.len() > limit {
         return Err(invalid("deck asset must be a bounded regular file"));
     }
     let mut bytes = vec![];
-    File::open(&path)?.take(limit + 1).read_to_end(&mut bytes)?;
+    File::open(path)?.take(limit + 1).read_to_end(&mut bytes)?;
     if bytes.len() as u64 > limit {
         return Err(invalid("deck asset grew beyond its budget"));
     }
@@ -582,13 +575,14 @@ pub(crate) struct Stage {
     nonce: Vec<u8>,
     _handle: File,
 }
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct DirectoryIdentity {
     volume: u64,
     id: [u8; 16],
 }
 pub(crate) fn directory_identity(path: &Path) -> io::Result<(File, DirectoryIdentity)> {
-    let path = checked_direct_path(path)?;
+    direct(path)?;
     let mut options = OpenOptions::new();
     options.read(true);
     #[cfg(windows)]
@@ -596,9 +590,20 @@ pub(crate) fn directory_identity(path: &Path) -> io::Result<(File, DirectoryIden
         use std::os::windows::fs::OpenOptionsExt;
         options.custom_flags(0x02000000 | 0x00200000);
     }
-    let handle = options.open(&path)?;
+    let handle = options.open(path)?;
     if !handle.metadata()?.is_dir() || linked(&handle.metadata()?) {
         return Err(invalid("stage is not a direct directory"));
+    }
+    let identity = handle_identity(&handle)?;
+    Ok((handle, identity))
+}
+
+/// Identity of the already-opened filesystem object, without re-opening a
+/// pathname. Callers retain their no-follow/ancestor and handle sharing policy.
+pub(crate) fn handle_identity(handle: &File) -> io::Result<DirectoryIdentity> {
+    let metadata = handle.metadata()?;
+    if linked(&metadata) || !(metadata.is_file() || metadata.is_dir()) {
+        return Err(invalid("filesystem identity requires a direct regular object"));
     }
     #[cfg(windows)]
     {
@@ -636,13 +641,10 @@ pub(crate) fn directory_identity(path: &Path) -> io::Result<(File, DirectoryIden
         if ok == 0 {
             return Err(io::Error::last_os_error());
         }
-        Ok((
-            handle,
-            DirectoryIdentity {
-                volume: info.volume,
-                id: info.id,
-            },
-        ))
+        Ok(DirectoryIdentity {
+            volume: info.volume,
+            id: info.id,
+        })
     }
     #[cfg(unix)]
     {
@@ -650,13 +652,10 @@ pub(crate) fn directory_identity(path: &Path) -> io::Result<(File, DirectoryIden
         let meta = handle.metadata()?;
         let mut id = [0; 16];
         id[..8].copy_from_slice(&meta.ino().to_le_bytes());
-        Ok((
-            handle,
-            DirectoryIdentity {
-                volume: meta.dev(),
-                id,
-            },
-        ))
+        Ok(DirectoryIdentity {
+            volume: meta.dev(),
+            id,
+        })
     }
     #[cfg(not(any(windows, unix)))]
     {
