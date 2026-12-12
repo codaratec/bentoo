@@ -1,0 +1,1109 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 The bentoo authors
+//! Native execution core for the historical check/sweep catalog.
+//! Commands are translated by an exact allowlist, never handed to a shell.
+//! An unported command, provider, argument or environment variant is blocked.
+//! Pass reuse is deliberately disabled until every native proof is migrated.
+#[path = "check_runner/evidence.rs"]
+mod evidence;
+#[path = "check_runner/process.rs"]
+mod process;
+#[path = "check_runner/sweep.rs"]
+pub mod sweep;
+#[cfg(test)]
+#[path = "check_runner/tests.rs"]
+mod tests;
+
+use crate::ci_catalog::{Catalog, Step};
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
+use std::{
+    collections::{BTreeMap, BTreeSet, VecDeque},
+    fs, io,
+    path::{Path, PathBuf},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc, Mutex,
+    },
+    thread,
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+};
+
+pub(super) fn invalid(message: impl std::fmt::Display) -> io::Error {
+    io::Error::other(message.to_string())
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Mode {
+    Affected,
+    Full,
+    Release,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SelectionItem {
+    pub step_id: String,
+    pub why: String,
+    pub always: bool,
+    pub needs: Vec<String>,
+}
+#[derive(Clone)]
+pub struct Options {
+    pub mode: Mode,
+    pub selected: Option<Vec<SelectionItem>>,
+    pub dry_run: bool,
+    pub jobs: usize,
+    pub memory_mb: usize,
+    pub timeout_ms: u64,
+    pub deadline_ms: u64,
+    pub elapsed_before_run_ms: u64,
+    pub rerun_failed: bool,
+    pub log_dir: Option<PathBuf>,
+    pub git: PathBuf,
+    pub executable: PathBuf,
+    pub cancellation: Arc<AtomicBool>,
+    pub estimates_ms: BTreeMap<String, u64>,
+    pub memory_weights_mb: BTreeMap<String, usize>,
+    pub scope: String,
+    pub base: Option<String>,
+}
+impl Default for Options {
+    fn default() -> Self {
+        Self {
+            mode: Mode::Full,
+            selected: None,
+            dry_run: false,
+            jobs: thread::available_parallelism()
+                .map_or(1, usize::from)
+                .min(4),
+            memory_mb: 2048,
+            timeout_ms: 45 * 60 * 1000,
+            deadline_ms: u64::MAX,
+            elapsed_before_run_ms: 0,
+            rerun_failed: false,
+            log_dir: None,
+            git: std::env::var_os("BENTOO_GIT").map_or_else(|| PathBuf::from("git"), PathBuf::from),
+            executable: std::env::current_exe().unwrap_or_default(),
+            cancellation: Arc::new(AtomicBool::new(false)),
+            estimates_ms: BTreeMap::new(),
+            memory_weights_mb: BTreeMap::new(),
+            scope: "all".into(),
+            base: None,
+        }
+    }
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Invocation {
+    pub args: Vec<String>,
+    pub kind: String,
+    pub proof: String,
+}
+#[derive(Debug, Clone, Serialize)]
+pub struct Item {
+    pub step: Step,
+    pub invocation: Option<Invocation>,
+    pub needs: Vec<String>,
+    pub blocked: Vec<String>,
+    pub why: String,
+    pub always: bool,
+    pub sequential: bool,
+    pub estimate_ms: u64,
+    pub memory_mb: usize,
+}
+#[derive(Debug, Clone, Serialize)]
+pub struct ExecutionPlan {
+    pub format: u32,
+    pub mode: Mode,
+    pub scope: String,
+    pub base: Option<String>,
+    pub items: Vec<Item>,
+    pub omitted: Vec<String>,
+    pub diagnostics: Vec<String>,
+    pub planned_source: evidence::Snapshot,
+    pub definition_sha256: String,
+    pub execution_status: &'static str,
+    pub cache_policy: &'static str,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Status {
+    Passed,
+    Failed,
+    Blocked,
+    NotHere,
+    TimedOut,
+    Cancelled,
+    Deferred,
+    Skipped,
+    Planned,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ResultEntry {
+    pub id: String,
+    pub job: String,
+    pub name: String,
+    pub signature: String,
+    pub original_run: String,
+    pub native: Option<Invocation>,
+    pub status: Status,
+    pub note: String,
+    pub ms: u64,
+    pub exit_code: Option<i32>,
+    pub log: Option<String>,
+    pub log_sha256: Option<String>,
+    pub key: String,
+    pub flaky: bool,
+    pub rerun: Option<Box<ResultEntry>>,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ProviderResult {
+    pub name: String,
+    pub status: Status,
+    pub note: String,
+    pub native: Option<Invocation>,
+    pub ms: u64,
+    pub exit_code: Option<i32>,
+    pub log: Option<String>,
+    pub log_sha256: Option<String>,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RunReport {
+    pub format: u32,
+    pub mode: Mode,
+    pub scope: String,
+    pub base: Option<String>,
+    pub commit: String,
+    pub source_sha256: String,
+    pub staged_source_sha256: String,
+    pub staged_artifacts_sha256: String,
+    pub generated_inputs: BTreeMap<String, String>,
+    pub definition_sha256: String,
+    pub executable_sha256: String,
+    pub recipe_sha256: String,
+    pub environment_sha256: String,
+    pub started_unix_ms: u128,
+    pub milliseconds: u64,
+    pub dry_run: bool,
+    pub ok: bool,
+    pub complete: bool,
+    pub release_eligible: bool,
+    pub cache_policy: String,
+    pub jobs: usize,
+    pub memory_mb: usize,
+    pub providers: Vec<ProviderResult>,
+    pub results: Vec<ResultEntry>,
+    pub omitted: Vec<String>,
+    pub diagnostics: Vec<String>,
+    pub logs: Option<String>,
+}
+impl RunReport {
+    pub fn exit_code(&self) -> i32 {
+        if self.ok {
+            0
+        } else {
+            1
+        }
+    }
+}
+fn digest(value: &impl Serialize) -> io::Result<String> {
+    Ok(format!(
+        "{:x}",
+        Sha256::digest(serde_json::to_vec(value).map_err(invalid)?)
+    ))
+}
+fn here() -> &'static str {
+    if cfg!(target_os = "windows") {
+        "windows"
+    } else if cfg!(target_os = "macos") {
+        "macos"
+    } else {
+        "linux"
+    }
+}
+fn validate_options(options: &Options) -> io::Result<()> {
+    if options.jobs == 0
+        || options.jobs > 64
+        || options.memory_mb == 0
+        || options.timeout_ms == 0
+        || options.timeout_ms > 24 * 60 * 60 * 1000
+    {
+        return Err(invalid("invalid native runner jobs/memory/timeout budget"));
+    }
+    if options.scope != "all"
+        && !options
+            .scope
+            .strip_prefix("release-")
+            .is_some_and(|app| crate::runtime::APPS.contains(&app))
+    {
+        return Err(invalid("invalid native sweep scope"));
+    }
+    Ok(())
+}
+pub fn plan(root: &Path, catalog: &Catalog, options: &Options) -> io::Result<ExecutionPlan> {
+    validate_options(options)?;
+    let root = root.canonicalize()?;
+    let planned_source = evidence::snapshot(&root, &options.git)?;
+    let mut selected = BTreeMap::new();
+    if let Some(values) = &options.selected {
+        for selection in values {
+            if selected
+                .insert(selection.step_id.clone(), selection)
+                .is_some()
+            {
+                return Err(invalid(format!(
+                    "duplicate selection {}",
+                    selection.step_id
+                )));
+            }
+        }
+    }
+    let mut seen = BTreeSet::new();
+    let mut omitted = vec![];
+    let mut items = vec![];
+    let mut diagnostics = catalog
+        .diagnostics
+        .iter()
+        .map(|d| format!("{}: {} ({})", d.code, d.message, d.source))
+        .collect::<Vec<_>>();
+    for step in &catalog.steps {
+        if !step.legacy_catalog || step.setup.is_some() || step.uses.is_some() {
+            continue;
+        }
+        let selection = selected.get(&step.id);
+        if options.selected.is_some() && selection.is_none() {
+            omitted.push(step.id.clone());
+            continue;
+        }
+        if options.selected.is_none() && options.mode == Mode::Affected {
+            return Err(invalid(
+                "affected execution requires the planner's exact selected IDs",
+            ));
+        }
+        seen.insert(step.id.clone());
+        let (invocation, mut blocked) = translate(step, options.mode);
+        let sequential = catalog
+            .jobs
+            .iter()
+            .find(|j| j.key == step.job_key)
+            .is_some_and(|j| j.sequential_reason.is_some());
+        let mut needs = if let Some(selection) = selection {
+            selection.needs.clone()
+        } else {
+            step.needs
+                .iter()
+                .chain(&step.job_providers)
+                .cloned()
+                .collect::<BTreeSet<_>>()
+                .into_iter()
+                .collect()
+        };
+        if invocation
+            .as_ref()
+            .is_some_and(|i| i.kind == "original-source-rig")
+            && !needs.iter().any(|n| n == "native-tools")
+        {
+            needs.push("native-tools".into());
+        }
+        for name in &needs {
+            if provider_invocation(name).is_none() && name != "browser" {
+                blocked.push(format!("provider {name} has no native equivalent"));
+            }
+        }
+        let memory_mb = options
+            .memory_weights_mb
+            .get(&step.signature)
+            .copied()
+            .unwrap_or_else(|| (options.memory_mb / options.jobs).max(1));
+        if memory_mb > options.memory_mb {
+            blocked.push(format!(
+                "step memory reservation {memory_mb} MB exceeds run budget {} MB",
+                options.memory_mb
+            ));
+        }
+        items.push(Item {
+            step: step.clone(),
+            invocation,
+            needs,
+            blocked,
+            why: selection.map_or_else(|| step.tier.why.clone(), |s| s.why.clone()),
+            always: selection.is_none_or(|s| s.always),
+            sequential,
+            estimate_ms: options
+                .estimates_ms
+                .get(&step.signature)
+                .copied()
+                .unwrap_or(2000),
+            memory_mb,
+        });
+    }
+    for id in selected.keys().filter(|id| !seen.contains(*id)) {
+        diagnostics.push(format!(
+            "selected ID {id} is not an executable historical command"
+        ));
+    }
+    if items.is_empty() {
+        diagnostics.push(
+            "selection contains no executable historical commands; cannot attest a vacuous run"
+                .into(),
+        );
+    }
+    let definition_sha256 = digest(&(
+        options.mode,
+        &options.scope,
+        &options.base,
+        &items,
+        &omitted,
+        &diagnostics,
+    ))?;
+    Ok(ExecutionPlan {
+        format: 1,
+        mode: options.mode,
+        scope: options.scope.clone(),
+        base: options.base.clone(),
+        items,
+        omitted,
+        diagnostics,
+        planned_source,
+        definition_sha256,
+        execution_status: "not-run-plan-only",
+        cache_policy: "no-pass-reuse",
+    })
+}
+
+// Shell syntax is admitted only to recognize a single original process. It is
+// never evaluated; substitutions, redirects, pipelines, loops and compounds fail.
+fn words(source: &str) -> io::Result<Vec<String>> {
+    let mut out = vec![];
+    let mut word = String::new();
+    let mut quote = None;
+    for c in source.trim().chars() {
+        if let Some(q) = quote {
+            if c == q {
+                quote = None;
+            } else if c == '\\' || c == '`' || c == '$' {
+                return Err(invalid(
+                    "shell substitution/escaping is not an admitted native command",
+                ));
+            } else {
+                word.push(c);
+            }
+            continue;
+        }
+        match c {
+            '\'' | '"' => quote = Some(c),
+            ';' | '&' | '|' | '>' | '<' | '`' | '$' | '\\' | '\n' | '\r' | '(' | ')' | '{'
+            | '}' => {
+                return Err(invalid(
+                    "compound or dynamic shell text has no native translation",
+                ))
+            }
+            c if c.is_whitespace() => {
+                if !word.is_empty() {
+                    out.push(std::mem::take(&mut word));
+                }
+            }
+            _ => word.push(c),
+        }
+    }
+    if quote.is_some() {
+        return Err(invalid("unterminated command quote"));
+    }
+    if !word.is_empty() {
+        out.push(word);
+    }
+    Ok(out)
+}
+fn normalized(wd: &str, path: &str) -> io::Result<String> {
+    if path.contains(['\\', '\0', ':']) || path.starts_with('/') {
+        return Err(invalid("non-repository command path"));
+    }
+    let mut parts = vec![];
+    for p in wd.split('/').chain(path.split('/')) {
+        match p {
+            "" | "." => {}
+            ".." => {
+                if parts.pop().is_none() {
+                    return Err(invalid("command escapes the repository"));
+                }
+            }
+            _ => parts.push(p),
+        }
+    }
+    Ok(parts.join("/"))
+}
+fn translate(step: &Step, mode: Mode) -> (Option<Invocation>, Vec<String>) {
+    let mut blocked = vec![];
+    if step.shell.as_deref().is_some_and(|s| {
+        !matches!(
+            s,
+            "bash"
+                | "bash -e {0}"
+                | "bash --noprofile --norc -e -o pipefail {0}"
+                | "bento-step {0}"
+        )
+    }) {
+        blocked.push("the original shell wrapper has no audited native execution contract".into());
+    }
+    if step.condition.is_some() || step.origin.iter().any(|o| o.condition.is_some()) {
+        blocked.push("conditional execution is not evaluated by this native phase".into());
+    }
+    if step.platform != here() {
+        blocked.push(format!(
+            "step requires a {} runner; this is {}",
+            step.platform,
+            here()
+        ));
+    }
+    let mut environment = step.env.clone();
+    if mode != Mode::Affected {
+        for (key, value) in &step.tier.sweep_env {
+            environment.insert(key.clone(), Value::String(value.clone()));
+        }
+    }
+    for (key, value) in &environment {
+        if key != "TZ" || value != "UTC" {
+            blocked.push(format!(
+                "environment variant {key} is not implemented by the admitted native operation"
+            ));
+        }
+    }
+    let tokens = match words(&step.run) {
+        Ok(tokens) => tokens,
+        Err(e) => {
+            blocked.push(e.to_string());
+            return (None, blocked);
+        }
+    };
+    let invocation = translate_tokens(step, &tokens);
+    if invocation.is_none() {
+        blocked.push("the complete command/arguments have no audited native mapping".into());
+    }
+    (invocation, blocked)
+}
+fn translate_tokens(step: &Step, tokens: &[String]) -> Option<Invocation> {
+    if tokens.len() != 2 || tokens[0] != "node" {
+        return None;
+    }
+    let path = normalized(&step.wd, &tokens[1]).ok()?;
+    if crate::script_tests::available_sources().contains(&path) {
+        let name = path.strip_prefix("scripts/test-")?.strip_suffix(".ts")?;
+        return Some(Invocation {
+            args: vec!["test-scripts".into(), "--test".into(), name.into()],
+            kind: "original-source-rig".into(),
+            proof: format!("original assertion body: {path}"),
+        });
+    }
+    let args = match path.as_str() {
+        "scripts/test-ci-registered.ts" => vec!["ci-catalog", "--check"],
+        "scripts/test-runtime-isolation.mjs" => vec!["test-runtime", "--all"],
+        _ => return None,
+    };
+    Some(Invocation {
+        args: args.into_iter().map(str::to_string).collect(),
+        kind: "native-regression-equivalent".into(),
+        proof: path,
+    })
+}
+fn provider_invocation(name: &str) -> Option<Invocation> {
+    if name == "native-tools" {
+        return Some(Invocation {
+            args: vec!["tools".into()],
+            kind: "native-provider".into(),
+            proof: "locked native Go frontend tools and browser dependency sources".into(),
+        });
+    }
+    let (kind, app) = name.split_once(':')?;
+    if !crate::runtime::APPS.contains(&app) {
+        return None;
+    }
+    let args = match kind {
+        "install" => vec!["tools".into()],
+        "build" => vec!["build".into(), "--app".into(), app.into()],
+        _ => return None,
+    };
+    Some(Invocation {
+        args,
+        kind: "native-provider".into(),
+        proof: format!("native source/tool provider for {name}"),
+    })
+}
+
+pub fn run(root: &Path, plan: &ExecutionPlan, options: &Options) -> io::Result<RunReport> {
+    validate_options(options)?;
+    if plan.mode != options.mode || plan.scope != options.scope || plan.base != options.base {
+        return Err(invalid(
+            "runner mode/scope/base differ from the execution plan",
+        ));
+    }
+    let root = root.canonicalize()?;
+    let clock = Instant::now();
+    let started_unix_ms = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_err(invalid)?
+        .as_millis();
+    let current = evidence::snapshot(&root, &options.git)?;
+    if current != plan.planned_source {
+        return Err(invalid(
+            "source changed between native planning and execution",
+        ));
+    }
+    if digest(&(
+        plan.mode,
+        &plan.scope,
+        &plan.base,
+        &plan.items,
+        &plan.omitted,
+        &plan.diagnostics,
+    ))? != plan.definition_sha256
+    {
+        return Err(invalid("execution plan was modified after translation"));
+    }
+    let environment_sha256 = evidence::environment()?;
+    let mut report = RunReport {
+        format: 1,
+        mode: plan.mode,
+        scope: plan.scope.clone(),
+        base: plan.base.clone(),
+        commit: current.commit.clone(),
+        source_sha256: current.sha256.clone(),
+        staged_source_sha256: String::new(),
+        staged_artifacts_sha256: String::new(),
+        generated_inputs: BTreeMap::new(),
+        definition_sha256: plan.definition_sha256.clone(),
+        executable_sha256: String::new(),
+        recipe_sha256: String::new(),
+        environment_sha256,
+        started_unix_ms,
+        milliseconds: 0,
+        dry_run: options.dry_run,
+        ok: false,
+        complete: false,
+        release_eligible: false,
+        cache_policy: "no-pass-reuse".into(),
+        jobs: options.jobs,
+        memory_mb: options.memory_mb,
+        providers: vec![],
+        results: vec![],
+        omitted: plan.omitted.clone(),
+        diagnostics: plan.diagnostics.clone(),
+        logs: None,
+    };
+    if options.dry_run {
+        report.results = plan
+            .items
+            .iter()
+            .map(|item| {
+                entry(
+                    item,
+                    if item.blocked.is_empty() {
+                        Status::Planned
+                    } else {
+                        Status::Blocked
+                    },
+                    item.blocked.join("; "),
+                )
+            })
+            .collect();
+        report.milliseconds = clock.elapsed().as_millis() as u64;
+        return Ok(report);
+    }
+    let executable = options.executable.canonicalize()?;
+    if executable != std::env::current_exe()?.canonicalize()? {
+        return Err(invalid(
+            "native runner executable must be the current compiled CLI",
+        ));
+    }
+    report.recipe_sha256 = evidence::current_recipe(&root)?;
+    report.executable_sha256 = evidence::hash_file(&executable)?;
+    let logs = evidence::log_dir(&root, options.log_dir.as_deref())?;
+    report.logs = Some(logs.display().to_string());
+    if plan.items.iter().all(|item| !item.blocked.is_empty()) {
+        report.results = plan
+            .items
+            .iter()
+            .map(|item| {
+                entry(
+                    item,
+                    if item.step.platform != here() {
+                        Status::NotHere
+                    } else {
+                        Status::Blocked
+                    },
+                    item.blocked.join("; "),
+                )
+            })
+            .collect();
+        report.milliseconds = clock.elapsed().as_millis() as u64;
+        evidence::write_json(&logs.join("run.json"), &report)?;
+        return Ok(report);
+    }
+    let stage = evidence::Stage::create(&root, &current, &options.git)?;
+    let execution_root = &stage.root;
+    report.staged_artifacts_sha256 = digest(&stage.copied_artifacts)?;
+    let mut provider_results = BTreeMap::new();
+    let needed = plan
+        .items
+        .iter()
+        .filter(|i| i.blocked.is_empty())
+        .flat_map(|i| i.needs.iter())
+        .cloned()
+        .collect::<BTreeSet<_>>();
+    for name in needed {
+        let result = if options.cancellation.load(Ordering::Acquire) {
+            ProviderResult {
+                name: name.clone(),
+                status: Status::Cancelled,
+                note: "run cancelled before provider".into(),
+                native: None,
+                ms: 0,
+                exit_code: None,
+                log: None,
+                log_sha256: None,
+            }
+        } else if name == "browser" {
+            match evidence::browser() {
+                Ok(path) => ProviderResult {
+                    name: name.clone(),
+                    status: Status::Passed,
+                    note: format!("native Chrome available: {}", path.display()),
+                    native: None,
+                    ms: 0,
+                    exit_code: None,
+                    log: None,
+                    log_sha256: Some(evidence::hash_file(&path)?),
+                },
+                Err(e) => ProviderResult {
+                    name: name.clone(),
+                    status: Status::Blocked,
+                    note: e.to_string(),
+                    native: None,
+                    ms: 0,
+                    exit_code: None,
+                    log: None,
+                    log_sha256: None,
+                },
+            }
+        } else if let Some(invocation) = provider_invocation(&name) {
+            let log = logs.join(format!("provider-{}.log", stamp(&name)));
+            let mut args = invocation.args.clone();
+            args.extend(["--root".into(), execution_root.display().to_string()]);
+            let outcome = process::execute(
+                &executable,
+                &args,
+                execution_root,
+                &BTreeMap::new(),
+                &log,
+                options.timeout_ms,
+                &options.cancellation,
+            )?;
+            ProviderResult {
+                name: name.clone(),
+                status: outcome.status,
+                note: outcome.note,
+                native: Some(invocation),
+                ms: outcome.ms,
+                exit_code: outcome.code,
+                log: Some(log.display().to_string()),
+                log_sha256: Some(evidence::hash_file(&log)?),
+            }
+        } else {
+            ProviderResult {
+                name: name.clone(),
+                status: Status::Blocked,
+                note: "provider has no native implementation".into(),
+                native: None,
+                ms: 0,
+                exit_code: None,
+                log: None,
+                log_sha256: None,
+            }
+        };
+        provider_results.insert(name, result);
+    }
+    report.providers = provider_results.values().cloned().collect();
+    let staged_source = evidence::snapshot(execution_root, &options.git)?;
+    report.generated_inputs = evidence::generated_delta(&current, &staged_source)?;
+    report.staged_source_sha256 = staged_source.sha256.clone();
+    let staged_artifacts = evidence::artifacts(execution_root)?;
+    report.staged_artifacts_sha256 = digest(&staged_artifacts)?;
+    let results = Arc::new(Mutex::new(Vec::new()));
+    let (ordinary, alone) = lanes(&plan.items, options.mode);
+    let queue = Arc::new(Mutex::new(VecDeque::from(ordinary)));
+    let memory = Arc::new(Mutex::new(0usize));
+    thread::scope(|scope| {
+        for _ in 0..options.jobs {
+            let queue = queue.clone();
+            let results = results.clone();
+            let memory = memory.clone();
+            let providers = &provider_results;
+            let logs = &logs;
+            let current = &staged_source;
+            let report = &report;
+            let executable = &executable;
+            let root = execution_root;
+            scope.spawn(move || loop {
+                let group = match queue.lock() {
+                    Ok(mut q) => q.pop_front(),
+                    Err(_) => return,
+                };
+                let Some(group) = group else {
+                    return;
+                };
+                for item in group {
+                    let outcome = run_item(
+                        root,
+                        executable,
+                        item,
+                        options,
+                        clock,
+                        logs,
+                        providers,
+                        current,
+                        &report.executable_sha256,
+                        &report.recipe_sha256,
+                        &report.environment_sha256,
+                        &report.staged_artifacts_sha256,
+                        &memory,
+                        false,
+                    );
+                    if let Ok(mut values) = results.lock() {
+                        values.push((item.step.id.clone(), outcome));
+                    } else {
+                        return;
+                    }
+                }
+            });
+        }
+    });
+    for group in alone {
+        for item in group {
+            let outcome = run_item(
+                execution_root,
+                &executable,
+                item,
+                options,
+                clock,
+                &logs,
+                &provider_results,
+                &staged_source,
+                &report.executable_sha256,
+                &report.recipe_sha256,
+                &report.environment_sha256,
+                &report.staged_artifacts_sha256,
+                &memory,
+                false,
+            );
+            results
+                .lock()
+                .map_err(invalid)?
+                .push((item.step.id.clone(), outcome));
+        }
+    }
+    let mut outcomes = results.lock().map_err(invalid)?;
+    let mut by_id = BTreeMap::new();
+    for (id, value) in outcomes.drain(..) {
+        by_id.insert(id, value);
+    }
+    for item in &plan.items {
+        let outcome = by_id
+            .remove(&item.step.id)
+            .ok_or_else(|| invalid("scheduler lost a selected command"))?;
+        let mut outcome = outcome?;
+        if options.rerun_failed && matches!(outcome.status, Status::Failed | Status::TimedOut) {
+            let again = run_item(
+                execution_root,
+                &executable,
+                item,
+                options,
+                clock,
+                &logs,
+                &provider_results,
+                &staged_source,
+                &report.executable_sha256,
+                &report.recipe_sha256,
+                &report.environment_sha256,
+                &report.staged_artifacts_sha256,
+                &memory,
+                true,
+            )?;
+            outcome.flaky = again.status == Status::Passed;
+            outcome.rerun = Some(Box::new(again));
+            if outcome.flaky {
+                outcome.note =
+                    "flaky: failed initially and passed alone; the run remains failed".into();
+            }
+        }
+        report.results.push(outcome);
+    }
+    if evidence::snapshot(&root, &options.git)? != current {
+        report
+            .diagnostics
+            .push("source changed during native command execution".into());
+    }
+    if evidence::snapshot(execution_root, &options.git)? != staged_source {
+        report
+            .diagnostics
+            .push("sealed native source changed during command execution".into());
+    }
+    if evidence::artifacts(execution_root)? != staged_artifacts {
+        report
+            .diagnostics
+            .push("native artifact/cache inputs changed during command execution".into());
+    }
+    if evidence::environment()? != report.environment_sha256
+        || evidence::hash_file(&executable)? != report.executable_sha256
+        || evidence::current_recipe(&root)? != report.recipe_sha256
+    {
+        report
+            .diagnostics
+            .push("tool or environment changed during native command execution".into());
+    }
+    report.complete = !report.results.is_empty()
+        && report.diagnostics.is_empty()
+        && report.results.iter().all(|r| r.status == Status::Passed)
+        && report.providers.iter().all(|r| r.status == Status::Passed);
+    report.ok = report.complete;
+    // A selected subset does not establish the retained complete sweep contract.
+    // Publication remains gated until all historical execution/sweep mechanisms
+    // (including mutant scope and measured machine-wide budgets) are migrated.
+    report.release_eligible = false;
+    report.milliseconds = clock.elapsed().as_millis() as u64;
+    evidence::write_json(&logs.join("run.json"), &report)?;
+    Ok(report)
+}
+fn groups(items: &[Item], mode: Mode) -> Vec<Vec<&Item>> {
+    if mode == Mode::Affected {
+        return items.iter().map(|i| vec![i]).collect();
+    }
+    let mut out: Vec<Vec<&Item>> = vec![];
+    let mut index: BTreeMap<&str, usize> = BTreeMap::new();
+    for item in items {
+        if mode == Mode::Full || item.sequential {
+            if let Some(at) = index.get(item.step.job_key.as_str()) {
+                out[*at].push(item);
+            } else {
+                index.insert(&item.step.job_key, out.len());
+                out.push(vec![item]);
+            }
+        } else {
+            out.push(vec![item]);
+        }
+    }
+    if mode == Mode::Release {
+        out.sort_by_key(|group| {
+            std::cmp::Reverse(group.iter().map(|i| i.estimate_ms).sum::<u64>())
+        });
+    }
+    out
+}
+fn lanes(items: &[Item], mode: Mode) -> (Vec<Vec<&Item>>, Vec<Vec<&Item>>) {
+    let mut ordinary = vec![];
+    let mut alone = vec![];
+    for group in groups(items, mode) {
+        if mode == Mode::Full {
+            let normal = group
+                .into_iter()
+                .filter(|i| !i.step.tier.alone)
+                .collect::<Vec<_>>();
+            if !normal.is_empty() {
+                ordinary.push(normal);
+            }
+        } else if mode == Mode::Release && group.iter().any(|i| i.step.tier.alone) {
+            alone.push(group);
+        } else {
+            ordinary.push(group);
+        }
+    }
+    if mode == Mode::Full {
+        alone = items
+            .iter()
+            .filter(|i| i.step.tier.alone)
+            .map(|i| vec![i])
+            .collect();
+    }
+    (ordinary, alone)
+}
+fn stamp(value: &str) -> String {
+    value
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-') {
+                c
+            } else {
+                '_'
+            }
+        })
+        .take(100)
+        .collect::<String>()
+        + &format!("-{:x}", Sha256::digest(value.as_bytes()))[..9]
+}
+fn entry(item: &Item, status: Status, note: String) -> ResultEntry {
+    ResultEntry {
+        id: item.step.id.clone(),
+        job: item.step.job_key.clone(),
+        name: item.step.name.clone(),
+        signature: item.step.signature.clone(),
+        original_run: item.step.run.clone(),
+        native: item.invocation.clone(),
+        status,
+        note,
+        ms: 0,
+        exit_code: None,
+        log: None,
+        log_sha256: None,
+        key: String::new(),
+        flaky: false,
+        rerun: None,
+    }
+}
+struct Reservation {
+    amount: usize,
+    total: Arc<Mutex<usize>>,
+}
+impl Drop for Reservation {
+    fn drop(&mut self) {
+        if let Ok(mut total) = self.total.lock() {
+            *total = total.saturating_sub(self.amount);
+        }
+    }
+}
+#[allow(clippy::too_many_arguments)]
+fn run_item(
+    root: &Path,
+    executable: &Path,
+    item: &Item,
+    options: &Options,
+    clock: Instant,
+    logs: &Path,
+    providers: &BTreeMap<String, ProviderResult>,
+    source: &evidence::Snapshot,
+    exe_hash: &str,
+    recipe_hash: &str,
+    env_hash: &str,
+    artifacts_hash: &str,
+    memory: &Arc<Mutex<usize>>,
+    rerun: bool,
+) -> io::Result<ResultEntry> {
+    let note = item.blocked.join("; ");
+    if !item.blocked.is_empty() {
+        return Ok(entry(
+            item,
+            if item.step.platform != here() {
+                Status::NotHere
+            } else {
+                Status::Blocked
+            },
+            note,
+        ));
+    }
+    if let Some(name) = item.needs.iter().find(|name| {
+        providers
+            .get(*name)
+            .is_none_or(|p| p.status != Status::Passed)
+    }) {
+        return Ok(entry(
+            item,
+            Status::Blocked,
+            format!("required native provider {name} did not pass"),
+        ));
+    }
+    if options.cancellation.load(Ordering::Acquire) {
+        return Ok(entry(
+            item,
+            Status::Cancelled,
+            "run cancelled before step".into(),
+        ));
+    }
+    if !item.always
+        && clock
+            .elapsed()
+            .as_millis()
+            .saturating_add(options.elapsed_before_run_ms as u128)
+            > options.deadline_ms as u128
+    {
+        return Ok(entry(
+            item,
+            Status::Deferred,
+            "not started: past affected-run deadline".into(),
+        ));
+    }
+    let _reservation = loop {
+        let mut total = memory.lock().map_err(invalid)?;
+        if total.saturating_add(item.memory_mb) <= options.memory_mb {
+            *total += item.memory_mb;
+            break Reservation {
+                amount: item.memory_mb,
+                total: memory.clone(),
+            };
+        }
+        drop(total);
+        if options.cancellation.load(Ordering::Acquire) {
+            return Ok(entry(
+                item,
+                Status::Cancelled,
+                "cancelled while waiting for native memory reservation".into(),
+            ));
+        }
+        thread::sleep(Duration::from_millis(10));
+    };
+    if !item.always
+        && clock
+            .elapsed()
+            .as_millis()
+            .saturating_add(options.elapsed_before_run_ms as u128)
+            > options.deadline_ms as u128
+    {
+        return Ok(entry(
+            item,
+            Status::Deferred,
+            "not started: affected deadline expired while waiting for a slot".into(),
+        ));
+    }
+    let invocation = item
+        .invocation
+        .as_ref()
+        .ok_or_else(|| invalid("admitted native step lost its invocation"))?;
+    let mut environment = BTreeMap::new();
+    for (key, value) in &item.step.env {
+        environment.insert(
+            key.clone(),
+            value
+                .as_str()
+                .ok_or_else(|| invalid("non-string native environment"))?
+                .into(),
+        );
+    }
+    if options.mode != Mode::Affected {
+        environment.extend(item.step.tier.sweep_env.clone());
+    }
+    let temporary = evidence::Temp::new()?;
+    environment.insert("GITHUB_WORKSPACE".into(), root.display().to_string());
+    environment.insert("RUNNER_TEMP".into(), temporary.path.display().to_string());
+    let cwd = evidence::safe_dir(root, &item.step.wd)?;
+    let mut args = invocation.args.clone();
+    args.extend(["--root".into(), root.display().to_string()]);
+    let key = digest(
+        &json!({"v":1,"source":source,"artifacts":artifacts_hash,"run":item.step.run,"signature":item.step.signature,"definition":item.step.raw,"env":item.step.env,"sweep_env":if options.mode==Mode::Affected{BTreeMap::new()}else{item.step.tier.sweep_env.clone()},"native":invocation,"cwd":item.step.wd,"needs":item.needs,"mode":options.mode,"scope":options.scope,"base":options.base,"exe":exe_hash,"recipe":recipe_hash,"ambient_env":env_hash}),
+    )?;
+    let log = logs.join(format!(
+        "{}{}.log",
+        stamp(&item.step.id),
+        if rerun { "-rerun-alone" } else { "" }
+    ));
+    let outcome = process::execute(
+        executable,
+        &args,
+        &cwd,
+        &environment,
+        &log,
+        options.timeout_ms,
+        &options.cancellation,
+    )?;
+    let mut result = entry(item, outcome.status, outcome.note);
+    result.ms = outcome.ms;
+    result.exit_code = outcome.code;
+    result.log = Some(log.display().to_string());
+    result.log_sha256 = Some(evidence::hash_file(&log)?);
+    result.key = key;
+    Ok(result)
+}
