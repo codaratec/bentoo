@@ -1,0 +1,149 @@
+# bentoo/runtime
+
+A Rust document state and history engine for bentoo. It stores complete JSON
+objects without an app schema, preserving unknown fields and nested values.
+It does not generate a `docId`, render documents, access the network, or save
+files. It also computes slide view reconciliation and navigation from a small
+document projection. The existing JavaScript app still owns editing controls,
+validation, UI events, timestamps, persistence and synchronization.
+
+## Build and test
+
+Requires Rust 1.90 or newer. No wasm-bindgen CLI is required.
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo fmt --manifest-path runtime/Cargo.toml --check
+cargo test --manifest-path runtime/Cargo.toml --locked
+cargo build --manifest-path runtime/Cargo.toml --locked --release --target wasm32-unknown-unknown
+node runtime/tests/abi.mjs
+```
+
+The module is `runtime/target/wasm32-unknown-unknown/release/bentoo_runtime.wasm`.
+Native users can call `bentoo_runtime::Runtime::dispatch_json(&bytes)` or
+`dispatch(serde_json::Value)` from the `rlib`.
+
+## JSON protocol 1
+
+Each request is one JSON object. Successful state operations return
+`{ok:true,handle,doc,undoDepth,redoDepth,historyBytes}`. An unavailable undo/redo returns
+`doc:null` and leaves the current document unchanged. Failures return
+`{ok:false,error:{code,message}}`; validation finishes before state changes.
+
+| Request | Effect |
+| --- | --- |
+| `{op:"capabilities"}` | Returns `protocol:1`, `name:"bentoo/runtime"`, `language:"rust"`, crate version and limits. |
+| `{op:"create",doc}` | Opens a document, returning a new nonzero handle and its full JSON. |
+| `{op:"get",handle}` | Returns the current complete document and history depths. |
+| `{op:"history",handle,stack:"undo"\|"redo",index}` | Reads one stored snapshot without changing state or history. Index 0 is the oldest snapshot. |
+| `{op:"replace",handle,doc,checkpoint?:true}` | Imports content, keeping the current live identity. Takes a checkpoint by default. |
+| `{op:"commit",handle,doc,checkpoint?:false}` | Installs a complete locally edited document, including legitimate live identity changes. Does not checkpoint by default. A changed value invalidates redo. |
+| `{op:"checkpoint",handle,doc?}` | Optionally synchronizes the current live document, then snapshots it before an edit and clears redo. |
+| `{op:"reconcile",handle,doc}` | Synchronizes live state, including identity, without modifying either history stack. Use before undo/redo when browser code mutated its document in place. |
+| `{op:"undo",handle}` / `{op:"redo",handle}` | Restores content while keeping current live identity. |
+| `{op:"dispose",handle}` | Removes the document and history; returns `{ok:true,handle}`. Handles are never reused within an instance. |
+
+Identity means `docId`, `collab`, `readonly` and `template`, mirroring
+`kernel/src/docfields.ts`'s `FROM_LIVE`. When a live field is absent, a restore
+removes the snapshot's field too; explicit JSON null stays null. `commit` and
+`reconcile` accept authorized changes such as a duplicate's new identity,
+sharing changes or a new file mode. `replace`, `undo` and `redo` cannot bring
+back old identity or credentials. This engine validates only the document's
+object shape; the app must apply its existing untrusted input gate first.
+
+A typing group is `checkpoint` followed by multiple `commit` calls with the
+default `checkpoint:false`. One undo then restores the state before the group.
+Use `commit` with `checkpoint:true` for an atomic single edit. Both history
+stacks are limited to 100 snapshots per handle. History retains compact JSON
+strings, like the original browser store, rather than a full `serde_json::Value`
+allocation tree for every entry; the current document remains a `Value`.
+Assets are included in each full snapshot. Checkpoint serializes the current
+document; undo/redo and `history` parse the selected trusted string before
+changing any state. This describes the storage migration, not a performance
+guarantee. `serde_json`'s `float_roundtrip` feature preserves finite f64 bit
+patterns through decimal JSON and history parsing. `reconcile` is a trusted synchronization operation,
+not a replacement for a user's new edit, which should invalidate redo.
+
+The read-only `history` operation returns the snapshot's original full `doc`,
+`handle`, `undoDepth`, `redoDepth` and `historyBytes`. It does not replace snapshot identity
+with the current document identity. Invalid stack names, negative/noninteger
+indices and indices outside the chosen stack return errors and leave both
+history stacks untouched. Reading indices from 0 up to depth minus one exports
+each stack in its `VecDeque` order, from oldest to newest. `historyBytes` is the
+sum of UTF-8 byte lengths of the JSON strings in both history stacks, excluding
+the live document and allocator/container overhead. State replies and history
+getter replies share this metadata so the host can enforce a cumulative history
+budget before taking another checkpoint.
+
+The JavaScript host can preflight document JSON before opening it in wasm.
+Its compatibility policy may select JavaScript for a document above 16 MiB,
+nesting depth 96, a cumulative history budget of 32 MiB, or isolated UTF-16
+surrogates; these are host limits, not extra schema restrictions in this
+crate. If a document grows past those limits while editing, the host can read
+the live document and export each history snapshot individually with `history`
+before switching its backend, preserving every undo/redo entry. Exporting
+one item per request avoids serializing all 100 snapshots into a single reply.
+Only dispose the old handle after migration succeeds. The raw ABI's buffer
+allocation cap remains 64 MiB; serde_json's parser also has its own recursion
+limit, so a host must perform its compatibility preflight before dispatch.
+
+## Slide view operations
+
+These stateless operations need no handle and do not create or mutate stored
+documents. The caller should send a projection containing slide ids, element
+ids, `stateOf` and `hidden`, so images and other assets are not copied just to
+compute navigation. A full document is also accepted.
+
+```js
+{op: 'view', doc: {slides: [{id: 'a', elements: [{id: 'title'}]}]},
+ before: {slideIds: ['a'], currentIndex: 0, currentId: 'a'},
+ preferred: {slideIds: ['a'], currentIndex: 0, currentId: 'a'}, // optional: defaults to before
+ selection: ['title'], hoverPreview: null} // hoverPreview is optional
+// -> {ok: true, view: {currentIndex: 0, selection: ['title'],
+//      currentChanged: false, selectionChanged: false, clearHover: false}}
+
+{op: 'navigate', doc: {slides: [{id: 'a'}, {id: 'b', hidden: true}, {id: 'c'}]},
+ index: 0, dir: 1}
+// -> {ok: true, index: 2}
+```
+
+`view` matches `slides/src/store.ts`'s `reconcileView`: preserve the preferred
+slide id if it survives, then try the next surviving neighbour, then the
+previous, then clamp the preferred index. Duplicate slide ids use the last
+matching position, like JavaScript `Map`; selected element ids are filtered
+in order without deduplicating them. Changing current slide clears selection
+and asks the caller to clear hover. With no slides, the index is 0; an absent
+current id remains distinguishable from explicit null when computing change.
+
+`navigate` without `dir` clamps `index` exactly like `goTo`, without rounding.
+With `dir:1` or `dir:-1`, `index` is the current integer index and it finds the
+next linear slide. Like `model.ts`'s `inLinearFlow`, both `stateOf` and `hidden`
+must be falsey; `unnumbered` and presentation numbering settings have no
+effect. No candidate leaves the index unchanged. The caller remains
+responsible for clearing selection/hover and emitting UI events if it moves.
+
+## Raw WebAssembly ABI
+
+The wasm exports its linear `memory` and four functions:
+
+- `bentoo_alloc(len:u32) -> u32`: allocate a zeroed byte buffer; returns 0 for
+  zero length, requests over 64 MiB or allocation failure.
+- `bentoo_dispatch(ptr:u32,len:u32) -> u32`: read a request from a live buffer
+  returned by `bentoo_alloc`, without freeing it; return a newly allocated JSON
+  reply buffer, or 0 if the reply cannot be allocated. Reads are valid only
+  for the allocation's exact pointer and length.
+- `bentoo_result_len() -> u32`: byte length of the most recent dispatch reply;
+  0 on reply allocation failure. Earlier reply buffers remain allocated.
+- `bentoo_free(ptr:u32,len:u32)`: free an allocation with its original length.
+  Invalid pointers, wrong lengths and repeated frees are ignored.
+
+The caller owns both input and output buffers and must free them separately.
+Encode/decode UTF-8 with `TextEncoder` / `TextDecoder`. Recreate typed-array
+views after any wasm call that can grow memory; existing views can detach.
+Use one synchronous dispatch at a time per module instance, and copy the
+reply bytes before freeing them. A malformed JSON request or unknown buffer
+returns an ordinary JSON error. This ABI executes no code supplied in JSON.
+
+This crate is a state/history core, not a claim that every app or editor UI
+has been migrated to Rust. The app's runtime facade and browser integration
+must be verified separately.
