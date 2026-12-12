@@ -14,7 +14,7 @@
 // reused, so a long channel does not rebuild on every incoming message, and a
 // row being edited is not torn out from under the person typing in it.
 
-import { t } from './i18n.ts'
+import { t, intlLocale } from './i18n.ts'
 import { createMenu, type Menu } from '../../kernel/src/ui/menu.ts'
 import '../../kernel/src/ui/menu.css'
 import { createDialog } from '../../kernel/src/ui/dialog.ts'
@@ -915,7 +915,7 @@ export class View {
       const meta = el('div', 'tk-meta')
       meta.appendChild(el('b', 'tk-name', m.name || t('Someone')))
       const tm = el('time', 'tk-time', clock(m.at))
-      if (m.at) { tm.dateTime = new Date(m.at).toISOString(); tm.title = new Date(m.at).toLocaleString() }
+      if (m.at) { tm.dateTime = new Date(m.at).toISOString(); tm.title = new Date(m.at).toLocaleString(intlLocale()) }
       meta.appendChild(tm)
       body.appendChild(meta)
     }
@@ -1622,8 +1622,8 @@ function dayLabel(at: number): string {
   const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1)
   if (dayKey(at) === dayKey(today.getTime())) return t('Today')
   if (dayKey(at) === dayKey(yesterday.getTime())) return t('Yesterday')
-  return d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: d.getFullYear() === today.getFullYear() ? undefined : 'numeric' })
+  return d.toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short', year: d.getFullYear() === today.getFullYear() ? undefined : 'numeric' })
 }
 
 const clock = (at: number): string =>
-  at ? new Date(at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : ''
+  at ? new Date(at).toLocaleTimeString(intlLocale(), { hour: '2-digit', minute: '2-digit' }) : ''

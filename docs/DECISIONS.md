@@ -18452,3 +18452,27 @@ NaN use the reference path because the original comparator is not a total
 order. Test ordinary feature execution through the actual embedded WASM, and
 test these recovery cases independently so a compatibility fallback cannot
 mask an incomplete port.
+
+## 2026-12-02 — view predicates and local text/search engines
+
+Continue inside the existing per-app binaries: spaces query/view filters,
+dash predicates/ranks/distinct menus/multi-key ordering, mail query/body/scope
+matching, and talk formatting/mention/local search decisions. The original
+objects stay at the host; Rust returns plans, data trees or row indices.
+No new file schema, credentials, persisted search index or runtime service is
+introduced. Eight independent WASM modules remain the shipping boundary.
+
+Accessor and lazy-body/display callback order is observable. Request-local
+continuations retain already-delivered values and exceptions across a failed
+reply, and recovery restarts only the relevant pure stage. Large distinct menus
+must not eagerly read beyond their original cap. Locale, Unicode and wall-clock
+primitives remain at the browser. The native ordering engine must prove its
+mixed temporal comparator is a weak order before sorting; ambiguous legacy
+cycles/equality classes use the preserved implementation. Filtering is view
+state and must not acquire document history or collaboration mutations.
+
+Mail's unchanged full-reader test has two baseline failures on the local
+Chrome version (opaque-frame request interception and the rendering-time
+threshold); compare both the old and new artifacts and report them explicitly.
+The real loopback consent/security checks and the new native search interactions
+remain required; a green focused migration test is not a universal UI pass.

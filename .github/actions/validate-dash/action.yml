@@ -842,3 +842,11 @@ runs:
     - name: dash packaged Rust formula editing and save
       shell: bento-step {0}
       run: node scripts/test-dash-rust-formula-browser.mjs
+
+    - name: dash Rust filter and ordering differential fixtures
+      shell: bento-step {0}
+      run: node scripts/test-dash-rust-filter.ts
+
+    - name: dash packaged Rust filter and view history
+      shell: bento-step {0}
+      run: node scripts/test-dash-rust-filter-browser.mjs

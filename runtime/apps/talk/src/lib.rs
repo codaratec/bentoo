@@ -5,6 +5,11 @@
 
 use bentoo_runtime_core::{AppConfig, Runtime};
 mod talk;
+mod text;
+
+fn dispatch(request: &serde_json::Value) -> Option<serde_json::Value> {
+    text::dispatch(request).or_else(|| talk::dispatch(request))
+}
 
 pub fn runtime() -> Runtime {
     Runtime::for_app(AppConfig {
@@ -18,8 +23,11 @@ pub fn runtime() -> Runtime {
             "reactions",
             "pins",
             "unread",
+            "message-text",
+            "message-mentions",
+            "message-search",
         ],
-        dispatch: Some(talk::dispatch),
+        dispatch: Some(dispatch),
     })
 }
 

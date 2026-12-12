@@ -115,3 +115,11 @@ runs:
     - name: Mail live language switching
       shell: bento-step {0}
       run: node scripts/test-mail-i18n-browser.mjs
+
+    - name: Mail Rust search differential fixtures
+      shell: bento-step {0}
+      run: node scripts/test-mail-rust-search.ts
+
+    - name: Mail packaged Rust search interactions
+      shell: bento-step {0}
+      run: node scripts/test-mail-rust-search-browser.mjs

@@ -40,6 +40,14 @@ export const TIERS = ['fast', 'full', 'deep']
 
 /** @type {Entry[]} */
 export const ENTRIES = [
+  { rig: 'test-dash-rust-filter.ts', tier: 'fast', why: 'actual dash WASM predicates, ranks, distinct continuation and proven multi-key ordering with exact callback schedules and lost-reply recovery' },
+  { rig: 'test-dash-rust-filter-browser.mjs', tier: 'full', why: 'trusted checkbox/rank/multi-sort controls preserve unchanged document identity and the original view/data history behavior in one own WASM' },
+  { rig: 'test-spaces-rust-query.ts', tier: 'fast', why: 'actual spaces WASM query metadata, all-any field predicates and local date windows with exact primitive tapes, resource limits and session recovery' },
+  { rig: 'test-spaces-rust-query-browser.mjs', tier: 'full', why: 'standalone view filtering with real locale/week/timezone primitives, edit history, save/reopen and lost native reply cleanup' },
+  { rig: 'test-mail-rust-search.ts', tier: 'fast', why: 'actual own mail WASM query/matcher/body/day-boundary decisions versus originals, exact lazy callback tapes, bounded batches and recovery' },
+  { rig: 'test-mail-rust-search-browser.mjs', tier: 'full', why: 'real standalone mailbox search across folders, body/name/label/date queries, original threads and one own offline WASM' },
+  { rig: 'test-talk-rust-text.ts', tier: 'fast', why: 'actual own talk WASM versus original formatting, Unicode mention boundaries, people and identity-preserving search with explicit budget controls' },
+  { rig: 'test-talk-rust-text-browser.mjs', tier: 'full', why: 'trusted standalone message formatting, mention selection, search/edit/save/reopen and lost native reply recovery with one module and no network' },
   { rig: 'test-dash-rust-formula.ts', tier: 'fast', why: 'actual independent dash WASM compared with the original parser/evaluator/recalc engine, shaped values and explicit budget/recovery controls' },
   { rig: 'test-dash-rust-formula-browser.mjs', tier: 'full', why: 'packaged spreadsheet trusted edits, live Rust diagnostics, formulas, history and self-save/reopen with one own WASM and no network' },
   { rig: 'test-type-rust-pagination.ts', tier: 'fast', why: 'actual independent type WASM preserves layout geometry, exact footnote fixpoint measurement order, deferral, guards and lost-reply cleanup' },

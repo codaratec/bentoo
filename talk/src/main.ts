@@ -1,4 +1,5 @@
 import { runtimeInfo } from './runtime.ts'
+import { textRuntimeStats } from './text-core.ts'
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The Bento authors
 //
@@ -708,6 +709,7 @@ function boot(doc: TalkDoc, repaired: string[], frozen?: 'version'): void {
     return out
   }
   publish({
+    textRuntime: textRuntimeStats,
     format: FORMAT,
     version: APP_VERSION,
     get doc() { return store.doc },
