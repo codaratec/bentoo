@@ -19375,3 +19375,40 @@ directory drill, historical sweep and release/publication remain unfinished.
   (webext-library), query-variant imports, and more counter profiles.
   Complete Node removal, full editor migration and release/publication remain
   unclaimed.
+
+## 2026-12-11 — migration 49: form-rust-runtime and the dash pair
+
+- **New reviewed surfaces.** The checks-only counter shape: form-rust-runtime
+  throws through its original node:assert/strict import (the reviewed
+  default-import bridge) and keeps only a `checks` counter, so the driver's
+  manual completion publishes `failures: 0` literally and a failing run is a
+  thrown original assertion; the empty final suffix pins that the original
+  body never exits. The path bridge gains `resolve` with Node's
+  right-to-left semantics — the reviewed surface admits only chains that
+  already reach an absolute prefix (the worker has no cwd to fall back on),
+  and `..` segments normalize exactly as join normalizes them.
+- **form-rust-runtime (11,172 assertions)** drives the real form WASM facade
+  against its original fallback through differential checks over its own
+  in-process fakes, with `formRuntimeStats().rustCalls > 1000` proving the
+  facade actually dispatched its business rules to the WASM.
+- **dash-spill (57)** audits the real spill pipeline over the dash-dom fake;
+  its three stylesheet imports ride the reviewed CSS-only loader contract.
+  **dash-sync-inbound (68)** drives the real inbound sync session, whose
+  heartbeat waits need the reviewed event-loop profile, and carries the same
+  preventive CSS-only hook registration with an empty set — both ride the
+  reviewed CSS-only contract.
+- **Deferred with reasons.** draw-rust-routing (55,294 assertions) and
+  spaces-rust-runtime (10,267) run their differential oracles in child Node
+  processes (spawnSync/execFileSync) and stay behind the child_process
+  capability; dash-recovery imports stylesheets and reads dash/src paths
+  through a template, needing the CSS scope and directory walk reviewed
+  against its graph.
+- **Scope.** All 228 whole rigs pass; the prior 225 ordered approval tuples
+  and their 16,781 assertions stay fixed. fmt and strict Clippy stay green.
+- **Still unfinished.** 614 historical rigs are registered and 348 native
+  equivalents are available. 129 rig files on disk remain under neither
+  driver, waiting on node:vm (webext-bridge/store/filegrant/assistant),
+  child_process (spaces-agent, mail-rust-search, draw-rust-routing,
+  spaces-rust-runtime), build-artifact probes, and more counter profiles.
+  Complete Node removal, full editor migration and release/publication remain
+  unclaimed.

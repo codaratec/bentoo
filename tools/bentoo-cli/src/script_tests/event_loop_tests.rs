@@ -89,6 +89,7 @@ fn only_the_reviewed_rigs_declare_the_event_loop_profile() {
             ("ui-tooltip", Some(15_000)),
             ("file-handle", Some(15_000)),
             ("webext-saveas", Some(15_000)),
+            ("dash-sync-inbound", Some(15_000)),
         ]
     );
 }

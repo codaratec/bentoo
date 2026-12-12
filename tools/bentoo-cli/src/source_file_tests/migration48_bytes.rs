@@ -95,8 +95,7 @@ impl Contract {
         {
             return Err(invalid("unreviewed byte operation event/fields/profile"));
         }
-        if op == "byte-from"
-            && !matches!(event["source"].as_str(), Some("bytes" | "hex" | "utf8"))
+        if op == "byte-from" && !matches!(event["source"].as_str(), Some("bytes" | "hex" | "utf8"))
         {
             return Err(invalid("unreviewed byte-from source"));
         }

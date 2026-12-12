@@ -755,7 +755,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
     }
     for (name, exports) in [
         ("fs", migration14_caps::fs_exports(default_namespace)),
-        ("path", "join, dirname"),
+        ("path", "join, dirname, resolve"),
         ("url", "fileURLToPath"),
     ] {
         write(
@@ -891,6 +891,8 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         script_tests::source_entry_with_named_counters(source, profile, token.as_deref())?
     } else if let Some((checks, bad)) = registry::counter_names(rig) {
         script_tests::source_entry_with_counter_names(source, checks, bad, token.as_deref())?
+    } else if registry::checks_only(rig) {
+        script_tests::source_entry(source, false, token.as_deref())?
     } else {
         script_tests::source_entry(source, true, token.as_deref())?
     };

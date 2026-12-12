@@ -203,6 +203,11 @@ mod migration48;
 #[cfg(test)]
 #[path = "migration48_tests.rs"]
 mod migration48_tests;
+#[path = "migration49.rs"]
+mod migration49;
+#[cfg(test)]
+#[path = "migration49_tests.rs"]
+mod migration49_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -245,9 +250,14 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration46::MIGRATION46.iter())
         .chain(migration47::MIGRATION47.iter())
         .chain(migration48::MIGRATION48.iter())
+        .chain(migration49::MIGRATION49.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
+        // form-rust-runtime never exits: it ends on its own summary log and the
+        // driver's manual completion publishes its checks-only counters. The
+        // empty suffix pins that there is no exit call to match.
+        "form-rust-runtime" => "",
         "relay-auth" => "finish('test-relay-auth')",
         "relay-broadcast" => "finish('test-relay-broadcast')",
         "relay-blob-errors" => "finish('relay blob errors')",
@@ -425,8 +435,21 @@ pub(super) fn reviewed_skip_note(rig: &Rig) -> Option<&'static str> {
 pub(super) fn assert_module(rig: &Rig) -> bool {
     matches!(
         rig.name,
-        "mail-callayout" | "mail-grants" | "mail-ical" | "mail-mime" | "mail-model" | "mail-thread"
+        "form-rust-runtime"
+            | "mail-callayout"
+            | "mail-grants"
+            | "mail-ical"
+            | "mail-mime"
+            | "mail-model"
+            | "mail-thread"
     )
+}
+/// Reviewed checks-only counter shape: these rigs throw on failure (their
+/// original `assert` import) and keep only a `checks` counter, so the driver's
+/// manual completion publishes `failures: 0` literally and a failing run is a
+/// thrown original assertion, not a published failure count.
+pub(super) fn checks_only(rig: &Rig) -> bool {
+    rig.name == "form-rust-runtime"
 }
 /// Reviewed Node event-loop profile: real timers and the original Node global
 /// shape, with a manual completion that waits for the timer queue to idle.
@@ -442,13 +465,14 @@ pub(super) fn assert_module(rig: &Rig) -> bool {
 ///
 /// `ui-tooltip` needs only the timers: the real kernel tooltip module schedules
 /// its auto-dismiss through `setTimeout` in `show()`, which the pure profile
-/// refuses before any assertion can run. `file-handle` and `webext-saveas`
-/// await the same real timers through their own settle promises.
+/// refuses before any assertion can run. `file-handle`, `webext-saveas` and
+/// `dash-sync-inbound` await the same real timers through their own settle
+/// promises and heartbeat waits.
 pub(super) fn event_loop(rig: &Rig) -> Option<u64> {
     match rig.name {
         "dash-share-dirty" | "dash-entryparse" | "dash-datavalid" | "dash-entry"
         | "dash-filterui" | "dash-menu" | "savequeue" | "dash-store" | "blobs" | "spaces-undo"
-        | "ui-tooltip" | "file-handle" | "webext-saveas" => Some(15_000),
+        | "ui-tooltip" | "file-handle" | "webext-saveas" | "dash-sync-inbound" => Some(15_000),
         _ => None,
     }
 }
@@ -499,6 +523,8 @@ pub(super) fn css_hooks(rig: &Rig) -> bool {
             | "dash-formula-dialog"
             | "dash-colours"
             | "dash-a11y"
+            | "dash-spill"
+            | "dash-sync-inbound"
     )
 }
 pub(super) fn ambient_keys(rig: &Rig) -> &'static [&'static str] {

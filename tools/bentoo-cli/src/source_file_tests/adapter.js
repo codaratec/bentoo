@@ -74,6 +74,24 @@ export function dirname(path) {
   }
   return root ? path.slice(0, root) : '.';
 }
+export function resolve(...parts) {
+  if (!parts.length) return deny();
+  for (const part of parts) string(part);
+  // Node resolves right-to-left against the process cwd; the worker has no
+  // cwd to fall back on, so the reviewed surface admits only chains that
+  // already reach an absolute prefix (the rigs resolve from their own module
+  // URL). '..' segments are normalized exactly as join normalizes them.
+  for (let at = 0; at < parts.length; at++) {
+    const part = parts[at];
+    const absolute = windows
+      ? /^[A-Za-z]:[\\/]/.test(part) || /^\\\\/.test(part)
+      : part.startsWith('/');
+    if (absolute) {
+      return normalized(parts.slice(at).filter(Boolean).join(windows ? '\\' : '/'));
+    }
+  }
+  return deny();
+}
 export function fileURLToPath(value) {
   if (arguments.length !== 1) return deny();
   let url;
