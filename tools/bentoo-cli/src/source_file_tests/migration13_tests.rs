@@ -68,7 +68,7 @@ fn new_original_office_contracts_are_unique_explicit_and_do_not_add_ambient_keys
     }
 }
 #[test]
-fn complete_native_office_counts_are_frozen_and_timer_rig_remains_unported() {
+fn complete_native_office_counts_are_frozen_and_the_timer_rig_is_whole() {
     let actual = migration13::MIGRATION13
         .iter()
         .map(|rig| (rig.name, rig.minimum))
@@ -90,9 +90,12 @@ fn complete_native_office_counts_are_frozen_and_timer_rig_remains_unported() {
     assert_eq!(all().take(69).count(), 69);
     assert_eq!(all().take(69).map(|rig| rig.minimum).sum::<usize>(), 3797);
     // Its complete original editor case calls Store.runEdit and the real timer.
-    // Keep that original suite/gate for a future port; no partial credit.
-    assert!(!all().any(|rig| rig.name == "dash-entryparse"));
-    assert!(!super::super::native_invocation(&[
+    // No partial credit was taken before the whole port: it runs unchanged in
+    // migration 20 with the Node event-loop profile, at its original count.
+    let entryparse = all().find(|rig| rig.name == "dash-entryparse").unwrap();
+    assert_eq!(entryparse.minimum, 156);
+    assert_eq!(event_loop(entryparse), Some(15_000));
+    assert!(super::super::native_invocation(&[
         "--test",
         "dash-entryparse"
     ]));

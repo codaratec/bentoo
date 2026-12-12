@@ -28,8 +28,14 @@ fn append(
         serde_json::to_string(aliases).map_err(invalid)?,
     ))
 }
+/// Registry-visible membership probe: only audience-embed carries the pinned
+/// relative-path alias.
+#[cfg(test)]
+pub(super) fn relative_alias(rig: &Rig) -> bool {
+    rig.name == "audience-embed"
+}
 pub(super) fn core(source: String, snapshot: &Snapshot, rig: &Rig) -> io::Result<String> {
-    if !matches!(rig.name, "type-micro" | "spaces-model") {
+    if !matches!(rig.name, "type-micro" | "spaces-model" | "audience-embed") {
         return Ok(source);
     }
     let mut directories = BTreeSet::new();
@@ -70,6 +76,21 @@ pub(super) fn core(source: String, snapshot: &Snapshot, rig: &Rig) -> io::Result
                 directories.insert(parent.to_string());
                 path = parent;
             }
+        }
+    }
+    if rig.name == "audience-embed" {
+        // The original rig opens exactly one repo file by the bare relative
+        // path Node resolves against its process.cwd(). Only this pinned
+        // relative spelling is aliased to the captured entry; no wildcard,
+        // no second path, and the read audit still names the same input.
+        for name in rig.reads {
+            aliases.push((
+                name.to_string(),
+                host_path(&snapshot.root)
+                    .join(name)
+                    .to_string_lossy()
+                    .into_owned(),
+            ));
         }
     }
     append(
@@ -136,6 +157,7 @@ mod tests {
                 terminal_token: None,
                 trusted_bootstrap: &capability.bootstrap,
                 audit_token: Some(&capability.key),
+                reviewed_skip_note: None,
             },
         )
         .unwrap()
@@ -198,7 +220,17 @@ mod tests {
             let entries = json!([{"name":"a #é.txt","kind":"file"}]);
             let directory_hash = hash(serde_json::to_vec(&entries).unwrap());
             let table = json!({file:{"path":"fixture.txt","text":text,"bytes":text.len(),"sha256":file_hash},directory:{"path":"fixture","directory":true,"entries":entries,"sha256":directory_hash,"order_mode":if windows{"node-libuv-native-windows"}else{"node-libuv-strcmp-utf8"}}});
-            let positive = format!("import{{readFileSync,readdirSync,existsSync}}from'node:fs';let checks=0,failures=0;const ok=c=>{{checks++;if(!c)failures++}};ok(readFileSync({},'utf8')==={});ok(readFileSync(new URL({}),'utf8')==={});ok(readFileSync({},'utf8')==={});ok(readdirSync(new URL({})).join()==='a #é.txt');ok(existsSync({}));",json!(format!("{branch}{separator}..{separator}a #é.txt")),json!(text),json!(url),json!(text),json!(format!("{pathname_directory}/branch/../a%20%23%C3%A9.txt")),json!(text),json!(format!("{}/",url.rsplit_once('/').unwrap().0)),json!(format!("{directory}{separator}")));
+            let positive = format!(
+                "import{{readFileSync,readdirSync,existsSync}}from'node:fs';let checks=0,failures=0;const ok=c=>{{checks++;if(!c)failures++}};ok(readFileSync({},'utf8')==={});ok(readFileSync(new URL({}),'utf8')==={});ok(readFileSync({},'utf8')==={});ok(readdirSync(new URL({})).join()==='a #é.txt');ok(existsSync({}));",
+                json!(format!("{branch}{separator}..{separator}a #é.txt")),
+                json!(text),
+                json!(url),
+                json!(text),
+                json!(format!("{pathname_directory}/branch/../a%20%23%C3%A9.txt")),
+                json!(text),
+                json!(format!("{}/", url.rsplit_once('/').unwrap().0)),
+                json!(format!("{directory}{separator}"))
+            );
             let (result, verdict) = execute(
                 &tools,
                 &browser,
@@ -261,7 +293,9 @@ mod tests {
                 "readFileSync('a #é.txt','utf8')".into(),
                 "readFileSync(new URL('file:///C:/unapproved.txt'),'utf8')".into(),
             ] {
-                let body=format!("import{{readFileSync}}from'node:fs';let checks=1,failures=0;try{{{attack}}}catch{{}}");
+                let body = format!(
+                    "import{{readFileSync}}from'node:fs';let checks=1,failures=0;try{{{attack}}}catch{{}}"
+                );
                 let (result, verdict) = execute(
                     &tools,
                     &browser,

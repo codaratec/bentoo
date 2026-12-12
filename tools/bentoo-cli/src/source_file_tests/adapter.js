@@ -16,7 +16,20 @@ for(const [path,value] of Object.entries(__TABLE__)) {
   table.set(normalizedKey,Object.freeze(value));
 }
 function string(value) { if (typeof value !== 'string' || value.includes('\0')) return deny(); return value; }
-function key(path) { path = string(path); return windows ? path.replaceAll('/', '\\').toLowerCase() : path; }
+function key(path) {
+  path = string(path);
+  if (windows) {
+    path = path.replaceAll('/', '\\').toLowerCase();
+    // A trailing separator is a directory spelling, never a file key: the
+    // captured table's directory entries end without one (Node's
+    // fileURLToPath keeps it for a trailing-slash URL, and the lookup must
+    // still land on the same captured directory).
+    while (path.length > 3 && path.endsWith('\\')) path = path.slice(0, -1);
+  } else {
+    while (path.length > 1 && path.endsWith('/')) path = path.slice(0, -1);
+  }
+  return path;
+}
 function normalized(path) {
   path = string(path);
   const sep = windows ? '\\' : '/';
@@ -60,6 +73,24 @@ export function dirname(path) {
     if (separator.test(path[at])) return !windows && root === 1 && at === 1 ? '//' : path.slice(0, at);
   }
   return root ? path.slice(0, root) : '.';
+}
+export function resolve(...parts) {
+  if (!parts.length) return deny();
+  for (const part of parts) string(part);
+  // Node resolves right-to-left against the process cwd; the worker has no
+  // cwd to fall back on, so the reviewed surface admits only chains that
+  // already reach an absolute prefix (the rigs resolve from their own module
+  // URL). '..' segments are normalized exactly as join normalizes them.
+  for (let at = 0; at < parts.length; at++) {
+    const part = parts[at];
+    const absolute = windows
+      ? /^[A-Za-z]:[\\/]/.test(part) || /^\\\\/.test(part)
+      : part.startsWith('/');
+    if (absolute) {
+      return normalized(parts.slice(at).filter(Boolean).join(windows ? '\\' : '/'));
+    }
+  }
+  return deny();
 }
 export function fileURLToPath(value) {
   if (arguments.length !== 1) return deny();

@@ -154,6 +154,7 @@ fn fixture(
             terminal_token: None,
             trusted_bootstrap: &bootstrap,
             audit_token: Some(&capability.key),
+            reviewed_skip_note: None,
         },
     )
     .unwrap();
@@ -192,17 +193,29 @@ fn chrome_closed_assertion_profiles_preserve_execution_and_refuse_counter_or_thr
         assert!(verdict.is_err(), "{result:#}");
     }
     for body in [
-        format!("{prefix}let calls=0;const other={{read(){{calls++;throw new Error('disposed')}}}};assert.throws(()=>other.read(),/disposed/);assert.equal(calls,1);"),
-        format!("{prefix}const error=new Error('active');error.name='disposed';assert.throws(()=>{{throw error}},/disposed/);"),
-    ] {let (result,verdict)=fixture(&tools,&browser,Profile::Runtime,&body,Footer::Normal);assert!(verdict.is_ok(),"{result:#}: {verdict:?}");}
+        format!(
+            "{prefix}let calls=0;const other={{read(){{calls++;throw new Error('disposed')}}}};assert.throws(()=>other.read(),/disposed/);assert.equal(calls,1);"
+        ),
+        format!(
+            "{prefix}const error=new Error('active');error.name='disposed';assert.throws(()=>{{throw error}},/disposed/);"
+        ),
+    ] {
+        let (result, verdict) = fixture(&tools, &browser, Profile::Runtime, &body, Footer::Normal);
+        assert!(verdict.is_ok(), "{result:#}: {verdict:?}");
+    }
     for body in [
         format!("{prefix}assert.throws(()=>1,/disposed/);"),
         format!("{prefix}assert.throws(()=>{{throw new Error('active')}},/disposed/);"),
-        format!("{prefix}try{{assert.throws(()=>{{throw new Error('disposed')}},/disposed/i)}}catch{{}}"),
+        format!(
+            "{prefix}try{{assert.throws(()=>{{throw new Error('disposed')}},/disposed/i)}}catch{{}}"
+        ),
         format!("{prefix}try{{assert.throws(()=>{{throw new Error('disposed')}},Error)}}catch{{}}"),
         format!("{prefix}try{{assert.throws(()=>{{throw new Error('disposed')}})}}catch{{}}"),
         format!("{prefix}try{{assert.throws=()=>{{}}}}catch{{}}"),
-    ] {let (result,verdict)=fixture(&tools,&browser,Profile::Runtime,&body,Footer::Normal);assert!(verdict.is_err(),"{result:#}");}
+    ] {
+        let (result, verdict) = fixture(&tools, &browser, Profile::Runtime, &body, Footer::Normal);
+        assert!(verdict.is_err(), "{result:#}");
+    }
     let (result, verdict) = fixture(
         &tools,
         &browser,

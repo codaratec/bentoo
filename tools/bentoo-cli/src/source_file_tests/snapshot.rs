@@ -3,7 +3,7 @@ use super::*;
 use serde::Serialize;
 use std::io::Read;
 
-const MAX_FILES: usize = 1024;
+const MAX_FILES: usize = 1280;
 const MAX_FILE: u64 = 4 * 1024 * 1024;
 const MAX_TOTAL: usize = 32 * 1024 * 1024;
 

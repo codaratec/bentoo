@@ -19130,3 +19130,316 @@ after the previous 39 entries, retaining all earlier command contracts and
 legacy gates. Local native availability and actual local execution are separate
 claims. Complete Node removal, full editor migration, other Worker profiles,
 directory drill, historical sweep and release/publication remain unfinished.
+## 2026-12-07 — the required `validate` check runs `native-check --affected`
+
+- **CI's required check is native.** The `validate` job in
+  `.github/workflows/ci.yml` now installs the Rust toolchain, builds the CLI
+  from the checked-out commit and runs
+  `bentoo native-check --affected HEAD^1`. `actions/setup-node`, the
+  node_modules/playwright/check caches and `node scripts/check.mjs` are gone
+  from the workflow: no step of the required check executes Node, npm or npx.
+- **The planner contract is unchanged.** `native-check` reads the same CI
+  catalog (`ci-catalog`), plans by import distance and tier with the same
+  pinned-check rules, and executes only admitted native providers in a sealed
+  clone under per-run OS leases. Unported (Node) steps stay visible and
+  blocked in the plan; a partial native pass does not certify the complete
+  historical sweep or authorize a release — the release gate is still the
+  green local sweep over the same lists.
+- **Legacy step definitions remain migration oracles, unchanged.** The
+  `.github/checks/` and `.github/actions/validate-<zone>/` lists are data for
+  both planners; their Node command lines are not rewritten rig by rig. A rig
+  line becomes native only when its complete original body is admitted as a
+  native rig and the retired definition is retired deliberately, not by
+  editing the list in place.
+- **The legacy quick check survives locally.**
+  `node scripts/check.mjs --affected` keeps working for people without a
+  built CLI and for the steps native providers do not admit yet; it reads the
+  same lists. `bentoo native-check --dry-run` shows, per step, why it ran,
+  why it was left, and what stays blocked.
+- **Cost note.** The job's timeout rises 15 → 30 minutes: it pays one cold
+  `cargo build --release` of the CLI (as `native-tools` already does) before
+  the selected steps. On a diff that reaches nothing, the plan still runs its
+  pinned checks rather than zero steps, so a green `validate` now means the
+  native pinned collection passed on Linux as well as the `native-tools`
+  matrix.
+## 2026-12-08 — the source-file worker presents the original Node 24 global shape
+
+- **The defect.** A worker inherits browser-only bindings Node 24 has never had
+  (`indexedDB`, `caches`, `location`, `self`), so a rig measured under Node took
+  its `typeof … === 'undefined'` branch and silently ran the other one here.
+  `kernel/src/sync/blobs.ts` guards its cache behind `typeof indexedDB ===
+  'undefined'`, and `scripts/test-blobs.ts` states in its own comment that this
+  rig has no IndexedDB so `cacheGet` always misses. With a real IndexedDB
+  inherited it proved a cached-hit path instead: 3/7 assertions, with all three
+  refusal assertions failing.
+- **The fix.** `script_tests/node_globals.js` runs last in the worker prelude,
+  after every harness bootstrap, and gives each of those names an own writable
+  `undefined` binding. `typeof` stays honest, an inherited prototype accessor is
+  shadowed, and a rig may still install its own in-process fake exactly as it
+  does under Node. Names the worker does not have are left alone rather than
+  invented, so `localStorage` and `sessionStorage` are untouched.
+- **Migration 43 admits two more whole rigs.** `blobs` (7 assertions) needs the
+  event-loop profile's writable network bindings; `spaces-undo` (49 assertions)
+  is one of the two spaces rigs that cannot be handed to Node directly, and
+  needs the real timer `Store.runEdit` defers through. Neither reads a
+  repository file. All 213 whole rigs pass; the prior 211 ordered approval
+  tuples and their 14,685 assertions stay fixed.
+- **Scope.** `test-source-files --all` and `test-scripts --all` are green under
+  the new global shape, so no previously admitted rig depended on the leak. The
+  pre-existing `cargo fmt --check` debt in `source_file_tests/` is unchanged;
+  this work adds no new violation and removes two.
+- **Still unfinished.** 383 rigs remain unported, and the static screen over
+  them says the current capability surface admits almost none without further
+  reviewed capabilities: binary and relative-path reads, a cwd, base64 and
+  binary buffers, `child_process`, and more counter profiles. Complete Node
+  removal, full editor migration and release/publication remain unclaimed.
+
+## 2026-12-11 — migration 44: origin-overrides and ui-tooltip, both terminal
+
+- **The defect in the screen.** The remaining-rig screen missed `host.rs`, so
+  five candidates (`storage`, `webext-route`, `ui-dialog`, `ui-menu`,
+  `ui-toggle`) were already registered; the duplicate-registration uniqueness
+  check caught it before anything shipped. Two rigs are genuinely new.
+- **`origin-overrides` (8 assertions)** reads the two kernel modules whose
+  override behaviour it audits (`kernel/src/update.ts`,
+  `kernel/src/sync/online.ts`) through the reviewed UTF-8 read bridge; its
+  import graph is kernel storage and net. It ends with the driver's default
+  final suffix but calls `process.exit(failures ? 1 : 0)` on the success path
+  too, so it is a reviewed terminal-exit rig (`terminal: true`) — the pure
+  profile's manual completion refuses a successful exit call.
+- **`ui-tooltip` (34 assertions)** drives the real kernel tooltip module over
+  its own in-process fake `document` and audits themed CSS chains read through
+  the reviewed bridge (four app stylesheets + `kernel/src/ui/tooltip.css`). It
+  needs the event-loop profile: `show()` schedules the auto-dismiss through
+  real `setTimeout`, which the pure profile refuses before any assertion runs.
+- **`slides-font-weight` stays unported**: it opens font files without an
+  encoding, and the reviewed `readFileSync` bridge is UTF-8-only — that binary
+  read needs a reviewed capability first.
+- **Scope.** All 215 whole rigs pass; the prior 213 ordered approval tuples
+  and their 14,741 assertions stay fixed. `test-source-files --all` is green;
+  `test-scripts --all` is unaffected. The pre-existing `cargo fmt --check`
+  debt in `source_file_tests/` is unchanged; this work adds no new violation.
+- **Still unfinished.** 614 historical rigs are registered and 335 native
+  equivalents are available, leaving 152 rig files on disk under neither
+  driver; the static screen over them says the current capability surface
+  admits almost none without further reviewed capabilities: binary and
+  relative-path reads, a cwd, base64 and binary buffers, `child_process`, and
+  more counter profiles. Complete Node removal, full editor migration and
+  release/publication remain unclaimed.
+
+## 2026-12-11 — migration 45: statements, enc-title and return-gate
+
+- **New reviewed capabilities.** Three, each finite: the worker's `process`
+  shim gains one frozen field, `versions.unicode = "17.0"` — the Unicode
+  revision the frozen display-refusal table was built from; a rig comparing it
+  runs the table's full differential against the platform's own property
+  expression, so a stale constant cannot fake a pass. `jsdom` resolves, for
+  rigs the registry admits, to a module whose import rejects, sending a rig's
+  own try/catch down the same no-jsdom branch it takes under Node without the
+  package (original entry bytes unchanged). And one byte-pinned informational
+  note per rig ("— skipped: jsdom is not installed —" for enc-title) is
+  exempted from the skip-refusal policy only when it appears exactly once,
+  unaltered; any other skip-like line still fails the run.
+- **New contracts.** enc-title keeps its original `checks`/`bad` counters
+  under the existing `checks/bad` contract and gains its own final-suffix arm
+  (`process.exit(bad ? 1 : 0)`). statements' `process.versions.unicode` check
+  drove the ~1.1M-code-point differential inside the worker and matched
+  Chrome's tables against the frozen Unicode-17 partition. return-gate reads
+  no repository file and installs its own `localStorage` fake over the Node 24
+  global shape, as it does under Node.
+- **Deferred with reasons.** `recovery` and `link` import `node:crypto`
+  (webcrypto, hkdf, ECDH and Node 24's native Argon2) — a crypto capability
+  the worker does not have, so both stay unported rather than approximated.
+  `release-history` writes temp files (read-only bridge). `roster` reads
+  `process.env.ROSTER_FIXTURE` (no env capability for this key).
+  `dash-xlsx-canvas`/`dash-excel-functions` call no `process.exit` at all.
+  `packs` imports `node:crypto` too. The remaining-rig screen missed `host.rs`
+  in migration 44; this round's screen is computed from `node-audit`'s
+  authoritative available list instead.
+- **Scope.** All 218 whole rigs pass; the prior 215 ordered approval tuples
+  and their 14,783 assertions stay fixed. `test-source-files --all` is green.
+  This work also normalizes the long-standing `cargo fmt --check` debt in
+  `source_file_tests/` with the crate's own edition-2021 formatter, leaving
+  the check green; rustfmt changes no semantics, and the pin data was
+  re-verified by the unit tests and the full 218-rig run afterwards.
+- **Still unfinished.** 614 historical rigs are registered and 338 native
+  equivalents are available. 137 rig files on disk remain under neither
+  driver; the screen over them says the capability surface admits almost none
+  without further reviewed capabilities: a crypto bridge (Argon2/webcrypto/
+  hkdf/ECDH), binary and relative-path reads, a cwd, base64 and binary
+  buffers, `child_process`, env-var capabilities and more counter profiles.
+  Complete Node removal, full editor migration and release/publication remain
+  unclaimed.
+
+## 2026-12-11 — migration 46: anim-inline and the audience pair
+
+- **New reviewed capability.** The worker's `process` shim gains one frozen
+  field, `argv = []` — the driver's own default invocation, exactly what every
+  measured Node run saw. `.includes()` sees identical results; positional
+  access sees undefined and fails loudly; a rig that requires a flag is
+  refused by its own measured minimum. audience-projection's earlier refusal
+  ("unreviewed argv capability") is superseded by this reviewed surface.
+- **Observer profile.** anim-inline's `check(name, cond)` const-arrow helper is
+  byte-identical in shape to the tokenize profile, so the same reviewed
+  observer counts its calls and the original `FAILS.length` gates the
+  terminal capture (14 observed calls, terminal rig).
+- **One pinned relative-path alias.** audience-embed opens
+  `slides/src/editor/editor.ts` by the bare relative path Node resolves
+  against its cwd; only that spelling aliases to the captured entry (no
+  wildcard, no second path, same read audit).
+- **type-i18n stays unported, twice over.** Its readCatalog evaluates catalog
+  modules through `Function`, and the worker's CSP refuses string evaluation
+  (no unsafe-eval) — a native run confirms migration 14's original refusal.
+  dash-i18n's one-parameter const-arrow ok helper also stays outside the
+  observer audit's 2..=params call-shape. recovery/link remain behind the
+  node:crypto capability (webcrypto, hkdf, ECDH, Node 24 Argon2).
+- **Scope.** All 221 whole rigs pass; the prior 218 ordered approval tuples
+  and their 15,388 assertions stay fixed. `cargo fmt --check` and strict
+  Clippy stay green.
+- **Still unfinished.** 614 historical rigs are registered and 341 native
+  equivalents are available. 137 rig files on disk remain under neither
+  driver, waiting on a crypto bridge, binary and relative-path reads beyond
+  the one admitted alias, env-var capabilities, child_process, and more
+  counter profiles. Complete Node removal, full editor migration and
+  release/publication remain unclaimed.
+
+## 2026-12-11 — migration 47: file-handle and webext-saveas
+
+- **Two reviewed terminal rigs.** Both call the original
+  `process.exit(failures ? 1 : 0)` in success and failure, and both await real
+  timers through their own settle promises, so both run under the reviewed
+  event-loop profile (an approved terminal exit stays immediate there).
+  file-handle drives the kernel save module's file-handle abstraction over its
+  own in-process fakes; webext-saveas audits the extension save-as flow's
+  background/window sources as text and drives the real saveas module over a
+  fake window.
+- **One reviewed bridge fix.** A trailing-slash directory URL
+  (`new URL('../mail/src/', import.meta.url)`) converts to a path with a
+  trailing separator, which no captured table key has; the read bridge's key
+  normalization now strips trailing separators on lookup. Node resolves both
+  spellings to the same directory, and the audit still records the captured
+  entry's own name.
+- **Deferred with reasons, all traced this round.** spaces-agent runs its
+  non-terminating-walk guard through node:child_process (execFileSync with a
+  hard timeout) — the guard's whole point; webext-bridge and webext-store
+  evaluate sources through node:vm; mail-grants concatenates Buffer bytes and
+  reads hex/latin1; roster imports node:crypto (createHash) and concatenates
+  Buffer; webext-library probes a dist-single build artifact through
+  existsSync (only Git-visible inputs are admitted); mail-rust-search spawns a
+  child Node process for its engine oracle; webext-assistant imports a
+  query-variant module path; webext-filegrant needs node:vm; disk-change
+  counts through member expressions the reviewed counter-name closure does not
+  admit; roster-mutants fails under its original Node runtime (45/219).
+- **Scope.** All 223 whole rigs pass; the prior 221 ordered approval tuples
+  and their 15,517 assertions stay fixed. fmt and strict Clippy stay green.
+- **Still unfinished.** 614 historical rigs are registered and 343 native
+  equivalents are available. 134 rig files on disk remain under neither
+  driver, waiting on crypto (Argon2/webcrypto/hkdf/ECDH), child_process,
+  node:vm, byte buffers beyond UTF-8, env-var capabilities and more counter
+  profiles. Complete Node removal, full editor migration and
+  release/publication remain unclaimed.
+
+## 2026-12-11 — migration 48: roster and mail-grants on the byte-object bridge
+
+- **New reviewed capability.** The byte-object bridge: the worker's
+  `globalThis.Buffer` becomes a frozen namespace whose `from`/`concat` copy
+  every input into a Uint8Array subclass carrying exactly three audited
+  methods (`toString` over hex/latin1/base64url and `includes`); hex decoding
+  is strict, the byte budget is bounded at 1 MiB, and every operation is
+  audited with a SHA-256 content digest (the rigs' own assertions verify the
+  values against pinned fixtures). The crypto stand-in module (aliased
+  node:crypto for these rigs only) admits exactly `createHash("sha256")` with
+  the update/digest chain the rigs use, over the FIPS 180-4 compression
+  function in plain JavaScript, audited with input and output digests. The
+  contract intercepts the capability's own audit events out of the read
+  stream, validates every one against the profile, and projects the reads
+  onward.
+- **roster (1058 assertions)** drives the real kernel roster module over the
+  pinned fixture (1058 checks, terminal rig). Its createHash outputs are
+  verified by the rig against real fixture values, so the JavaScript SHA-256
+  is proven by the run itself. Its guarded ROSTER_FIXTURE read stays the
+  reviewed ambient env key.
+- **mail-grants (90 assertions)** lists mail/src non-recursively through the
+  reviewed directory snapshot and reads every top-level .ts file it lists,
+  auditing the grant rules across the whole module family (non-terminal,
+  node:assert default-import bridge). The registration initially declared the
+  two i18n subdirectory catalog files, which the rig never reads; the read
+  contract refused that honestly and the declaration was corrected to the 38
+  files the original readdir actually walks.
+- **Scope.** All 225 whole rigs pass; the prior 223 ordered approval tuples
+  and their 15,633 assertions stay fixed. fmt and strict Clippy stay green.
+- **Still unfinished.** 614 historical rigs are registered and 345 native
+  equivalents are available. 132 rig files on disk remain under neither
+  driver, waiting on node:vm (webext-bridge/store/filegrant/assistant),
+  child_process (spaces-agent, mail-rust-search), build-artifact probes
+  (webext-library), query-variant imports, and more counter profiles.
+  Complete Node removal, full editor migration and release/publication remain
+  unclaimed.
+
+## 2026-12-11 — migration 49: form-rust-runtime and the dash pair
+
+- **New reviewed surfaces.** The checks-only counter shape: form-rust-runtime
+  throws through its original node:assert/strict import (the reviewed
+  default-import bridge) and keeps only a `checks` counter, so the driver's
+  manual completion publishes `failures: 0` literally and a failing run is a
+  thrown original assertion; the empty final suffix pins that the original
+  body never exits. The path bridge gains `resolve` with Node's
+  right-to-left semantics — the reviewed surface admits only chains that
+  already reach an absolute prefix (the worker has no cwd to fall back on),
+  and `..` segments normalize exactly as join normalizes them.
+- **form-rust-runtime (11,172 assertions)** drives the real form WASM facade
+  against its original fallback through differential checks over its own
+  in-process fakes, with `formRuntimeStats().rustCalls > 1000` proving the
+  facade actually dispatched its business rules to the WASM.
+- **dash-spill (57)** audits the real spill pipeline over the dash-dom fake;
+  its three stylesheet imports ride the reviewed CSS-only loader contract.
+  **dash-sync-inbound (68)** drives the real inbound sync session, whose
+  heartbeat waits need the reviewed event-loop profile, and carries the same
+  preventive CSS-only hook registration with an empty set — both ride the
+  reviewed CSS-only contract.
+- **Deferred with reasons.** draw-rust-routing (55,294 assertions) and
+  spaces-rust-runtime (10,267) run their differential oracles in child Node
+  processes (spawnSync/execFileSync) and stay behind the child_process
+  capability; dash-recovery imports stylesheets and reads dash/src paths
+  through a template, needing the CSS scope and directory walk reviewed
+  against its graph.
+- **Scope.** All 228 whole rigs pass; the prior 225 ordered approval tuples
+  and their 16,781 assertions stay fixed. fmt and strict Clippy stay green.
+- **Still unfinished.** 614 historical rigs are registered and 348 native
+  equivalents are available. 129 rig files on disk remain under neither
+  driver, waiting on node:vm (webext-bridge/store/filegrant/assistant),
+  child_process (spaces-agent, mail-rust-search, draw-rust-routing,
+  spaces-rust-runtime), build-artifact probes, and more counter profiles.
+  Complete Node removal, full editor migration and release/publication remain
+  unclaimed.
+
+## 2026-12-11 — migration 50: type-canon
+
+- **Byte-bridge decode extensions.** `Buffer.from` now decodes latin1 and
+  base64url strings, with Node's own semantics verified against the runtime:
+  latin1 masks each code unit to a byte, and hex stops at the first invalid
+  pair, dropping any odd trailing digit (Buffer.from("-1a2b","hex") is empty,
+  exactly as Node produces). ui-panel's registration attempt found it already
+  registered in the host set — the same duplicate-catch as migration 44, this
+  time before anything compiled.
+- **type-canon (180 assertions)** audits the document canon across its whole
+  37-module graph (including the WASM render/runtime modules and the pinned
+  type sha256) and reads the pinned main source as text. Its byte assertions
+  (base64url signature decoding, hex s-value flips over BigInt hex, and the
+  low-s twin flip) run on the reviewed bridge; its ECDSA low-s sampling,
+  WebCrypto importKey calls and canonicalization checks all pass with the
+  bridge's decode semantics aligned to Node's.
+- **Deferred with reasons.** mail-jmap's mock serves the JMAP API over a real
+  loopback HTTP server (node:http), which the worker has no way to listen on;
+  webext-connect imports Node 24's native argon2 and gate1 verifies P-256
+  signatures synchronously (createPublicKey/verify) — both need full
+  asymmetric or memory-hard implementations; type-docx-import-fixtures reads
+  binary DOCX bytes through readFileSync, which the reviewed UTF-8 text
+  bridge deliberately does not admit.
+- **Scope.** All 229 whole rigs pass; the prior 228 ordered approval tuples
+  and their 28,078 assertions stay fixed. fmt and strict Clippy stay green.
+- **Still unfinished.** 614 historical rigs are registered and 349 native
+  equivalents are available. 128 rig files on disk remain under neither
+  driver, waiting on node:vm, child_process, binary file reads, asymmetric
+  and memory-hard crypto stand-ins, and real loopback servers. Complete Node
+  removal, full editor migration and release/publication remain unclaimed.

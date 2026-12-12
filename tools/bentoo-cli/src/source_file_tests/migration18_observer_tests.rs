@@ -206,6 +206,7 @@ fn fixture(
             terminal_token: terminal.as_deref(),
             trusted_bootstrap: &bootstrap,
             audit_token: Some(&capability.key),
+            reviewed_skip_note: None,
         },
     )
     .unwrap();

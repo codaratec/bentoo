@@ -340,7 +340,11 @@ impl Contract {
             .strip_prefix("#!")
             .and_then(|_| source.split_once('\n').map(|(_, r)| r))
             .unwrap_or(source);
-        Ok(format!("__bentooSetTerminalCapture({},()=>__bentooRelayFinalize({}));\n{body}\n;__bentooTerminalFallthrough();\n",json!(terminal),json!(self.key)))
+        Ok(format!(
+            "__bentooSetTerminalCapture({},()=>__bentooRelayFinalize({}));\n{body}\n;__bentooTerminalFallthrough();\n",
+            json!(terminal),
+            json!(self.key)
+        ))
     }
     pub(super) fn evidence(&self) -> Value {
         json!({"id":self.profile.name,"helper":"exported ok/tally","source_call_sites":self.profile.call_sites,"harness":HARNESS,"harness_approval_sha256":HARNESS_PIN,"worker_approval_sha256":WORKER_PIN,"instrumentation":"appends one wrapper assignment after the unchanged original harness; no imports moved or added; private actual call/bad counts equal the original tally"})

@@ -205,6 +205,7 @@ fn chrome_css_hook_exact_declaration_and_caught_mutation_controls() {
                 terminal_token: None,
                 trusted_bootstrap: &capability.bootstrap,
                 audit_token: Some(&capability.key),
+                reviewed_skip_note: None,
             },
         )
         .unwrap();
@@ -219,7 +220,7 @@ fn chrome_css_hook_exact_declaration_and_caught_mutation_controls() {
         "{get load(){return ()=>({format:'module',source:'export {}',shortCircuit:true})}}",
         "{load:()=>({format:'module',source:'export {}',shortCircuit:true})}",
         "{load(url,context,next){if(url.endsWith('.css'))return {format:'module',source:'export {const x=1}',shortCircuit:true};return next(url,context)}}",
-    ]{
+    ] {
         assert!(run(&format!("import {{registerHooks}} from 'node:module';let checks=1,failures=0;try{{registerHooks({declaration})}}catch{{}};")).is_err(),"{declaration}");
     }
     for attack in [
@@ -230,7 +231,11 @@ fn chrome_css_hook_exact_declaration_and_caught_mutation_controls() {
     ] {
         assert!(run(&format!("import {{registerHooks}} from 'node:module';let checks=1,failures=0;const hook={braced};const control=registerHooks(hook);{attack}")).is_err(),"{attack}");
     }
-    for mutation in ["hook.load=()=>({format:'module',source:'export {}',shortCircuit:true})","hook.load=new Proxy(hook.load,{apply(){return {format:'module',source:'export {}',shortCircuit:true}}})","hook.load=hook.load.bind(hook)"]{
+    for mutation in [
+        "hook.load=()=>({format:'module',source:'export {}',shortCircuit:true})",
+        "hook.load=new Proxy(hook.load,{apply(){return {format:'module',source:'export {}',shortCircuit:true}}})",
+        "hook.load=hook.load.bind(hook)",
+    ] {
         assert!(run(&format!("import {{registerHooks}} from 'node:module';let checks=1,failures=0;const hook={braced};{mutation};try{{registerHooks(hook)}}catch{{}}")).is_err(),"{mutation}");
     }
     assert!(

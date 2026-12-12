@@ -18,6 +18,9 @@ mod fixtures;
 mod observed;
 pub(crate) use observed::{source_entry_observed, ObservedHelper};
 #[cfg(test)]
+#[path = "script_tests/event_loop_tests.rs"]
+mod event_loop_tests;
+#[cfg(test)]
 #[path = "script_tests/terminal_tests.rs"]
 mod terminal_tests;
 
@@ -29,6 +32,10 @@ struct SourceRig {
     failure_counter: bool,
     buffer: bool,
     terminal: Option<TerminalApproval>,
+    /// Reviewed Node event-loop profile: real timers and the original Node
+    /// global shape, with this idle deadline in milliseconds for a manual
+    /// completion. `None` keeps every timer and worker capability forbidden.
+    event_loop: Option<u64>,
 }
 #[derive(Clone, Copy)]
 struct TerminalApproval {
@@ -43,6 +50,7 @@ const fn rig(name: &'static str, minimum: usize) -> SourceRig {
         failure_counter: true,
         buffer: false,
         terminal: None,
+        event_loop: None,
     }
 }
 const fn asserting(
@@ -59,6 +67,7 @@ const fn asserting(
         failure_counter,
         buffer,
         terminal: None,
+        event_loop: None,
     }
 }
 const fn terminal(
@@ -108,7 +117,9 @@ pub(crate) fn terminal_registration_token() -> io::Result<String> {
     Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
 }
 mod named_counters;
-pub(crate) use named_counters::{source_entry_with_named_counters, NamedSourceCounters};
+pub(crate) use named_counters::{
+    source_entry_with_counter_names, source_entry_with_named_counters, NamedSourceCounters,
+};
 pub(crate) fn source_entry(
     source: &str,
     failure_counter: bool,
@@ -425,6 +436,17 @@ const TESTS: &[SourceRig] = &[
             false,
         )
     },
+    // Additional original rig reviewed in migration 20: its serialized writes
+    // are ordered by real timers, so it needs the Node event-loop profile.
+    SourceRig {
+        event_loop: Some(15_000),
+        ..terminal(
+            "savequeue",
+            18,
+            "74eb4fa96372d89d5f1c8824a0bb7110fda741425bbe8beda4eabc0e56d7a472",
+            false,
+        )
+    },
 ];
 const TIMEZONES: &[&str] = &[
     "UTC",
@@ -544,6 +566,7 @@ pub fn run(args: &[String]) -> io::Result<()> {
             failure_counter,
             buffer,
             terminal,
+            event_loop,
         } = test;
         let source_path = root.join(format!("scripts/test-{name}.ts"));
         let source = fs::read_to_string(&source_path)?;
@@ -624,34 +647,24 @@ pub fn run(args: &[String]) -> io::Result<()> {
         let bundle = fs::read_to_string(output)?;
         for timezone in &timezones {
             let minimum = variant.map_or(minimum, |variant| variant.minimum);
-            let (result, mut verdict) = if variant_runtime.is_some() {
-                execute_worker_configured(
-                    &browser,
-                    &stage.path,
-                    &bundle,
-                    minimum,
-                    buffer,
-                    timezone,
-                    WorkerExecution {
-                        audit: WorkerAudit {
-                            terminal_token: registration_token.as_deref(),
-                            trusted_bootstrap: "",
-                            audit_token: None,
-                        },
-                        variant: variant_runtime.as_ref(),
+            let (result, mut verdict) = execute_worker_configured(
+                &browser,
+                &stage.path,
+                &bundle,
+                minimum,
+                buffer,
+                timezone,
+                WorkerExecution {
+                    audit: WorkerAudit {
+                        terminal_token: registration_token.as_deref(),
+                        trusted_bootstrap: "",
+                        audit_token: None,
+                        reviewed_skip_note: None,
                     },
-                )?
-            } else {
-                execute_worker_with_terminal(
-                    &browser,
-                    &stage.path,
-                    &bundle,
-                    minimum,
-                    buffer,
-                    timezone,
-                    registration_token.as_deref(),
-                )?
-            };
+                    variant: variant_runtime.as_ref(),
+                    event_loop,
+                },
+            )?;
             if let Some(runtime) = &variant_runtime {
                 verdict = verdict.and_then(|_| runtime.validate(&result));
             }
@@ -752,6 +765,7 @@ fn execute_worker_in_timezone(
 ) -> io::Result<(Value, io::Result<()>)> {
     execute_worker_with_terminal(browser, stage, bundle, minimum, utf8_buffer, timezone, None)
 }
+#[cfg(test)]
 pub(crate) fn execute_worker_with_terminal(
     browser: &Browser,
     stage: &Path,
@@ -772,6 +786,7 @@ pub(crate) fn execute_worker_with_terminal(
             terminal_token,
             trusted_bootstrap: "",
             audit_token: None,
+            reviewed_skip_note: None,
         },
     )
 }
@@ -780,11 +795,16 @@ pub(crate) struct WorkerAudit<'a> {
     pub terminal_token: Option<&'a str>,
     pub trusted_bootstrap: &'a str,
     pub audit_token: Option<&'a str>,
+    /// A registry-declared, byte-pinned informational note a rig prints for an
+    /// optional section its own design marks as skippable. It must appear
+    /// exactly once, unaltered; any other skip-like line still fails.
+    pub reviewed_skip_note: Option<&'a str>,
 }
 
 struct WorkerExecution<'a> {
     audit: WorkerAudit<'a>,
     variant: Option<&'a environment::Runtime>,
+    event_loop: Option<u64>,
 }
 
 /// A compiled source-file driver can install one authenticated evidence sink.
@@ -808,6 +828,40 @@ pub(crate) fn execute_worker_with_terminal_audit(
         WorkerExecution {
             audit,
             variant: None,
+            event_loop: None,
+        },
+    )
+}
+
+/// The Node event-loop profile of one reviewed rig: its authenticated audit
+/// channel and the idle deadline of its manual completion.
+pub(crate) struct EventLoopProfile<'a> {
+    pub(crate) audit: WorkerAudit<'a>,
+    pub(crate) idle_ms: u64,
+}
+/// One reviewed rig may run with the original Node event loop: real timers,
+/// the Node global shape, and a manual completion that waits for the timer
+/// queue to become idle. Network and workers stay refused.
+pub(crate) fn execute_worker_with_event_loop(
+    browser: &Browser,
+    stage: &Path,
+    bundle: &str,
+    minimum: usize,
+    utf8_buffer: bool,
+    timezone: &str,
+    profile: EventLoopProfile<'_>,
+) -> io::Result<(Value, io::Result<()>)> {
+    execute_worker_configured(
+        browser,
+        stage,
+        bundle,
+        minimum,
+        utf8_buffer,
+        timezone,
+        WorkerExecution {
+            audit: profile.audit,
+            variant: None,
+            event_loop: Some(profile.idle_ms),
         },
     )
 }
@@ -821,11 +875,24 @@ fn execute_worker_configured(
     timezone: &str,
     execution: WorkerExecution<'_>,
 ) -> io::Result<(Value, io::Result<()>)> {
-    let WorkerExecution { audit, variant } = execution;
+    let WorkerExecution {
+        audit,
+        variant,
+        event_loop,
+    } = execution;
+    if event_loop.is_some() && variant.is_some() {
+        return Err(invalid(
+            "reviewed seed variant has no combined event-loop profile",
+        ));
+    }
+    if event_loop.is_some_and(|ms| ms == 0 || ms > 60_000) {
+        return Err(invalid("event-loop idle deadline outside 1..=60000 ms"));
+    }
     let WorkerAudit {
         terminal_token,
         trusted_bootstrap,
         audit_token,
+        reviewed_skip_note,
     } = audit;
     if trusted_bootstrap.len() > 64 * 1024 {
         return Err(invalid("trusted source-file bootstrap exceeds 64 KiB"));
@@ -878,14 +945,17 @@ fn execute_worker_configured(
     // The original module cannot name the bootstrap's private token/state or
     // invoke its unwind handler. Only the three read-only entry APIs cross it.
     let bundle_literal = serde_json::to_string(bundle).map_err(invalid)?;
+    let event_loop_enabled = event_loop.is_some();
+    let event_loop_idle_ms = event_loop.unwrap_or(0);
     let worker = format!(
-        "const __bentooTimezone={zone};const __bentooSourceEnvironment={variant_environment};const __bentooTerminalEnabled={terminal_success_exit};const __bentooEntryRegistrationToken={registration};\n{}\n{}\n{trusted_bootstrap}\n{variant_bootstrap}\nconst __bentooBundleURL=URL.createObjectURL(new Blob([{bundle_literal}],{{type:'text/javascript'}}));try {{ await import(__bentooBundleURL); }} catch(error) {{ if(!__bentooTerminalProtocol.unwind(error)) __bentooEmit({{kind:'failure', error:String(error?.stack || error),logs:__bentooLogs}}); }} finally {{ URL.revokeObjectURL(__bentooBundleURL); }}",
+        "const __bentooTimezone={zone};const __bentooSourceEnvironment={variant_environment};const __bentooTerminalEnabled={terminal_success_exit};const __bentooEntryRegistrationToken={registration};const __bentooEventLoopEnabled={event_loop_enabled};const __bentooEventLoopIdleMs={event_loop_idle_ms};\n{}\n{}\n{trusted_bootstrap}\n{variant_bootstrap}\n{}\nconst __bentooBundleURL=URL.createObjectURL(new Blob([{bundle_literal}],{{type:'text/javascript'}}));try {{ await import(__bentooBundleURL); }} catch(error) {{ if(!__bentooTerminalProtocol.unwind(error)) __bentooEmit({{kind:'failure', error:String(error?.stack || error),logs:__bentooLogs}}); }} finally {{ URL.revokeObjectURL(__bentooBundleURL); }}",
         include_str!("script_tests/worker.js"),
         if utf8_buffer {
             include_str!("script_tests/buffer.js")
         } else {
             ""
-        }
+        },
+        include_str!("script_tests/node_globals.js")
     );
     let mut page = browser.page()?;
     page.command("Runtime.enable", json!({}))?;
@@ -920,6 +990,23 @@ fn execute_worker_configured(
                 _ => std::thread::sleep(std::time::Duration::from_millis(50)),
             }
         }
+    } else if let Some(idle_ms) = event_loop {
+        // The reviewed idle watchdog reports first; the driver only outlives it.
+        let until = std::time::Instant::now()
+            + std::time::Duration::from_millis(idle_ms)
+            + std::time::Duration::from_secs(5);
+        loop {
+            match page.evaluate(condition) {
+                Ok(value) if value == true => break Ok(()),
+                Err(error) => break Err(error),
+                _ if std::time::Instant::now() >= until => {
+                    break Err(invalid(
+                        "reviewed event-loop rig exceeded its idle deadline without a report",
+                    ))
+                }
+                _ => std::thread::sleep(std::time::Duration::from_millis(50)),
+            }
+        }
     } else {
         page.wait(condition)
     };
@@ -934,7 +1021,13 @@ fn execute_worker_configured(
     page.evaluate("__rigWorker.terminate();true")?;
     let events = page.take_events();
     let verdict = waited.and_then(|_| {
-        validate_result_with_terminal(&result, minimum, &events, terminal_success_exit)
+        validate_result_with_terminal(
+            &result,
+            minimum,
+            &events,
+            terminal_success_exit,
+            reviewed_skip_note,
+        )
     });
     page.command("Page.close", json!({}))?;
     Ok((result, verdict))
@@ -966,13 +1059,14 @@ fn validate_metadata(metadata: &Value) -> io::Result<()> {
 }
 #[cfg(test)]
 fn validate_result(result: &Value, minimum: usize, events: &[Value]) -> io::Result<()> {
-    validate_result_with_terminal(result, minimum, events, false)
+    validate_result_with_terminal(result, minimum, events, false, None)
 }
 fn validate_result_with_terminal(
     result: &Value,
     minimum: usize,
     events: &[Value],
     terminal: bool,
+    reviewed_skip_note: Option<&str>,
 ) -> io::Result<()> {
     if result["errors"].as_array().is_none_or(|e| !e.is_empty())
         || result["results"].as_array().is_none_or(|r| r.len() != 1)
@@ -1020,12 +1114,36 @@ fn validate_result_with_terminal(
     let logs = r["logs"]
         .as_array()
         .ok_or_else(|| invalid("missing original regression log evidence"))?;
-    let captured = logs
+    let joined = logs
         .iter()
         .map(Value::as_str)
         .collect::<Option<Vec<_>>>()
         .ok_or_else(|| invalid("invalid original regression log evidence"))?
         .join("\n");
+    // A registry-declared optional-section note is exempted only when it
+    // appears exactly once and byte-exact; it is then removed from the log the
+    // skip policy scans, and any other skip-like line still fails. The
+    // measured minimum binds the note branch's own assertion count.
+    let captured = match reviewed_skip_note {
+        Some(note) => {
+            let mut without = Vec::new();
+            let mut seen = 0usize;
+            for line in joined.lines() {
+                if line.trim() == note {
+                    seen += 1;
+                    continue;
+                }
+                without.push(line);
+            }
+            if seen != 1 || without.len() == joined.lines().count() {
+                return Err(invalid(
+                    "reviewed optional-section note is missing, repeated, or altered",
+                ));
+            }
+            without.join("\n")
+        }
+        None => joined,
+    };
     if crate::check_runner::reports_skipped_checks(&captured) {
         return Err(invalid(
             "original regression reported an unexecuted/skip result",

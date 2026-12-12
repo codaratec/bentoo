@@ -8,7 +8,7 @@ fn terminal_approvals_bind_every_original_byte_and_exact_final_exit() {
         .iter()
         .filter(|rig| rig.terminal.is_some())
         .collect::<Vec<_>>();
-    assert_eq!(approved.len(), 35);
+    assert_eq!(approved.len(), 36);
     let seal = TESTS.iter().find(|rig| rig.name == "form-seal").unwrap();
     assert!(
         seal.buffer && seal.terminal.is_some(),
@@ -48,8 +48,8 @@ fn terminal_approvals_bind_every_original_byte_and_exact_final_exit() {
 #[test]
 fn a_terminal_result_requires_one_matching_private_unwind_acknowledgement() {
     let good = json!({"errors":[],"results":[{"kind":"result","checks":7,"failures":0,"logs":[],"terminalSuccessExit":true}],"terminalExits":[{"kind":"terminal-exit-observed","code":0,"checks":7}]});
-    assert!(validate_result_with_terminal(&good, 7, &[], true).is_ok());
-    assert!(validate_result_with_terminal(&good, 7, &[], false).is_err());
+    assert!(validate_result_with_terminal(&good, 7, &[], true, None).is_ok());
+    assert!(validate_result_with_terminal(&good, 7, &[], false, None).is_err());
     for ack in [
         Value::Null,
         json!([]),
@@ -60,12 +60,12 @@ fn a_terminal_result_requires_one_matching_private_unwind_acknowledgement() {
     ] {
         let mut changed = good.clone();
         changed["terminalExits"] = ack;
-        assert!(validate_result_with_terminal(&changed, 7, &[], true).is_err());
+        assert!(validate_result_with_terminal(&changed, 7, &[], true, None).is_err());
     }
     let mut changed = good.clone();
     changed["results"][0]["terminalSuccessExit"] = json!(false);
-    assert!(validate_result_with_terminal(&changed, 7, &[], true).is_err());
-    assert!(validate_result_with_terminal(&good, 8, &[], true).is_err());
+    assert!(validate_result_with_terminal(&changed, 7, &[], true, None).is_err());
+    assert!(validate_result_with_terminal(&good, 8, &[], true, None).is_err());
 }
 
 fn bundle_control(

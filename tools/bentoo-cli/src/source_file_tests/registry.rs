@@ -58,6 +58,161 @@ mod migration19;
 #[cfg(test)]
 #[path = "migration19_tests.rs"]
 mod migration19_tests;
+#[path = "migration20.rs"]
+mod migration20;
+#[cfg(test)]
+#[path = "migration20_tests.rs"]
+mod migration20_tests;
+#[path = "migration21.rs"]
+mod migration21;
+#[cfg(test)]
+#[path = "migration21_tests.rs"]
+mod migration21_tests;
+#[path = "migration22.rs"]
+mod migration22;
+#[cfg(test)]
+#[path = "migration22_tests.rs"]
+mod migration22_tests;
+#[path = "migration23.rs"]
+mod migration23;
+#[cfg(test)]
+#[path = "migration23_tests.rs"]
+mod migration23_tests;
+#[path = "migration24.rs"]
+mod migration24;
+#[cfg(test)]
+#[path = "migration24_tests.rs"]
+mod migration24_tests;
+#[path = "migration25.rs"]
+mod migration25;
+#[cfg(test)]
+#[path = "migration25_tests.rs"]
+mod migration25_tests;
+#[path = "migration26.rs"]
+mod migration26;
+#[cfg(test)]
+#[path = "migration26_tests.rs"]
+mod migration26_tests;
+#[path = "migration27.rs"]
+mod migration27;
+#[cfg(test)]
+#[path = "migration27_tests.rs"]
+mod migration27_tests;
+#[path = "migration28.rs"]
+mod migration28;
+#[cfg(test)]
+#[path = "migration28_tests.rs"]
+mod migration28_tests;
+#[path = "migration29.rs"]
+mod migration29;
+#[cfg(test)]
+#[path = "migration29_tests.rs"]
+mod migration29_tests;
+#[path = "migration30.rs"]
+mod migration30;
+#[cfg(test)]
+#[path = "migration30_tests.rs"]
+mod migration30_tests;
+#[path = "migration31.rs"]
+mod migration31;
+#[cfg(test)]
+#[path = "migration31_tests.rs"]
+mod migration31_tests;
+#[path = "migration32.rs"]
+mod migration32;
+#[cfg(test)]
+#[path = "migration32_tests.rs"]
+mod migration32_tests;
+#[path = "migration33.rs"]
+mod migration33;
+#[cfg(test)]
+#[path = "migration33_tests.rs"]
+mod migration33_tests;
+#[path = "migration34.rs"]
+mod migration34;
+#[cfg(test)]
+#[path = "migration34_tests.rs"]
+mod migration34_tests;
+#[path = "migration35.rs"]
+mod migration35;
+#[cfg(test)]
+#[path = "migration35_tests.rs"]
+mod migration35_tests;
+#[path = "migration36.rs"]
+mod migration36;
+#[cfg(test)]
+#[path = "migration36_tests.rs"]
+mod migration36_tests;
+#[path = "migration37.rs"]
+mod migration37;
+#[cfg(test)]
+#[path = "migration37_tests.rs"]
+mod migration37_tests;
+#[path = "migration38.rs"]
+mod migration38;
+#[cfg(test)]
+#[path = "migration38_tests.rs"]
+mod migration38_tests;
+#[path = "migration39.rs"]
+mod migration39;
+#[cfg(test)]
+#[path = "migration39_tests.rs"]
+mod migration39_tests;
+#[path = "migration40.rs"]
+mod migration40;
+#[cfg(test)]
+#[path = "migration40_tests.rs"]
+mod migration40_tests;
+#[path = "migration41.rs"]
+mod migration41;
+#[cfg(test)]
+#[path = "migration41_tests.rs"]
+mod migration41_tests;
+#[path = "migration42.rs"]
+mod migration42;
+#[cfg(test)]
+#[path = "migration42_tests.rs"]
+mod migration42_tests;
+#[path = "migration43.rs"]
+mod migration43;
+#[cfg(test)]
+#[path = "migration43_tests.rs"]
+mod migration43_tests;
+#[path = "migration44.rs"]
+mod migration44;
+#[cfg(test)]
+#[path = "migration44_tests.rs"]
+mod migration44_tests;
+#[path = "migration45.rs"]
+mod migration45;
+#[cfg(test)]
+#[path = "migration45_tests.rs"]
+mod migration45_tests;
+#[path = "migration46.rs"]
+mod migration46;
+#[cfg(test)]
+#[path = "migration46_tests.rs"]
+mod migration46_tests;
+#[path = "migration47.rs"]
+mod migration47;
+#[cfg(test)]
+#[path = "migration47_tests.rs"]
+mod migration47_tests;
+#[path = "migration48.rs"]
+mod migration48;
+#[cfg(test)]
+#[path = "migration48_tests.rs"]
+mod migration48_tests;
+#[path = "migration49.rs"]
+mod migration49;
+#[cfg(test)]
+#[path = "migration49_tests.rs"]
+mod migration49_tests;
+#[path = "migration50.rs"]
+mod migration50;
+#[cfg(test)]
+#[path = "migration50_tests.rs"]
+mod migration50_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -71,15 +226,112 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration17::MIGRATION17.iter())
         .chain(migration18::MIGRATION18.iter())
         .chain(migration19::MIGRATION19.iter())
+        .chain(migration20::MIGRATION20.iter())
+        .chain(migration21::MIGRATION21.iter())
+        .chain(migration22::MIGRATION22.iter())
+        .chain(migration23::MIGRATION23.iter())
+        .chain(migration24::MIGRATION24.iter())
+        .chain(migration25::MIGRATION25.iter())
+        .chain(migration26::MIGRATION26.iter())
+        .chain(migration27::MIGRATION27.iter())
+        .chain(migration28::MIGRATION28.iter())
+        .chain(migration29::MIGRATION29.iter())
+        .chain(migration30::MIGRATION30.iter())
+        .chain(migration31::MIGRATION31.iter())
+        .chain(migration32::MIGRATION32.iter())
+        .chain(migration33::MIGRATION33.iter())
+        .chain(migration34::MIGRATION34.iter())
+        .chain(migration35::MIGRATION35.iter())
+        .chain(migration36::MIGRATION36.iter())
+        .chain(migration37::MIGRATION37.iter())
+        .chain(migration38::MIGRATION38.iter())
+        .chain(migration39::MIGRATION39.iter())
+        .chain(migration40::MIGRATION40.iter())
+        .chain(migration41::MIGRATION41.iter())
+        .chain(migration42::MIGRATION42.iter())
+        .chain(migration43::MIGRATION43.iter())
+        .chain(migration44::MIGRATION44.iter())
+        .chain(migration45::MIGRATION45.iter())
+        .chain(migration46::MIGRATION46.iter())
+        .chain(migration47::MIGRATION47.iter())
+        .chain(migration48::MIGRATION48.iter())
+        .chain(migration49::MIGRATION49.iter())
+        .chain(migration50::MIGRATION50.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
+        // form-rust-runtime never exits: it ends on its own summary log and the
+        // driver's manual completion publishes its checks-only counters. The
+        // empty suffix pins that there is no exit call to match.
+        "form-rust-runtime" => "",
+        "mail-jmap" => "",
         "relay-auth" => "finish('test-relay-auth')",
         "relay-broadcast" => "finish('test-relay-broadcast')",
         "relay-blob-errors" => "finish('relay blob errors')",
-        "doc-layout" | "tokenize" | "codediff" => "process.exit(FAILS.length ? 1 : 0)",
-        "type-micro" => "process.exit(failures ? 1 : 0);",
+        "doc-layout" | "tokenize" | "codediff" | "anim-inline" => {
+            "process.exit(FAILS.length ? 1 : 0)"
+        }
+        "type-micro" | "draw-spatial" => "process.exit(failures ? 1 : 0);",
         "spaces-mentions" => "process.exit(failed ? 1 : 0)",
+        "type-track" => "if (bad) process.exit(1);",
+        "enc-title" => "process.exit(bad ? 1 : 0)",
+        "type-store" => "if (failures) process.exit(1);",
+        "type-image" | "type-print" | "type-blocks" | "type-toc" | "type-layout" | "type-cite"
+        | "type-model" | "type-find" | "type-comments" | "type-xref" | "type-math"
+        | "type-styles" | "mail-invite" | "type-redline" | "type-link" | "draw-model"
+        | "draw-store" | "mail-callayout" | "mail-ical" | "mail-mime" | "mail-model"
+        | "mail-thread" | "mail-grants" | "type-canon" => "if (failures) process.exit(1);",
+        "layouts"
+        | "slides-measure-geom"
+        | "draw-preview"
+        | "talk-md"
+        | "dash-canvascells"
+        | "dash-chartbind"
+        | "dash-model"
+        | "dash-store"
+        | "crdt-delprop"
+        | "sync-flat"
+        | "theme"
+        | "sync-shape"
+        | "preview"
+        | "slide-store"
+        | "spaces-caret"
+        | "sync-parent-text"
+        | "spaces-calc"
+        | "sync-spaces"
+        | "type-restore-gate"
+        | "dash-formula-dialog"
+        | "dash-a11y"
+        | "dash-a1"
+        | "dash-gl"
+        | "dash-import"
+        | "dash-formula"
+        | "dash-cellformula"
+        | "dash-preview"
+        | "dash-condfmt"
+        | "convert/inherit"
+        | "convert/pptx-raster"
+        | "convert/pptx-report"
+        | "convert/text"
+        | "convert/pptx-lists"
+        | "dash-rowcol"
+        | "dash-validate"
+        | "convert/pptx-code-embed"
+        | "convert/pptx-links"
+        | "dash-canvasformula"
+        | "convert/pptx-states"
+        | "talk-model"
+        | "talk-sync"
+        | "blobs"
+        | "spaces-undo"
+        | "return-gate"
+        | "spaces-agent"
+        | "dash-viz3d" => "if (failures) process.exit(1)",
+        "convert/pptx-charts"
+        | "convert/pptx-parts"
+        | "convert/pptx-media"
+        | "convert/pptx-tables"
+        | "convert/pptx-write" => "if (failures > 0) process.exit(1)",
         _ => "process.exit(failures ? 1 : 0)",
     }
 }
@@ -91,8 +343,16 @@ pub(super) fn named_counter_profile(rig: &Rig) -> Option<crate::script_tests::Na
         _ => None,
     }
 }
+/// Reviewed rigs whose own counters are not named `checks`/`failures`.
+pub(super) fn counter_names(rig: &Rig) -> Option<(&'static str, &'static str)> {
+    match rig.name {
+        "type-fields" | "type-move" | "type-track" | "enc-title" => Some(("checks", "bad")),
+        _ => None,
+    }
+}
 pub(super) fn counter_contract(rig: &Rig) -> &'static str {
     match rig.name {
+        "type-fields" | "type-move" | "type-track" | "enc-title" => "checks/bad",
         "relay-auth" | "relay-broadcast" | "relay-blob-errors" => "observed exported ok/tally",
         "doc-layout" => "observed ok/FAILS.length",
         "tokenize" | "codediff" => "observed check/FAILS.length",
@@ -108,21 +368,143 @@ pub(super) fn strict_assertions(rig: &Rig) -> bool {
     matches!(rig.name, "bentoo-brand" | "rust-runtime")
 }
 pub(super) fn source_adjustment(rig: &Rig) -> Option<serde_json::Value> {
-    (rig.name == "body-seal").then(||serde_json::json!({
-        "kind":"reviewed-branding-expectations",
-        "baseline_normalized_sha256":"e182762a3b0ae06127dbb13fa1d395618d61a0e8b8cb8c4dd733548298fd1b95",
-        "changed_filename_expectations":2,
-        "retained_checks":38,
-        "detail":"Bento_Test[...].bento.html -> bentoo_Test[...].bento.html; other source bytes/assertions unchanged"
-    }))
+    match rig.name {
+        "body-seal" => Some(serde_json::json!({
+            "kind":"reviewed-branding-expectations",
+            "baseline_normalized_sha256":"e182762a3b0ae06127dbb13fa1d395618d61a0e8b8cb8c4dd733548298fd1b95",
+            "changed_filename_expectations":2,
+            "retained_checks":38,
+            "detail":"Bento_Test[...].bento.html -> bentoo_Test[...].bento.html; other source bytes/assertions unchanged"
+        })),
+        "sync-spaces" => Some(serde_json::json!({
+            "kind":"reviewed-entry-reexport-stripped",
+            "removed_exports":1,
+            "removed_statement":"export { SPACES_SHAPE }",
+            "retained_checks":16,
+            "detail":"Only the entry's external re-export is stripped from the reviewed execution copy; imports, assertions and the pinned original file are unchanged"
+        })),
+        _ => None,
+    }
+}
+/// Reviewed execution-copy adaptation. The original file is always pinned and
+/// approved first; only the named statement is removed from the worker copy.
+pub(super) fn entry_adaptation<'a>(rig: &Rig, source: &'a str) -> std::borrow::Cow<'a, str> {
+    const STATEMENT: &str = "export { SPACES_SHAPE }";
+    if rig.name != "sync-spaces" {
+        return std::borrow::Cow::Borrowed(source);
+    }
+    debug_assert_eq!(source.matches(STATEMENT).count(), 1);
+    std::borrow::Cow::Owned(source.replace(STATEMENT, ""))
 }
 pub(super) fn default_fs_namespace(rig: &Rig) -> bool {
     rig.name == "spaces-model"
 }
 pub(super) fn utf8_buffer(rig: &Rig) -> bool {
-    // The complete pinned model rig calls Buffer.byteLength(svg) exactly once.
-    // Reuse the already reviewed read-only UTF-8 bridge; no general Node API.
-    rig.name == "spaces-model"
+    // The complete pinned model rig calls Buffer.byteLength(svg) exactly once;
+    // mail-ical measures UTF-8 line widths and round-trips text through the
+    // same byte bridge (byteLength/from/toString stay UTF-8 only).
+    rig.name == "spaces-model" || rig.name == "mail-ical"
+}
+/// Reviewed byte-object capability. These two rigs inspect sealed bytes
+/// through `Buffer.from`/`Buffer.concat`/hex/latin1 encodings and, for roster,
+/// `createHash('sha256')` over the reviewed hash stand-in. The bridge copies
+/// every input, bounds the byte budget, refuses every encoding and method
+/// beyond the reviewed surface at runtime, and audits each operation with its
+/// input and output hex.
+pub(super) fn byte_object(rig: &Rig) -> bool {
+    matches!(
+        rig.name,
+        "mail-grants" | "roster" | "type-canon" | "mail-jmap"
+    )
+}
+/// Reviewed optional-jsdom refusal. These rigs import `jsdom` inside their own
+/// try/catch and fall back to a no-DOM branch; the alias maps the package name
+/// to a module whose import rejects, so the worker copy takes exactly the
+/// branch the original rig takes under Node without the package installed. The
+/// original entry bytes are unchanged.
+pub(super) fn jsdom_refusal(rig: &Rig) -> bool {
+    rig.name == "enc-title"
+}
+/// The one reviewed optional-section note. `enc-title` prints it when its
+/// guarded `jsdom` import rejects, describing a section its own header marks
+/// as separately verified; the note must appear exactly once, byte-exact, and
+/// any other skip-like line still fails the run. The measured minimum (2)
+/// is the note branch's own original assertion count.
+pub(super) fn reviewed_skip_note(rig: &Rig) -> Option<&'static str> {
+    match rig.name {
+        "enc-title" => Some("— skipped: jsdom is not installed —"),
+        _ => None,
+    }
+}
+/// Reviewed default-import assertion bridge. These five complete original mail
+/// rigs import `node:assert` (or `node:assert/strict`) and reach only
+/// `assert.deepStrictEqual`/`assert.ok` inside their own try/catch comparison
+/// helpers; the shim is the already-reviewed script-rig assertion capability,
+/// and its calls are counted by the worker without replacing the rig's own
+/// `checks`/`failures` counters.
+pub(super) fn assert_module(rig: &Rig) -> bool {
+    matches!(
+        rig.name,
+        "form-rust-runtime"
+            | "mail-callayout"
+            | "mail-grants"
+            | "mail-ical"
+            | "mail-mime"
+            | "mail-model"
+            | "mail-thread"
+    )
+}
+/// Reviewed checks-only counter shape: these rigs throw on failure (their
+/// original `assert` import) and keep only a `checks` counter, so the driver's
+/// manual completion publishes `failures: 0` literally and a failing run is a
+/// thrown original assertion, not a published failure count.
+pub(super) fn checks_only(rig: &Rig) -> bool {
+    rig.name == "form-rust-runtime"
+}
+/// Reviewed Node event-loop profile: real timers and the original Node global
+/// shape, with a manual completion that waits for the timer queue to idle.
+///
+/// Two rigs here need more than timers:
+///
+///   * `blobs` installs its own in-process `fetch` replacement, which is only
+///     assignable because under this profile the refused network globals are
+///     writable bindings, exactly as they are under the original Node runtime.
+///   * `spaces-undo` drives the real store, whose edit transaction defers its
+///     observer notification through `setTimeout`; the original rig simply
+///     awaits that timer, so the reviewed profile keeps it real.
+///
+/// `ui-tooltip` needs only the timers: the real kernel tooltip module schedules
+/// its auto-dismiss through `setTimeout` in `show()`, which the pure profile
+/// refuses before any assertion can run. `file-handle`, `webext-saveas` and
+/// `dash-sync-inbound` await the same real timers through their own settle
+/// promises and heartbeat waits.
+pub(super) fn event_loop(rig: &Rig) -> Option<u64> {
+    match rig.name {
+        "dash-share-dirty" | "dash-entryparse" | "dash-datavalid" | "dash-entry"
+        | "dash-filterui" | "dash-menu" | "savequeue" | "dash-store" | "blobs" | "spaces-undo"
+        | "ui-tooltip" | "file-handle" | "webext-saveas" | "dash-sync-inbound" | "mail-jmap" => {
+            Some(15_000)
+        }
+        _ => None,
+    }
+}
+/// Reviewed TypeScript resolve-hook registrations. The native bundler already
+/// resolves and transforms what the original hook did, so the registration is
+/// only acknowledged (audited against the pinned hook), never executed.
+pub(super) fn ts_hooks(rig: &Rig) -> bool {
+    matches!(
+        rig.name,
+        "slides-alpha-refs"
+            | "slides-save-revisions"
+            | "slides-share"
+            | "slides-sync-allowlist"
+            | "slides-countup-number"
+            | "type-fields"
+            | "type-move"
+            | "type-restore-gate"
+            | "type-track"
+            | "type-store"
+    )
 }
 pub(super) fn css_hooks(rig: &Rig) -> bool {
     matches!(
@@ -137,13 +519,33 @@ pub(super) fn css_hooks(rig: &Rig) -> bool {
             | "dash-condfmtui"
             | "dash-names"
             | "dash-surface"
+            | "dash-share-dirty"
+            | "dash-autosave"
+            | "dash-entryparse"
+            | "dash-frontier"
+            | "dash-xshift"
+            | "dash-datavalid"
+            | "dash-entry"
+            | "dash-filterui"
+            | "dash-find"
+            | "dash-menu"
+            | "dash-dashboard"
+            | "dash-panelrhythm"
+            | "dash-attrs"
+            | "dash-formula-dialog"
+            | "dash-colours"
+            | "dash-a11y"
+            | "dash-spill"
+            | "dash-sync-inbound"
     )
 }
 pub(super) fn ambient_keys(rig: &Rig) -> &'static [&'static str] {
     match rig.name {
         "webauthn" => &["WEBAUTHN_FIXTURE"],
         "devices" => &["DEVICE_FIXTURE"],
-        "spaces-model" => &["TZ"],
+        "roster" => &["ROSTER_FIXTURE"],
+        "spaces-model" | "spaces-calc" => &["TZ"],
+        "sync-spaces" => &["SEEDS", "STEPS", "ACTORS", "STRICT"],
         _ => &[],
     }
 }
@@ -171,6 +573,16 @@ pub(super) fn optional_reads(rig: &Rig) -> &'static [&'static str] {
         _ => &[],
     }
 }
+/// Whether the rig rides the reviewed const-arrow observer profile.
+#[cfg(test)]
+pub(super) fn observed_profile(rig: &Rig) -> bool {
+    super::migration18_observer::observed_profile(rig.name)
+}
+/// Whether the rig carries the reviewed relative-path alias.
+#[cfg(test)]
+pub(super) fn relative_alias(rig: &Rig) -> bool {
+    super::migration14_paths::relative_alias(rig)
+}
 pub(super) fn directory_rules(rig: &Rig) -> &'static [super::directories::Rule] {
     use super::directories::Rule;
     match rig.name {
@@ -179,8 +591,21 @@ pub(super) fn directory_rules(rig: &Rig) -> &'static [super::directories::Rule] 
             recursive: false,
             extensions: &["css"],
         }],
+        // The original rig lists the panel sources and reads each one.
+        "dash-panelrhythm" => &[Rule {
+            path: "dash/src",
+            recursive: false,
+            extensions: &["ts", "css"],
+        }],
         "slides-sync-notice" => &[Rule {
             path: "slides/src/i18n",
+            recursive: false,
+            extensions: &["ts"],
+        }],
+        // The original rig lists mail/src (non-recursively) and reads every
+        // top-level .ts file it lists.
+        "mail-grants" => &[Rule {
+            path: "mail/src",
             recursive: false,
             extensions: &["ts"],
         }],

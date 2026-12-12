@@ -185,7 +185,11 @@ fn fixture(
     } else {
         String::new()
     };
-    let source=format!("__bentooSetTerminalCapture({},()=>__bentooRelayFinalize({}));\nconst tally={{checks:0,failures:0}};function ok(cond){{tally.checks++;if(!cond)tally.failures++;if(this?.tag==='throw')throw this;return this;}}\n{registration}\n{body}\n{footer}\n__bentooTerminalFallthrough();",json!(terminal),json!(contract.key));
+    let source = format!(
+        "__bentooSetTerminalCapture({},()=>__bentooRelayFinalize({}));\nconst tally={{checks:0,failures:0}};function ok(cond){{tally.checks++;if(!cond)tally.failures++;if(this?.tag==='throw')throw this;return this;}}\n{registration}\n{body}\n{footer}\n__bentooTerminalFallthrough();",
+        json!(terminal),
+        json!(contract.key)
+    );
     // Synthetic controls alone may refer to the capability; registry execution
     // never accepts arbitrary scripts or configurable observer expressions.
     let source = source.replace("__PRIVATE_KEY__", &json!(contract.key).to_string());
@@ -203,6 +207,7 @@ fn fixture(
             terminal_token: Some(&terminal),
             trusted_bootstrap: &format!("{}\n{}", capability.bootstrap, contract.bootstrap),
             audit_token: Some(&capability.key),
+            reviewed_skip_note: None,
         },
     )
     .unwrap();
@@ -226,7 +231,7 @@ fn chrome_relay_observer_forwards_real_calls_and_refuses_fake_zero_missing_finis
 ) {
     let tools = deps::prepare(&crate::default_root().unwrap()).unwrap();
     let browser = Browser::launch().unwrap();
-    let positive="const a={tag:'return'},b={tag:'throw'};if(ok.call(a,true)!==a)throw Error('return/this changed');let same=false;try{ok.call(b,true)}catch(e){same=e===b}if(!same)throw Error('genuine exception changed');";
+    let positive = "const a={tag:'return'},b={tag:'throw'};if(ok.call(a,true)!==a)throw Error('return/this changed');let same=false;try{ok.call(b,true)}catch(e){same=e===b}if(!same)throw Error('genuine exception changed');";
     let (result, verdict) = fixture(&tools, &browser, positive, true, true);
     assert!(verdict.is_ok(), "{result:#} {verdict:?}");
     assert_eq!(result["results"][0]["checks"], 2);

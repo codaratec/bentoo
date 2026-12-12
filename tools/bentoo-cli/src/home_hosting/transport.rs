@@ -17,9 +17,24 @@ static DNS_IN_FLIGHT: AtomicUsize = AtomicUsize::new(0);
 const DNS_CAPACITY: usize = 3;
 struct DnsLease;
 impl DnsLease {
+    // The `compare_exchange` loop is std's own `fetch_update` body, spelled
+    // out: the crate still builds on its declared rust-version, where the
+    // renamed `try_update` does not exist yet.
     fn acquire() -> io::Result<Self> {
-        DNS_IN_FLIGHT.fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| (n < DNS_CAPACITY).then_some(n + 1))
-            .map(|_| Self).map_err(|_| invalid("DNS resolver capacity exhausted by calls still running; no new OS query was started"))
+        let mut current = DNS_IN_FLIGHT.load(Ordering::Acquire);
+        loop {
+            match (current < DNS_CAPACITY).then_some(current + 1) {
+                Some(next) => {
+                    match DNS_IN_FLIGHT.compare_exchange(current, next, Ordering::AcqRel, Ordering::Acquire) {
+                        Ok(_) => return Ok(Self),
+                        Err(observed) => current = observed,
+                    }
+                }
+                None => {
+                    return Err(invalid("DNS resolver capacity exhausted by calls still running; no new OS query was started"))
+                }
+            }
+        }
     }
 }
 impl Drop for DnsLease {

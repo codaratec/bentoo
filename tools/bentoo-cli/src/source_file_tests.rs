@@ -17,10 +17,14 @@ mod migration17_bytes;
 mod migration18_observer;
 #[path = "source_file_tests/migration19_relay.rs"]
 mod migration19_relay;
+#[path = "source_file_tests/migration48_bytes.rs"]
+mod migration48_bytes;
 mod registry;
 mod snapshot;
 #[cfg(test)]
 mod tests;
+#[path = "source_file_tests/migration20_hooks.rs"]
+mod ts_hooks;
 
 use crate::{browser::Browser, deps, frontend, script_tests};
 use registry::Rig;
@@ -47,13 +51,23 @@ pub fn available_sources() -> Vec<String> {
         .map(|rig| format!("scripts/test-{}.{}", rig.name, rig.extension))
         .collect()
 }
+/// The reviewed source-file rigs that run with the Node event-loop profile.
+#[cfg(test)]
+pub(crate) fn event_loop_profiles() -> Vec<(&'static str, Option<u64>)> {
+    registry::all()
+        .map(|rig| (rig.name, registry::event_loop(rig)))
+        .filter(|(_, idle_ms)| idle_ms.is_some())
+        .collect()
+}
 pub fn native_invocation(args: &[&str]) -> bool {
     matches!(args, ["--all"])
         || matches!(args,["--test",name] if registry::all().any(|rig|rig.name==*name))
 }
 fn approval(source: &str, pin: &str) -> io::Result<()> {
     if hash(source.replace("\r\n", "\n")) != pin {
-        return Err(invalid("complete approved original source changed; review its body before updating the fixed source-file rig pin"));
+        return Err(invalid(
+            "complete approved original source changed; review its body before updating the fixed source-file rig pin",
+        ));
     }
     Ok(())
 }
@@ -65,6 +79,7 @@ fn manifest(rig: &Rig) -> Vec<String> {
         .chain(rig.reads.iter().map(|p| p.to_string()))
         .chain(registry::optional_reads(rig).iter().map(|p| p.to_string()))
         .chain(rig.modules.iter().map(|(p, _)| p.to_string()))
+        .chain((registry::ts_hooks(rig)).then(|| ts_hooks::HOOK.to_string()))
         .collect()
 }
 struct Capability {
@@ -228,6 +243,7 @@ fn bundle(
 ) -> io::Result<String> {
     bundle_configured(esbuild, stage, entry, allowed, None, None)
 }
+#[cfg(test)]
 fn bundle_configured(
     esbuild: &Path,
     stage: &Path,
@@ -236,6 +252,51 @@ fn bundle_configured(
     css: Option<&css_hooks::Contract>,
     assertions: Option<&migration16_assertions::Contract>,
 ) -> io::Result<String> {
+    bundle_with_hooks(
+        esbuild,
+        stage,
+        entry,
+        allowed,
+        BundleHooks {
+            css,
+            assertions,
+            ts: None,
+            assert_default: false,
+            jsdom: false,
+            crypto: false,
+        },
+    )
+}
+/// The reviewed optional bundle contracts, admitted per rig by the registry.
+struct BundleHooks<'a> {
+    css: Option<&'a css_hooks::Contract>,
+    assertions: Option<&'a migration16_assertions::Contract>,
+    ts: Option<&'a ts_hooks::Contract>,
+    assert_default: bool,
+    /// The optional-jsdom refusal stand-in: `jsdom` resolves to a module whose
+    /// import rejects, so a rig's own try/catch takes the same no-jsdom branch
+    /// it takes under Node without the package installed.
+    jsdom: bool,
+    /// The reviewed crypto stand-in: `node:crypto` resolves to a module whose
+    /// createHash admits only sha256 over the byte bridge installed by the
+    /// bytes bootstrap.
+    crypto: bool,
+}
+fn bundle_with_hooks(
+    esbuild: &Path,
+    stage: &Path,
+    entry: &Path,
+    allowed: &BTreeMap<PathBuf, String>,
+    hooks: BundleHooks<'_>,
+) -> io::Result<String> {
+    let BundleHooks {
+        css,
+        assertions,
+        ts,
+        assert_default,
+        jsdom,
+        crypto,
+    } = hooks;
     let output = stage.join("bundle.js");
     let meta = stage.join("bundle-meta.json");
     let mut command = Command::new(esbuild);
@@ -258,7 +319,10 @@ fn bundle_configured(
         ));
     }
     if css.is_some() {
-        command.arg("--loader:.css=empty").arg(format!(
+        command.arg("--loader:.css=empty");
+    }
+    if css.is_some() || ts.is_some() {
+        command.arg(format!(
             "--alias:node:module={}",
             stage.join("capabilities/module.mjs").display()
         ));
@@ -267,6 +331,31 @@ fn bundle_configured(
         command.arg(format!(
             "--alias:node:assert/strict={}",
             stage.join(assertions.alias()).display()
+        ));
+    } else if assert_default {
+        // The reviewed default-import assertion bridge: the complete original
+        // shim already behind the script-rig contract, mapped for rigs whose
+        // only Node assertion surface is this import.
+        command
+            .arg(format!(
+                "--alias:node:assert={}",
+                stage.join("capabilities/assert.ts").display()
+            ))
+            .arg(format!(
+                "--alias:node:assert/strict={}",
+                stage.join("capabilities/assert-strict.ts").display()
+            ));
+    }
+    if jsdom {
+        command.arg(format!(
+            "--alias:jsdom={}",
+            stage.join("capabilities/jsdom.mjs").display()
+        ));
+    }
+    if crypto {
+        command.arg(format!(
+            "--alias:node:crypto={}",
+            stage.join("capabilities/crypto.mjs").display()
         ));
     }
     command.arg(format!(
@@ -359,11 +448,21 @@ fn validate_audits_for(
 ) -> io::Result<()> {
     validate_audits_with_css(result, snapshot, contract, None)
 }
+#[cfg(test)]
 fn validate_audits_with_css(
     result: &Value,
     snapshot: &Snapshot,
     contract: &ReadContract<'_>,
     css: Option<&css_hooks::Contract>,
+) -> io::Result<()> {
+    validate_audits_all(result, snapshot, contract, css, None)
+}
+fn validate_audits_all(
+    result: &Value,
+    snapshot: &Snapshot,
+    contract: &ReadContract<'_>,
+    css: Option<&css_hooks::Contract>,
+    ts: Option<&ts_hooks::Contract>,
 ) -> io::Result<()> {
     let ReadContract {
         required,
@@ -381,7 +480,13 @@ fn validate_audits_with_css(
         && context.is_none()
         && !*context_required
         && observed_helper.is_none()
-        && css.is_none();
+        && css.is_none()
+        && ts.is_none();
+    if css.is_some() && ts.is_some() {
+        return Err(invalid(
+            "CSS-only and TypeScript resolve hooks have no combined contract",
+        ));
+    }
     if css.is_some() && observed_helper.is_some() {
         return Err(invalid(
             "CSS hooks and observed helpers have no combined contract",
@@ -397,7 +502,17 @@ fn validate_audits_with_css(
     let mut helper_consumed = false;
     let mut helper_finalized = false;
     let mut css_registered = false;
+    let mut ts_registered = false;
     for (at, event) in events.iter().enumerate() {
+        if event["op"] == "ts-hook-registered" {
+            let ts = ts.ok_or_else(|| invalid("unapproved TypeScript resolve-hook audit"))?;
+            if ts_registered {
+                return Err(invalid("repeated TypeScript resolve-hook registration"));
+            }
+            ts.audit(event, at)?;
+            ts_registered = true;
+            continue;
+        }
         if event["op"] == "css-hook-registered" {
             let css = css.ok_or_else(|| invalid("unapproved CSS-only hook audit"))?;
             if css_registered {
@@ -437,7 +552,9 @@ fn validate_audits_with_css(
                     || count.is_none()
                     || count != result["results"][0]["checks"].as_u64()
                 {
-                    return Err(invalid("observed helper final getter evidence is missing, repeated or differs from actual terminal checks"));
+                    return Err(invalid(
+                        "observed helper final getter evidence is missing, repeated or differs from actual terminal checks",
+                    ));
                 }
                 helper_finalized = true;
             }
@@ -511,6 +628,11 @@ fn validate_audits_with_css(
         }
         seen.insert(path);
     }
+    if ts.is_some() && !ts_registered {
+        return Err(invalid(
+            "original rig did not register its reviewed TypeScript resolve hook",
+        ));
+    }
     if css.is_some() && !css_registered {
         return Err(invalid(
             "original rig did not register its reviewed CSS-only hook",
@@ -550,6 +672,8 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
     let source_name = entry_path(rig);
     let source = snapshot.text(&source_name)?;
     approval(source, rig.pin)?;
+    let adapted_source = registry::entry_adaptation(rig, source);
+    let source = adapted_source.as_ref();
     let token = rig
         .terminal
         .then(script_tests::terminal_registration_token)
@@ -578,11 +702,19 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
     let cwd = registry::cwd_context(rig);
     let default_namespace = registry::default_fs_namespace(rig);
     let utf8_buffer = registry::utf8_buffer(rig);
+    let assert_module = registry::assert_module(rig);
     let css = css_hooks::Contract::capture(snapshot, rig)?;
+    let ts = ts_hooks::Contract::capture(snapshot, rig)?;
+    if css.is_some() && ts.is_some() {
+        return Err(invalid(
+            "CSS-only and TypeScript resolve hooks have no combined contract",
+        ));
+    }
     let mut capability =
         Capability::new(snapshot.table_with_directories(&allowed_reads, missing, rules)?)?;
     let assertions = migration16_assertions::Contract::capture(rig, source, &capability.key)?;
     let signature_bytes = migration17_bytes::Contract::capture(rig, snapshot, &capability.key)?;
+    let byte_object = migration48_bytes::Contract::capture(rig, &capability.key)?;
     let const_helper = migration18_observer::Contract::capture(rig, source, &capability.key)?;
     let relay = migration19_relay::Contract::capture(rig, snapshot, &capability.key)?;
     if let Some(relay) = &relay {
@@ -592,6 +724,9 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         capability.bootstrap.push_str(&helper.bootstrap);
     }
     if let Some(bytes) = &signature_bytes {
+        capability.bootstrap.push_str(&bytes.bootstrap);
+    }
+    if let Some(bytes) = &byte_object {
         capability.bootstrap.push_str(&bytes.bootstrap);
     }
     if cwd {
@@ -620,7 +755,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
     }
     for (name, exports) in [
         ("fs", migration14_caps::fs_exports(default_namespace)),
-        ("path", "join, dirname"),
+        ("path", "join, dirname, resolve"),
         ("url", "fileURLToPath"),
     ] {
         write(
@@ -630,11 +765,56 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             &mut allowed,
         )?;
     }
+    if registry::jsdom_refusal(rig) {
+        write(
+            &stage.path,
+            "capabilities/jsdom.mjs",
+            include_str!("source_file_tests/jsdom_refusal.js"),
+            &mut allowed,
+        )?;
+    }
+    if registry::byte_object(rig) {
+        write(
+            &stage.path,
+            "capabilities/crypto.mjs",
+            &include_str!("source_file_tests/migration48_hash.js")
+                .replace("__CRYPTO_AUDIT_KEY__", &json!(capability.key).to_string())
+                .replace("__PROFILE__", &json!(rig.name).to_string())
+                .replace("__LIMIT__", "1048576"),
+            &mut allowed,
+        )?;
+    }
+    if assert_module {
+        if assertions.is_some() {
+            return Err(invalid(
+                "assertion counting contract and default assertion bridge have no combined profile",
+            ));
+        }
+        write(
+            &stage.path,
+            "capabilities/assert.ts",
+            include_str!("script_tests/assert.ts"),
+            &mut allowed,
+        )?;
+        write(
+            &stage.path,
+            "capabilities/assert-strict.ts",
+            include_str!("script_tests/assert-strict.ts"),
+            &mut allowed,
+        )?;
+    }
     if let Some(css) = &css {
         write(
             &stage.path,
             "capabilities/module.mjs",
             &css.module(&capability.key)?,
+            &mut allowed,
+        )?;
+    } else if let Some(ts) = &ts {
+        write(
+            &stage.path,
+            "capabilities/module.mjs",
+            &ts.module(&capability.key)?,
             &mut allowed,
         )?;
     }
@@ -709,6 +889,10 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         observed.source
     } else if let Some(profile) = registry::named_counter_profile(rig) {
         script_tests::source_entry_with_named_counters(source, profile, token.as_deref())?
+    } else if let Some((checks, bad)) = registry::counter_names(rig) {
+        script_tests::source_entry_with_counter_names(source, checks, bad, token.as_deref())?
+    } else if registry::checks_only(rig) {
+        script_tests::source_entry(source, false, token.as_deref())?
     } else {
         script_tests::source_entry(source, true, token.as_deref())?
     };
@@ -721,27 +905,46 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         &mut allowed,
         cwd,
     )?;
-    let bundled = bundle_configured(
+    let bundled = bundle_with_hooks(
         esbuild,
         &stage.path,
         &entry,
         &allowed,
-        css.as_ref(),
-        assertions.as_ref(),
-    )?;
-    let (result, verdict) = script_tests::execute_worker_with_terminal_audit(
-        browser,
-        &stage.path,
-        &bundled,
-        rig.minimum,
-        utf8_buffer,
-        "UTC",
-        script_tests::WorkerAudit {
-            terminal_token: token.as_deref(),
-            trusted_bootstrap: &capability.bootstrap,
-            audit_token: Some(&capability.key),
+        BundleHooks {
+            css: css.as_ref(),
+            assertions: assertions.as_ref(),
+            ts: ts.as_ref(),
+            assert_default: assert_module,
+            jsdom: registry::jsdom_refusal(rig),
+            crypto: registry::byte_object(rig),
         },
     )?;
+    let audit = script_tests::WorkerAudit {
+        terminal_token: token.as_deref(),
+        trusted_bootstrap: &capability.bootstrap,
+        audit_token: Some(&capability.key),
+        reviewed_skip_note: registry::reviewed_skip_note(rig),
+    };
+    let (result, verdict) = match registry::event_loop(rig) {
+        Some(idle_ms) => script_tests::execute_worker_with_event_loop(
+            browser,
+            &stage.path,
+            &bundled,
+            rig.minimum,
+            utf8_buffer,
+            "UTC",
+            script_tests::EventLoopProfile { audit, idle_ms },
+        )?,
+        None => script_tests::execute_worker_with_terminal_audit(
+            browser,
+            &stage.path,
+            &bundled,
+            rig.minimum,
+            utf8_buffer,
+            "UTC",
+            audit,
+        )?,
+    };
     let error = verdict
         .and_then(|_| {
             let reads_only;
@@ -757,10 +960,13 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             } else if let Some(contract) = &signature_bytes {
                 reads_only = contract.validate(&result)?;
                 &reads_only
+            } else if let Some(contract) = &byte_object {
+                reads_only = contract.validate(&result)?;
+                &reads_only
             } else {
                 &result
             };
-            validate_audits_with_css(
+            validate_audits_all(
                 audit_result,
                 snapshot,
                 &ReadContract {
@@ -773,13 +979,14 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
                     observed_helper,
                 },
                 css.as_ref(),
+                ts.as_ref(),
             )
         })
         .err()
         .map(|e| e.to_string());
     let canonical_stage = stage.path.canonicalize()?;
     Ok(
-        json!({"test":rig.name,"source":source_name,"source_sha256":snapshot.files[&source_name].sha256,"normalized_approval_sha256":rig.pin,"source_adjustment":registry::source_adjustment(rig),"original_assertions":result["results"][0]["checks"],"timezone":"UTC","terminal_success_exit":rig.terminal,"counter_contract":registry::counter_contract(rig),"assertion_profile":assertions.as_ref().map(|c|json!({"id":c.name(),"source_call_sites":c.call_sites})),"signature_bytes":signature_bytes.as_ref().map(migration17_bytes::Contract::evidence),"source_helper_observer":const_helper.as_ref().map(migration18_observer::Contract::evidence),"relay_helper_observer":relay.as_ref().map(migration19_relay::Contract::evidence),"utf8_buffer":utf8_buffer,"inputs":snapshot.files,"directory_inputs":snapshot.directories,"declared_missing_inputs":missing,"transformed_inputs":allowed.iter().map(|(p,h)|(p.strip_prefix(&canonical_stage).unwrap_or(p).to_string_lossy().into_owned(),h)).collect::<BTreeMap<_,_>>(),"result":result,"error":error}),
+        json!({"test":rig.name,"source":source_name,"source_sha256":snapshot.files[&source_name].sha256,"normalized_approval_sha256":rig.pin,"source_adjustment":registry::source_adjustment(rig),"original_assertions":result["results"][0]["checks"],"timezone":"UTC","terminal_success_exit":rig.terminal,"counter_contract":registry::counter_contract(rig),"assertion_profile":assertions.as_ref().map(|c|json!({"id":c.name(),"source_call_sites":c.call_sites})),"assert_module":assert_module,"signature_bytes":signature_bytes.as_ref().map(migration17_bytes::Contract::evidence),"byte_object":byte_object.as_ref().map(migration48_bytes::Contract::evidence),"source_helper_observer":const_helper.as_ref().map(migration18_observer::Contract::evidence),"relay_helper_observer":relay.as_ref().map(migration19_relay::Contract::evidence),"utf8_buffer":utf8_buffer,"inputs":snapshot.files,"directory_inputs":snapshot.directories,"declared_missing_inputs":missing,"transformed_inputs":allowed.iter().map(|(p,h)|(p.strip_prefix(&canonical_stage).unwrap_or(p).to_string_lossy().into_owned(),h)).collect::<BTreeMap<_,_>>(),"result":result,"error":error}),
     )
 }
 pub fn run(args: &[String], default_root: &Path) -> io::Result<()> {
@@ -840,7 +1047,10 @@ pub fn run(args: &[String], default_root: &Path) -> io::Result<()> {
     for rig in &selected {
         for key in registry::ambient_keys(rig) {
             if std::env::var_os(key).is_some() {
-                return Err(invalid(format!("source-file rig {} refuses inherited {key}; only its reviewed default fixture is supported", rig.name)));
+                return Err(invalid(format!(
+                    "source-file rig {} refuses inherited {key}; only its reviewed default fixture is supported",
+                    rig.name
+                )));
             }
         }
     }

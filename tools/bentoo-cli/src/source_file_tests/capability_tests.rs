@@ -349,6 +349,11 @@ fn pinned_process_contract_is_ast_checked_not_string_grep() {
         ("process['env'].WEBAUTHN_FIXTURE", fixture_keys, false),
         ("`TZ=${process.env.TZ ?? 'system'}`", timezone_keys, true),
         (
+            "`TZ=${process.env.TZ ?? Intl.DateTimeFormat().resolvedOptions().timeZone}`",
+            timezone_keys,
+            true,
+        ),
+        (
             "`TZ=${process.env.OTHER ?? 'system'}`",
             timezone_keys,
             false,
@@ -372,6 +377,16 @@ fn pinned_process_contract_is_ast_checked_not_string_grep() {
         ("`TZ=${process.env[key] ?? 'system'}`", timezone_keys, false),
         ("`TZ=${process?.env.TZ ?? 'system'}`", timezone_keys, false),
         ("`TZ=${process.env.TZ ?? 'UTC'}`", timezone_keys, false),
+        (
+            "`TZ=${process.env.TZ ?? Intl.DateTimeFormat().resolvedOptions.timeZone}`",
+            timezone_keys,
+            false,
+        ),
+        (
+            "`TZ=${process.env.TZ ?? Intl.DateTimeFormat().resolvedOptions().timeZone()}`",
+            timezone_keys,
+            false,
+        ),
         ("`TZ=${process.env.TZ || 'system'}`", timezone_keys, false),
         ("process.env.TZ ?? 'system'", timezone_keys, false),
         ("`TZ=${process.env.TZ ?? 'system'}`", fixture_keys, false),
@@ -478,19 +493,27 @@ fn pinned_process_contract_is_ast_checked_not_string_grep() {
 
 fn approved_environment_read<'a>(tail: &str, keys: &[&'a str]) -> Option<&'a str> {
     // Native nonminifying esbuild preserves optional/computed/call syntax.
-    // The preexisting fixture key retains its exact plain-read contract.
-    // TZ is separately admitted only for spaces-model's pinned diagnostic
-    // template expression (registry::ambient_keys declares TZ for it alone).
-    // This does not grant arbitrary nullish defaults, computed env or calls.
+    // Every admitted expression is an exact compiled tail tied to a key that
+    // registry::ambient_keys declares for that rig. No arbitrary nullish
+    // default, computed env, call, or wrapper is admitted.
     keys.iter().copied().find(|key| {
         tail.strip_prefix(&format!(".env.{key}"))
             .is_some_and(|rest| {
                 let rest = rest.trim_start();
-                if *key == "TZ" {
-                    rest.starts_with("?? \"system\"}")
-                } else {
-                    (rest.starts_with("||") && !rest.starts_with("||="))
-                        || rest.starts_with([';', ')', ',', ']', '}'])
+                match *key {
+                    "TZ" => {
+                        rest.starts_with("?? \"system\"}")
+                            || rest
+                                .starts_with("?? Intl.DateTimeFormat().resolvedOptions().timeZone}")
+                    }
+                    "SEEDS" => rest.starts_with("?? \"120\", 10);"),
+                    "STEPS" => rest.starts_with("?? \"60\", 10);"),
+                    "ACTORS" => rest.starts_with("?? \"3\", 10);"),
+                    "STRICT" => rest.starts_with("=== \"1\";"),
+                    _ => {
+                        (rest.starts_with("||") && !rest.starts_with("||="))
+                            || rest.starts_with([';', ')', ',', ']', '}'])
+                    }
                 }
             })
     })
@@ -550,5 +573,59 @@ fn timezone_diagnostic_audit_is_an_exact_per_registry_key_template_read() {
         ".env.TZ = forged",
     ] {
         assert_eq!(approved_environment_read(tail, keys), None, "{tail}");
+    }
+}
+
+#[test]
+fn migration30_environment_profiles_accept_only_exact_compiled_tails() {
+    let tz = &["TZ"][..];
+    let spaces_calc = ".env.TZ ?? Intl.DateTimeFormat().resolvedOptions().timeZone}`";
+    assert_eq!(approved_environment_read(spaces_calc, tz), Some("TZ"));
+
+    let seeds = &["SEEDS"][..];
+    assert_eq!(
+        approved_environment_read(".env.SEEDS ?? \"120\", 10);", seeds),
+        Some("SEEDS")
+    );
+    for tail in [
+        ".env.SEEDS ?? \"60\", 10);",
+        ".env.SEEDS ?? \"120\")",
+        ".env.SEEDS ?? \"120\", 10) + 1",
+        ".env.OTHER ?? \"120\", 10);",
+    ] {
+        assert_eq!(approved_environment_read(tail, seeds), None, "{tail}");
+    }
+
+    let steps = &["STEPS"][..];
+    assert_eq!(
+        approved_environment_read(".env.STEPS ?? \"60\", 10);", steps),
+        Some("STEPS")
+    );
+    assert_eq!(
+        approved_environment_read(".env.STEPS ?? \"120\", 10);", steps),
+        None
+    );
+
+    let actors = &["ACTORS"][..];
+    assert_eq!(
+        approved_environment_read(".env.ACTORS ?? \"3\", 10);", actors),
+        Some("ACTORS")
+    );
+    assert_eq!(
+        approved_environment_read(".env.ACTORS ?? \"2\", 10);", actors),
+        None
+    );
+
+    let strict = &["STRICT"][..];
+    assert_eq!(
+        approved_environment_read(".env.STRICT === \"1\";", strict),
+        Some("STRICT")
+    );
+    for tail in [
+        ".env.STRICT === \"0\";",
+        ".env.STRICT == \"1\";",
+        ".env.STRICT === \"1\" || true",
+    ] {
+        assert_eq!(approved_environment_read(tail, strict), None, "{tail}");
     }
 }
