@@ -1244,8 +1244,9 @@ function textPart(contentType: string, text: string): Built {
 }
 
 function randomHex(n: number, primitives?: MimeBuildPrimitives): string {
-  const b = primitives ? primitives.random(n) : new Uint8Array(n);
-  if (!primitives) crypto.getRandomValues(b);
+  let b: Uint8Array;
+  if (primitives) b = primitives.random(n);
+  else { const fresh = new Uint8Array(n); crypto.getRandomValues(fresh); b = fresh; }
   let out = '';
   for (let i = 0; i < n; i++) out += HEX[b[i] >> 4] + HEX[b[i] & 15];
   return out.toLowerCase();

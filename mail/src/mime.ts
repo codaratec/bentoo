@@ -7,11 +7,14 @@ import { mimeCall, wireText, mimeCompatibility } from './mime-core.ts';
 import type { Address, ParsedMessage, Summary, Outgoing } from './mime-reference.ts';
 export type { Address, Part, ParsedMessage, Summary, Outgoing } from './mime-reference.ts';
 export { mimeRuntimeStats } from './mime-core.ts';
+function standardBytes(value:unknown):value is Uint8Array {
+    return value instanceof Uint8Array && Object.getPrototypeOf(value)===Uint8Array.prototype && !['byteLength','length','subarray','buffer','byteOffset'].some(key=>Object.hasOwn(value,key)) && Object.getOwnPropertySymbols(value).length===0;
+}
 export function bytesToBinary(bytes: Uint8Array): string {
+    if (!standardBytes(bytes))
+        return mimeCompatibility('MIME nonstandard byte vector', () => reference.bytesToBinary(bytes));
     if (bytes.byteLength > 4000000)
         return mimeCompatibility('MIME bytes projection budget', () => reference.bytesToBinary(bytes));
-    if (Object.getPrototypeOf(bytes) !== Uint8Array.prototype)
-        return mimeCompatibility('MIME nonstandard byte vector', () => reference.bytesToBinary(bytes));
     const raw = reference.bytesToBinary(bytes);
     return mimeCall('bytesToBinary', { text: wireText(raw) }, () => raw) as string;
 }
@@ -48,7 +51,21 @@ export function splitMbox(raw: string): string[] { if (typeof raw !== 'string')
     return reference.splitMbox(raw); return mimeCall('splitMbox', { text: wireText(raw) }, () => reference.splitMbox(raw)) as string[]; }
 class Projection extends Error {
 }
-function plain(v: unknown): boolean { return !!v && typeof v === 'object' && [Object.prototype, null].includes(Object.getPrototypeOf(v)) && Reflect.ownKeys(v).every(key => { const d = Object.getOwnPropertyDescriptor(v, key)!; return !d.get && !d.set; }); }
+function plain(v: unknown): boolean { return !!v && typeof v === 'object' && [Object.prototype, null].includes(Object.getPrototypeOf(v)) && Reflect.ownKeys(v).every(key => { const d = Object.getOwnPropertyDescriptor(v, key)!; return typeof key==='string' && !d.get && !d.set && d.enumerable; }); }
+function dense(value: unknown): value is unknown[] {
+    return Array.isArray(value) && value.length<=20000 && Object.getPrototypeOf(value)===Array.prototype && Reflect.ownKeys(value).length===value.length+1 && Reflect.ownKeys(value).every(key=>key==='length'||typeof key==='string'&&/^(0|[1-9]\d*)$/.test(key)&&Number(key)<value.length&&'value' in Object.getOwnPropertyDescriptor(value,key)!);
+}
+function outgoingShape(message:Outgoing):void {
+    if(!plain(message)||!Object.hasOwn(message,'from')||!plain(message.from))throw new Projection();
+    const strings=(value:object,keys:string[])=>{const record=value as Record<string,unknown>;for(const key of keys){if(key in record&&!Object.hasOwn(record,key))throw new Projection();const v=record[key];if(v!==null&&v!==undefined&&typeof v!=='string')throw new Projection();}};
+    if(['to','cc','attachments','calendar','references','date'].some(key=>key in message&&!Object.hasOwn(message,key)))throw new Projection();
+    strings(message,['subject','text','messageId','inReplyTo']);strings(message.from,['addr','name']);
+    if(message.date!==null&&message.date!==undefined&&typeof message.date!=='number')throw new Projection();
+    for(const key of ['to','cc'] as const){const list=message[key];if(list===null||list===undefined)continue;if(!dense(list)||!list.every(plain))throw new Projection();for(const address of list)strings(address,['addr','name']);}
+    if(message.references!==null&&message.references!==undefined&&(!dense(message.references)||message.references.some(v=>typeof v!=='string')))throw new Projection();
+    if(message.calendar!==null&&message.calendar!==undefined){if(!plain(message.calendar))throw new Projection();strings(message.calendar,['method','text']);}
+    if(message.attachments!==null&&message.attachments!==undefined){if(!dense(message.attachments)||!message.attachments.every(plain))throw new Projection();for(const a of message.attachments){strings(a,['filename','type']);if('bytes' in a&&!Object.hasOwn(a,'bytes')||a.bytes!==null&&a.bytes!==undefined&&!standardBytes(a.bytes))throw new Projection();}}
+}
 function project(value: unknown, depth = 0, budget = { units: 0, slots: 0 }): unknown {
     if (depth > 8)
         throw new Projection();
@@ -63,6 +80,7 @@ function project(value: unknown, depth = 0, budget = { units: 0, slots: 0 }): un
     if (value === undefined || value === null)
         return null;
     if (value instanceof Uint8Array && Object.getPrototypeOf(value) === Uint8Array.prototype) {
+        if (!standardBytes(value)) throw new Projection();
         budget.units += value.byteLength;
         if (budget.units > 4000000)
             throw new Projection();
@@ -72,7 +90,7 @@ function project(value: unknown, depth = 0, budget = { units: 0, slots: 0 }): un
         budget.slots += value.length;
         if (budget.slots > 20000)
             throw new Projection();
-        if (!Reflect.ownKeys(value).every(key => { const d = Object.getOwnPropertyDescriptor(value, key)!; return !d.get && !d.set; }))
+        if (!dense(value))
             throw new Projection();
         return value.map(v => project(v, depth + 1, budget));
     }
@@ -89,6 +107,7 @@ function project(value: unknown, depth = 0, budget = { units: 0, slots: 0 }): un
 export function buildMessage(message: Outgoing): string {
     let input: unknown;
     try {
+        outgoingShape(message);
         input = project(message);
     }
     catch {

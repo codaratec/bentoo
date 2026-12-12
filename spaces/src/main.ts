@@ -40,7 +40,7 @@ import { starterDoc } from './starter'
 import { mentionsOf, mentionIndex } from './mentions.ts'
 import { todayISO, isISO, journalFor } from './journal'
 import { textOf } from './sanitize'
-import { evaluate, format, pageContext } from './calc'
+import { evaluate, format, pageContext, calcRuntime } from './calc'
 import { buildSpacePreview } from './preview'
 import { Store } from './store'
 import { Editor } from './editor'
@@ -659,6 +659,7 @@ function boot(doc: SpacesDoc, repaired: string[], frozen?: 'policy' | 'version')
      * Returns null for anything the grammar does not fully understand — the
      * same refusal the page makes, rather than a guess.
      */
+    calcRuntime,
     calc: (expr: string, pageId?: string) => {
       const page = pageId ? store.index.page.get(pageId) : undefined
       const ctx = page

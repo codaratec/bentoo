@@ -120,7 +120,7 @@ fn node(
                     pe -= 1
                 }
             }
-            let (list, body) = header_block(ctx.raw, st, pe, false);
+            let (list, body) = header_block(ctx.raw, st, pe, false, h)?;
             kids.push(node(ctx, &list, body, pe, depth + 1, h)?)
         }
         part_start = None;
@@ -132,7 +132,7 @@ fn node(
         pos = st;
     }
     if let Some(st) = part_start {
-        let (list, body) = header_block(ctx.raw, st, be, false);
+        let (list, body) = header_block(ctx.raw, st, be, false, h)?;
         kids.push(node(ctx, &list, body, be, depth + 1, h)?)
     }
     if kids.is_empty() {
@@ -477,7 +477,7 @@ fn ids(v: &[u16], h: &mut Host) -> Result<Vec<Text>> {
     Ok(out)
 }
 pub(super) fn message(raw: &[u16], lite: bool, h: &mut Host) -> Result<Value> {
-    let (list, body) = header_block(raw, 0, raw.len(), true);
+    let (list, body) = header_block(raw, 0, raw.len(), true, h)?;
     let mut ctx = Context {
         raw,
         nodes: 0,

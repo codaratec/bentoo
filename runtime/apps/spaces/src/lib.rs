@@ -4,11 +4,14 @@
 //! The independent bentoo/spaces runtime. Only this app's modules are linked.
 
 use bentoo_runtime_core::{AppConfig, Runtime};
+mod calc;
 mod index;
 mod query;
 
 fn dispatch(request: &serde_json::Value) -> Option<serde_json::Value> {
-    index::dispatch(request).or_else(|| query::dispatch(request))
+    index::dispatch(request)
+        .or_else(|| query::dispatch(request))
+        .or_else(|| calc::dispatch(request))
 }
 
 pub fn runtime() -> Runtime {
@@ -22,6 +25,7 @@ pub fn runtime() -> Runtime {
             "spaces-positional-tree",
             "spaces-query",
             "spaces-filter",
+            "notes-calculator",
         ],
         dispatch: Some(dispatch),
     })

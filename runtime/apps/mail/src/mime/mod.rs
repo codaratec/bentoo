@@ -193,6 +193,7 @@ struct Host<'a> {
     requested: BTreeSet<String>,
     work: usize,
     request_bytes: usize,
+    headers: usize,
     failed: bool,
 }
 impl Host<'_> {
@@ -307,6 +308,7 @@ pub fn dispatch(req: &Value) -> Option<Value> {
         requested: BTreeSet::new(),
         work: 0,
         request_bytes: 0,
+        headers: 0,
         failed: false,
     };
     let result = run(req, &mut h);
@@ -393,6 +395,8 @@ mod tests {
     }
     #[test]
     fn request_budget_refuses_without_retaining_state() {
+        let many = format!("{}\nbody", "X:\n".repeat(20001));
+        assert_eq!(call("parse", &many)["ok"], false);
         let mut req =
             json!({"op":"mail.mime.parse","text":"Content-Type: multipart/mixed; boundary=b\n\n"});
         req["text"] = json!(format!(
