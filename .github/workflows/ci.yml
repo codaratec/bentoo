@@ -46,6 +46,10 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     timeout-minutes: 30
+    env:
+      CARGO_BUILD_JOBS: '1'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
     defaults:
       run:
         shell: bash
@@ -105,7 +109,20 @@ jobs:
       - name: Run original pure regression assertions without Node
         run: |
           cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml chrome_worker_failure_controls -- --include-ignored
-          tools/bentoo-cli/target/release/bentoo test-scripts --all
+          cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml chrome_assertion_bridge_controls -- --include-ignored
+      - name: Native original source suites
+        run: tools/bentoo-cli/target/release/bentoo test-scripts --all
+      - name: Native authoritative schema and published snapshot controls
+        run: tools/bentoo-cli/target/release/bentoo schema --check
+      - name: Native schema and site asset generator controls
+        run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml codegen -- --include-ignored
+      - name: Native affected planner parity and execution guards
+        run: |
+          cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml affected_plan -- --include-ignored
+          cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml check_runner
+          cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml workflow_commands
+      - name: Native isolated execution of this runner's source suites
+        run: tools/bentoo-cli/target/release/bentoo native-check --full --only 'Native original source suites' --jobs 1 --memory 2048 --out tools/bentoo-cli/.cache/native-ci-source-suites.json
       - name: Native real-save and pinned CSP release proofs
         run: |
           cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml pins_browser_native_save_csp_controls_and_negative_cases -- --include-ignored

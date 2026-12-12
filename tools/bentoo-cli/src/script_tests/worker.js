@@ -2,6 +2,7 @@
 // This is a browser worker protocol, not a Node process emulation.
 const __bentooLogs = [];
 let __bentooLogBytes = 0;
+let __bentooLogOverflowSeen = false;
 const __bentooEmit = self.postMessage.bind(self);
 let __bentooNodeAssertions = 0;
 let __bentooUnsupportedAssertSeen = false;
@@ -16,7 +17,12 @@ const __bentooDone = (result) => __bentooEmit({ kind: 'result', ...result, nodeA
 const __bentooLog = (...args) => {
   const line = args.map(x => String(x)).join(' ');
   __bentooLogBytes += line.length;
-  if (__bentooLogs.length >= 10000 || __bentooLogBytes > 1024 * 1024) throw new Error('test log budget exceeded');
+  if (__bentooLogs.length >= 10000 || __bentooLogBytes > 1024 * 1024) {
+    const error = 'test log budget exceeded';
+    if (!__bentooLogOverflowSeen) __bentooEmit({kind:'failure', error});
+    __bentooLogOverflowSeen = true;
+    throw new Error(error);
+  }
   __bentooLogs.push(line);
 };
 Object.defineProperty(self, 'console', { value: Object.freeze({ log: __bentooLog, warn: __bentooLog, error: __bentooLog, info: __bentooLog }) });

@@ -18521,3 +18521,18 @@ strict current-release pins gate fail. Register bounded title-only cards using
 text nodes and fixed CSS. Leave the kernel's existing encryption veto, markup
 checks, stale-preview removal and parser-time remover in charge. Do not include
 form answers, conversation messages or email content in these cards.
+
+## 2026-12-02 — native affected selection and isolated execution
+
+Preserve the original import/literal/join graph and quick-check selection in
+Rust, with the original pure functions exercised in Chrome as a differential
+oracle. Add conservative edges for deleted dependencies, per-app/shared Rust
+inputs and CI execution semantics. A plan is not an executed test.
+
+Execute only complete, explicitly mapped native commands in an isolated clone
+whose actual copied bytes match the planned Git view. Preserve argument,
+environment, provider, platform, job order and alone constraints; unknown
+operations are blocked. Do not reuse old passes. Scope, source/artifacts, tool,
+recipe and logs belong in the report. Cancellation and timeouts clean up child
+process groups/jobs. Partial checks never become release evidence; retain the
+legacy required check while unported regression and release stages remain.

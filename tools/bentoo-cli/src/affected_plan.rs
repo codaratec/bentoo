@@ -631,11 +631,18 @@ pub fn run(args: &[String]) -> io::Result<()> {
             _ => return Err(invalid(format!("unknown affected-plan option {key}"))),
         }
     }
+    if options.mode != Mode::Full && !options.only.is_empty() {
+        return Err(invalid("--only requires --mode full"));
+    }
     let root = root.canonicalize()?;
     let base = if let Some(base) = base {
         tree::commit(&root, &base)?
     } else {
-        base_for(&root, None, head.as_deref().unwrap_or("HEAD"))?.sha
+        match options.mode {
+            Mode::Full=>tree::commit(&root,head.as_deref().unwrap_or("HEAD"))?,
+            Mode::Release=>return Err(invalid("release planning needs --base; native-check --release APP can find the previous tag")),
+            Mode::Affected=>base_for(&root,None,head.as_deref().unwrap_or("HEAD"))?.sha,
+        }
     };
     let plan = plan_for(&root, &base, head.as_deref())?;
     let selection = select(&plan, &options)?;

@@ -29,8 +29,8 @@ ports three foundational rigs; the historical full collection remains separate.
 `node-audit --json` lists that remaining migration work; `--strict` fails while
 full regression/release orchestration remains unfinished.
 
-`test-scripts --all` runs ten original pure TypeScript regression rigs (805
-assertions) in isolated Chrome module workers, bundled by native esbuild and
+`test-scripts --all` runs seventeen original TypeScript regression rigs (12,898
+checks) in isolated Chrome module workers, bundled by native esbuild and
 driven by Rust CDP. `--list` names the supported rigs; `--test type-math` selects
 one. Assertions and fixtures come from the existing scripts unchanged. Worker
 exceptions, process exit, empty/repeated completion and forbidden network
@@ -39,6 +39,12 @@ time; unsupported Node imports fail. Reports go to the ignored native cache.
 The preview rig retains its encryption veto, hostile markup and historical
 PBKDF2 envelope assertions. This covers selected original rigs, not the complete
 historical collection.
+
+The additional suites cover mail MIME, iCalendar, the mail model/thread/calendar
+layout, the original form Rust differential rig and XLSX metadata. Assertion
+imports and UTF-8 byte helpers have an explicit capability subset. Unsupported
+operations fail independently even when the original test catches exceptions;
+these helpers do not provide a general Node runtime.
 
 Native offline artifact commands are `sign-payload`, `sign-release`,
 `sign-history`, `sign-packs`, `verify-signature`, `pack-list`, `pack-index-check`,
@@ -57,6 +63,31 @@ old-release backfill allowances; new releases use the strict default.
 `pins-check --file saved.html --pins pins.json` checks every block with the full
 native gate1 scanner. These are local proof/artifact tools; publication and
 affected-check/sweep orchestration remain migration work.
+
+`affected-plan --base HEAD^ --out plan.json` reads native Git snapshots and the
+historical dependency graph, providers, tiers and budget rules. Rust source
+changes, deleted imports and CI condition/shell/order changes add conservative
+edges. Planning never executes the listed commands.
+
+`native-check --full --only 'Native original source suites' --jobs 1 --out
+report.json` runs an explicit subset on the current platform in a sealed local
+clone. Commands use exact native mappings; shell compounds, unsupported
+arguments/conditions/environment variants/providers stay blocked. Reports bind
+actual copied source/artifacts, tool recipe, executable, environment and logs;
+pass reuse is disabled. Timeout/cancellation clean up the native process tree.
+
+`native-check --affected BASE --dry-run` previews a quick check. `native-sweep`
+previews or attempts the full/release selection, with every unported or
+unavailable step visible. Full, release and sweep completion are still gated:
+this migration route cannot issue a release certificate, and an explicit
+subset passing does not certify the complete historical collection.
+
+`schema --check` runs the authoritative app schema function with native esbuild
+and Chrome. `schema` writes the current schema and protects differing published
+version snapshots. Working-tree CRLF is accepted when checking the current
+schema; pinned files retain their exact bytes. `site-assets --shell PATH --out
+DIRECTORY` assembles the landing page, embedded fonts/posters and static root
+assets without Node. Gallery, QR, guestbook and publication remain separate.
 
 Build a standalone executable once, then run it without a Rust installation:
 

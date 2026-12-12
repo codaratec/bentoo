@@ -35,7 +35,7 @@ fn digest(path: &Path) -> io::Result<String> {
     }
     Ok(format!("{:x}", sha.finalize()))
 }
-fn native_path(path: &Path) -> std::path::PathBuf {
+pub(crate) fn native_path(path: &Path) -> std::path::PathBuf {
     #[cfg(windows)]
     {
         let text = path.to_string_lossy();
