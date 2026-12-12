@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-//! Exact ArrayBuffer/base64 call profiles for three pinned original rigs.
+//! Exact ArrayBuffer/base64 profiles, plus the served rig's Uint8Array window.
 use super::*;
 use base64::{engine::general_purpose, Engine as _};
 use swc_common::{sync::Lrc, FileName, Globals, SourceMap, GLOBALS};
@@ -15,6 +15,7 @@ struct Profile {
     byte_source: &'static str,
     encoding: &'static str,
     terminal: bool,
+    uint8_view: bool,
 }
 impl Profile {
     fn for_name(name: &str) -> Option<Self> {
@@ -25,6 +26,7 @@ impl Profile {
                 byte_source: "scripts/lib/release-sign.ts",
                 encoding: "base64",
                 terminal: false,
+                uint8_view: false,
             },
             "webext-serve" => Self {
                 name: "served-signature-arraybuffer",
@@ -32,6 +34,7 @@ impl Profile {
                 byte_source: "scripts/test-webext-serve.ts",
                 encoding: "base64",
                 terminal: true,
+                uint8_view: true,
             },
             "devices" => Self {
                 name: "device-digest-arraybuffer",
@@ -39,6 +42,7 @@ impl Profile {
                 byte_source: "scripts/test-devices.ts",
                 encoding: "base64url",
                 terminal: true,
+                uint8_view: false,
             },
             _ => return None,
         })
@@ -159,11 +163,15 @@ impl Contract {
                 "__PROFILE__",
                 &serde_json::to_string(profile.name).map_err(invalid)?,
             )
-            .replace("__LIMIT__", &LIMIT.to_string());
+            .replace("__LIMIT__", &LIMIT.to_string())
+            .replace(
+                "__UINT8_VIEW__",
+                if profile.uint8_view { "true" } else { "false" },
+            );
         Ok(Self { profile, bootstrap })
     }
     pub(super) fn evidence(&self) -> Value {
-        json!({"id":self.profile.name,"input":"ArrayBuffer","storage":"copied","max_input_bytes":LIMIT,"encodings":["base64","base64url"],"audit":"actual input hex and output independently checked by Rust; existing total audit transport limits also apply"})
+        json!({"id":self.profile.name,"input":if self.profile.uint8_view {"ArrayBuffer or Uint8Array visible byte window"}else{"ArrayBuffer"},"uint8_view":self.profile.uint8_view,"storage":"copied","max_input_bytes":LIMIT,"encodings":["base64","base64url"],"audit":"actual input hex and output independently checked by Rust; existing total audit transport limits also apply"})
     }
     pub(super) fn validate(&self, result: &Value) -> io::Result<Value> {
         let events = result["fileAudits"]

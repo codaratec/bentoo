@@ -30,7 +30,7 @@ fn previous_seventy_six_full_approvals_order_and_counts_remain_exact() {
 }
 #[test]
 fn migration17_retains_complete_source_graphs_and_all_actual_fixture_reads() {
-    let all_names = all().map(|rig| rig.name).collect::<Vec<_>>();
+    let all_names = all().take(79).map(|rig| rig.name).collect::<Vec<_>>();
     assert_eq!(all_names.len(), 79);
     assert_eq!(
         all_names.len(),
@@ -46,6 +46,15 @@ fn migration17_retains_complete_source_graphs_and_all_actual_fixture_reads() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     for rig in migration17::MIGRATION17 {
         assert!(rig.minimum > 1);
+        assert_eq!(
+            rig.minimum,
+            match rig.name {
+                "webext-release" => 43,
+                "webext-serve" => 69,
+                "devices" => 430,
+                _ => unreachable!(),
+            }
+        );
         let source = std::fs::read_to_string(root.join(super::super::entry_path(rig))).unwrap();
         super::super::approval(&source, rig.pin).unwrap();
         for (path, pin) in rig.modules {

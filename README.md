@@ -212,8 +212,10 @@ existing file through the signed update channel.
 
 bentoo is open source under the [MIT License](LICENSE) — all software here is
 MIT, © 2026 The Bento authors, except the bentoo/id directory service in
-[`server/directory/`](server/directory/), which is
-[AGPL-3.0-only](server/directory/LICENSE). Bundled runtime components (reveal.js,
+[`server/directory/`](server/directory/) and its native Rust
+[`directory_devvars`](tools/bentoo-cli/src/directory_devvars.rs) port, which
+retain [AGPL-3.0-only](server/directory/LICENSE). The native CLI's package
+metadata records both component licenses. Bundled runtime components (reveal.js,
 Moveable, Selecto) are MIT; the embedded typefaces (Fraunces, Instrument Sans)
 are OFL; gallery imagery is public-domain (see
 `scripts/gallery-photos/SOURCES.md`). Each component keeps its own license.

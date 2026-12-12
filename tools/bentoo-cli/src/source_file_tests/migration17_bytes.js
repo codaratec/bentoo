@@ -1,14 +1,21 @@
 // SPDX-License-Identifier: MIT
 // Closed, read-only bridge for three whole-source-pinned signature/digest rigs.
+// Only webext-serve additionally admits its actual Uint8Array signature view.
 // Node Buffer.from(ArrayBuffer) normally shares storage; these fixed sources
 // consume the result immediately, so this capability intentionally copies it.
 // This is not the general Node Buffer API or the existing UTF-8 capability.
 // Node v24 source contract: https://nodejs.org/docs/latest-v24.x/api/buffer.html#static-method-bufferfromarraybuffer-byteoffset-length
 (()=>{
-  const audit=__bentooSourceFileAudit,key=__AUDIT_KEY__,profile=__PROFILE__,limit=__LIMIT__;
+  const audit=__bentooSourceFileAudit,key=__AUDIT_KEY__,profile=__PROFILE__,limit=__LIMIT__,uint8View=__UINT8_VIEW__;
   const refuse=__bentooUnsupportedAssert,apply=Reflect.apply;
   const byteLength=Object.getOwnPropertyDescriptor(ArrayBuffer.prototype,'byteLength').get;
   const Bytes=Uint8Array,slice=Bytes.prototype.slice;
+  const typedPrototype=Object.getPrototypeOf(Bytes.prototype);
+  const viewTag=Object.getOwnPropertyDescriptor(typedPrototype,Symbol.toStringTag).get;
+  const viewLength=Object.getOwnPropertyDescriptor(typedPrototype,'byteLength').get;
+  const viewOffset=Object.getOwnPropertyDescriptor(typedPrototype,'byteOffset').get;
+  const viewBuffer=Object.getOwnPropertyDescriptor(typedPrototype,'buffer').get;
+  const copy=typedPrototype.set;
   const deny=()=>refuse('closed signature-byte capability refuses unknown operations');
   const encode=(bytes,url)=>{
     const alphabet=url?'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_':'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
@@ -24,10 +31,22 @@
   };
   const from=function(value){
     if(arguments.length!==1||this!==capability)return deny();
-    let length,bytes;
-    try{length=apply(byteLength,value,[]);}catch{return deny();}
-    if(length>limit)return deny();
-    try{bytes=apply(slice,new Bytes(value),[]);}catch{return deny();}
+    let length,bytes,bufferInput=false;
+    try{length=apply(byteLength,value,[]);bufferInput=true;}catch{}
+    if(bufferInput){
+      if(length>limit)return deny();
+      try{bytes=apply(slice,new Bytes(value),[]);}catch{return deny();}
+    }else{
+      if(!uint8View)return deny();
+      let backing,offset;
+      try{
+        if(apply(viewTag,value,[])!=='Uint8Array')return deny();
+        length=apply(viewLength,value,[]);offset=apply(viewOffset,value,[]);backing=apply(viewBuffer,value,[]);
+        apply(byteLength,backing,[]); // SharedArrayBuffer backing is outside this profile.
+      }catch{return deny();}
+      if(length>limit)return deny();
+      try{bytes=new Bytes(length);apply(copy,bytes,[new Bytes(backing,offset,length)]);}catch{return deny();}
+    }
     let inputHex='';const alphabet='0123456789abcdef';
     for(let at=0;at<bytes.length;at++)inputHex+=alphabet[bytes[at]>>>4]+alphabet[bytes[at]&15];
     let wrapped;
