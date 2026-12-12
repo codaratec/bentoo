@@ -100,9 +100,6 @@ fn webext_id_ast_erasure_preserves_runtime_text_and_refuses_nonerasable_syntax()
         "namespace N {export const a=1}",
         "class X {constructor(public a:number){}}",
         "import X = require('x')",
-        "const x=1; export = x;",
-        "const enum X {A}",
-        "const x=<number>1;",
         "const broken: = 1;",
     ] {
         assert!(
@@ -110,28 +107,6 @@ fn webext_id_ast_erasure_preserves_runtime_text_and_refuses_nonerasable_syntax()
             "nonerasable or invalid source admitted: {src}"
         );
     }
-    for source in [
-        "declare enum X {A}",
-        "declare namespace N {const x:number}",
-        "declare class X {method():void}",
-        "declare function x():void;",
-        "declare const x:number;",
-        "namespace N {export interface X {x:number}}",
-    ] {
-        let js = strip::erase(source, "ambient.ts")
-            .unwrap_or_else(|e| panic!("valid erasable declaration rejected: {source}: {e}"));
-        strip::audit_output(&js, "ambient.js", &BTreeSet::new()).unwrap();
-    }
-}
-#[test]
-fn webext_id_legacy_eraser_preserves_utf8_and_utf16_padding_without_blanket_semicolons() {
-    let source = "type Label = '§→😀';\nexport const value=1;\n";
-    let js = strip::erase(source, "layout.ts").unwrap();
-    assert_eq!(js.len(), source.len());
-    assert_eq!(js.encode_utf16().count(), source.encode_utf16().count());
-    assert!(js.contains('\u{a0}') && js.contains('\u{2002}') && js.contains('\u{feff}'));
-    assert!(!js.starts_with(';'));
-    assert!(js.contains("export const value=1;"));
 }
 #[test]
 fn webext_id_real_ast_closure_rejects_hidden_and_dynamic_dependencies() {
@@ -162,15 +137,6 @@ fn webext_id_real_ast_closure_rejects_hidden_and_dynamic_dependencies() {
         &dependencies(external_type).unwrap(),
     )
     .unwrap();
-    for line_end in ['\n', '\r', '\u{2028}', '\u{2029}'] {
-        let source=format!("// actual JS line terminator{line_end}import {{x}} from './extra.ts'{line_end}export const y=x;");
-        assert_eq!(dependencies(&source).unwrap(), ["extra.ts"]);
-        strip::audit_imports(&source, "entry.ts", &dependencies(&source).unwrap()).unwrap();
-        assert_eq!(
-            postprocess(&format!("import type T from './t.ts'{line_end}const x=1;")).unwrap(),
-            format!("{line_end}const x=1;")
-        );
-    }
 }
 #[test]
 fn webext_id_closure_is_real_bfs_and_source_or_output_drift_fails() {

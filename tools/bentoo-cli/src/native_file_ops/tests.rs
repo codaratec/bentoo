@@ -64,6 +64,26 @@ pub(super) fn contents(path: &Path) -> Vec<u8> {
 }
 
 #[test]
+fn native_link_count_queries_the_same_regular_object_without_reading_its_bytes() {
+    let f = Fixture::new();
+    let [source, target, _] = f.ready();
+    assert_eq!(file_link_count(&source).unwrap(), 1);
+    assert_eq!(file_link_count(&target).unwrap(), 1);
+    let alias = f.path.join("public-alias");
+    fs::hard_link(&target, &alias).unwrap();
+    assert_eq!(file_link_count(&target).unwrap(), 2);
+    assert_eq!(file_link_count(&alias).unwrap(), 2);
+    fs::remove_file(&alias).unwrap();
+    assert_eq!(file_link_count(&target).unwrap(), 1);
+    assert!(file_link_count(&f.path).is_err());
+    assert!(file_link_count(&f.path.join("absent")).is_err());
+    let reparse = f.path.join("reparse-alias");
+    link_file(&target, &reparse);
+    assert!(file_link_count(&reparse).is_err());
+    assert_eq!(contents(&target), b"expected original");
+}
+
+#[test]
 fn native_file_identity_is_pinned_and_serde_is_strict() {
     let f = Fixture::new();
     let [source, _, _] = f.ready();
