@@ -45,14 +45,45 @@
     return text;
   };
   const hexDecode=(text)=>{
-    if(text.length%2!==0)return null;
-    const bytes=new Bytes(text.length/2);
-    for(let at=0;at<text.length;at+=2){
-      const hi=hexAlphabet.indexOf(text[at]),lo=hexAlphabet.indexOf(text[at+1]);
-      if(hi<0||lo<0)return null;
-      bytes[at/2]=hi*16+lo;
+    // Node's own hexDecode processes pairs from the start and stops at the
+    // first invalid pair, dropping any odd trailing digit — verified against
+    // Buffer.from('-1a2b','hex') === '' and Buffer.from('123','hex') === 12.
+    const bytes=new Bytes(text.length>>1);
+    let at=0;
+    for(let at2=0;at2+1<text.length;at2+=2){
+      const hi=hexAlphabet.indexOf(text[at2]),lo=hexAlphabet.indexOf(text[at2+1]);
+      if(hi<0||lo<0)return bytes.subarray(0,at);
+      bytes[at++]=hi*16+lo;
     }
+    return bytes.subarray(0,at);
+  };
+  const latin1Decode=(text)=>{
+    // Node's latin1 decoder masks each code unit to a byte (no refusal).
+    const bytes=new Bytes(text.length);
+    for(let at=0;at<text.length;at++)bytes[at]=text.charCodeAt(at)&255;
     return bytes;
+  };
+  const base64UrlDecode=(text)=>{
+    // Node's base64url decoder ignores every character outside the alphabet
+    // (including '=' padding) and decodes what remains, verified against
+    // Buffer.from('x','base64url') === '' and the partial-group vectors.
+    const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    let clean='';
+    for(let at=0;at<text.length;at++){
+      if(alphabet.includes(text[at]))clean+=text[at];
+    }
+    const bytes=new Bytes(Math.floor(clean.length*3/4));
+    let at=0;
+    for(let at2=0;at2+1<clean.length;at2+=4){
+      const remaining=clean.length-at2;
+      const a=alphabet.indexOf(clean[at2]),b=alphabet.indexOf(clean[at2+1]);
+      const c=remaining>2?alphabet.indexOf(clean[at2+2]):-1,d=remaining>3?alphabet.indexOf(clean[at2+3]):-1;
+      const word=(a<<18)|(b<<12)|((c<0?0:c)<<6)|(d<0?0:d);
+      bytes[at++]=word>>>16&255;
+      if(remaining>2)bytes[at++]=word>>>8&255;
+      if(remaining>3)bytes[at++]=word&255;
+    }
+    return bytes.subarray(0,at);
   };
   // Compact per-operation trace: a SHA-256 content digest instead of the full
   // hex, keeping the audited transport inside its budget for rigs whose loops
@@ -149,6 +180,13 @@
       audit(key,{op:'byte-includes',path:profile,bytes:this.length,needle:describe(needle),found});
       return found;
     }
+    equals(value){
+      if(arguments.length!==1)return refuse('byte capability: equals takes exactly one value');
+      const other=asInput(value);
+      const result=this.length===other.length&&describe(this)===describe(other);
+      audit(key,{op:'byte-equals',path:profile,bytes:this.length,other:describe(other),result});
+      return result;
+    }
   }
   Object.freeze(ByteBuf.prototype);
   Object.freeze(ByteBuf);
@@ -163,12 +201,12 @@
     }else if(arguments.length===1){
       bytes=asInput(value);
       source='bytes';
-    }else if(arguments.length===2&&encoding==='hex'){
+    }else if(arguments.length===2&&(encoding==='hex'||encoding==='latin1'||encoding==='base64url')){
       let text;
-      try{text=string(value);}catch{return refuse('byte capability: hex from accepts only strings');}
-      bytes=hexDecode(text);
-      if(bytes===null)return refuse('byte capability: hex decode refused');
-      source='hex';
+      try{text=string(value);}catch{return refuse('byte capability: '+encoding+' from accepts only strings');}
+      bytes=encoding==='hex'?hexDecode(text):encoding==='latin1'?latin1Decode(text):base64UrlDecode(text);
+      if(bytes===null)return refuse('byte capability: '+encoding+' decode refused');
+      source=encoding;
     }else return refuse('byte capability: from has no such reviewed shape');
     if(bytes.length>limit)return refuse('byte capability: byte budget exceeded');
     const out=new ByteBuf(bytes.length);
@@ -193,8 +231,17 @@
     audit(key,{op:'byte-concat',path:profile,parts:parts.length,bytes:total,output:describe(out)});
     return out;
   };
+  const alloc=function(length,fill){
+    if(arguments.length!==2)return refuse('byte capability: alloc takes exactly length and fill');
+    if(typeof length!=='number'||!Number.isSafeInteger(length)||length<0||length>limit)return refuse('byte capability: alloc length outside the budget');
+    if(typeof fill!=='number'||!Number.isSafeInteger(fill)||fill<0||fill>255)return refuse('byte capability: alloc fill must be a byte');
+    const out=new ByteBuf(length);
+    if(fill)out.fill(fill);
+    audit(key,{op:'byte-alloc',path:profile,bytes:length,fill,output:describe(out)});
+    return out;
+  };
   const capability=new Proxy(Object.freeze(Object.create(null)),{
-    get(_target,name){return name==='from'?from:name==='concat'?concat:refuse('byte capability refuses unknown property '+name);},
+    get(_target,name){return name==='from'?from:name==='concat'?concat:name==='alloc'?alloc:refuse('byte capability refuses unknown property '+name);},
     set:refuse,defineProperty:refuse,deleteProperty:refuse,setPrototypeOf:refuse,
     getPrototypeOf:refuse,ownKeys:refuse,getOwnPropertyDescriptor:refuse,has:refuse,
     isExtensible:refuse,preventExtensions:refuse,construct:refuse,apply:refuse,

@@ -208,6 +208,11 @@ mod migration49;
 #[cfg(test)]
 #[path = "migration49_tests.rs"]
 mod migration49_tests;
+#[path = "migration50.rs"]
+mod migration50;
+#[cfg(test)]
+#[path = "migration50_tests.rs"]
+mod migration50_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -251,6 +256,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration47::MIGRATION47.iter())
         .chain(migration48::MIGRATION48.iter())
         .chain(migration49::MIGRATION49.iter())
+        .chain(migration50::MIGRATION50.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -258,6 +264,7 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         // driver's manual completion publishes its checks-only counters. The
         // empty suffix pins that there is no exit call to match.
         "form-rust-runtime" => "",
+        "mail-jmap" => "",
         "relay-auth" => "finish('test-relay-auth')",
         "relay-broadcast" => "finish('test-relay-broadcast')",
         "relay-blob-errors" => "finish('relay blob errors')",
@@ -273,7 +280,7 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "type-model" | "type-find" | "type-comments" | "type-xref" | "type-math"
         | "type-styles" | "mail-invite" | "type-redline" | "type-link" | "draw-model"
         | "draw-store" | "mail-callayout" | "mail-ical" | "mail-mime" | "mail-model"
-        | "mail-thread" | "mail-grants" => "if (failures) process.exit(1);",
+        | "mail-thread" | "mail-grants" | "type-canon" => "if (failures) process.exit(1);",
         "layouts"
         | "slides-measure-geom"
         | "draw-preview"
@@ -405,7 +412,10 @@ pub(super) fn utf8_buffer(rig: &Rig) -> bool {
 /// beyond the reviewed surface at runtime, and audits each operation with its
 /// input and output hex.
 pub(super) fn byte_object(rig: &Rig) -> bool {
-    matches!(rig.name, "mail-grants" | "roster")
+    matches!(
+        rig.name,
+        "mail-grants" | "roster" | "type-canon" | "mail-jmap"
+    )
 }
 /// Reviewed optional-jsdom refusal. These rigs import `jsdom` inside their own
 /// try/catch and fall back to a no-DOM branch; the alias maps the package name
@@ -472,7 +482,9 @@ pub(super) fn event_loop(rig: &Rig) -> Option<u64> {
     match rig.name {
         "dash-share-dirty" | "dash-entryparse" | "dash-datavalid" | "dash-entry"
         | "dash-filterui" | "dash-menu" | "savequeue" | "dash-store" | "blobs" | "spaces-undo"
-        | "ui-tooltip" | "file-handle" | "webext-saveas" | "dash-sync-inbound" => Some(15_000),
+        | "ui-tooltip" | "file-handle" | "webext-saveas" | "dash-sync-inbound" | "mail-jmap" => {
+            Some(15_000)
+        }
         _ => None,
     }
 }

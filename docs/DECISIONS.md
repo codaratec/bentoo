@@ -19412,3 +19412,34 @@ directory drill, historical sweep and release/publication remain unfinished.
   spaces-rust-runtime), build-artifact probes, and more counter profiles.
   Complete Node removal, full editor migration and release/publication remain
   unclaimed.
+
+## 2026-12-11 — migration 50: type-canon
+
+- **Byte-bridge decode extensions.** `Buffer.from` now decodes latin1 and
+  base64url strings, with Node's own semantics verified against the runtime:
+  latin1 masks each code unit to a byte, and hex stops at the first invalid
+  pair, dropping any odd trailing digit (Buffer.from("-1a2b","hex") is empty,
+  exactly as Node produces). ui-panel's registration attempt found it already
+  registered in the host set — the same duplicate-catch as migration 44, this
+  time before anything compiled.
+- **type-canon (180 assertions)** audits the document canon across its whole
+  37-module graph (including the WASM render/runtime modules and the pinned
+  type sha256) and reads the pinned main source as text. Its byte assertions
+  (base64url signature decoding, hex s-value flips over BigInt hex, and the
+  low-s twin flip) run on the reviewed bridge; its ECDSA low-s sampling,
+  WebCrypto importKey calls and canonicalization checks all pass with the
+  bridge's decode semantics aligned to Node's.
+- **Deferred with reasons.** mail-jmap's mock serves the JMAP API over a real
+  loopback HTTP server (node:http), which the worker has no way to listen on;
+  webext-connect imports Node 24's native argon2 and gate1 verifies P-256
+  signatures synchronously (createPublicKey/verify) — both need full
+  asymmetric or memory-hard implementations; type-docx-import-fixtures reads
+  binary DOCX bytes through readFileSync, which the reviewed UTF-8 text
+  bridge deliberately does not admit.
+- **Scope.** All 229 whole rigs pass; the prior 228 ordered approval tuples
+  and their 28,078 assertions stay fixed. fmt and strict Clippy stay green.
+- **Still unfinished.** 614 historical rigs are registered and 349 native
+  equivalents are available. 128 rig files on disk remain under neither
+  driver, waiting on node:vm, child_process, binary file reads, asymmetric
+  and memory-hard crypto stand-ins, and real loopback servers. Complete Node
+  removal, full editor migration and release/publication remain unclaimed.

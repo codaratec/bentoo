@@ -49,7 +49,13 @@ impl Contract {
             let op = event["op"].as_str().unwrap_or("");
             if matches!(
                 op,
-                "byte-from" | "byte-encoded" | "byte-includes" | "byte-concat" | "crypto-digest"
+                "byte-from"
+                    | "byte-encoded"
+                    | "byte-includes"
+                    | "byte-equals"
+                    | "byte-concat"
+                    | "byte-alloc"
+                    | "crypto-digest"
             ) {
                 self.validate_operation(op, event, at)?;
                 operations += 1;
@@ -74,7 +80,9 @@ impl Contract {
             "byte-from" => &["kind", "op", "path", "source", "bytes", "input", "seq"],
             "byte-encoded" => &["kind", "op", "path", "encoding", "bytes", "input", "seq"],
             "byte-includes" => &["kind", "op", "path", "bytes", "needle", "found", "seq"],
+            "byte-equals" => &["kind", "op", "path", "bytes", "other", "result", "seq"],
             "byte-concat" => &["kind", "op", "path", "parts", "bytes", "output", "seq"],
+            "byte-alloc" => &["kind", "op", "path", "bytes", "fill", "output", "seq"],
             "crypto-digest" => &[
                 "kind",
                 "op",
@@ -95,7 +103,11 @@ impl Contract {
         {
             return Err(invalid("unreviewed byte operation event/fields/profile"));
         }
-        if op == "byte-from" && !matches!(event["source"].as_str(), Some("bytes" | "hex" | "utf8"))
+        if op == "byte-from"
+            && !matches!(
+                event["source"].as_str(),
+                Some("bytes" | "hex" | "utf8" | "latin1" | "base64url")
+            )
         {
             return Err(invalid("unreviewed byte-from source"));
         }
