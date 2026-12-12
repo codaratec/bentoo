@@ -54,7 +54,12 @@ tools/bentoo-cli/target/release/bentoo convert --out local-converter
 | `check` | Current runtimes/catalogs, semantic typechecks, native shell/splice checks and inspection of the actual packed JS for one own WASM and no other app's dormant payload. |
 | `test-runtime` | Actual Wasmi ABI/history checks, 2,000 floating-point patterns, 250 view fixtures, eight app boundaries and all 32 packaged isolation negative controls. |
 | `test-scripts` | 115 unchanged default source rigs with 88,338 original checks, plus three explicit original CI convergence variants with 46,452 checks and authenticated complete seed/step/actor evidence. Real timezone matrices and independent failure controls remain available. |
-| `test-source-files` | Forty-five complete original rigs, 2,296 checks, bounded actual file/directory snapshots, original per-module URLs/filenames, an explicitly admitted root CWD and authenticated read/context evidence. |
+| `test-source-files` | Sixty-nine complete original rigs, 3,797 checks, bounded actual file/directory snapshots, original per-module URLs/filenames, an explicitly admitted root CWD and authenticated read/context evidence. |
+| `model-keys` | Rust TypeScript AST generation/check of the original slides property table; fresh review copies and retained explicit output writes. |
+| `display-table` | Pure Rust Unicode 17 identity refusal-table generation/check from pinned official data; kernel and desktop outputs, fresh review workspaces and retained explicit writes. |
+| `rust-tests --suite NAME` | Exact reviewed individual CLI-package Cargo test contracts over sealed native executable bodies. Workspace, doctest, composite-step and release credit remain excluded. |
+| `home-web-release-plan` | Read-only original helper decisions, native command proposals and explicit outstanding key/output requirements. No release execution. |
+| `site-prepare` | Owned local site candidate, metadata-aware rsync replay and isolated Git difference; original release gates; no publication. |
 | `ci-catalog [--check]` | Native parsing of the historical workflows, matrices, composite actions, providers and tier registrations. Registration is recorded separately from execution. |
 | `affected-plan` | Native Git snapshots, dependency graph, tier/budget selection and conservative Rust/deleted-import/CI-context edges. Planning executes no listed commands. |
 | `native-check` / `native-sweep` | Exact admitted commands in a sealed local clone, native providers, OS job leases per run, bounded process trees/logs and source/artifact/tool evidence. Unsupported steps remain visible and blocked; partial passes cannot certify a full sweep or release. |
@@ -904,3 +909,169 @@ cases. Node/npm/npx denial logs stayed absent. The strict audit still exits 1:
 181 available mapped equivalents, 614 historical rigs, 833 legacy command lines
 and 111 JavaScript or unreviewed actions remain separate inventories. Selected
 checks passed; overall migration and release eligibility remain false.
+
+## Native format keys and release preparation — 2026-12-03
+
+`model-keys` replaces the property-table generator's Node/TypeScript host with
+Rust and the pinned SWC TypeScript parser. It reads the complete approved
+original generator's AST for its element/query recipe and output template,
+then derives keys from the actual model. It preserves top-level declaration
+selection, raw property spelling, inheritance cycles, direct nested-property
+lookup, unions, supported wrappers, UTF-16 sort order and original byte layout.
+Aliases, intersections and inherited nested properties keep their original
+empty results. Invalid syntax, changed authorities and excessive depth refuse.
+The real model's output is byte-identical to the committed generated table.
+Windows BOM-prefixed models keep correct raw-property span coordinates and
+the original input byte hashes.
+The table and the original dash source checked with literal newlines now have
+explicit LF checkout attributes instead of rewritten test reads on Windows.
+
+The default `model-keys --check` is read-only. `--workspace NAME` creates a fresh
+owned review copy; explicit `--out FILE` uses the existing single-link artifact
+writer and retains displaced bytes. Both inputs are protected by path/object
+identity and rechecked around writes. Both `build` and `build-checked` refuse
+a stale model table before producing app output. The old CI check command has
+an exact native mapping; extra arguments, shell chaining and environment
+variants remain refused. Its legacy provenance comment stays byte-exact.
+
+`home-web-release-plan` exposes the original release helper's choices without
+running a release. It evaluates options, real output containment, earlier-build
+recognition, explicit development keys, all three registered app histories,
+public directory key presence/shape and the signed held served list. Reports
+include native checked-build/signer proposals and outstanding key/output
+requirements; original `.mjs` argv is retained only for helper contract parity,
+never executed. Planning does
+not create/remove a site or build output, discover a private release key,
+sign, publish or grant release eligibility. Public directory module evaluation
+reuses the native builder's actual source snapshot, compiler, bounded worker
+and staged/executable receipts; its helper-level shape contract remains
+distinct from the builder's stronger curve-point validation.
+Windows future paths with unresolved non-ASCII components are refused until
+existing directory identities can establish containment; no guessed Unicode
+case-folding can issue a false safe plan.
+
+Seven additional complete unchanged source rigs now run without Node:
+`dash-starter` (31), `dash-tocolumns` (77), `dash-pastespecial` (55),
+`dash-xlsx-carry` (75), `dash-condfmtui` (39), `dash-names` (48) and
+`dash-surface` (60). Their 385 assertions increase SourceFS coverage to
+69 rigs / 3,797 assertions. Every previous 62-tuple approval, module/read pin
+and 3,412-assertion baseline stays frozen. A trial of `dash-entryparse` reached
+the original editor's real `Store.runEdit` timer and was refused: the whole
+suite remains unadmitted, with no timer mock or partial credit. The production
+worker, CSS adapter and original assertion bodies were not changed.
+
+`site-prepare --staged DIR --published DIR` ports local `publish-site --dry`
+preparation into fresh owned `prepared/`, `published/` and `mirror/` trees,
+`plan.json` and a Git no-index patch. It retains release marker/app selection,
+runtime fingerprints for example documents, signed pack/hash checks, every
+registered release channel's downgrade check, missing-manifest and deletion
+refusals, guestbook preservation and four generated host files. Optional
+gallery regeneration uses the existing native gallery builder. Input sites,
+their metadata and their Git directory remain read-only; no Git operation is
+run in a supplied input repository. Only an isolated fresh bare context and
+owned comparison trees are used, with hooks, filters, external diff/textconv,
+attributes, inherited Git configuration and trace destinations disabled.
+
+The mirror follows the original rsync size/mtime-seconds quick check: equal
+size/time can preserve old destination bytes even when SHA256 differs, which
+the report exposes separately. It also preserves the distinct legacy deletion
+and nested rsync exclusion rules, plus the original Windows backslash deletion
+quirk. It does not silently substitute checksum-copy semantics. File/directory
+metadata is replayed and rechecked within the admitted same-user profile;
+links, special modes and unsupported ownership are refused. Input snapshots
+are rechecked before publication of the local workspace. Held directory guards
+precede private ACL setup and remain held through publication. Git diagnostic
+variable scrubbing is case-insensitive, including Windows lowercase names.
+This is local preparation, with `publishes` and `release_eligible` false;
+network publication, full release orchestration and the historical Node
+supervisor remain unfinished.
+
+Verification at code `5b78209a` on Windows / Rust 1.95.0 passed all 686 ordinary
+tests across nineteen native executables (63 tool/browser-dependent tests stay
+separate), fmt, strict all-target Clippy and the optimized CLI build. Focused
+checks passed the real TypeScript 5.8.3 parser differential over ten models /
+forty full original generator states and six caught-capability controls;
+thirteen untouched original home-helper assertions / sixty-four native
+decision comparisons; and twenty-six complete original local publisher cases
+with twelve fixed whole-module pins. Publisher protocol controls independently
+verify real SHA256/P256, immutable requests, BOMs, caught denials and unexpected
+exceptions. Real local Cygwin rsync matched seven files' complete membership,
+bytes and integer-second mtimes; this does not assert ACL/ownership parity.
+
+The optimized CLI passed model check/workspace/retained-write/stale-refusal
+paths, site candidates with all three channel gates, actual four-deck native
+gallery integration and a three-history read-only home plan. Exact refreshed
+file/directory metadata, contents and input Git data stayed unchanged. Cache
+overlap guards now compare filesystem identities, including ordinary/verbatim
+Windows paths, case aliases and future descendants, before output creation.
+
+All eight apps and the converter rebuilt and passed semantic, shell/splice,
+independent-WASM and real offline Chrome checks. DOCX chooser/import/review,
+XLSX edit/export with chart/image/comments/VML/table bytes and opaque XLSM
+retention, undo/redo and standalone save/reopen passed. All eight product HTMLs
+remained byte-identical; eight local HTTP200 bodies matched disk and baseline,
+and four launcher assets matched authored bytes. Native runtime ABI/isolation
+checks passed 9,727 assertions; CI registration passed 2,912 assertions.
+
+The sealed run passed seventeen providers and sixteen selected commands,
+with equal actual/staged source hashes, zero diagnostics and sixteen complete
+fresh memory samples. Its 205 source/timezone/variant cases executed 140,442
+unchanged original assertions, including all 69 / 3,797 SourceFS cases.
+Node/npm/npx denial logs stayed absent. The strict audit still exits 1 and
+reports incomplete migration: 188 available mapped equivalents, 614 historical
+rigs, 833 legacy command lines and 111 JavaScript/unreviewed actions are distinct
+inventories. Linux and hosted CI were not executed locally. Overall completion
+and release eligibility remain false; no production release or deployment ran.
+
+## Frozen identity generation and exact CLI Cargo contracts — 2026-12-04
+
+`display-table` ports both complete original display-table generators. Rust
+reads the pinned compressed [official Unicode 17 General_Category data](https://www.unicode.org/Public/17.0.0/ucd/extracted/DerivedGeneralCategory.txt)
+with its Unicode license, validates all thirty categories as a complete,
+nonoverlapping partition of all 1,114,112 code points, and applies the original
+control/private/unassigned/separator/format/Hangul rules. The ZWNJ/ZWJ exception
+and surrogate exclusion remain exact. The result is the frozen 746 inclusive
+ranges. Neither the current generated TypeScript nor the desktop generated Rust
+is used as the generation algorithm.
+
+The command defaults to read-only `--check` of both targets. It refuses source
+recipe drift, changed official data/license, malformed category partitions or
+an identity fixture that disagrees with the frozen Unicode policy. A fresh
+`--workspace NAME` provides both candidate files and their input/output hashes;
+explicit `--target kernel|desktop --out FILE` updates one requested artifact
+through the existing single-link retained writer. Source and fixture inputs
+are rechecked and protected from output aliasing. Generated source checkout
+attributes retain LF bytes on Windows. There is no runtime download, browser
+or platform Unicode dependency in this generator, and no identity-policy or
+signed-format change.
+
+The independent oracle parses the actual raw official data separately in
+JavaScript and tests the browser's actual native Unicode property expression
+for every code point and every category's complete partition. Only after that
+matches may the original runtime guard see version `17.0`. An older or newer
+incompatible browser returns Unsupported and receives no original-generator
+equivalence credit. Both unchanged original programs then produce the exact
+native output bytes. Original runtime-version refusals, changed category
+expectations, caught forbidden IO and unexpected exceptions have separate
+controls. On the local Windows machine, all eight display-table tests passed,
+including both original builders and the complete actual Unicode classification
+check. This does not claim Linux or hosted CI execution.
+
+`rust-tests` is a bounded executor for the finite set of reviewed individual
+CLI-package Cargo commands, rather than a general Cargo or shell interpreter.
+Use `--list` for available policy names, `--prepare --json` to prepare sealed
+test executables, and `--suite NAME --json` to run one exact policy. Preparation
+binds the actual sources, native compiler/toolchain, environment and produced
+executables. Execution retains libtest inventories, selected successful bodies,
+ignored/filtered semantics, exit status and bounded transcripts. Empty, missing,
+duplicate or mismatched execution evidence cannot stand in for a passing test.
+
+The initial policy contains 32 individual CLI-package Cargo command contracts;
+that is a policy count, not a claim that all 32 commands or complete CI steps
+have already executed. Workspace tests and their rustdoc tests, composite shell
+blocks, unreviewed environment/provider variants and complete sweep/release
+orchestration remain unadmitted. The static audit lists `display-table` and
+`rust-tests` as available tools while retaining `complete: false`; it does not
+inflate the mapped JavaScript-rig inventory with these tools. Final optimized
+and sealed-run execution results are recorded separately after their actual
+verification.

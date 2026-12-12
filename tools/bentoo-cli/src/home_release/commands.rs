@@ -13,6 +13,11 @@ pub struct Plan {
     pub held_served: Option<Value>,
     pub build_args: Vec<String>,
     pub served_args: Vec<String>,
+    /// Legacy argv above is retained only for the original helper contract.
+    /// These are bentoo subcommands, including the captured repository root.
+    pub native_build_args: Vec<String>,
+    pub native_served_args: Vec<String>,
+    pub execution_requirements: Vec<&'static str>,
     pub key_explicit: bool,
     pub inputs: Vec<crate::home_signing::InputReceipt>,
     pub read_only: bool,
@@ -85,6 +90,9 @@ pub fn plan(args: &[String], default_root: &Path) -> io::Result<Plan> {
         held_served: None,
         build_args: vec![],
         served_args: vec![],
+        native_build_args: vec![],
+        native_served_args: vec![],
+        execution_requirements: vec![],
         key_explicit: values.contains_key("--key"),
         inputs: vec![],
         read_only: true,
@@ -163,6 +171,33 @@ pub fn plan(args: &[String], default_root: &Path) -> io::Result<Plan> {
             .map(|_| Path::new("<owned-public-key-file-required>"));
         result.build_args = home_web_build_args(&root, opts, &result.histories, public_file, true);
         result.served_args = served_list_args(&root, &site, opts, key_path.as_deref());
+        result.native_build_args = vec![
+            "home-web-build".into(),
+            "--root".into(),
+            root.to_string_lossy().into_owned(),
+        ];
+        result
+            .native_build_args
+            .extend(result.build_args.iter().skip(1).cloned());
+        result.native_served_args = vec![
+            "sign-home-web-served".into(),
+            "--root".into(),
+            root.to_string_lossy().into_owned(),
+        ];
+        result
+            .native_served_args
+            .extend(result.served_args.iter().skip(1).cloned());
+        if key_path.is_none() {
+            result.native_served_args.extend([
+                "--key".into(),
+                "<explicit-private-key-file-required>".into(),
+            ]);
+            result.execution_requirements.push("signing requires an explicit private key file; the planner never discovers a default key");
+        }
+        if public_file.is_some() {
+            result.execution_requirements.push("export the explicit development key's public JWK to an owned file before the native checked build");
+        }
+        result.execution_requirements.push("native output ownership, retained journal and full build/signature gates still apply; this read-only plan does not authorize or execute them");
     }
     context.verify()?;
     result.inputs = context.receipts();

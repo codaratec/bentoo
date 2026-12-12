@@ -126,6 +126,7 @@ __homeSend({ok:true,denied,parser:actualTypeScript.version,results:inputCases.ma
 fn fixtures() -> Vec<(&'static str, String)> {
     vec![
         ("empty","interface BentoDoc {}".into()),
+        ("windows-bom","\u{feff}\u{feff}interface TextElement { readonly [ /*key*/ Symbol.iterator ]:string; 'raw':string } interface BentoDoc { size:{x:number} }".into()),
         ("raw-spelling",r#"interface TextElement { readonly /*before*/ [ /*inside*/ Symbol.iterator /*after*/ ]?: string; 'single':number; "double":number; \u0061:string; 0x10:string; "😀":string; "":string; method():void; [key:number]:string; get size():number; set size(value:number); }"#.into()),
         ("computed-crlf","interface TextElement {\r\nreadonly /*before*/ [\r\n /*inside*/ Symbol.iterator /*after*/\r\n]?:string;\r\n}".into()),
         ("inheritance-duplicate",r#"

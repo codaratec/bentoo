@@ -21,11 +21,13 @@ mod guestbook;
 mod history;
 mod history_backfill;
 pub mod home_hosting;
+pub mod home_release;
 pub mod home_signing;
 mod home_web_build;
 pub mod home_web_serve;
 mod i18n;
 mod id_pages;
+mod model_keys;
 pub mod native_file_ops;
 mod native_gates;
 mod node_audit;
@@ -45,6 +47,7 @@ mod signin_serve;
 pub mod signin_signing;
 mod site_host;
 pub mod site_inventory;
+mod site_prepare;
 mod site_verify;
 mod source_file_tests;
 mod webext_id;
@@ -70,6 +73,18 @@ fn main() -> ExitCode {
             .and_then(|root| home_hosting::run(&args, &root))
         {
             Ok(code) => ExitCode::from(code),
+            Err(error) => {
+                eprintln!("bentoo: {}", error.message);
+                ExitCode::from(error.exit_code)
+            }
+        };
+    }
+    if args.first().is_some_and(|arg| site_prepare::handles(arg)) {
+        return match default_root()
+            .map_err(site_prepare::Error::from)
+            .and_then(|root| site_prepare::run(&args, &root))
+        {
+            Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("bentoo: {}", error.message);
                 ExitCode::from(error.exit_code)
@@ -200,9 +215,12 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo affected-plan [--base REF] [--mode affected|full|release] [--out PATH]\n",
             "bentoo native-check/native-sweep [--affected BASE | --full | --release APP] [--only TERMS] [--dry-run]\n",
             "bentoo schema [--check] [--out DIRECTORY]\n",
+            "bentoo model-keys [--check | --workspace NAME | --out FILE] [--json]\n",
+            "bentoo home-web-release-plan --site DIRECTORY [--published DIRECTORY] [--key FILE] [--home-web] [--json]\n",
             "bentoo site-assets --shell PATH --out DIRECTORY\n",
             "bentoo site-host --tree DIRECTORY [--json]\n",
             "bentoo site-inventory --staged DIRECTORY --published DIRECTORY [--exclude PREFIX ...] [--json]\n",
+            "bentoo site-prepare --staged DIRECTORY --published DIRECTORY [--workspace NAME] [--app NAME] [--gallery] [--public-key FILE] [--allow-deletions] [--allow-release-downgrade] [--json]\n",
             "bentoo site-verify --tree DIRECTORY [--base URL] [--candidate URL] [--preview] [--allow REGEX ...] [--json]\n",
             "bentoo webext-pack [--workspace NAME] [--check] [--json]\n",
             "bentoo webext-id [--check | --workspace NAME] [--json]\n",
@@ -288,6 +306,12 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if webext_id::handles(&args[0]) {
         return webext_id::run(&args, &default_root()?);
+    }
+    if model_keys::handles(&args[0]) {
+        return model_keys::run(&args, &default_root()?);
+    }
+    if home_release::handles(&args[0]) {
+        return home_release::run(&args, &default_root()?);
     }
     if release_commands::handles(&args[0]) {
         return release_commands::run(&args);

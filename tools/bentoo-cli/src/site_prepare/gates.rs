@@ -122,7 +122,7 @@ fn number(source: &str) -> f64 {
     .into_iter()
     .find_map(|(p, r)| value.strip_prefix(p).map(|d| (d, r)))
     {
-        if digits.is_empty() || !digits.chars().all(|c| c.to_digit(radix).is_some()) {
+        if digits.is_empty() || !digits.chars().all(|c| c.is_digit(radix)) {
             return f64::NAN;
         }
         let width = match radix {

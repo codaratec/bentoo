@@ -248,6 +248,11 @@ pub fn run(args: Vec<String>) -> io::Result<()> {
         }
         "build" | "build-checked" => {
             let checked = args[0] == "build-checked";
+            // Neither build mode may package a stale format validator. Repair
+            // is explicit through model-keys --out, never a side effect of CI.
+            if app.is_none() || app == Some("slides") {
+                crate::model_keys::check(root)?;
+            }
             if checked {
                 // Validate every selected input before creating any app output.
                 // The strict CI path must never repair a stale generated file.
