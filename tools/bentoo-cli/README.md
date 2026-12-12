@@ -50,7 +50,7 @@ Its read-only byte capability admits UTF-8 and ASCII base64url, bounded to
 8 MiB; byteLength remains UTF-8 only. Mutation, reflection, other encodings
 and unreviewed byte APIs fail independently even if the script catches them.
 
-`test-source-files --all` runs 69 unchanged source-file rigs (3,797 checks).
+`test-source-files --all` runs 71 unchanged source-file rigs (5,541 checks).
 Rust snapshots only reviewed Git-visible files; native esbuild supplies each
 module's original file URL before bundling. The worker exposes finite UTF-8
 reads and declared missing paths, with separately authenticated read/hash/order
@@ -199,12 +199,27 @@ pass reuse is disabled. Timeout/cancellation clean up the native process tree.
 `rust-tests --list` lists the reviewed individual CLI-package Cargo test
 contracts. `rust-tests --prepare --json` prepares fresh sealed native test
 executables; `rust-tests --suite cli --json` selects the ordinary CLI contract.
+The recommended `cli` contract explicitly uses two test threads; `cli-default`
+retains the original plain Cargo command and default concurrency.
 `--fresh` requests fresh preparation instead of the verified preparation cache.
 Execution checks each selected libtest inventory, successful test body and final
 summary against the exact contract, with bounded output and actual tool/source
 evidence. This covers selected CLI-package commands. Workspace tests, rustdoc
 tests, composite shell steps and the full historical sweep remain separate;
 availability or a passing selected command cannot grant release eligibility.
+The nested native-check dispatch is Windows-only until Unix descendant-group
+cleanup has a proven ownership boundary. Unix plans explicitly block these
+steps and their preparation provider; the standalone CLI remains available.
+
+The Windows verification at code `286a0799` passed the complete ordinary
+two-thread contract: 724 tests across nineteen test executables. It also
+passed the source-file controls and all 71 original rigs / 5,541 assertions,
+the Unicode generator's complete original/browser oracle, and real rejection
+of missing cached targets and aliased images. The sealed run passed eighteen
+providers and eighteen selected commands with equal source hashes and no
+diagnostics. These measured subsets retain `complete: false`; see
+[the verification record](../../docs/NODE-FREE.md) for the original default
+timing failure, exact profile boundaries and remaining migration work.
 
 Child/provider reports include observed process-tree resident-memory peaks.
 Windows starts roots suspended and assigns their owned job before resuming,

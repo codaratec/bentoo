@@ -33,6 +33,11 @@ mod migration14;
 #[cfg(test)]
 #[path = "migration14_tests.rs"]
 mod migration14_tests;
+#[path = "migration15.rs"]
+mod migration15;
+#[cfg(test)]
+#[path = "migration15_tests.rs"]
+mod migration15_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -41,11 +46,28 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration12::MIGRATION12.iter())
         .chain(migration13::MIGRATION13.iter())
         .chain(migration14::MIGRATION14.iter())
+        .chain(migration15::MIGRATION15.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
         "type-micro" => "process.exit(failures ? 1 : 0);",
+        "spaces-mentions" => "process.exit(failed ? 1 : 0)",
         _ => "process.exit(failures ? 1 : 0)",
+    }
+}
+pub(super) fn named_counter_profile(rig: &Rig) -> Option<crate::script_tests::NamedSourceCounters> {
+    use crate::script_tests::NamedSourceCounters;
+    match rig.name {
+        "type-chrome" => Some(NamedSourceCounters::TypeChrome),
+        "spaces-mentions" => Some(NamedSourceCounters::SpacesMentions),
+        _ => None,
+    }
+}
+pub(super) fn counter_contract(rig: &Rig) -> &'static str {
+    match rig.name {
+        "type-chrome" => "checks/bad",
+        "spaces-mentions" => "ran/failed",
+        _ => "checks/failures",
     }
 }
 pub(super) fn default_fs_namespace(rig: &Rig) -> bool {
@@ -123,6 +145,11 @@ pub(super) fn directory_rules(rig: &Rig) -> &'static [super::directories::Rule] 
         "type-i18n" => &[Rule {
             path: "type/src",
             recursive: true,
+            extensions: &["ts"],
+        }],
+        "type-chrome" => &[Rule {
+            path: "type/src",
+            recursive: false,
             extensions: &["ts"],
         }],
         "spaces-model" => &[Rule {

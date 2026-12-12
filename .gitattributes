@@ -16,6 +16,10 @@ home/webext/src/id/vendor/noble-hashes/LICENSE text eol=lf
 # These generated tables are compared with deterministic generator output.
 **/src/i18n/packed.ts text eol=lf
 slides/src/modelkeys.generated.ts text eol=lf
+kernel/src/display-table.ts text eol=lf
+home/desktop/agent/src/display_table.rs text eol=lf
+tools/bentoo-cli/data/unicode17/** text eol=lf
+tools/bentoo-cli/data/unicode17/*.gz -text
 # The unchanged compact-layout rig source-asserts adjacent calls with a literal
 # newline. Keep its actual input portable instead of rewriting snapshot reads.
 slides/src/compactload.ts text eol=lf

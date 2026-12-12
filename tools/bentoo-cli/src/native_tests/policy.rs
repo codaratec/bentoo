@@ -15,9 +15,9 @@ const MAX_TESTS: usize = 100_000;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum TargetScope {
-    CliAll,
-    CliBin,
-    CliIntegration(&'static str),
+    All,
+    Bin,
+    Integration(&'static str),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -57,74 +57,76 @@ macro_rules! contract {
 // Inline env, Edge shell setup, rsync prerequisites, and fmt/clippy blocks must
 // receive their own full-step contract rather than being partially extracted.
 const CONTRACTS: &[Contract] = &[
-    contract!("cli", TargetScope::CliAll, None, Default, false, Some(2);
+    contract!("cli", TargetScope::All, None, Default, false, Some(2);
         "--", "--test-threads=2"),
     // Preserve the original plain Cargo invocation and its harness default as
     // a separate available contract; it does not inherit the bounded variant.
-    contract!("cli-default", TargetScope::CliAll, None, Default, false, None;),
-    contract!("release-artifacts", TargetScope::CliAll, Some("release_artifacts"), Include, false, None;
+    contract!("cli-default", TargetScope::All, None, Default, false, None;),
+    contract!("release-artifacts", TargetScope::All, Some("release_artifacts"), Include, false, None;
         "release_artifacts", "--", "--include-ignored"),
-    contract!("source-files", TargetScope::CliBin, Some("source_file_tests"), Include, false, None;
+    contract!("source-files", TargetScope::Bin, Some("source_file_tests"), Include, false, None;
         "--bin", "bentoo", "source_file_tests", "--", "--include-ignored"),
-    contract!("model-keys", TargetScope::CliBin, Some("model_keys"), Include, false, Some(1);
+    contract!("model-keys", TargetScope::Bin, Some("model_keys"), Include, false, Some(1);
         "--bin", "bentoo", "model_keys", "--", "--include-ignored", "--test-threads=1"),
-    contract!("home-release", TargetScope::CliBin, Some("home_release"), Include, false, Some(1);
+    contract!("display-table", TargetScope::Bin, Some("display_table"), Include, false, Some(1);
+        "--bin", "bentoo", "display_table", "--", "--include-ignored", "--test-threads=1"),
+    contract!("home-release", TargetScope::Bin, Some("home_release"), Include, false, Some(1);
         "--bin", "bentoo", "home_release", "--", "--include-ignored", "--test-threads=1"),
-    contract!("ci-tier-parity", TargetScope::CliAll, Some("ci_tier_parity"), Include, false, None;
+    contract!("ci-tier-parity", TargetScope::All, Some("ci_tier_parity"), Include, false, None;
         "ci_tier_parity", "--", "--include-ignored"),
-    contract!("script-tests", TargetScope::CliBin, Some("script_tests"), Include, false, Some(1);
+    contract!("script-tests", TargetScope::Bin, Some("script_tests"), Include, false, Some(1);
         "--bin", "bentoo", "script_tests", "--", "--include-ignored", "--test-threads=1"),
-    contract!("codegen", TargetScope::CliAll, Some("codegen"), Include, false, None;
+    contract!("codegen", TargetScope::All, Some("codegen"), Include, false, None;
         "codegen", "--", "--include-ignored"),
-    contract!("site-host", TargetScope::CliIntegration("native_site_host"), None, Include, false, None;
+    contract!("site-host", TargetScope::Integration("native_site_host"), None, Include, false, None;
         "--test", "native_site_host", "--", "--include-ignored"),
-    contract!("site-inventory", TargetScope::CliIntegration("native_site_inventory"), None, Only, false, Some(1);
+    contract!("site-inventory", TargetScope::Integration("native_site_inventory"), None, Only, false, Some(1);
         "--test", "native_site_inventory", "--", "--ignored", "--test-threads=1"),
-    contract!("site-prepare", TargetScope::CliBin, Some("site_prepare::oracle"), Include, false, Some(1);
+    contract!("site-prepare", TargetScope::Bin, Some("site_prepare::oracle"), Include, false, Some(1);
         "--bin", "bentoo", "site_prepare::oracle", "--", "--include-ignored", "--test-threads=1"),
-    contract!("site-verify", TargetScope::CliBin, Some("site_verify::oracle::"), Only, false, Some(1);
+    contract!("site-verify", TargetScope::Bin, Some("site_verify::oracle::"), Only, false, Some(1);
         "--bin", "bentoo", "site_verify::oracle::", "--", "--ignored", "--test-threads=1"),
-    contract!("home-serve", TargetScope::CliBin, Some("home_web_serve"), Only, false, Some(1);
+    contract!("home-serve", TargetScope::Bin, Some("home_web_serve"), Only, false, Some(1);
         "--bin", "bentoo", "home_web_serve", "--", "--ignored", "--test-threads=1"),
-    contract!("deck-check", TargetScope::CliBin, Some("deck_check"), Only, false, Some(1);
+    contract!("deck-check", TargetScope::Bin, Some("deck_check"), Only, false, Some(1);
         "--bin", "bentoo", "deck_check", "--", "--ignored", "--test-threads=1"),
-    contract!("signin-serve", TargetScope::CliBin, Some("signin_serve"), Only, false, Some(1);
+    contract!("signin-serve", TargetScope::Bin, Some("signin_serve"), Only, false, Some(1);
         "--bin", "bentoo", "signin_serve", "--", "--ignored", "--test-threads=1"),
-    contract!("home-hosting", TargetScope::CliBin, Some("home_hosting"), Only, false, Some(1);
+    contract!("home-hosting", TargetScope::Bin, Some("home_hosting"), Only, false, Some(1);
         "--bin", "bentoo", "home_hosting", "--", "--ignored", "--test-threads=1"),
-    contract!("home-build", TargetScope::CliBin, Some("home_web_build"), Only, false, Some(1);
+    contract!("home-build", TargetScope::Bin, Some("home_web_build"), Only, false, Some(1);
         "--bin", "bentoo", "home_web_build", "--", "--ignored", "--test-threads=1"),
-    contract!("home-signing", TargetScope::CliBin, Some("home_signing::oracle::"), Only, false, Some(1);
+    contract!("home-signing", TargetScope::Bin, Some("home_signing::oracle::"), Only, false, Some(1);
         "--bin", "bentoo", "home_signing::oracle::", "--", "--ignored", "--test-threads=1"),
-    contract!("home-signing-rows", TargetScope::CliBin, Some("home_signing::row_oracle::"), Only, false, Some(1);
+    contract!("home-signing-rows", TargetScope::Bin, Some("home_signing::row_oracle::"), Only, false, Some(1);
         "--bin", "bentoo", "home_signing::row_oracle::", "--", "--ignored", "--test-threads=1"),
-    contract!("webext-pack", TargetScope::CliBin,
+    contract!("webext-pack", TargetScope::Bin,
         Some("webext_pack::tests::webext_full_original_program_oracle_and_browser_decode"), Only, true, Some(1);
         "--bin", "bentoo", "webext_pack::tests::webext_full_original_program_oracle_and_browser_decode",
         "--", "--ignored", "--exact", "--test-threads=1"),
-    contract!("webext-id", TargetScope::CliBin, Some("webext_id"), Only, false, Some(1);
+    contract!("webext-id", TargetScope::Bin, Some("webext_id"), Only, false, Some(1);
         "--bin", "bentoo", "webext_id", "--", "--ignored", "--test-threads=1"),
-    contract!("signin-signing", TargetScope::CliBin, Some("signin_signing"), Only, false, Some(1);
+    contract!("signin-signing", TargetScope::Bin, Some("signin_signing"), Only, false, Some(1);
         "--bin", "bentoo", "signin_signing", "--", "--ignored", "--test-threads=1"),
-    contract!("history-backfill", TargetScope::CliBin, Some("history_backfill"), Only, false, Some(1);
+    contract!("history-backfill", TargetScope::Bin, Some("history_backfill"), Only, false, Some(1);
         "--bin", "bentoo", "history_backfill", "--", "--ignored", "--test-threads=1"),
-    contract!("id-pages", TargetScope::CliAll, Some("id_pages"), Include, false, None;
+    contract!("id-pages", TargetScope::All, Some("id_pages"), Include, false, None;
         "id_pages", "--", "--include-ignored"),
-    contract!("qr-page", TargetScope::CliIntegration("native_qr_page"), Some("qr_"), Include, false, None;
+    contract!("qr-page", TargetScope::Integration("native_qr_page"), Some("qr_"), Include, false, None;
         "--test", "native_qr_page", "qr_", "--", "--include-ignored"),
-    contract!("guestbook", TargetScope::CliIntegration("native_guestbook"), Some("guestbook_"), Include, false, Some(1);
+    contract!("guestbook", TargetScope::Integration("native_guestbook"), Some("guestbook_"), Include, false, Some(1);
         "--test", "native_guestbook", "guestbook_", "--", "--include-ignored", "--test-threads=1"),
-    contract!("deck-assets", TargetScope::CliIntegration("native_deck_assets"), Some("decks_"), Include, false, Some(1);
+    contract!("deck-assets", TargetScope::Integration("native_deck_assets"), Some("decks_"), Include, false, Some(1);
         "--test", "native_deck_assets", "decks_", "--", "--include-ignored", "--test-threads=1"),
-    contract!("legacy-shell-gate", TargetScope::CliIntegration("native_legacy_shell_gate"), None, Include, false, None;
+    contract!("legacy-shell-gate", TargetScope::Integration("native_legacy_shell_gate"), None, Include, false, None;
         "--test", "native_legacy_shell_gate", "--", "--include-ignored"),
-    contract!("affected-plan", TargetScope::CliAll, Some("affected_plan"), Include, false, None;
+    contract!("affected-plan", TargetScope::All, Some("affected_plan"), Include, false, None;
         "affected_plan", "--", "--include-ignored"),
-    contract!("check-runner", TargetScope::CliAll, Some("check_runner"), Default, false, None;
+    contract!("check-runner", TargetScope::All, Some("check_runner"), Default, false, None;
         "check_runner"),
-    contract!("workflow-commands", TargetScope::CliAll, Some("workflow_commands"), Default, false, None;
+    contract!("workflow-commands", TargetScope::All, Some("workflow_commands"), Default, false, None;
         "workflow_commands"),
-    contract!("pins-browser-controls", TargetScope::CliAll,
+    contract!("pins-browser-controls", TargetScope::All,
         Some("pins_browser_native_save_csp_controls_and_negative_cases"), Include, false, None;
         "pins_browser_native_save_csp_controls_and_negative_cases", "--", "--include-ignored"),
 ];
@@ -391,9 +393,9 @@ pub(super) fn verify_run(
         };
         if expected_ignored.contains(name) {
             if result != "ignored"
-                && !result
+                && result
                     .strip_prefix("ignored, ")
-                    .is_some_and(|reason| !reason.is_empty())
+                    .is_none_or(|reason| reason.is_empty())
             {
                 return Err(invalid("known ignored libtest case was not ignored"));
             }
@@ -437,7 +439,7 @@ mod tests {
 
     #[test]
     fn finite_cargo_contracts_are_unique_and_exact() {
-        assert_eq!(contracts().len(), 33);
+        assert_eq!(contracts().len(), 34);
         let mut ids = BTreeSet::new();
         let mut commands = BTreeSet::new();
         for contract in contracts() {
@@ -495,11 +497,11 @@ mod tests {
     fn ordinary_bounded_threads_and_original_default_remain_distinct_contracts() {
         let bounded = by_id("cli").unwrap();
         let original = by_id("cli-default").unwrap();
-        assert_eq!(bounded.scope, TargetScope::CliAll);
+        assert_eq!(bounded.scope, TargetScope::All);
         assert_eq!(bounded.ignored, IgnoredMode::Default);
         assert_eq!(bounded.threads, Some(2));
         assert_eq!(&bounded.original_args[4..], ["--", "--test-threads=2"]);
-        assert_eq!(original.scope, TargetScope::CliAll);
+        assert_eq!(original.scope, TargetScope::All);
         assert_eq!(original.ignored, IgnoredMode::Default);
         assert_eq!(original.threads, None);
         assert_eq!(original.original_args.len(), 4);
@@ -512,12 +514,12 @@ mod tests {
         for contract in contracts() {
             let mut args = contract.original_args[4..].iter().copied();
             match contract.scope {
-                TargetScope::CliAll => {}
-                TargetScope::CliBin => {
+                TargetScope::All => {}
+                TargetScope::Bin => {
                     assert_eq!(args.next(), Some("--bin"));
                     assert_eq!(args.next(), Some("bentoo"));
                 }
-                TargetScope::CliIntegration(target) => {
+                TargetScope::Integration(target) => {
                     assert_eq!(args.next(), Some("--test"));
                     assert_eq!(args.next(), Some(target));
                 }
