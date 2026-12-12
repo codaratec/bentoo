@@ -97,6 +97,50 @@ fn rust_gate_scope() -> Value {
         "release_eligible":false
     })
 }
+fn directory_devvars_scope() -> Value {
+    json!({
+        "originals":["server/directory/lever.mjs:devvars","server/directory/logkeys.mjs:mintLogKeys"],
+        "admitted_scope":"complete local TEST devvars branch and its mintLogKeys helper",
+        "required_arguments":["--out","--key"],
+        "key_policy":"fresh throwaway credentials only; no implicit key discovery; existing secret outputs are never read or replaced",
+        "output_policy":"two explicitly selected CREATE_NEW private files; individual sync and verification, not a multi-file atomic or crash-recovery guarantee",
+        "path_boundary":"existing direct parents and normal local-disk paths; unsafe aliases, links/reparse points and dot components are refused",
+        "original_regression_scope":"devvars helper assertions only, not the entire directory lever rig",
+        "execution_status":"not executed by the static inventory",
+        "whole_lever_credit":false,
+        "keygen_credit":false,
+        "drill_or_directory_operation_credit":false,
+        "logkeys_cli_credit":false,
+        "worker_development_or_deployment_credit":false,
+        "historical_test_count_credit":false,
+        "sweep_eligible":false,
+        "release_eligible":false
+    })
+}
+fn guestbook_archive_scope() -> Value {
+    json!({
+        "originals":["scripts/guestbook-archive-pull.mjs"],
+        "admitted_scope":"complete original single-status-list archive pull flow with bounded native transport and retained local write evidence",
+        "required_arguments":["--base","--admin-key","--out"],
+        "origin_policy":"explicit HTTPS origin or literal loopback HTTP origin; no production default or implicit admin-key discovery",
+        "transport_limits":{"status_bytes":1048576,"archive_bytes":16777216,"batch_bytes":134217728,"archive_names":4096,"request_seconds":30,"redirects":20},
+        "credential_boundary":"cross-origin redirects are refused; no Bearer credential forwarding or credential logging",
+        "pagination":"one status list, matching the original; no pagination proof",
+        "duplicate_new_names":"fetched and written again; the initial existing-name snapshot is not updated",
+        "per_archive_http_failure":{"behavior":"continue","command_exit_code":0,"allAvailableMirrored":false},
+        "existingBytesVerified":false,
+        "preexisting_files":"initially present archive names are skipped without verifying their bytes",
+        "allAvailableMirrored_boundary":"even a true command result does not verify preexisting archive bytes",
+        "write_evidence":"bounded retained candidates, prior references and intent; uncertain local writes fail with retained evidence, not a whole-batch transaction or automatic recovery",
+        "execution_status":"not executed by the static inventory",
+        "reseed_credit":false,
+        "guestbook_daemon_credit":false,
+        "worker_development_or_deployment_credit":false,
+        "historical_test_count_credit":false,
+        "sweep_eligible":false,
+        "release_eligible":false
+    })
+}
 pub fn inventory(root: &Path) -> io::Result<Value> {
     let mut paths = vec![];
     files(&root.join(".github"), &mut paths)?;
@@ -130,7 +174,7 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.push("scripts/test-ci-registered.ts".into());
     let entrypoints = entrypoints::inventory(root)?;
     Ok(
-        json!({"format":1,"goal":"no Node in build, test, CI or release workflows","complete":false,"ci_scan_clear":remaining==0&&actions.is_empty(),"scope":"static CI inventory, not a transitive execution proof; full historical runner and release orchestration are still pending","workflow_files":paths.len(),"legacy_command_lines":remaining,"javascript_or_unreviewed_actions":actions.len(),"registered_legacy_test_rigs":rigs.len(),"native_equivalent_count":native.len(),"native_equivalents_available":native,"entrypoints":entrypoints,"native_tooling":["dev","rust-gates","display-table","rust-tests","site-prepare","model-keys","home-web-release-plan","deck-check","signin-serve","home-hosting-check","id-hosting-check","affected-plan","native-check","native-sweep","schema","site-assets","site-host","site-inventory","site-verify","webext-id","sign-signin-served","history-backfill","home-web-build","home-web-serve","sign-home-status","sign-home-web-served","webext-pack","id-pages","qr-page","guestbook-build","deck-assets-build","test-source-files","build-checked","shell-gate"],"native_tooling_boundaries":{"display-table":{"originals":["scripts/gen-display-table.ts","home/desktop/agent/gen-display-table.mjs"],"unicode":"17.0","default_mode":"read-only check","production_engine":"Rust with pinned complete official Unicode data","original_browser_oracle":"requires actual native category agreement for every Unicode code point"},"rust-tests":{"admitted_scope":"exact individual CLI-package Cargo test command contracts","workspace_test_credit":false,"doctest_credit":false,"composite_step_credit":false,"release_eligible":false},"rust-gates":rust_gate_scope()},"commands":commands,"actions":actions,"legacy_test_rigs":rigs,"remaining_areas":["unported historical regression steps and strict/environment variants, nested-mutant lease propagation and complete sweep/release orchestration","other unadmitted Cargo, workspace, doctest and compound-step variants","complete site publication orchestration","remaining host/server, native watch/worker development and guestbook daemon workflows"]}),
+        json!({"format":1,"goal":"no Node in build, test, CI or release workflows","complete":false,"ci_scan_clear":remaining==0&&actions.is_empty(),"scope":"static CI inventory, not a transitive execution proof; full historical runner and release orchestration are still pending","workflow_files":paths.len(),"legacy_command_lines":remaining,"javascript_or_unreviewed_actions":actions.len(),"registered_legacy_test_rigs":rigs.len(),"native_equivalent_count":native.len(),"native_equivalents_available":native,"entrypoints":entrypoints,"native_tooling":["dev","rust-gates","display-table","rust-tests","site-prepare","model-keys","home-web-release-plan","deck-check","signin-serve","home-hosting-check","id-hosting-check","affected-plan","native-check","native-sweep","schema","site-assets","site-host","site-inventory","site-verify","webext-id","sign-signin-served","history-backfill","home-web-build","home-web-serve","sign-home-status","sign-home-web-served","webext-pack","id-pages","qr-page","guestbook-build","deck-assets-build","test-source-files","build-checked","shell-gate","directory-devvars","guestbook-archive-pull"],"native_tooling_boundaries":{"display-table":{"originals":["scripts/gen-display-table.ts","home/desktop/agent/gen-display-table.mjs"],"unicode":"17.0","default_mode":"read-only check","production_engine":"Rust with pinned complete official Unicode data","original_browser_oracle":"requires actual native category agreement for every Unicode code point"},"rust-tests":{"admitted_scope":"exact individual CLI-package Cargo test command contracts","workspace_test_credit":false,"doctest_credit":false,"composite_step_credit":false,"release_eligible":false},"rust-gates":rust_gate_scope(),"directory-devvars":directory_devvars_scope(),"guestbook-archive-pull":guestbook_archive_scope()},"commands":commands,"actions":actions,"legacy_test_rigs":rigs,"remaining_areas":["unported historical regression steps and strict/environment variants, nested-mutant lease propagation and complete sweep/release orchestration","other unadmitted Cargo, workspace, doctest and compound-step variants","complete site publication orchestration","remaining host/server and Worker development, directory operations beyond local devvars, guestbook daemon and other operational workflows"]}),
     )
 }
 pub fn run(args: &[String]) -> io::Result<()> {
@@ -318,5 +362,92 @@ mod tests {
         assert_eq!(report["entrypoints"]["complete"], false);
         assert_eq!(report["entrypoints"]["transitive_runtime_proof"], false);
         assert_eq!(report["complete"], false);
+    }
+    #[test]
+    fn explicit_local_operational_tools_do_not_add_tests_or_grant_unported_workflow_credit() {
+        let stage =
+            crate::deck_assets::owned_stage(&std::env::temp_dir().canonicalize().unwrap()).unwrap();
+        fs::create_dir(stage.path.join(".github")).unwrap();
+        let report = inventory(&stage.path).unwrap();
+        for command in ["directory-devvars", "guestbook-archive-pull"] {
+            assert_eq!(
+                report["native_tooling"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .filter(|item| item.as_str() == Some(command))
+                    .count(),
+                1
+            );
+            let scope = &report["native_tooling_boundaries"][command];
+            for field in [
+                "historical_test_count_credit",
+                "worker_development_or_deployment_credit",
+                "sweep_eligible",
+                "release_eligible",
+            ] {
+                assert_eq!(scope[field], false, "{command}: {field}");
+            }
+        }
+        let directory = &report["native_tooling_boundaries"]["directory-devvars"];
+        assert_eq!(
+            directory["originals"],
+            json!([
+                "server/directory/lever.mjs:devvars",
+                "server/directory/logkeys.mjs:mintLogKeys"
+            ])
+        );
+        for field in [
+            "whole_lever_credit",
+            "keygen_credit",
+            "drill_or_directory_operation_credit",
+            "logkeys_cli_credit",
+        ] {
+            assert_eq!(directory[field], false, "{field}");
+        }
+        let archive = &report["native_tooling_boundaries"]["guestbook-archive-pull"];
+        assert_eq!(
+            archive["required_arguments"],
+            json!(["--base", "--admin-key", "--out"])
+        );
+        assert_eq!(
+            archive["per_archive_http_failure"],
+            json!({"behavior":"continue","command_exit_code":0,"allAvailableMirrored":false})
+        );
+        for field in [
+            "existingBytesVerified",
+            "reseed_credit",
+            "guestbook_daemon_credit",
+        ] {
+            assert_eq!(archive[field], false, "{field}");
+        }
+        let sources = report["native_equivalents_available"].as_array().unwrap();
+        let expected = 4
+            + crate::script_tests::available_sources().len()
+            + crate::source_file_tests::available_sources().len();
+        assert_eq!(expected, 198);
+        assert_eq!(report["native_equivalent_count"], expected);
+        assert_eq!(sources.len(), expected);
+        assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));
+        assert!(!sources.contains(&json!("server/directory/lever.mjs")));
+        assert_eq!(report["complete"], false);
+        let strict = run(&[
+            "node-audit".into(),
+            "--root".into(),
+            stage.path.to_string_lossy().into_owned(),
+            "--strict".into(),
+            "--json".into(),
+        ])
+        .unwrap_err();
+        assert!(strict.to_string().contains("migration is incomplete"));
+        assert!(report["remaining_areas"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(
+                |v| v.as_str().is_some_and(|s| s.contains("Worker development")
+                    && s.contains("beyond local devvars")
+                    && !s.contains("native watch"))
+            ));
     }
 }

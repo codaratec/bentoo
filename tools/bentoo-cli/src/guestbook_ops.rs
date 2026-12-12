@@ -57,7 +57,7 @@ impl Report {
             local_write_uncertain: false,
             error: None,
             sources,
-            limits: json!({"statusBytes":1<<20,"archiveBytes":BODY_LIMIT,"batchBytes":BATCH_LIMIT,"keys":KEY_LIMIT,"requestSeconds":30,"redirects":20,"redirectScope":"same-origin status/archive GET only; no owner/seed/roll/kill","filenameAdmission":"portable single ASCII leaf; no URL/path controls","jsonAdmission":"object; archives absent/null/string array; bounded representable JSON","retainedWriter":"16MiB/object;128 generations;512MiB/history"}),
+            limits: json!({"statusBytes":1<<20,"archiveBytes":BODY_LIMIT,"batchBytes":BATCH_LIMIT,"keys":KEY_LIMIT,"requestSeconds":30,"redirects":20,"retainedWriter":"16MiB/object;128 generations;512MiB/history"}),
             pagination: "single-status-list;original-source-has-no-pagination",
             release_eligible: false,
         }
@@ -68,11 +68,10 @@ struct Failure {
     message: String,
 }
 type Result<T> = std::result::Result<T, Failure>;
-type BeforeCommit<'a> = dyn FnMut(&Path) -> io::Result<()> + 'a;
 
 #[derive(Default)]
 struct Hooks<'a> {
-    before_commit: Option<&'a mut BeforeCommit<'a>>,
+    before_commit: Option<&'a mut dyn FnMut(&Path) -> io::Result<()>>,
 }
 
 fn execute(root: &Path, options: &options::Options, hooks: &mut Hooks<'_>) -> Result<Report> {
@@ -169,14 +168,12 @@ fn execute(root: &Path, options: &options::Options, hooks: &mut Hooks<'_>) -> Re
                 Ok(())
             };
             let written = store.write(
-                store::WriteRequest {
-                    root,
-                    name: &leaf,
-                    bytes: &response.body,
-                    prior: previous.map(|(bytes, _)| bytes.as_slice()),
-                    backup: options.backup.as_deref(),
-                    protected_key: &key.path,
-                },
+                root,
+                &leaf,
+                &response.body,
+                previous.map(|(bytes, _)| bytes.as_slice()),
+                &options.backup,
+                &key.path,
                 &mut callback,
             );
             let evidence = match written {

@@ -8,6 +8,7 @@ default-run = "bentoo"
 
 [dependencies]
 base64 = "=0.22.1"
+ed25519-dalek = { version = "=2.2.0", default-features = false, features = ["std", "zeroize"] }
 flate2 = "=1.1.9"
 miniz_oxide = "=0.9.1"
 lzma-rs = "=0.3.0"
