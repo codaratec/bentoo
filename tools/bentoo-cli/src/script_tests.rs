@@ -10,6 +10,8 @@ use std::{collections::BTreeMap, fs, io, path::Path, process::Command};
 #[cfg(test)]
 #[path = "script_tests/buffer_tests.rs"]
 mod buffer_tests;
+#[path = "script_tests/fixtures.rs"]
+mod fixtures;
 #[cfg(test)]
 #[path = "script_tests/terminal_tests.rs"]
 mod terminal_tests;
@@ -60,7 +62,7 @@ const fn terminal(
     normalized_sha256: &'static str,
     semicolon: bool,
 ) -> SourceRig {
-    // Full original bodies reviewed at 188815a5. These fixed pins are never
+    // Full original bodies reviewed at their admission commits. Pins are never
     // generated from current source by the build or test-discovery tooling.
     SourceRig {
         terminal: Some(TerminalApproval {
@@ -78,7 +80,9 @@ fn validate_terminal_source(source: &str, approval: TerminalApproval) -> io::Res
     let normalized = source.replace("\r\n", "\n");
     let hash = format!("{:x}", Sha256::digest(normalized.as_bytes()));
     if hash != approval.normalized_sha256 {
-        return Err(invalid("approved terminal rig source changed; review its complete original body before updating the pin"));
+        return Err(invalid(
+            "approved terminal rig source changed; review its complete original body before updating the pin",
+        ));
     }
     if normalized
         .trim_end_matches([' ', '\t', '\n'])
@@ -109,7 +113,9 @@ pub(crate) fn source_entry(
         .unwrap_or(source);
     if let Some(token) = terminal_token {
         let token = serde_json::to_string(token).map_err(invalid)?;
-        Ok(format!("__bentooSetTerminalCapture({token}, () => ({{checks, failures}}));\n{source}\n;__bentooTerminalFallthrough();\n"))
+        Ok(format!(
+            "__bentooSetTerminalCapture({token}, () => ({{checks, failures}}));\n{source}\n;__bentooTerminalFallthrough();\n"
+        ))
     } else {
         Ok(format!(
             "{source}\n;__bentooDone({{checks, failures:{}}});\n",
@@ -266,6 +272,152 @@ const TESTS: &[SourceRig] = &[
         "11d669bd8dd81d9dae264f685643e0217926b0ddbc826c180f912c1af5b498f1",
         false,
     ),
+    // Additional original pure rigs reviewed at 1b9803f8.
+    rig("clipboard", 98),
+    rig("crdt-delprop", 22),
+    rig("layouts", 9),
+    rig("slide-store", 20),
+    rig("slides-measure-geom", 32),
+    rig("sync-flat", 21),
+    rig("sync-parent-text", 15),
+    rig("sync-shape", 28),
+    rig("theme", 43),
+    rig("validate", 57),
+    rig("dash-canvas", 83),
+    rig("dash-gl", 73),
+    rig("dash-panels", 40),
+    rig("dash-tabs", 112),
+    rig("sync-spaces", 16),
+    rig("sync-type", 26),
+    terminal(
+        "broadcast-follow",
+        26,
+        "479b944b6d2f09d0be2bc38fec774137f901ea3e69ba1bba3d73ca0c2b6e49af",
+        false,
+    ),
+    terminal(
+        "slides-code-fence",
+        41,
+        "056db04a106f6b12f6c9a90ed16038c9dd69fb59287acbc8a29995441d00587a",
+        false,
+    ),
+    terminal(
+        "slides-contrast",
+        17,
+        "08e75360d4023025a695fa526a4f7e4aafef04500d3443f655a55dc58cb5c39a",
+        false,
+    ),
+    terminal(
+        "slides-derive",
+        6,
+        "c6669891a0f73e943bc0e4631fa5e51ea131848a9d3b027e0f09ebf2361c8202",
+        false,
+    ),
+    terminal(
+        "slides-gate-keys",
+        51,
+        "c922ba9412c97c50fb76d631da4f5347095de9116ab92b84035042907faeb63e",
+        false,
+    ),
+    terminal(
+        "slides-hint-keys",
+        10,
+        "826bcf34b69f8ed6673eadb849b2563a3c31f54c9df60d6cfd25e0f8c3454d83",
+        false,
+    ),
+    terminal(
+        "slides-layout",
+        76,
+        "bc49c3c84f89c09c754dd8e39a2d0f7de7002c37761a56c0f7d88963ca5b83dd",
+        false,
+    ),
+    terminal(
+        "slides-multiselect",
+        22,
+        "edb62fdb0621d58b400c9030eda7ae310639226ff760d49bfb16a624e3fdc427",
+        false,
+    ),
+    terminal(
+        "slides-paint",
+        11,
+        "8b69a6c8c47382df9b6b0e06a207cd34b7111a464b67a583a735b9e10373b750",
+        false,
+    ),
+    terminal(
+        "slides-presence-toasts",
+        12,
+        "696bc0df714b629add5f6d2d148b2880f23ff8d917a33afa37e8b138446b1dc6",
+        false,
+    ),
+    terminal(
+        "slides-stacks",
+        28,
+        "d279a561cf2f4e51af428428f224b3d5f654071e893c32f6d7bc320abc4ba48f",
+        false,
+    ),
+    terminal(
+        "slides-vector-bool",
+        78,
+        "c4cea606ae938a830889aff15eaae515d97dc11ecd6f2cd98a89e4f7a17de0c7",
+        false,
+    ),
+    terminal(
+        "slides-math-delims",
+        62,
+        "3faf4f3eac9a73f4991ec175cff2cf1d75b497a3d1037c09ca05c80e58032caf",
+        false,
+    ),
+    terminal(
+        "sync-allowlist",
+        28,
+        "b9de82ca8fedebabf679ac518e46abb67ea06314d475790ea73a65fe5d2d435b",
+        false,
+    ),
+    terminal(
+        "sync-history-override",
+        20,
+        "8f36b40cfd60883c9406c8c4b745a7aad6578ab5b542c95acd30a201d85c9766",
+        false,
+    ),
+    terminal(
+        "dash-colours",
+        241,
+        "55d494dc920f15fc08c64888c13600f8ea2f4857934782e831e96a7575f0bd45",
+        false,
+    ),
+    terminal(
+        "dash-promote",
+        67,
+        "7cb7191e60e700d9b08019e5a7a06acd48daab4671b503f04629287eb77324f3",
+        false,
+    ),
+    terminal(
+        "dash-structured",
+        33,
+        "6e5a82820655fbe7c8b18e06e1f4951b37f62cf49ee56a022c44b9af759cb361",
+        false,
+    ),
+    terminal(
+        "dash-sync",
+        23107,
+        "de5a39fcfe7209237baa7f7cfb30f29724a106f0a3bd6359f12376a819a207bd",
+        false,
+    ),
+    terminal(
+        "sync",
+        45370,
+        "78372a377fcb7747a567a1732733763aebca44ddd5d8d61d0ec46696ea32b7c2",
+        false,
+    ),
+    SourceRig {
+        buffer: true,
+        ..terminal(
+            "form-seal",
+            132,
+            "60f3a8800aabb90aa879fb4c87f9f5a41746d8ecb4850bf2187d30a833f54b41",
+            false,
+        )
+    },
 ];
 const TIMEZONES: &[&str] = &[
     "UTC",
@@ -374,7 +526,7 @@ pub fn run(args: &[String]) -> io::Result<()> {
     let stage = frontend::Stage::new()?;
     let mut copied = BTreeMap::new();
     for app in [
-        "spaces", "dash", "type", "kernel", "mail", "form", "draw", "talk",
+        "spaces", "dash", "type", "kernel", "mail", "form", "draw", "talk", "slides",
     ] {
         frontend::copy_tree(
             &root.join(app).join("src"),
@@ -383,6 +535,7 @@ pub fn run(args: &[String]) -> io::Result<()> {
         )?;
     }
     fs::create_dir(stage.path.join("scripts"))?;
+    fixtures::stage(&root, &stage.path, &tests, &mut copied)?;
     let module = stage.path.join("module.ts");
     fs::write(&module, include_str!("script_tests/module.ts"))?;
     let assertion = stage.path.join("assert.ts");
@@ -446,12 +599,14 @@ pub fn run(args: &[String]) -> io::Result<()> {
             entry.canonicalize()?,
             format!("{:x}", Sha256::digest(fs::read(&entry)?)),
         );
+        let bundle_entry =
+            fixtures::entry_facade(name, &source, &stage.path, &mut allowed)?.unwrap_or(entry);
         let output = stage.path.join("bundle.js");
         let meta = stage.path.join("meta.json");
         let mut bundler = Command::new(&tools.esbuild);
         bundler
             .current_dir(&stage.path)
-            .arg(&entry)
+            .arg(&bundle_entry)
             .args([
                 "--bundle",
                 "--format=esm",
@@ -479,7 +634,7 @@ pub fn run(args: &[String]) -> io::Result<()> {
             _ => {
                 return Err(invalid(
                     "unknown assertion capability in native source registry",
-                ))
+                ));
             }
         }
         let result = bundler.output()?;
@@ -521,7 +676,7 @@ pub fn run(args: &[String]) -> io::Result<()> {
                 eprintln!("{name}: {error}\n{}", result["results"][0]["logs"]);
                 failed = true;
             }
-            report.push(json!({"test":name,"timezone":timezone,"source":format!("scripts/test-{name}.ts"),"sha256":source_hash,"normalized_sha256":normalized_sha256,"capabilities":{"assertion_mode":assertions,"utf8_buffer":buffer,"manual_failure_counter":failure_counter,"terminal_success_exit":terminal.is_some()},"checks":checks,"result":result,"error":error}));
+            report.push(json!({"test":name,"timezone":timezone,"source":format!("scripts/test-{name}.ts"),"sha256":source_hash,"normalized_sha256":normalized_sha256,"fixtures":fixtures::evidence(name),"facade":fixtures::facade_evidence(name),"capabilities":{"assertion_mode":assertions,"utf8_buffer":buffer,"manual_failure_counter":failure_counter,"terminal_success_exit":terminal.is_some()},"checks":checks,"result":result,"error":error}));
         }
     }
     // Tests execute the copied bytes; a different final source tree invalidates the evidence.
@@ -680,13 +835,24 @@ pub(crate) fn execute_worker_with_terminal_audit(
     // The original module cannot name the bootstrap's private token/state or
     // invoke its unwind handler. Only the three read-only entry APIs cross it.
     let bundle_literal = serde_json::to_string(bundle).map_err(invalid)?;
-    let worker = format!("const __bentooTimezone={zone};const __bentooTerminalEnabled={terminal_success_exit};const __bentooEntryRegistrationToken={registration};\n{}\n{}\n{trusted_bootstrap}\nconst __bentooBundleURL=URL.createObjectURL(new Blob([{bundle_literal}],{{type:'text/javascript'}}));try {{ await import(__bentooBundleURL); }} catch(error) {{ if(!__bentooTerminalProtocol.unwind(error)) __bentooEmit({{kind:'failure', error:String(error?.stack || error),logs:__bentooLogs}}); }} finally {{ URL.revokeObjectURL(__bentooBundleURL); }}", include_str!("script_tests/worker.js"), if utf8_buffer { include_str!("script_tests/buffer.js") } else {""});
+    let worker = format!(
+        "const __bentooTimezone={zone};const __bentooTerminalEnabled={terminal_success_exit};const __bentooEntryRegistrationToken={registration};\n{}\n{}\n{trusted_bootstrap}\nconst __bentooBundleURL=URL.createObjectURL(new Blob([{bundle_literal}],{{type:'text/javascript'}}));try {{ await import(__bentooBundleURL); }} catch(error) {{ if(!__bentooTerminalProtocol.unwind(error)) __bentooEmit({{kind:'failure', error:String(error?.stack || error),logs:__bentooLogs}}); }} finally {{ URL.revokeObjectURL(__bentooBundleURL); }}",
+        include_str!("script_tests/worker.js"),
+        if utf8_buffer {
+            include_str!("script_tests/buffer.js")
+        } else {
+            ""
+        }
+    );
     let mut page = browser.page()?;
     page.command("Runtime.enable", json!({}))?;
     page.command("Network.enable", json!({}))?;
     // Pure rigs cannot create timers or networking. This delay drains error events, not outstanding work.
     let html = stage.join("test.html");
-    fs::write(&html, "<!doctype html><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; connect-src 'none'\"><title>bentoo native regression rig</title>")?;
+    fs::write(
+        &html,
+        "<!doctype html><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; connect-src 'none'\"><title>bentoo native regression rig</title>",
+    )?;
     let url = reqwest::Url::from_file_path(&html).map_err(|_| invalid("test file URL"))?;
     page.command("Page.navigate", json!({"url":url.as_str()}))?;
     page.wait("document.readyState === 'complete'")?;
@@ -884,7 +1050,9 @@ mod tests {
             ("Pacific/Niue", 660, 660),
         ] {
             let literal = serde_json::to_string(zone).unwrap();
-            let code = format!("const expected={literal};if(process.env.TZ!==expected || Intl.DateTimeFormat().resolvedOptions().timeZone!==expected || new Date(2026,0,15,12).getTimezoneOffset()!=={winter} || new Date(2026,6,15,12).getTimezoneOffset()!=={summer})throw Error('actual timezone or DST mismatch');__bentooDone({{checks:4,failures:0}})");
+            let code = format!(
+                "const expected={literal};if(process.env.TZ!==expected || Intl.DateTimeFormat().resolvedOptions().timeZone!==expected || new Date(2026,0,15,12).getTimezoneOffset()!=={winter} || new Date(2026,6,15,12).getTimezoneOffset()!=={summer})throw Error('actual timezone or DST mismatch');__bentooDone({{checks:4,failures:0}})"
+            );
             let (result, verdict) =
                 execute_worker_in_timezone(&browser, &stage.path, &code, 4, false, zone).unwrap();
             assert!(verdict.is_ok(), "{zone}: {result}");
@@ -999,18 +1167,45 @@ mod tests {
         let stage = frontend::Stage::new().unwrap();
         let browser = Browser::launch().unwrap();
         let cases = [
-            ("__bentooDone({checks:1,failures:0})",true),
-            ("console.log('SKIP missing fixture');__bentooDone({checks:1,failures:0})",false),
-            ("console.warn('\\u001b[33m skipped: missing fixture\\u001b[0m');__bentooDone({checks:1,failures:0})",false),
-            ("console.log('ok a lapsed folder is skipped');console.log('\\n=== a SKIPPED level ===');__bentooDone({checks:1,failures:0})",true),
-            ("__bentooDone({checks:0,failures:0})",false),
-            ("let checks=0,failures=0;function ok(c){checks++;if(!c)failures++}ok(false);if(failures)process.exit(1);__bentooDone({checks,failures})",false),
-            ("throw new Error('intentional regression')",false),
-            ("try{fetch('https://example.org/')}catch{};__bentooDone({checks:1,failures:0})",false),
-            ("Promise.reject(new Error('uncaught async regression'));__bentooDone({checks:1,failures:0})",false),
-            ("try{setTimeout(()=>{throw Error('late')},250)}catch{};__bentooDone({checks:1,failures:0})",false),
-            ("try{new EventSource('https://example.org/')}catch{};__bentooDone({checks:1,failures:0})",false),
-            ("__bentooDone({checks:1,failures:0});__bentooDone({checks:1,failures:0})",false),
+            ("__bentooDone({checks:1,failures:0})", true),
+            (
+                "console.log('SKIP missing fixture');__bentooDone({checks:1,failures:0})",
+                false,
+            ),
+            (
+                "console.warn('\\u001b[33m skipped: missing fixture\\u001b[0m');__bentooDone({checks:1,failures:0})",
+                false,
+            ),
+            (
+                "console.log('ok a lapsed folder is skipped');console.log('\\n=== a SKIPPED level ===');__bentooDone({checks:1,failures:0})",
+                true,
+            ),
+            ("__bentooDone({checks:0,failures:0})", false),
+            (
+                "let checks=0,failures=0;function ok(c){checks++;if(!c)failures++}ok(false);if(failures)process.exit(1);__bentooDone({checks,failures})",
+                false,
+            ),
+            ("throw new Error('intentional regression')", false),
+            (
+                "try{fetch('https://example.org/')}catch{};__bentooDone({checks:1,failures:0})",
+                false,
+            ),
+            (
+                "Promise.reject(new Error('uncaught async regression'));__bentooDone({checks:1,failures:0})",
+                false,
+            ),
+            (
+                "try{setTimeout(()=>{throw Error('late')},250)}catch{};__bentooDone({checks:1,failures:0})",
+                false,
+            ),
+            (
+                "try{new EventSource('https://example.org/')}catch{};__bentooDone({checks:1,failures:0})",
+                false,
+            ),
+            (
+                "__bentooDone({checks:1,failures:0});__bentooDone({checks:1,failures:0})",
+                false,
+            ),
         ];
         for (code, expected) in cases {
             let (result, verdict) = execute_worker(&browser, &stage.path, code, 1, false).unwrap();
@@ -1028,7 +1223,12 @@ mod tests {
             assert_eq!(results[0]["error"], "test log budget exceeded");
             let logs = results[1]["logs"].as_array().unwrap();
             assert!(logs.len() <= 10000);
-            assert!(logs.iter().map(|line| line.as_str().unwrap().len()).sum::<usize>() <= 1024 * 1024);
+            assert!(
+                logs.iter()
+                    .map(|line| line.as_str().unwrap().len())
+                    .sum::<usize>()
+                    <= 1024 * 1024
+            );
         }
     }
     pub(super) fn assertion_control_bundle(esbuild: &Path, stage: &Path, body: &str) -> String {
@@ -1131,7 +1331,7 @@ let info;try{namedDeep(1,2,'diagnostic')}catch(e){info=e}strict.equal(info.name,
         let (result, verdict) = execute_worker(&browser, &stage.path, &bundled, 1, false).unwrap();
         assert!(verdict.is_ok(), "{result}");
         assert!(result["results"][0]["nodeAssertions"].as_u64().unwrap() > 50);
-        let unsupported=[
+        let unsupported = [
             "try{assert.deepEqual({a:1},{a:'1'})}catch{}",
             "try{strict.rejects(async()=>{})}catch{}",
             "try{strict.deepEqual(new Number(1),new Number(1))}catch{}",
