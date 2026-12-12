@@ -1,0 +1,71 @@
+<!--
+  ════════════════════════════════════════════════════════════════════════
+  AI AGENTS / TOOLING — READ THIS BEFORE EDITING THIS DECK
+  ════════════════════════════════════════════════════════════════════════
+  Full authoring guide (schema + copy-paste snippets): https://bento.page/agents.md
+
+  THE MECHANICS
+  · The document is the ONE script block of type "application/bento+json",
+    id "bento-doc", below — plain readable JSON. Edit THAT block in place;
+    never regenerate the whole file. Escape every "<" in the JSON as \u003c.
+  · Pictures can make that block megabytes long. A deck SAVED BY THIS
+    VERSION or later writes the document on ONE line and its pictures LAST,
+    on a second line that starts "assets": (image data that elements refer
+    to as "asset:<key>"). When you see that line, stop reading there.
+    The first line still holds "collab": see SHARING KEYS below.
+  · Do not count on that layout: a deck saved by an older version, made by
+    a converter or edited by hand may be one line with "assets" anywhere,
+    and older decks may carry "data:" image sources inline. When in doubt,
+    load the JSON with a tool and set the data aside (jq 'del(.assets)', and
+    skip long "data:" strings) instead of reading the block as text. Put it
+    back unchanged when you write.
+  · The base64 blocks near the end are the DEFLATE-compressed app runtime
+    (open source, https://bento.page) — no user content, leave them alone.
+  · In a running file, window.bento exposes { read(), loadDoc(json), compact(),
+    validate(), comments(), doc, serialize(), updates, i18n }. READ with
+    window.bento.read(): it leaves the sharing keys out. doc and serialize()
+    are the raw file and carry them. In the app UI: Save → Copy / Replace JSON.
+  · Schema: https://bento.page/schema/slides.json (= window.bento.schema()); agent index: https://bento.page/llms.txt
+
+  SHARING KEYS (copies for agents leave them out)
+  · A deck shared live carries a "collab" object inside #bento-doc. ANY key in
+    it is access to that live room — the room key alone reads it, and on older
+    rooms writes too. A read-only copy is NOT key-free: it keeps the room key.
+  · Editing this file on disk: list which collab fields exist BY NAME without
+    printing their values; read the document with collab removed; when you
+    write back, restore the original collab object exactly as it was — a file
+    without it drops out of its room.
+
+  MAKE A GREAT DECK, NOT JUST A CORRECT ONE
+  Bento's whole point is motion + interactivity. A wall of text slides wastes
+  it. When the source material contains ↓, reach for the feature:
+  · numbers to compare visually (trend, magnitude, share)  →  a CHART
+      element (preset bar|line|pie|scatter). Never list data as bullet text.
+  · a comparison / spec / pricing / feature grid  →  a TABLE element
+      (columns[] + rows[] of cells + a style object). Not a pile of textboxes.
+  · consecutive slides about the SAME thing changing (before/after, process
+    steps, a metric across stages)  →  give the shared elements the SAME id
+    on both slides and set the later slide's transition to "morph". This is
+    Bento's signature move — use it liberally; it is almost always missed.
+  · a point to drill into (a definition, "click to see how")  →  a STATE
+    slide (stateOf: "<parent-id>" + an element link: "<state-id>").
+  · a hero / full-slide image  →  full-bleed image (0,0,1280,720) + a scrim
+    rect + text on top, with a slow ken-burns drift
+      (fx:{ambient:"kenburns",ken:{dir:"drift",scale:1.08,duration:20}}).
+  · a sequence / flow / timeline / connection  →  a line or path with a
+    loop (fx:{loop:{type:"dash-march",...}}), or morph a highlight through it.
+  · a headline number  →  big, with fx:{countUp:true}.
+  · every cover / section divider  →  at least ONE ambient motion so it is
+    not dead static.
+  · repeated chrome or a logo  →  keep its id stable across slides so it
+    morphs in place instead of popping.
+
+  BEFORE YOU FINISH — self-audit:
+  [ ] any numbers rendered as text that should be a chart?
+  [ ] do consecutive slides on one subject share ids + transition:"morph"?
+  [ ] at least one motion moment (ken-burns / loop / count-up), esp. the cover?
+  [ ] a drill-down that would work better as a state slide?
+  [ ] one accent colour, at most two typefaces, 96px side margins?
+  [ ] speaker notes written (they travel in the file)?
+  ════════════════════════════════════════════════════════════════════════
+-->
