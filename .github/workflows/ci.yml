@@ -149,7 +149,8 @@ jobs:
       - name: Native read-only site inventory and original algorithm parity
         run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --test native_site_inventory -- --ignored --test-threads=1
       - name: Native site HTTP verifier and complete original regression oracle
-        run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo site_verify::oracle:: -- --ignored --test-threads=1
+        run: |
+          cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo site_verify::oracle:: -- --ignored --test-threads=1
       - name: Native home library three-origin server
         run: cargo test --locked --manifest-path tools/bentoo-cli/Cargo.toml --bin bentoo home_web_serve -- --ignored --test-threads=1
       - name: Native home library build policy and offline outputs

@@ -18772,3 +18772,35 @@ behavior, and do not stage host files from the inventory command. The original
 publish-gate rig has a slash-sensitive Windows assertion: retain that failure
 and report parity separately rather than counting it as a migrated green rig.
 Complete publication, release orchestration and historical coverage remain work.
+
+## 2026-12-03 — native served verification, extension packaging and home signing
+
+Port the complete site verifier and extension packer to native Rust commands.
+Retain full original programs as pinned differential oracles, preserving their
+assertions and observable output. The verifier checks actual decoded HTTP bytes,
+manual redirects, every CORS hop and exact signed payload bytes. Hard resource
+limits and input drift cannot be waived by the optional JavaScript RegExp
+filter. Recheck all retained inputs after browser filtering before reporting.
+Verification does not make a release eligible or publish anything.
+
+Preserve extension ZIP entry contents, ordering and header semantics; native
+DEFLATE compression is reproducible without claiming old Node/zlib byte parity.
+Exercise the actual unpacked package in a browser that supports extension loading;
+ordinary branded Chrome no longer provides that development flag capability.
+Retain frozen bento/home-web/served and bento/id-signin/served type identifiers
+in extension readers, matching original signed producers. Product renaming must
+not rename signed format identifiers.
+
+Home status and served-list tools take explicit keys, snapshots and clocks.
+Admit each private key once, bind signing to those exact bytes and keep secrets
+out of diagnostics and receipts. Recheck all source and prior-envelope inputs
+before output. Content-addressed sidecars never replace conflicting bytes.
+Retain old/new public bytes and intent records in owned same-volume archives
+before local output mutation. Windows pinned in-place updates explicitly remain
+non-atomic; conflicts keep evidence and require review. Agent tests use only
+throwaway keys; production keys and publication remain maintainer operations.
+
+Extend original-source test admission with nine full suites, including an explicit
+refusal of inherited WEBAUTHN_FIXTURE before any setup. Authenticate empty IO
+evidence only for contracts declaring no reads, missing paths, directories or
+host context. Never generalize that exception to other file suites.

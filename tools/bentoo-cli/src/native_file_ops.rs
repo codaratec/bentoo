@@ -425,16 +425,24 @@ pub struct HeldDirectory {
     parent: Parent,
 }
 impl HeldDirectory {
-    pub fn check(&self) -> io::Result<()> { self.parent.check() }
-    pub fn path(&self) -> &Path { &self.parent.path }
-    pub fn handle(&self) -> &File { &self.parent.handle }
+    pub fn check(&self) -> io::Result<()> {
+        self.parent.check()
+    }
+    pub fn path(&self) -> &Path {
+        &self.parent.path
+    }
+    pub fn handle(&self) -> &File {
+        &self.parent.handle
+    }
 }
 pub fn hold_directory(path: &Path) -> io::Result<HeldDirectory> {
     let parent = parent(&path.join(".bentoo-held-directory-leaf"))?;
     parent.check()?;
     Ok(HeldDirectory { parent })
 }
-pub fn normalized_file_path(path: &Path) -> io::Result<PathBuf> { normalize(path) }
+pub fn normalized_file_path(path: &Path) -> io::Result<PathBuf> {
+    normalize(path)
+}
 impl Parent {
     fn check(&self) -> io::Result<()> {
         let current = parent(&self.path.join(".bentoo-identity-probe"))?;

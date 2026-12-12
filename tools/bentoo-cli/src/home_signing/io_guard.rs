@@ -30,10 +30,6 @@ const AUTHORITIES: [(&str, &str); 7] = [
         "home/webext/src/release.js",
         "b9288d0c28e679394d6d4ae776d2a3f06c01b247931562f7c692844aac980c37",
     ),
-    (
-        "home/webext/src/release.js",
-        "b9288d0c28e679394d6d4ae776d2a3f06c01b247931562f7c692844aac980c37",
-    ),
 ];
 #[derive(Debug, Serialize)]
 pub struct Receipt {
@@ -341,7 +337,10 @@ mod output_destination_tests {
             .check_output_destination(&stage.path.join("library-sibling/served.json"))
             .is_ok());
         assert!(snapshot
-            .check_output_destination(&captured.join("../outside.json"))
+            .check_output_destination(&PathBuf::from(format!(
+                "{}/../outside.json",
+                captured.display()
+            )))
             .is_err());
         #[cfg(windows)]
         assert!(snapshot

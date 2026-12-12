@@ -40,16 +40,31 @@ impl Browser {
         Self::launch_inner(Some(proxy), false)
     }
     #[cfg(test)]
-    pub(crate) fn launch_for_extension_checks(proxy: &SocketAddr, extension: Option<&Path>) -> io::Result<Self> {
+    pub(crate) fn launch_for_extension_checks(
+        proxy: &SocketAddr,
+        extension: Option<&Path>,
+    ) -> io::Result<Self> {
         if !proxy.ip().is_loopback() || proxy.port() == 0 {
-            return Err(invalid("extension check proxy must be an explicit loopback socket with a nonzero port"));
+            return Err(invalid(
+                "extension check proxy must be an explicit loopback socket with a nonzero port",
+            ));
         }
         Self::launch_inner_with_extension(Some(proxy), true, extension)
     }
     fn launch_inner(proxy: Option<&SocketAddr>, extension_checks: bool) -> io::Result<Self> {
         Self::launch_inner_with_extension(proxy, extension_checks, None)
     }
-    fn launch_inner_with_extension(proxy: Option<&SocketAddr>, extension_checks: bool, extension: Option<&Path>) -> io::Result<Self> {
+    fn launch_inner_with_extension(
+        proxy: Option<&SocketAddr>,
+        extension_checks: bool,
+        extension: Option<&Path>,
+    ) -> io::Result<Self> {
+        if extension.is_some_and(|path| !extension_checks || !path.is_absolute() || !path.is_dir())
+        {
+            return Err(invalid(
+                "extension check directory must be an explicit absolute directory",
+            ));
+        }
         let executable = chrome_path()?;
         let nonce = SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -73,10 +88,8 @@ impl Browser {
             command.arg("--enable-unsafe-extension-debugging");
         }
         if let Some(path) = extension {
-            if !extension_checks || !path.is_absolute() || !path.is_dir() {
-                return Err(invalid("extension check directory must be an explicit absolute directory"));
-            }
-            command.arg(format!("--load-extension={}", path.display()))
+            command
+                .arg(format!("--load-extension={}", path.display()))
                 .arg(format!("--disable-extensions-except={}", path.display()));
         }
         if let Some(proxy) = proxy {

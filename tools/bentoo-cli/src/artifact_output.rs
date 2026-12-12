@@ -21,6 +21,7 @@ use std::{
 const MAX_ARTIFACT: usize = 16 * 1024 * 1024;
 const MAX_BATCH: usize = 128 * 1024 * 1024;
 const MAX_SCRIPTS: usize = 512;
+const MAX_PROTECTED: usize = 4096;
 const MAX_HISTORY_BYTES: u64 = 512 * 1024 * 1024;
 const MAX_HISTORY_ENTRIES: usize = 4096;
 const MAX_GENERATIONS: usize = 128;
@@ -189,7 +190,7 @@ struct Protected {
     id: FileIdentity,
 }
 fn protected_inputs(paths: &[PathBuf]) -> io::Result<Vec<Protected>> {
-    if paths.len() > MAX_SCRIPTS {
+    if paths.len() > MAX_PROTECTED {
         return Err(invalid("too many protected artifact inputs"));
     }
     paths

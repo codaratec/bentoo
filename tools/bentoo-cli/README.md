@@ -50,11 +50,12 @@ Its read-only byte capability admits UTF-8 and ASCII base64url, bounded to
 8 MiB; byteLength remains UTF-8 only. Mutation, reflection, other encodings
 and unreviewed byte APIs fail independently even if the script catches them.
 
-`test-source-files --all` runs twenty unchanged source-file rigs (833 checks).
+`test-source-files --all` runs 54 unchanged source-file rigs (3,130 checks).
 Rust snapshots only reviewed Git-visible files; native esbuild supplies each
 module's original file URL before bundling. The worker exposes finite UTF-8
 reads and declared missing paths, with separately authenticated read/hash/order
-evidence. Unknown reads, directory APIs, writes and subprocesses stay blocked.
+evidence. Reviewed directory scopes retain complete actual membership snapshots;
+unknown reads, directory options, writes and subprocesses stay blocked.
 Neither assertions nor source-file contents are rewritten to make tests pass.
 The preview rig retains its encryption veto, hostile markup and historical
 PBKDF2 envelope assertions. This covers selected original rigs, not the complete
@@ -204,6 +205,38 @@ original cross-site security boundary. Ports can be selected explicitly.
 Release fixtures load once at startup from `<fixture-directory>/<app>/<file>`;
 without `--releases` release requests return 404. Library/frame files and their
 headers are read on each request.
+
+`site-verify --tree DIRECTORY --base URL [--candidate URL] [--preview]`
+compares served bytes, redirects and headers with a real local tree, then
+verifies signed update envelopes, shells and language packs through every CORS
+hop. `--allow REGEX` uses bounded Chrome JavaScript RegExp semantics; otherwise
+verification needs no browser. It defaults to the shipped updater public key;
+`--public-key FILE` selects an explicit public test key. `--tree` is required.
+The JSON report records its key fingerprint and always marks release eligibility
+false: this is a read-only verifier, not the complete release workflow.
+
+`webext-pack --check` validates the actual extension without writing an archive.
+`webext-pack --workspace NAME --json` writes a deterministic ZIP and matching
+tray manifest into a fresh owned cache workspace. Entry contents and ZIP
+structure are checked against the complete original packer; native DEFLATE
+bytes need not match the former Node/zlib stream. Original public filenames,
+types and URLs remain compatible. Extension ID generation is still unported.
+
+`sign-home-status --key FILE [--from FILE] [--served FILE] [--out FILE]` and
+`sign-home-web-served --key FILE --build DIRECTORY --out FILE [--held FILE]`
+construct the original signed public envelopes without Node. Initial status
+creation with the release key requires `--first` and the published served list;
+initial served lists require `--first`. Local home fixtures use the original `--dev` guard.
+The commands require explicit keys and never search the maintainer's key
+directory. `--at` supplies a valid UTC timestamp with milliseconds for repeatable
+local inputs. Tests use throwaway keys only.
+
+File outputs retain exact old/new bytes and intent records before mutation.
+Use `--backup-dir DIRECTORY` on the output volume when the repository cache is
+on a different volume. `--json` returns a write receipt; status without `--out`
+prints only its public envelope. Windows reports non-atomic pinned in-place
+updates, retains conflict evidence and refuses automatic recovery. Neither
+multi-file atomicity, power-loss recovery nor publication is claimed.
 
 `build-checked --all` is the strict CI build path: it checks the reviewed build
 recipe and existing WASM/catalog bytes before preparing dependencies or writing
