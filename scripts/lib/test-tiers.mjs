@@ -40,6 +40,11 @@ export const TIERS = ['fast', 'full', 'deep']
 
 /** @type {Entry[]} */
 export const ENTRIES = [
+  { rig: 'test-spaces-rust-runtime.ts', tier: 'fast', why: 'deterministic page index/parent/backlink projections compared against the original engine and actual embedded WASM' },
+  { rig: 'test-runtime-isolation.mjs', tier: 'full', why: 'decodes and checks all eight built compressed app shells and rejects dormant foreign WASM payloads' },
+  { rig: 'test-form-rust-runtime.ts', tier: 'fast', why: 'actual embedded form module compared with original logic over deterministic fixtures and compatibility boundaries' },
+  { rig: 'test-rust-apps.ts', tier: 'fast', why: 'eight embedded hosts and deterministic business-core differential fixtures, no browser or build required' },
+  { rig: 'test-rust-suite-browser.mjs', tier: 'full', why: 'offline browser startup and independent module identity across all eight built app shells' },
   { rig: 'test-suite-preview.mjs', tier: 'full', why: 'HTTP integration over all eight built app shells; its providers build the full suite' },
   // ---- released-surface invariants: pinned in the quick check
   { rig: 'shell-gate.mjs', tier: 'fast', pin: true, why: 'the splice contract every frozen updater relies on; release.mjs runs the same gate before signing' },

@@ -5,13 +5,13 @@
 // through the compatibility host. No mocked wasm/provider and no network.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { DocumentRuntime, runtimeInfo, navigateRuntime, reconcileRuntimeView } from '../kernel/src/runtime.ts'
+import { DocumentRuntime, runtimeInfo, navigateRuntime, reconcileRuntimeView } from '../slides/src/runtime.ts'
 import { FROM_LIVE } from '../kernel/src/docfields.ts'
 
 assert.equal(runtimeInfo().backend, 'rust-wasm', 'the normal editor path actually instantiates Rust')
 assert.equal(runtimeInfo().protocol, 1)
 assert(Object.isFrozen(runtimeInfo()))
-const rustSource = readFileSync(new URL('../runtime/src/lib.rs', import.meta.url), 'utf8')
+const rustSource = readFileSync(new URL('../runtime/core/src/lib.rs', import.meta.url), 'utf8')
 const rustIdentity = /pub const IDENTITY_FIELDS[^=]*=\s*\[([^\]]+)\]/.exec(rustSource)?.[1].match(/"[^"]+"/g)?.map((field) => JSON.parse(field))
 assert.deepEqual(rustIdentity, [...FROM_LIVE], 'Rust and the frozen host identity rules stay identical')
 
@@ -134,7 +134,9 @@ history.dispose()
 const originalWasm = globalThis.WebAssembly
 try {
   Object.defineProperty(globalThis, 'WebAssembly', { value: undefined, configurable: true, writable: true })
-  const fallback = await import('../kernel/src/runtime.ts?compatibility')
+  const { createRuntime } = await import('../kernel/src/runtime.ts')
+  const payload = await import('../slides/src/runtime-bytes.generated.ts')
+  const fallback = createRuntime(payload)
   assert.equal(fallback.runtimeInfo().backend, 'javascript')
   assert.equal(fallback.runtimeInfo().fallback, 'unavailable')
   assert.deepEqual(story(fallback.DocumentRuntime), rust, 'fallback preserves Rust document/history semantics')

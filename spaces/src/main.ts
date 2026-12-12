@@ -1,3 +1,4 @@
+import { runtimeInfo } from './runtime.ts'
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The Bento authors
 // Boot sequence for bento/spaces. Order matters: configure the app, then
@@ -51,6 +52,7 @@ import { SPACES_FIELDS } from './docclass.ts'
 import { downloadMarkdown, launchUpdateCheck } from './about'
 
 configureApp({
+  runtimeInfo,
   appId: 'bento-spaces',
   appName: 'bentoo/spaces',
   manifestUrl: 'https://bento.page/releases/spaces/manifest.json',

@@ -1,3 +1,4 @@
+import { runtimeInfo } from './runtime.ts'
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The Bento authors
 //
@@ -21,6 +22,7 @@ import './invite.ts';   // side effect: registers the invitation card
 // Tell the kernel who this app is: must precede any kernel module use
 // (window title suffix, save-picker label, update manifest).
 configureApp({
+  runtimeInfo,
   appId: 'bento-mail',
   appName: APP_NAME,
   manifestUrl: 'https://bento.page/releases/mail/manifest.json',

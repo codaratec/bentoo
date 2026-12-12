@@ -554,7 +554,7 @@ try {
     await w.locator('.bkd-card input[type=password]').nth(1).fill(PASS)
     await w.locator('.bkd-actions .tk-primary').click()
     await w.waitForFunction(() => window.bento.sealed === true)
-    ok(await w.title() === 'bento/talk' && await w.$eval('#tkSave', (n) => n.textContent.includes('•')), 'with a password set, the tab drops the talk\'s name and the talk is marked unsaved')
+    ok(await w.title() === 'bentoo/talk' && await w.$eval('#tkSave', (n) => n.textContent.includes('•')), 'with a password set, the tab drops the talk\'s name and the talk is marked unsaved')
     await w.waitForTimeout(400)
     ok(await recoveryOf(w, docId) === null, 'setting a password deletes the plaintext snapshot the browser was keeping')
     const plain = await w.evaluate(() => { try { return String(window.bento.serialize()).length } catch (e) { return e.message } })
@@ -582,7 +582,7 @@ try {
     await g.waitForFunction(() => window.bento)
     await g.waitForSelector('.tk-gate input')
     const gate = await g.evaluate(() => ({ locked: window.bento.locked, doc: 'doc' in window.bento, keys: Object.keys(window.bento).sort().join(), msgs: document.querySelectorAll('.tk-msg').length, text: document.body.innerText, title: document.title }))
-    ok(gate.locked === true && !gate.doc && gate.msgs === 0 && !CLEAR.test(gate.text) && gate.title === 'bento/talk' && gErrors.length === 0,
+    ok(gate.locked === true && !gate.doc && gate.msgs === 0 && !CLEAR.test(gate.text) && gate.title === 'bentoo/talk' && gErrors.length === 0,
       `reopening shows the gate: window.bento is locked (${gate.keys}), no message is on screen, the tab is neutral (errors ${JSON.stringify(gErrors)})`)
     await g.fill('.tk-gate input', PASS + '!')
     await g.press('.tk-gate input', 'Enter')
@@ -595,7 +595,7 @@ try {
     const opened = await g.evaluate(() => ({ docId: window.bento.doc?.docId, texts: [...document.querySelectorAll('#tkList .tk-msg .tk-text')].map((n) => n.textContent), gate: !!document.querySelector('.tk-gate'), locked: window.bento.locked }))
     ok(opened.docId === docId && opened.texts.includes(ONE) && opened.texts.includes(TWO) && !opened.gate && opened.locked === undefined,
       'the right password opens the same talk (same docId) with its messages')
-    ok(await g.evaluate(() => window.bento.sealed === true) && await g.title() === 'bento/talk', 'the unlocked talk still counts itself sealed, and its tab stays neutral')
+    ok(await g.evaluate(() => window.bento.sealed === true) && await g.title() === 'bentoo/talk', 'the unlocked talk still counts itself sealed, and its tab stays neutral')
     await g.evaluate((s) => window.bento.post(s), THREE)
     await g.waitForTimeout(3200)
     ok(await recoveryOf(g, docId) === null && (await g.$$('#tkBanners .tk-banner')).length === 0, 'no plaintext recovery snapshot is written, or offered, after unlocking')
@@ -609,7 +609,7 @@ try {
     const openDoc = docOf(open2)
     ok(openDoc.format === 'bento/talk' && openDoc.docId === docId && [ONE, TWO, THREE].every((s) => openDoc.channels[0].messages.some((m) => m.text === s)),
       'removing the password saves the talk as plain, readable JSON again')
-    ok(await g.title() !== 'bento/talk', 'and the tab carries the talk\'s name again')
+    ok(await g.title() !== 'bentoo/talk', 'and the tab carries the talk\'s name again')
     ok(left.length === 0, `none of it touched the network (${JSON.stringify(left)})`)
     await pc.close()
   }

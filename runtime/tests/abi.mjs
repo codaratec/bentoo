@@ -3,9 +3,10 @@
 // Exercise the built module, not a JavaScript simulation of its protocol.
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
+import { embeddedRuntime } from '../../scripts/lib/runtime-artifacts.mjs'
 
-const path = process.argv[2] ?? new URL('../target/wasm32-unknown-unknown/release/bentoo_slides_runtime.wasm', import.meta.url)
-const { instance } = await WebAssembly.instantiate(await readFile(path), {})
+const binary = process.argv[2] ? await readFile(process.argv[2]) : embeddedRuntime(await readFile(new URL('../../slides/src/runtime-bytes.generated.ts', import.meta.url), 'utf8')).binary
+const { instance } = await WebAssembly.instantiate(binary, {})
 const wasm = instance.exports
 const encoder = new TextEncoder()
 const decoder = new TextDecoder('utf-8', { fatal: true })

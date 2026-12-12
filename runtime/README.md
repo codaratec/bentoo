@@ -22,7 +22,8 @@ Requires Rust 1.90 or newer. No wasm-bindgen CLI is required.
 rustup target add wasm32-unknown-unknown
 cargo fmt --manifest-path runtime/Cargo.toml --check
 cargo test --manifest-path runtime/Cargo.toml --workspace --locked
-cargo build --manifest-path runtime/Cargo.toml --workspace --locked --release --target wasm32-unknown-unknown
+node scripts/build-runtime.mjs --all
+node scripts/build-runtime.mjs --check
 node runtime/tests/apps.mjs
 node runtime/tests/abi.mjs
 ```
@@ -30,11 +31,14 @@ node runtime/tests/abi.mjs
 Artifacts are `runtime/target/wasm32-unknown-unknown/release/bentoo_<app>_runtime.wasm`,
 where `<app>` is `slides`, `spaces`, `dash`, `type`, `draw`, `form`, `talk` or
 `mail`. Build just one with `--package bentoo-<app>-runtime` instead of
-`--workspace`. No `bentoo_runtime.wasm` is produced. `apps.mjs` verifies all
-eight artifacts, their independent identity and history, absence of imports,
+`--workspace`. No `bentoo_runtime.wasm` is produced. App builds read their own
+`<app>/src/runtime-bytes.generated.ts`, never another application's payload.
+`apps.mjs` verifies all eight embedded binaries, independent identity and history, absence of imports,
 and rejection of slides operations by other apps. `abi.mjs` exercises the
 slides module's unchanged raw ABI and document protocol, including the
-existing float round-trip and view/navigation differential fixtures.
+existing float round-trip and view/navigation differential fixtures. It uses
+the embedded slides bytes by default; pass a raw `.wasm` path to test a direct
+Cargo build instead. The source-hash check rejects stale embedded binaries.
 
 Native users call `bentoo_<app>_runtime::runtime()` for an app-configured
 `bentoo_runtime_core::Runtime`, then `dispatch_json(&bytes)` or
