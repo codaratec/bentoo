@@ -135,6 +135,7 @@ const noteMarker = (id: string) =>
 
 /** One block, as HTML. Marks become tags; note refs become atoms. */
 export function blockHtml(b: Block): string {
+  if (b.kind === 'math') return displayMathHtml(b.text);
   // Notes and cross-references are both ATOMS at offsets into the same text, so
   // they share one inject map — a reference is the footnote marker's idea
   // applied to a different target.

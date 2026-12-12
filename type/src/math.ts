@@ -441,6 +441,7 @@ registerPanel({
     // Held here rather than read back from the DOM so that a re-render between
     // keystrokes cannot make the panel write into the wrong block.
     let current: { id: string; from: number; to: number; display: boolean } | null = null;
+    const readOnly = () => !!ctx.store.doc.readonly || ctx.store.locked;
 
     const draw = () => {
       const src = area.value;
@@ -451,18 +452,22 @@ registerPanel({
 
     area.addEventListener('input', draw);
     area.addEventListener('change', () => {
-      if (!current) return;
+      if (!current || readOnly()) return;
+      const target = current;
+      const block = ctx.store.block(target.id);
+      if (!block || (target.display ? block.kind !== MATH_KIND
+          : !block.marks?.some(m => isMathMark(m) && m.from === target.from && m.to === target.to))) return;
       const src = area.value;
-      if (current.display) {
+      if (target.display) {
         ctx.store.commit(d => {
-          const b = d.body.find(x => x.id === current!.id);
+          const b = d.body.find(x => x.id === target.id);
           if (b) b.text = src;
-        }, { scope: { block: current.id } });
-        current = { ...current, to: src.length };
+        }, { scope: { block: target.id } });
+        current = { ...target, to: src.length };
         ctx.refresh();
       } else {
-        setSource(ctx, current.id, current.from, current.to, src);
-        current = { ...current, to: current.from + src.length };
+        current = { ...target, to: target.from + src.length };
+        setSource(ctx, target.id, target.from, target.to, src);
       }
     });
 
@@ -470,17 +475,32 @@ registerPanel({
       hint.textContent = t('The formula at the caret. TeX-like source; the document stores the source, never the picture.');
       help.textContent = t('Supported: \\frac \\sqrt ^ _ \\sum \\int \\left( \\right) Greek, matrices, cases.');
       const c = ctx.editor.caret();
+      // Focusing the source moves Chrome's selection out of the paper. Keep
+      // the resolved target while typing; a different paper selection, removed
+      // target or newly locked document still cancels this editing context.
+      const held = current ? ctx.store.block(current.id) : undefined;
+      const mark = current && !current.display
+        ? held?.marks?.find(m => isMathMark(m) && m.from === current!.from) : undefined;
+      if (document.activeElement === area && current && held && !readOnly()
+          && (current.display ? held.kind === MATH_KIND : !!mark)
+          && (!c || (c.id === current.id && (current.display || (c.at >= current.from && c.at <= current.to))))) {
+        current = { ...current, to: current.display ? held.text.length : mark!.to };
+        host.hidden = false;
+        area.disabled = false;
+        draw();
+        return;
+      }
       const blk = c ? ctx.store.block(c.id) : undefined;
       if (blk && (blk.kind as string) === MATH_KIND) {
         current = { id: blk.id, from: 0, to: blk.text.length, display: true };
         if (document.activeElement !== area) area.value = blk.text;
-        area.disabled = false;
+        area.disabled = readOnly();
       } else {
         const f = formulaAt(ctx);
         if (f) {
           current = { id: f.block.id, from: f.mark.from, to: f.mark.to, display: false };
           if (document.activeElement !== area) area.value = f.block.text.slice(f.mark.from, f.mark.to);
-          area.disabled = false;
+          area.disabled = readOnly();
         } else {
           current = null;
           if (document.activeElement !== area) area.value = '';
