@@ -5,6 +5,10 @@
 #[path = "source_file_tests/migration12_css.rs"]
 mod css_hooks;
 mod directories;
+#[path = "source_file_tests/migration14_caps.rs"]
+mod migration14_caps;
+#[path = "source_file_tests/migration14_paths.rs"]
+mod migration14_paths;
 mod registry;
 mod snapshot;
 #[cfg(test)]
@@ -539,7 +543,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         && (source.matches("process.exit(").count() != 1
             || !source
                 .trim_end()
-                .ends_with("process.exit(failures ? 1 : 0)"))
+                .ends_with(registry::final_exit_suffix(rig)))
     {
         return Err(invalid("approved final source-file exit shape changed"));
     }
@@ -556,6 +560,8 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         .map(String::as_str)
         .collect::<Vec<_>>();
     let cwd = registry::cwd_context(rig);
+    let default_namespace = registry::default_fs_namespace(rig);
+    let utf8_buffer = registry::utf8_buffer(rig);
     let css = css_hooks::Contract::capture(snapshot, rig)?;
     let mut capability =
         Capability::new(snapshot.table_with_directories(&allowed_reads, missing, rules)?)?;
@@ -566,7 +572,10 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
     write(
         &stage.path,
         "capabilities/core.mjs",
-        &capability.adapter(cfg!(windows))?,
+        &migration14_caps::core(
+            migration14_paths::core(capability.adapter(cfg!(windows))?, snapshot, rig)?,
+            default_namespace,
+        ),
         &mut allowed,
     )?;
     if cwd {
@@ -578,7 +587,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         )?;
     }
     for (name, exports) in [
-        ("fs", "readFileSync, existsSync, readdirSync"),
+        ("fs", migration14_caps::fs_exports(default_namespace)),
         ("path", "join, dirname"),
         ("url", "fileURLToPath"),
     ] {
@@ -644,7 +653,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         &stage.path,
         &bundled,
         rig.minimum,
-        false,
+        utf8_buffer,
         "UTC",
         script_tests::WorkerAudit {
             terminal_token: token.as_deref(),
@@ -673,7 +682,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         .map(|e| e.to_string());
     let canonical_stage = stage.path.canonicalize()?;
     Ok(
-        json!({"test":rig.name,"source":source_name,"source_sha256":snapshot.files[&source_name].sha256,"normalized_approval_sha256":rig.pin,"original_assertions":result["results"][0]["checks"],"timezone":"UTC","terminal_success_exit":rig.terminal,"inputs":snapshot.files,"directory_inputs":snapshot.directories,"declared_missing_inputs":missing,"transformed_inputs":allowed.iter().map(|(p,h)|(p.strip_prefix(&canonical_stage).unwrap_or(p).to_string_lossy().into_owned(),h)).collect::<BTreeMap<_,_>>(),"result":result,"error":error}),
+        json!({"test":rig.name,"source":source_name,"source_sha256":snapshot.files[&source_name].sha256,"normalized_approval_sha256":rig.pin,"original_assertions":result["results"][0]["checks"],"timezone":"UTC","terminal_success_exit":rig.terminal,"utf8_buffer":utf8_buffer,"inputs":snapshot.files,"directory_inputs":snapshot.directories,"declared_missing_inputs":missing,"transformed_inputs":allowed.iter().map(|(p,h)|(p.strip_prefix(&canonical_stage).unwrap_or(p).to_string_lossy().into_owned(),h)).collect::<BTreeMap<_,_>>(),"result":result,"error":error}),
     )
 }
 pub fn run(args: &[String], default_root: &Path) -> io::Result<()> {

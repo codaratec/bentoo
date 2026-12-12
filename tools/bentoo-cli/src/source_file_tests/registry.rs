@@ -28,6 +28,11 @@ mod migration13;
 #[cfg(test)]
 #[path = "migration13_tests.rs"]
 mod migration13_tests;
+#[path = "migration14.rs"]
+mod migration14;
+#[cfg(test)]
+#[path = "migration14_tests.rs"]
+mod migration14_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -35,6 +40,21 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration11::MIGRATION11.iter())
         .chain(migration12::MIGRATION12.iter())
         .chain(migration13::MIGRATION13.iter())
+        .chain(migration14::MIGRATION14.iter())
+}
+pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
+    match rig.name {
+        "type-micro" => "process.exit(failures ? 1 : 0);",
+        _ => "process.exit(failures ? 1 : 0)",
+    }
+}
+pub(super) fn default_fs_namespace(rig: &Rig) -> bool {
+    rig.name == "spaces-model"
+}
+pub(super) fn utf8_buffer(rig: &Rig) -> bool {
+    // The complete pinned model rig calls Buffer.byteLength(svg) exactly once.
+    // Reuse the already reviewed read-only UTF-8 bridge; no general Node API.
+    rig.name == "spaces-model"
 }
 pub(super) fn css_hooks(rig: &Rig) -> bool {
     matches!(
@@ -54,6 +74,7 @@ pub(super) fn css_hooks(rig: &Rig) -> bool {
 pub(super) fn ambient_keys(rig: &Rig) -> &'static [&'static str] {
     match rig.name {
         "webauthn" => &["WEBAUTHN_FIXTURE"],
+        "spaces-model" => &["TZ"],
         _ => &[],
     }
 }
@@ -103,6 +124,11 @@ pub(super) fn directory_rules(rig: &Rig) -> &'static [super::directories::Rule] 
             path: "type/src",
             recursive: true,
             extensions: &["ts"],
+        }],
+        "spaces-model" => &[Rule {
+            path: "spaces/src",
+            recursive: true,
+            extensions: &["ts", "css"],
         }],
         "slides-schema" => &[
             Rule {
