@@ -57,6 +57,13 @@ const TESTS: &[SourceRig] = &[
     asserting("mail-callayout", 140, "legacy", true, false),
     asserting("form-rust-runtime", 11172, "strict", false, false),
     asserting("dash-xlsx-metadata", 69, "strict", false, true),
+    rig("type-model", 33),
+    rig("type-styles", 102),
+    rig("type-xref", 58),
+    rig("type-redline", 29),
+    rig("draw-model", 229),
+    rig("talk-model", 166),
+    rig("talk-md", 59),
 ];
 pub fn available_sources() -> Vec<String> {
     TESTS
@@ -125,7 +132,9 @@ pub fn run(args: &[String]) -> io::Result<()> {
     let tools = deps::prepare(&root)?;
     let stage = frontend::Stage::new()?;
     let mut copied = BTreeMap::new();
-    for app in ["spaces", "dash", "type", "kernel", "mail", "form"] {
+    for app in [
+        "spaces", "dash", "type", "kernel", "mail", "form", "draw", "talk",
+    ] {
         frontend::copy_tree(
             &root.join(app).join("src"),
             &stage.path.join(app).join("src"),
