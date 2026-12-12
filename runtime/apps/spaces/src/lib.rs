@@ -5,6 +5,11 @@
 
 use bentoo_runtime_core::{AppConfig, Runtime};
 mod index;
+mod query;
+
+fn dispatch(request: &serde_json::Value) -> Option<serde_json::Value> {
+    index::dispatch(request).or_else(|| query::dispatch(request))
+}
 
 pub fn runtime() -> Runtime {
     Runtime::for_app(AppConfig {
@@ -15,8 +20,10 @@ pub fn runtime() -> Runtime {
             "history",
             "spaces-index",
             "spaces-positional-tree",
+            "spaces-query",
+            "spaces-filter",
         ],
-        dispatch: Some(index::dispatch),
+        dispatch: Some(dispatch),
     })
 }
 

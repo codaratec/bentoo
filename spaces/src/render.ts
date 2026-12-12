@@ -18,7 +18,7 @@ import { t, locale } from './i18n'
 import { TAG_OF, LIST_OF, SPEC, TONE, mediaPlayback } from './blocks'
 import {
   fieldByKey, fieldsOf, optionOf, viewRows, headerLength, propBlockOf,
-  passesFilter, filterCount, unknownFilterKeys, unknownSourceKeys,
+  filterRows, filterCount, unknownFilterKeys, unknownSourceKeys,
   sortRows, unknownSortKeys, sortDirOf, layoutOf, nextLayout,
   type ViewSort, type FieldSpec, type ViewLayout, type IssueRow,
 } from './fields'
@@ -1324,7 +1324,7 @@ function renderView(host: HTMLElement, b: Block, doc: SpacesDoc, opts: RenderOpt
   const filter = (b as { filter?: unknown }).filter
   const sort = (b as { sort?: unknown }).sort
   const all = viewRows(doc, (b as { source?: unknown }).source)
-  const rows = sortRows(doc, all.filter((r) => passesFilter(doc, r.values, filter, r.page)), sort)
+  const rows = sortRows(doc, filterRows(doc, all, filter), sort)
 
   const head = document.createElement('div')
   head.className = 'sp-view-head'
