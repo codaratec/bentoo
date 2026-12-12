@@ -4,14 +4,31 @@
 //! The independent bentoo/type runtime. Only this app's modules are linked.
 
 use bentoo_runtime_core::{AppConfig, Runtime};
+mod layout;
 mod move_units;
+mod pagination;
+
+fn dispatch(request: &serde_json::Value) -> Option<serde_json::Value> {
+    move_units::dispatch(request)
+        .or_else(|| layout::dispatch(request))
+        .or_else(|| pagination::dispatch(request))
+}
 
 pub fn runtime() -> Runtime {
     Runtime::for_app(AppConfig {
         app: "type",
         name: "bentoo/type/runtime",
-        features: &["document-state", "history", "block-units", "block-movement"],
-        dispatch: Some(move_units::dispatch),
+        features: &[
+            "document-state",
+            "history",
+            "block-units",
+            "block-movement",
+            "page-geometry",
+            "paragraph-layout",
+            "pagination",
+            "footnote-pagination",
+        ],
+        dispatch: Some(dispatch),
     })
 }
 

@@ -32,7 +32,7 @@
 //     alternatives, less wasted note area, and what a typesetter does.
 
 import type { PageSpec, TypeDoc } from './model.ts';
-import { atomize, breakY } from './layout.ts';
+import { planPagination } from './paginate-runtime.ts';
 
 export interface Page {
   n: number;
@@ -100,18 +100,15 @@ function lineBoxes(host: HTMLElement, page: PageSpec): LineBox[] {
     const rect = el.getBoundingClientRect();
     if (rect.height) out.push({ top: rect.top - top0, bottom: rect.bottom - top0, id: el.dataset.id });
   }
-  return out.sort((a, b) => a.top - b.top);
+  return out;
 }
 
-/** Footnote ids whose marker falls in [start, end), in document order. */
-function notesIn(host: HTMLElement, page: PageSpec, start: number, end: number): string[] {
+/** Atomic DOM projection. Measurements do not mutate the editable flow. */
+function noteMarks(host: HTMLElement, page: PageSpec): { y: number; id: string }[] {
   const top0 = host.getBoundingClientRect().top + page.marginTop;
-  const out: string[] = [];
-  for (const sup of Array.from(host.querySelectorAll<HTMLElement>('sup.t-note'))) {
-    const y = sup.getBoundingClientRect().top - top0;
-    if (y >= start - 0.5 && y < end - 0.5) out.push(sup.dataset.note!);
-  }
-  return out;
+  return Array.from(host.querySelectorAll<HTMLElement>('sup.t-note')).map(sup => ({
+    y: sup.getBoundingClientRect().top - top0, id: sup.dataset.note!,
+  }));
 }
 
 /**
@@ -149,72 +146,10 @@ const escapeHtml = (s: string) =>
 export function paginate(doc: TypeDoc, host: HTMLElement): Metrics {
   const t0 = performance.now();
   const page = doc.page;
-  const H = bodyHeight(page);
-  const boxes = lineBoxes(host, page);
-  const units = atomize(doc.body, boxes);
-  const pages: Page[] = [];
-
-  let start = 0;
-  /** notes pushed off the previous page — they MUST be placed on this one */
-  let deferred: string[] = [];
-  let guard = 0;
-
-  while (guard++ < 2000) {
-    const carried = deferred;
-    deferred = [];
-    let reserved = 0;
-    let end = Infinity;
-    let notes: string[] = carried;
-    const seen = new Set<string>();
-
-    for (let iter = 0; iter < 16; iter++) {
-      const avail = H - reserved;
-      // With no keeps and no explicit breaks in the document, atomize returns
-      // one atom per line and breakY reproduces the line-by-line loop this
-      // replaced, exactly — asserted in scripts/test-type-layout.ts for every
-      // start and height tried, which is what made the swap safe.
-      const e = breakY(units, start, avail);
-      const ids = carried.concat(notesIn(host, page, start, e));
-      const need = measureNotes(doc, page, ids);
-      if (Math.abs(need - reserved) < 0.5) { end = e; notes = ids; reserved = need; break; }
-
-      // A state we have already been in is the 2-cycle: reserving room for
-      // these notes shortens the page enough to push one of them off it, which
-      // frees the room, which pulls it back. Break it by DEFERRING the last
-      // note — never a carried one, or it would ping-pong forever.
-      const key = `${ids.length}:${Math.round(need)}`;
-      if (seen.has(key)) {
-        if (ids.length > carried.length) {
-          notes = ids.slice(0, -1);
-          deferred = ids.slice(-1);
-        } else {
-          notes = ids;                       // nothing left to defer; take it
-        }
-        reserved = measureNotes(doc, page, notes);
-        end = e;
-        break;
-      }
-      seen.add(key);
-      reserved = need; end = e; notes = ids;
-    }
-
-    // NO PROGRESS. One box is taller than the page can ever be — an image
-    // larger than the paper, which a file can perfectly well contain. The break
-    // would be placed at the box's own top, the next page would start where
-    // this one did, and the loop would spin until the guard, producing hundreds
-    // of empty pages. Give the oversized box its own page and move past it: it
-    // will overflow the margin, which is visible and fixable, rather than
-    // hanging the document, which is neither.
-    if (isFinite(end) && end <= start + 0.5) {
-      const next = boxes.find(b => b.top > start + 0.5);
-      end = next ? next.top : Infinity;
-    }
-
-    pages.push({ n: pages.length + 1, start, end, notes, reserved });
-    if (!isFinite(end)) break;
-    start = end;
-  }
-
+  const pages = planPagination({
+    height: bodyHeight(page), body: doc.body,
+    boxes: lineBoxes(host, page), marks: noteMarks(host, page),
+  }, ids => measureNotes(doc, page, ids));
   return { pages, ms: performance.now() - t0 };
 }
 
