@@ -53,13 +53,15 @@ tools/bentoo-cli/target/release/bentoo convert --out local-converter
 | `build` | Fresh isolated sources, native esbuild 0.28.1, audited Reveal/Moveable transforms, inline assets, Rust Zopfli packing and shell/splice checks. Both branded and historical filenames are written. |
 | `check` | Current runtimes/catalogs, semantic typechecks, native shell/splice checks and inspection of the actual packed JS for one own WASM and no other app's dormant payload. |
 | `test-runtime` | Actual Wasmi ABI/history checks, 2,000 floating-point patterns, 250 view fixtures, eight app boundaries and all 32 packaged isolation negative controls. |
-| `test-scripts` | Sixty-four unchanged source rigs in isolated Chrome workers, with 17,238 original checks, explicit assertion/byte capabilities, real timezone matrices and independent driver failure controls. |
+| `test-scripts` | Seventy-eight unchanged source rigs in isolated Chrome workers, with 18,205 original checks, explicit assertion/byte capabilities, real timezone matrices and independent driver failure controls. |
 | `ci-catalog [--check]` | Native parsing of the historical workflows, matrices, composite actions, providers and tier registrations. Registration is recorded separately from execution. |
 | `affected-plan` | Native Git snapshots, dependency graph, tier/budget selection and conservative Rust/deleted-import/CI-context edges. Planning executes no listed commands. |
-| `native-check` / `native-sweep` | Exact admitted commands in a sealed local clone, native providers, bounded process trees/logs and source/artifact/tool evidence. Unsupported steps remain visible and blocked; partial passes cannot certify a full sweep or release. |
+| `native-check` / `native-sweep` | Exact admitted commands in a sealed local clone, native providers, OS job leases per run, bounded process trees/logs and source/artifact/tool evidence. Unsupported steps remain visible and blocked; partial passes cannot certify a full sweep or release. |
 | `schema [--check]` | The authoritative schema function runs through native esbuild and Chrome. Published version snapshots retain their exact bytes. |
-| `site-assets --shell PATH --out DIRECTORY` | Native assembly of the landing page, embedded fonts/posters, download size and static root assets. Gallery/QR/guestbook/publication remain separate migration work. |
+| `site-assets --shell PATH --out DIRECTORY` | Native assembly of the landing page, embedded fonts/posters, download size and static root assets. Gallery/guestbook/publication remain separate migration work. |
 | `site-host --tree DIRECTORY` | Local staging of the four original host routing/configuration files, with exact valid-output parity and guarded paths. Does not publish. |
+| `id-pages --facts FILE --out DIRECTORY` / `--preview DIRECTORY` | Native privacy/deletion text-page assembly, escaped supplied facts, original text/planned-label rules and placeholder refusal. Preview cannot write inside a `site` tree. |
+| `qr-page [--out PATH] [--check]` | Native compression, original pinned QR SVG sources and CSP/page assembly. `--check` exercises the actual projector before replacing output. Defaults to the ignored local cache. |
 | `build-checked` | Source-contract-guarded CI build; validates existing generated inputs before output and never repairs them. |
 | `shell-gate` | Full original conformance gate, including uncompressed shells, three carriers, hostile pack/preview controls and mutable save-source guards. |
 | `node-audit [--strict] [--json]` | Static CI inventory and explicit unfinished work. Not a proof of transitive execution or full historical coverage. |
@@ -118,7 +120,7 @@ driver, and the iOS build's history check. It is an additional verified route;
 it does not replace the full historical regression collection with eight
 startup checks.
 
-Existing Node regression rigs, the affected-check/sweep planner, legacy CI job,
+Unported Node regression rigs, complete affected-check/sweep execution, the legacy CI job,
 release/site/gallery orchestration, and host/server development tooling are
 remaining migration work, not accepted final dependencies. They remain intact
 until equivalent native coverage and release gates are implemented. They are
@@ -364,3 +366,55 @@ The strict audit still fails intentionally. There are 68 available equivalents,
 while the 614-rig historical collection and remaining CI/release/site/host
 orchestration are not fully migrated. No historical gate or provider constraint
 was removed and no release or remote publication occurred.
+
+## 2026-12-02 — per-run leases, terminal rigs and site builders
+
+Fourteen more unchanged source rigs cover form logic/model/results/dash
+integration, drawing spatial queries, CSV/fill/placement/placed-reference/attribute
+operations, spaces round trips, restore, field classes and ZIP bombs. Their 967
+checks bring the default collection to 78 suites and 18,205 original checks.
+Terminal admission pins each complete original body and its exact final exit.
+Fresh entry capabilities, a private unwind acknowledgement and independently
+sticky failures reject caught exits, forged counters/messages and dependency
+side effects before the entry runs. Real static-import attack controls exercise
+that ordering. The attempted form-seal port failed on unsupported base64url
+byte operations and is explicitly unregistered; its legacy gate remains.
+
+Native check/sweep providers and work steps now hold per-run OS leases through
+owned-process-group and output cleanup. Real process controls cover shared
+capacity, exclusive intent, cancellation, deadline, holder/owner death, replaced
+file identities and independent capacities. The scope matches the original
+run-owned ledger; no cross-invocation global policy is introduced. Nested-mutant
+context propagation stays blocked.
+
+The native identity-page builder retains the complete original fact, escaping,
+placeholder, text and planned-label rules. It matches 155 original-function
+Chrome cases and renders both actual pages. Facts are supplied explicitly.
+Preview output rejects normalized Windows paths and all site descendants.
+
+The QR builder uses Rust compression/files/CSP and the original SRI-verified
+QR renderer through native esbuild/Chrome. Complete original-builder output
+matches on LF-canonical inputs; independent C zlib9 matches the compressed
+bytes. Only the reviewed visible bentoo text changes. Rust quircs decodes the
+actual rasterized SVG back to the exact URL/document. Eight focused tests,
+36 HTTP projector controls, real request-interception evidence and two CSP
+tampering controls pass. Checked generation validates a temporary candidate
+before atomic output. A data favicon makes the lax-policy transport probe
+deterministic while unexpected HTTP routes remain failures.
+
+Final Windows verification at code commit `ddaa9df5`: 282 ordinary native test
+executions passed, including the imported real runtime controls; 13 source-driver
+controls, the full identity/QR oracles, fmt and strict all-target Clippy passed.
+The optimized CLI rebuilt all eight apps plus the converter and checked each
+app's semantics, splice contract and independent packaged WASM. Every app HTML
+remained byte-identical to its previous browser-verified build. Sealed execution
+passed 17 providers and 11 commands with identical actual/staged source hashes
+and no diagnostics. The 78 UTC suites plus 18 timezone cases passed 20,060
+original checks; 11 clean process measurements were learned. Node/npm/npx
+denial fixtures recorded no invocation, and the native preview returned HTTP200.
+
+The strict migration audit remains intentionally red: 82 available equivalents,
+614 historical registered rigs, 833 legacy command lines and 111 JavaScript or
+unreviewed actions. Remaining historical tests, nested mutants, complete
+CI/sweep/release orchestration, gallery/guestbook and host development flows
+still require migration. Selected native passes do not certify that full scope.

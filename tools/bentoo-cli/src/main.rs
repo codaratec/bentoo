@@ -16,10 +16,14 @@ mod deps;
 mod frontend;
 mod history;
 mod i18n;
+mod id_pages;
 mod native_gates;
 mod node_audit;
 mod pack;
 pub mod pins_browser;
+mod qr_page;
+#[path = "../recipe_hash.rs"]
+mod recipe_hash;
 mod release_artifacts;
 mod release_commands;
 pub mod release_pins;
@@ -109,6 +113,8 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo schema [--check] [--out DIRECTORY]\n",
             "bentoo site-assets --shell PATH --out DIRECTORY\n",
             "bentoo site-host --tree DIRECTORY [--json]\n",
+            "bentoo id-pages --facts FILE --out DIRECTORY | --preview DIRECTORY\n",
+            "bentoo qr-page [--out PATH] [--check] [--json]\n",
             "bentoo derive-pins --shell PATH [--out PATH] [--historic]\n",
             "bentoo pins-check --file PATH --pins PATH\n",
             "bentoo sign-payload/sign-release/sign-history/sign-packs [explicit file/key options]\n",
@@ -141,6 +147,12 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if site_host::handles(&args[0]) {
         return site_host::run(&args, &default_root()?);
+    }
+    if args[0] == "id-pages" {
+        return id_pages::run(&args, &default_root()?);
+    }
+    if qr_page::handles(&args[0]) {
+        return qr_page::run(&args, &default_root()?);
     }
     if workflow_commands::handles(&args[0]) {
         return workflow_commands::run(&args);

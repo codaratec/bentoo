@@ -12,6 +12,8 @@ mod frontend;
 mod pack;
 #[path = "../src/qr_page.rs"]
 mod qr_page;
+#[path = "../recipe_hash.rs"]
+mod recipe_hash;
 #[path = "../src/runtime.rs"]
 mod runtime;
 use base64::{

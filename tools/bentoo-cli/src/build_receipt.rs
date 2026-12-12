@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 //! Content-based native build provenance. A successful typecheck cannot make
 //! an old HTML file current. No timestamps or app-installed Node tools are used.
+use crate::recipe_hash;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::{
@@ -10,8 +11,6 @@ use std::{
     path::{Component, Path},
     sync::OnceLock,
 };
-#[path = "../recipe_hash.rs"]
-mod recipe_hash;
 
 pub type Snapshot = BTreeMap<String, String>;
 const MAX_FILES: usize = 50_000;

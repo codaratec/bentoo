@@ -486,19 +486,13 @@ mod tests {
     use super::*;
 
     fn root() -> PathBuf {
-        let module = Path::new(file!());
-        let module = if module.is_absolute() {
-            module.to_path_buf()
-        } else {
-            Path::new(env!("CARGO_MANIFEST_DIR")).join(module)
-        };
-        module
-            .parent()
+        // Integration tests reuse this real module with a ../src path. Resolve
+        // from the package manifest so those lexical components cannot shift
+        // the fixture root or make the actual eight-module controls disappear.
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .canonicalize()
             .unwrap()
-            .ancestors()
-            .nth(3)
-            .unwrap()
-            .to_path_buf()
     }
     fn embedded(app: &str) -> String {
         fs::read_to_string(root().join(app).join("src/runtime-bytes.generated.ts")).unwrap()

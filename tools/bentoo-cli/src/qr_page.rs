@@ -2,11 +2,9 @@
 // Copyright (c) 2026 The bentoo authors
 //! Native QR-page builder. QR encoding is the original pinned browser library,
 //! used only while building; the shipped projector template remains unchanged.
-#[path = "../recipe_hash.rs"]
-mod recipe_hash;
 use crate::{
     browser::{Browser, Page},
-    deps, frontend,
+    deps, frontend, recipe_hash,
 };
 use base64::{
     engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD},
@@ -290,6 +288,9 @@ pub struct QrReport {
     pub url: String,
     pub script_hash: String,
     pub document_json: String,
+    // Only the independent integration oracle needs the pre-branding document.
+    #[cfg(test)]
+    #[allow(dead_code)]
     #[serde(skip)]
     pub legacy_document_json: String,
     pub svg_sha256: String,
@@ -300,6 +301,8 @@ pub fn generate(root: &Path) -> io::Result<(String, QrReport)> {
     generate_mode(root, true)
 }
 #[cfg(test)]
+// Used by the integration test's real module instance, not the binary's unit tests.
+#[allow(dead_code)]
 pub(crate) fn generate_original_for_test(root: &Path) -> io::Result<(String, QrReport)> {
     generate_mode(root, false)
 }
@@ -496,6 +499,7 @@ fn generate_mode(root: &Path, brand: bool) -> io::Result<(String, QrReport)> {
         url,
         script_hash,
         document_json: document,
+        #[cfg(test)]
         legacy_document_json: legacy_document,
         svg_sha256: digest(svg.as_bytes()),
         template_sha256: digest(template.as_bytes()),
@@ -869,8 +873,11 @@ pub fn check_browser(path: &Path) -> io::Result<usize> {
     // Observer negative control: a separate HTTP page without CSP requests
     // another loopback origin. Fetch must refuse it before forwarding it;
     // this does not depend on mixed-content or CSP rejection.
+    // A lax-policy probe otherwise permits Chrome's automatic /favicon.ico
+    // fetch. Give that browser resource an explicit local data URL; every
+    // unexpected HTTP path must still fail rather than being filtered out.
     let probe_server = LocalServer::start(
-        b"<!doctype html><meta charset=utf-8><title>transport probe</title>".to_vec(),
+        b"<!doctype html><meta charset=utf-8><link rel=icon href=\"data:,\"><title>transport probe</title>".to_vec(),
     )?;
     let mut probe = new_page(
         &browser,
@@ -895,8 +902,11 @@ pub fn check_browser(path: &Path) -> io::Result<usize> {
         ));
     }
     probe.command("Page.close", json!({}))?;
-    if probe_server.finish()?.iter().any(|path| path != "/q/") {
-        return Err(invalid("QR transport probe received an unexpected request"));
+    let probe_paths = probe_server.finish()?;
+    if probe_paths.iter().any(|path| path != "/q/") {
+        return Err(invalid(format!(
+            "QR transport probe received an unexpected request: {probe_paths:?}"
+        )));
     }
     checks += 1;
     let paths = server.finish()?;
