@@ -424,8 +424,8 @@ fn catalog(path: &Path) -> io::Result<Map<String, Value>> {
 /// used to generate. Pack catalogs are static data, never evaluated; bundled
 /// locales are refused so a language can never exist in both channels.
 pub fn emit_packs(root: &Path, version: &str, out: &Path) -> io::Result<usize> {
-    let script = fs::read_to_string(root.join("scripts").join(generator("slides")))?
-        .replace("\r\n", "\n");
+    let script =
+        fs::read_to_string(root.join("scripts").join(generator("slides")))?.replace("\r\n", "\n");
     let bundled = locales(root, "slides", &script)?;
     let source = root.join("slides/src/i18n/packs");
     if !source.try_exists()? {
@@ -1337,8 +1337,12 @@ mod tests {
             assert_eq!(name, format!("bento-slides-{version}-{lang}.pack.json"));
             assert!(seen.insert(lang.clone()));
             assert!(!bundled.iter().any(|locale| locale == &lang));
-            assert!(value["label"].as_str().is_some_and(|label| !label.is_empty()));
-            assert!(value["strings"].as_object().is_some_and(|strings| !strings.is_empty()));
+            assert!(value["label"]
+                .as_str()
+                .is_some_and(|label| !label.is_empty()));
+            assert!(value["strings"]
+                .as_object()
+                .is_some_and(|strings| !strings.is_empty()));
         }
         assert_eq!(seen.len(), count);
         fs::remove_dir_all(&dir).unwrap();

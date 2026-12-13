@@ -2,12 +2,9 @@
 use super::*;
 use std::{collections::BTreeSet, fmt::Write as _};
 
-/// The two source-file rigs admitted in migration 43, with the assertion
-/// count each printed under its original Node runtime (TZ=UTC).
-const ADMITTED: [(&str, usize); 2] = [
-    ("convert/media", 58),
-    ("slides-font-weight", 12),
-];
+/// The two source-file rigs admitted in migration 43, with the assertion count
+/// each printed under its original Node runtime (TZ=UTC).
+const ADMITTED: [(&str, usize); 2] = [("blobs", 7), ("spaces-undo", 49)];
 
 const EXPECTED_AMBIENT: &[&[&str]] = &[&[], &[]];
 
@@ -41,7 +38,7 @@ fn previous_two_hundred_eleven_approval_tuples_order_and_measured_assertions_rem
 #[test]
 fn two_rigs_keep_complete_original_graphs_and_their_reviewed_profiles() {
     let names = all().map(|rig| rig.name).collect::<Vec<_>>();
-    assert_eq!(names.len(), 214);
+    assert_eq!(names.len(), 237);
     assert_eq!(names.len(), names.iter().collect::<BTreeSet<_>>().len());
     assert_eq!(
         migration43::MIGRATION43
@@ -74,39 +71,34 @@ fn two_rigs_keep_complete_original_graphs_and_their_reviewed_profiles() {
         assert_eq!(counter_contract(rig), "checks/failures");
         assert!(!ts_hooks(rig));
         assert!(!css_hooks(rig));
-        assert_eq!(event_loop(rig), None);
+        // Both rigs reach the original Node global shape through the reviewed
+        // event-loop profile: `blobs` for its writable network bindings and
+        // `spaces-undo` for the real timer its store defers through.
+        assert_eq!(event_loop(rig), Some(15_000));
         assert_eq!(optional_reads(rig), &[] as &[&str]);
         assert!(declared_missing(rig).is_empty());
         assert!(source_adjustment(rig).is_none());
         assert_eq!(entry_adaptation(rig, &source).as_ref(), source.as_str());
+        assert!(rig.reads.is_empty());
         assert!(!assert_module(rig));
         assert!(!utf8_buffer(rig));
-        assert!(byte_buffer(rig));
-        if rig.name == "slides-font-weight" {
-            assert!(binary_fs(rig));
-            for path in binary_reads(rig) {
-                assert!(rig.reads.contains(path));
-            }
-            assert_eq!(binary_reads(rig).len(), 5);
-        } else {
-            assert!(!binary_fs(rig));
-            assert!(binary_reads(rig).is_empty());
-        }
-    }
-    for rig in all().take(211) {
-        assert!(!byte_buffer(rig), "Buffer bridge is new in migration 43: {}", rig.name);
-        assert!(!binary_fs(rig), "binary reads are new in migration 43: {}", rig.name);
+        assert!(!default_fs_namespace(rig));
+        assert!(!cwd_context(rig));
+        assert!(!strict_assertions(rig));
+        assert!(named_counter_profile(rig).is_none());
+        assert!(observed_helper(rig).is_none());
+        assert!(directory_rules(rig).is_empty());
     }
 }
 
 #[test]
 fn migration43_minimums_match_the_original_node_trace() {
-    // convert/media 58, slides-font-weight 12.
+    // blobs 7, spaces-undo 49.
     assert_eq!(
         migration43::MIGRATION43
             .iter()
             .map(|r| r.minimum)
             .sum::<usize>(),
-        70
+        56
     );
 }

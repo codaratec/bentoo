@@ -305,7 +305,12 @@ fn pinned_process_contract_is_ast_checked_not_string_grep() {
             (
                 registry::cwd_context(rig),
                 registry::ambient_keys(rig),
-                !registry::strict_assertions(rig) && !migration19_relay::is_relay(rig),
+                // A rig that publishes its own counters and ends, or that never
+                // exits at all (the empty final suffix), has no approved exit.
+                !registry::strict_assertions(rig)
+                    && !registry::checks_only(rig)
+                    && !never_exits(rig)
+                    && !migration19_relay::is_relay(rig),
             ),
         );
         paths.insert(path);
@@ -426,6 +431,102 @@ fn pinned_process_contract_is_ast_checked_not_string_grep() {
             "{expression}: {code}"
         );
     }
+    // The one reviewed argv read is admitted by its exact compiled shape;
+    // every other argv read stays unreviewed.
+    for (expression, accepted) in [
+        ("process.argv.includes('--mutate')", true),
+        ("process.argv.includes(`--mutate`)", true),
+        ("process.argv[2]", false),
+        ("process.argv.length", false),
+        ("process.argv.find(() => true)", false),
+        ("process?.argv.includes('--mutate')", false),
+        ("process.argv?.includes('--mutate')", false),
+        ("process['argv'].includes('--mutate')", false),
+    ] {
+        let input = stage.path.join("argv-control.ts");
+        let output = stage.path.join("argv-control.js");
+        fs::write(
+            &input,
+            format!(
+                "{expression};
+{expression};"
+            ),
+        )
+        .unwrap();
+        let mut command = Command::new(&tools.esbuild);
+        command
+            .arg(&input)
+            .args([
+                "--format=esm",
+                "--platform=neutral",
+                "--tree-shaking=false",
+                "--log-level=warning",
+            ])
+            .arg(format!("--define:process={marker}"))
+            .arg(format!("--outfile={}", output.display()));
+        native_output(&mut command, "independent argv AST control").unwrap();
+        let code = fs::read_to_string(&output).unwrap();
+        let reads = code
+            .match_indices(&marker)
+            .map(|(at, _)| &code[at + marker.len()..])
+            .collect::<Vec<_>>();
+        assert_eq!(reads.len(), 2, "AST control was vacuous: {expression}");
+        assert!(
+            reads
+                .iter()
+                .all(|read| approved_argv_read(read) == accepted),
+            "{expression}: {code}"
+        );
+    }
+    // The one reviewed `process.versions` read is admitted by its exact compiled
+    // shape; every other version field stays unreviewed.
+    for (expression, accepted) in [
+        (
+            "process.versions.unicode === DISPLAY_FORBIDDEN_UNICODE",
+            true,
+        ),
+        ("process.versions.unicode", true),
+        ("process.versions.unicodeExtra", false),
+        ("process.versions.node", false),
+        ("process.versions", false),
+        ("process.versions?.unicode", false),
+        ("process['versions'].unicode", false),
+    ] {
+        let input = stage.path.join("versions-control.ts");
+        let output = stage.path.join("versions-control.js");
+        fs::write(
+            &input,
+            format!(
+                "{expression};
+{expression};"
+            ),
+        )
+        .unwrap();
+        let mut command = Command::new(&tools.esbuild);
+        command
+            .arg(&input)
+            .args([
+                "--format=esm",
+                "--platform=neutral",
+                "--tree-shaking=false",
+                "--log-level=warning",
+            ])
+            .arg(format!("--define:process={marker}"))
+            .arg(format!("--outfile={}", output.display()));
+        native_output(&mut command, "independent versions AST control").unwrap();
+        let code = fs::read_to_string(&output).unwrap();
+        let reads = code
+            .match_indices(&marker)
+            .map(|(at, _)| &code[at + marker.len()..])
+            .collect::<Vec<_>>();
+        assert_eq!(reads.len(), 2, "AST control was vacuous: {expression}");
+        assert!(
+            reads
+                .iter()
+                .all(|read| approved_versions_read(read) == accepted),
+            "{expression}: {code}"
+        );
+    }
     for (at, path) in paths.iter().enumerate() {
         assert!(!snapshot.text(path).unwrap().contains(&marker));
         let output = stage.path.join(format!("{at}.js"));
@@ -467,7 +568,10 @@ fn pinned_process_contract_is_ast_checked_not_string_grep() {
                     saw_environment.insert(key);
                     true
                 } else {
-                    tail.starts_with(".exit(") || (*cwd && tail.starts_with(".cwd("))
+                    tail.starts_with(".exit(")
+                        || (*cwd && tail.starts_with(".cwd("))
+                        || approved_argv_read(tail)
+                        || approved_versions_read(tail)
                 }
             });
             assert!(
@@ -491,6 +595,30 @@ fn pinned_process_contract_is_ast_checked_not_string_grep() {
     snapshot.verify().unwrap();
 }
 
+/// Rigs whose reviewed final suffix is empty: the original body ends without
+/// `process.exit`, and the driver's manual completion publishes its counters.
+/// Such a rig must not exit anywhere, so the contract pins the absence.
+fn never_exits(rig: &super::super::Rig) -> bool {
+    registry::final_exit_suffix(rig).is_empty()
+}
+/// The one reviewed `process.versions` read (migration 45): the worker presents
+/// the Unicode revision the frozen display-refusal table was built from, and a
+/// rig that compares it runs the platform's own property expression against that
+/// table. Every other field, and every optional or computed spelling, stays
+/// unreviewed.
+fn approved_versions_read(tail: &str) -> bool {
+    tail.strip_prefix(".versions.unicode").is_some_and(|rest| {
+        !rest.starts_with(|c: char| c.is_ascii_alphanumeric() || c == '_' || c == '$')
+    })
+}
+/// The one reviewed executable `process.argv` read (migration 46). The worker's
+/// `process.argv` is the frozen empty default invocation, so `.includes()`
+/// answers exactly what the measured Node run answered; a rig that required a
+/// flag is refused by its own minimum instead. Positional, length, method,
+/// computed and optional-chained reads stay unreviewed and fail the contract.
+fn approved_argv_read(tail: &str) -> bool {
+    tail.starts_with(".argv.includes(")
+}
 fn approved_environment_read<'a>(tail: &str, keys: &[&'a str]) -> Option<&'a str> {
     // Native nonminifying esbuild preserves optional/computed/call syntax.
     // Every admitted expression is an exact compiled tail tied to a key that

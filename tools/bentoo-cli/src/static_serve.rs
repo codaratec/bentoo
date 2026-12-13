@@ -39,19 +39,36 @@ fn parse(args: &[String]) -> io::Result<Options> {
             );
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "help printed"));
         }
-        let value = args.get(at + 1).filter(|v| !v.is_empty()).ok_or_else(|| invalid("option needs a value"))?;
+        let value = args
+            .get(at + 1)
+            .filter(|v| !v.is_empty())
+            .ok_or_else(|| invalid("option needs a value"))?;
         match args[at].as_str() {
             "--dir" => {
-                if dir.is_some() { return Err(invalid("repeated --dir")); }
+                if dir.is_some() {
+                    return Err(invalid("repeated --dir"));
+                }
                 dir = Some(PathBuf::from(value));
             }
             "--host" => {
-                if host.is_some() { return Err(invalid("repeated --host")); }
-                host = Some(value.parse::<IpAddr>().map_err(|_| invalid("--host must be an IP address"))?);
+                if host.is_some() {
+                    return Err(invalid("repeated --host"));
+                }
+                host = Some(
+                    value
+                        .parse::<IpAddr>()
+                        .map_err(|_| invalid("--host must be an IP address"))?,
+                );
             }
             "--port" => {
-                if port.is_some() { return Err(invalid("repeated --port")); }
-                port = Some(value.parse::<u16>().map_err(|_| invalid("--port must be 1024-65535"))?);
+                if port.is_some() {
+                    return Err(invalid("repeated --port"));
+                }
+                port = Some(
+                    value
+                        .parse::<u16>()
+                        .map_err(|_| invalid("--port must be 1024-65535"))?,
+                );
             }
             _ => return Err(invalid(format!("unknown serve-dir option {}", args[at]))),
         }
@@ -75,7 +92,10 @@ fn parse(args: &[String]) -> io::Result<Options> {
 pub fn run(args: &[String]) -> io::Result<()> {
     let options = match parse(args) {
         Ok(options) => options,
-        Err(error) if error.kind() == io::ErrorKind::InvalidInput && args.iter().any(|a| matches!(a.as_str(), "--help" | "-h")) => {
+        Err(error)
+            if error.kind() == io::ErrorKind::InvalidInput
+                && args.iter().any(|a| matches!(a.as_str(), "--help" | "-h")) =>
+        {
             return Ok(());
         }
         Err(error) => return Err(error),
@@ -89,7 +109,9 @@ fn canonical_root(dir: &Path) -> io::Result<PathBuf> {
         observed.push(component.as_os_str());
         if let Ok(meta) = fs::symlink_metadata(&observed) {
             if meta.file_type().is_symlink() {
-                return Err(invalid("serve-dir refuses a symlink in the served directory path"));
+                return Err(invalid(
+                    "serve-dir refuses a symlink in the served directory path",
+                ));
             }
         }
     }
@@ -121,7 +143,9 @@ fn percent_decode(value: &str) -> io::Result<String> {
     let mut at = 0;
     while at < bytes.len() {
         if bytes[at] == b'%' {
-            let pair = bytes.get(at + 1..at + 3).ok_or_else(|| invalid("truncated percent escape"))?;
+            let pair = bytes
+                .get(at + 1..at + 3)
+                .ok_or_else(|| invalid("truncated percent escape"))?;
             let hex = std::str::from_utf8(pair).map_err(|_| invalid("invalid percent escape"))?;
             out.push(u8::from_str_radix(hex, 16).map_err(|_| invalid("invalid percent escape"))?);
             at += 3;
@@ -180,7 +204,13 @@ fn resolve(root: &Path, target: &str) -> io::Result<Option<PathBuf>> {
 }
 
 fn mime(path: &Path) -> &'static str {
-    match path.extension().and_then(|value| value.to_str()).unwrap_or("").to_ascii_lowercase().as_str() {
+    match path
+        .extension()
+        .and_then(|value| value.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase()
+        .as_str()
+    {
         "html" | "htm" => "text/html; charset=utf-8",
         "js" | "mjs" => "text/javascript; charset=utf-8",
         "css" => "text/css; charset=utf-8",
@@ -199,7 +229,13 @@ fn mime(path: &Path) -> &'static str {
     }
 }
 
-fn result(stream: &mut TcpStream, status: &str, body: &[u8], content_type: &str, head: bool) -> io::Result<()> {
+fn result(
+    stream: &mut TcpStream,
+    status: &str,
+    body: &[u8],
+    content_type: &str,
+    head: bool,
+) -> io::Result<()> {
     let header = format!(
         "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n",
         body.len()
@@ -221,16 +257,37 @@ fn respond(root: &Path, mut stream: TcpStream) -> io::Result<()> {
             Ok(0) if bytes.is_empty() => return Ok(()),
             Ok(0) => break,
             Ok(count) => bytes.extend_from_slice(&chunk[..count]),
-            Err(error) if matches!(error.kind(), io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock) => {
-                return result(&mut stream, "408 Request Timeout", b"Request timed out", "text/plain; charset=utf-8", false)
+            Err(error)
+                if matches!(
+                    error.kind(),
+                    io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock
+                ) =>
+            {
+                return result(
+                    &mut stream,
+                    "408 Request Timeout",
+                    b"Request timed out",
+                    "text/plain; charset=utf-8",
+                    false,
+                )
             }
             Err(error) => return Err(error),
         }
-        if bytes.windows(4).position(|part| part == b"\r\n\r\n").is_some() {
+        if bytes
+            .windows(4)
+            .position(|part| part == b"\r\n\r\n")
+            .is_some()
+        {
             break;
         }
         if bytes.len() >= HEADER_LIMIT {
-            return result(&mut stream, "431 Request Header Fields Too Large", b"Request headers too large", "text/plain; charset=utf-8", false);
+            return result(
+                &mut stream,
+                "431 Request Header Fields Too Large",
+                b"Request headers too large",
+                "text/plain; charset=utf-8",
+                false,
+            );
         }
     }
     let request = String::from_utf8_lossy(&bytes);
@@ -240,20 +297,44 @@ fn respond(root: &Path, mut stream: TcpStream) -> io::Result<()> {
     let target = parts.next().unwrap_or("");
     let head = method == "HEAD";
     if !matches!(method, "GET" | "HEAD") {
-        return result(&mut stream, "405 Method Not Allowed", b"Method not allowed", "text/plain; charset=utf-8", false);
+        return result(
+            &mut stream,
+            "405 Method Not Allowed",
+            b"Method not allowed",
+            "text/plain; charset=utf-8",
+            false,
+        );
     }
     match resolve(root, target) {
         Ok(Some(path)) => {
             let meta = fs::metadata(&path)?;
             if meta.len() > MAX_FILE {
-                return result(&mut stream, "413 Content Too Large", b"File is too large", "text/plain; charset=utf-8", head);
+                return result(
+                    &mut stream,
+                    "413 Content Too Large",
+                    b"File is too large",
+                    "text/plain; charset=utf-8",
+                    head,
+                );
             }
             let mut body = Vec::with_capacity(meta.len() as usize);
             fs::File::open(&path)?.read_to_end(&mut body)?;
             result(&mut stream, "200 OK", &body, mime(&path), head)
         }
-        Ok(None) => result(&mut stream, "404 Not Found", b"Not found", "text/plain; charset=utf-8", head),
-        Err(_) => result(&mut stream, "403 Forbidden", b"Forbidden", "text/plain; charset=utf-8", head),
+        Ok(None) => result(
+            &mut stream,
+            "404 Not Found",
+            b"Not found",
+            "text/plain; charset=utf-8",
+            head,
+        ),
+        Err(_) => result(
+            &mut stream,
+            "403 Forbidden",
+            b"Forbidden",
+            "text/plain; charset=utf-8",
+            head,
+        ),
     }
 }
 
@@ -264,14 +345,57 @@ mod tests {
     #[test]
     fn options_only_accept_loopback_and_a_bounded_port() {
         let args = |values: &[&str]| values.iter().map(|v| (*v).to_owned()).collect::<Vec<_>>();
-        let ok = parse(&args(&["serve-dir", "--dir", "site", "--host", "127.0.0.1", "--port", "4174"])).unwrap();
+        let ok = parse(&args(&[
+            "serve-dir",
+            "--dir",
+            "site",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            "4174",
+        ]))
+        .unwrap();
         assert_eq!(ok.port, 4174);
         for values in [
-            vec!["serve-dir", "--dir", "site", "--host", "0.0.0.0", "--port", "4174"],
-            vec!["serve-dir", "--dir", "site", "--host", "127.0.0.1", "--port", "80"],
-            vec!["serve-dir", "--dir", "site", "--host", "not-an-ip", "--port", "4174"],
+            vec![
+                "serve-dir",
+                "--dir",
+                "site",
+                "--host",
+                "0.0.0.0",
+                "--port",
+                "4174",
+            ],
+            vec![
+                "serve-dir",
+                "--dir",
+                "site",
+                "--host",
+                "127.0.0.1",
+                "--port",
+                "80",
+            ],
+            vec![
+                "serve-dir",
+                "--dir",
+                "site",
+                "--host",
+                "not-an-ip",
+                "--port",
+                "4174",
+            ],
             vec!["serve-dir", "--dir", "site", "--host", "127.0.0.1"],
-            vec!["serve-dir", "--dir", "site", "--host", "127.0.0.1", "--port", "4174", "--port", "4175"],
+            vec![
+                "serve-dir",
+                "--dir",
+                "site",
+                "--host",
+                "127.0.0.1",
+                "--port",
+                "4174",
+                "--port",
+                "4175",
+            ],
         ] {
             assert!(parse(&args(&values)).is_err(), "{values:?}");
         }
@@ -279,15 +403,35 @@ mod tests {
 
     #[test]
     fn resolution_refuses_traversal_symlinks_and_directory_listing() {
-        let root = std::env::temp_dir().join(format!("bento-static-serve-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        let root = std::env::temp_dir().join(format!(
+            "bento-static-serve-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
         let nested = root.join("nested");
         fs::create_dir_all(&nested).unwrap();
         fs::write(root.join("index.html"), "root").unwrap();
         fs::write(nested.join("index.html"), "nested").unwrap();
         let root = canonical_root(&root).unwrap();
-        assert_eq!(resolve(&root, "/").unwrap().unwrap(), root.join("index.html"));
-        assert_eq!(resolve(&root, "/nested/?x=1").unwrap().unwrap(), root.join("nested").join("index.html"));
-        for target in ["/../secret", "/%2e%2e/secret", "/nested/../../x", "/a\\b", "/%zz", "/missing"] {
+        assert_eq!(
+            resolve(&root, "/").unwrap().unwrap(),
+            root.join("index.html")
+        );
+        assert_eq!(
+            resolve(&root, "/nested/?x=1").unwrap().unwrap(),
+            root.join("nested").join("index.html")
+        );
+        for target in [
+            "/../secret",
+            "/%2e%2e/secret",
+            "/nested/../../x",
+            "/a\\b",
+            "/%zz",
+            "/missing",
+        ] {
             if target == "/missing" {
                 assert!(resolve(&root, target).unwrap().is_none());
             } else {

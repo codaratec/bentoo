@@ -98,7 +98,10 @@ pub fn default_sweeps_dir() -> io::Result<PathBuf> {
         env::var_os("HOME")
     }
     .ok_or_else(|| invalid("sweep-status requires a home directory or BENTO_CHECK_CACHE"))?;
-    Ok(PathBuf::from(home).join(".cache").join("bento-check").join("sweeps"))
+    Ok(PathBuf::from(home)
+        .join(".cache")
+        .join("bento-check")
+        .join("sweeps"))
 }
 /// Node's `readJson` returns null on any bad receipt; unsafe file shapes are
 /// still refused here rather than silently interpreted.
@@ -131,7 +134,10 @@ fn short(value: &Option<String>) -> String {
 /// for the missing-receipt status line, never by the original function.
 pub fn summary_line(receipt: Option<&Receipt>, fallback: &str) -> String {
     let Some(receipt) = receipt else {
-        return format!("sweep {}: none yet", fallback.chars().take(9).collect::<String>());
+        return format!(
+            "sweep {}: none yet",
+            fallback.chars().take(9).collect::<String>()
+        );
     };
     let head = match receipt.scope.as_deref() {
         Some(scope) if scope != "all" => format!(
@@ -215,7 +221,11 @@ pub fn summary_line(receipt: Option<&Receipt>, fallback: &str) -> String {
         .unwrap_or_default();
     format!(
         "{head}: RED: {}{}{}{}{}",
-        if fails.is_empty() { "see the log" } else { &fails },
+        if fails.is_empty() {
+            "see the log"
+        } else {
+            &fails
+        },
         bad,
         counts,
         took,
@@ -242,7 +252,11 @@ pub fn handles(argument: &str) -> bool {
     argument == "sweep-status"
 }
 pub fn run(args: &[String]) -> io::Result<u8> {
-    if args.iter().skip(1).any(|arg| matches!(arg.as_str(), "--help" | "-h")) {
+    if args
+        .iter()
+        .skip(1)
+        .any(|arg| matches!(arg.as_str(), "--help" | "-h"))
+    {
         println!("{USAGE}");
         return Ok(0);
     }
@@ -342,19 +356,27 @@ mod tests {
         );
         assert_eq!(
             summary_line(
-                Some(&receipt(json!({"sha":a,"scope":"all","ok":false,"counts":{},"failures":[],"notRun":[],
-                    "firstBad":{"why":"no green before"}}))),
+                Some(&receipt(
+                    json!({"sha":a,"scope":"all","ok":false,"counts":{},"failures":[],"notRun":[],
+                    "firstBad":{"why":"no green before"}})
+                )),
                 &a
             ),
             "sweep aaaaaaaaa: RED: see the log; no green before (0 passed, 0 cached)"
         );
-        assert_eq!(summary_line(None, &a), format!("sweep {}: none yet", &a[..9]));
+        assert_eq!(
+            summary_line(None, &a),
+            format!("sweep {}: none yet", &a[..9])
+        );
     }
     #[test]
     fn result_names_and_identity_rules_are_bounded() {
         let dir = PathBuf::from("sweeps");
         let commit = "f".repeat(40);
-        assert_eq!(result_file(&dir, &commit, "all"), dir.join(format!("{commit}.json")));
+        assert_eq!(
+            result_file(&dir, &commit, "all"),
+            dir.join(format!("{commit}.json"))
+        );
         assert_eq!(
             result_file(&dir, &commit, "release-slides"),
             dir.join(format!("{commit}.release-slides.json"))
@@ -386,7 +408,9 @@ mod tests {
         )
         .unwrap();
         assert!(is_green(&dir, &sha, Some("slides")).unwrap());
-        assert!(crate::check_runner::sweep::read_result(&dir, &sha, "all").unwrap().is_none());
+        assert!(crate::check_runner::sweep::read_result(&dir, &sha, "all")
+            .unwrap()
+            .is_none());
         fs::remove_dir_all(&dir).unwrap();
     }
     #[test]

@@ -19,7 +19,9 @@ fn pure_source() -> io::Result<String> {
         .map(|byte| format!("{byte:02x}"))
         .collect::<String>();
     if hash != PIN {
-        return Err(invalid("original sweep authority changed; review the lock oracle before updating the pin"));
+        return Err(invalid(
+            "original sweep authority changed; review the lock oracle before updating the pin",
+        ));
     }
     Ok(normalized)
 }
@@ -29,7 +31,9 @@ fn module_source(source: &str) -> io::Result<String> {
         .find("/** One sweep at a time")
         .ok_or_else(|| invalid("missing original lock helper"))?;
     let end = source
-        .find("// ---------------------------------------------------------------- running the check")
+        .find(
+            "// ---------------------------------------------------------------- running the check",
+        )
         .ok_or_else(|| invalid("missing end of original lock helper"))?;
     Ok(format!("{}\nexport {{lock}};\n", &source[start..end]))
 }
@@ -51,10 +55,8 @@ fn chrome_original_sweep_lock_decisions_match_native_reader() {
     let mut page = browser.page().unwrap();
     let mut failures = Vec::new();
     for (index, case) in cases.as_array().unwrap().iter().enumerate() {
-        let root = env::temp_dir().join(format!(
-            "bentoo-lock-oracle-{}-{index}",
-            std::process::id()
-        ));
+        let root =
+            env::temp_dir().join(format!("bentoo-lock-oracle-{}-{index}", std::process::id()));
         fs::create_dir_all(&root).unwrap();
         let lock = root.join("main.lock");
         let pid_file = lock.join("pid");
@@ -75,7 +77,10 @@ fn chrome_original_sweep_lock_decisions_match_native_reader() {
 
         let mut files = serde_json::Map::new();
         if let Some(text) = case["pid"].as_str() {
-            files.insert(pid_file.to_string_lossy().into_owned(), Value::String(text.to_owned()));
+            files.insert(
+                pid_file.to_string_lossy().into_owned(),
+                Value::String(text.to_owned()),
+            );
         }
         let dirs = if case["lock"].as_bool().unwrap() {
             json!([root.to_string_lossy(), lock.to_string_lossy()])

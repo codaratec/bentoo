@@ -17,14 +17,18 @@ fn invalid(message: impl std::fmt::Display) -> io::Error {
 
 fn sha(value: &str) -> io::Result<()> {
     if !matches!(value.len(), 40 | 64) || !value.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return Err(invalid("sweep-since-green-plan needs full 40 or 64 hex object IDs"));
+        return Err(invalid(
+            "sweep-since-green-plan needs full 40 or 64 hex object IDs",
+        ));
     }
     Ok(())
 }
 
 fn commit_list(value: &str) -> io::Result<Vec<String>> {
     if value.is_empty() || value.len() > 64 * 1024 {
-        return Err(invalid("--commits must be a bounded comma-separated SHA list"));
+        return Err(invalid(
+            "--commits must be a bounded comma-separated SHA list",
+        ));
     }
     let list = value
         .split(',')
@@ -257,7 +261,12 @@ mod tests {
         let target = commit('f', 0);
         let bad = |values: &[&str]| run(&arguments(values)).unwrap() == 2;
         assert!(bad(&["sweep-since-green-plan"]));
-        assert!(bad(&["sweep-since-green-plan", "short", "--commits", &target]));
+        assert!(bad(&[
+            "sweep-since-green-plan",
+            "short",
+            "--commits",
+            &target
+        ]));
         assert!(bad(&["sweep-since-green-plan", &target]));
         assert!(bad(&["sweep-since-green-plan", &target, "--commits"]));
         assert!(bad(&[

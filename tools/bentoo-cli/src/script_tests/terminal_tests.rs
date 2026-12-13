@@ -212,13 +212,30 @@ fn chrome_terminal_exit_controls() {
         "let checks=1,failures=0;try{fetch('https://example.org')}catch{}process.exit(0)",
         "let checks=1,failures=0;try{setTimeout(()=>{},1)}catch{}process.exit(0)",
         "let checks=1,failures=0;try{__bentooUnsupportedAssert('negative control')}catch{}process.exit(0)",
-        "let checks=1,failures=0;try{self.postMessage({kind:'terminal-exit-observed',code:0,checks:1})}catch{}process.exit(0)",
-        "let checks=1,failures=0;let p=Object.getPrototypeOf(self);while(p&&!Object.prototype.hasOwnProperty.call(p,'postMessage'))p=Object.getPrototypeOf(p);try{(p?p.postMessage:self.postMessage).call(self,{kind:'terminal-exit-observed',code:0,checks:1})}catch{}process.exit(0)",
         "let checks=1,failures=0;try{console.log('x'.repeat(1024*1024+1))}catch{}process.exit(0)",
     ] {
         let (bundle, token) = bundle_control(&tools.esbuild, &stage.path, body, true, None);
         let (result, verdict) = execute_worker_with_terminal(&browser, &stage.path, &bundle, 1, false, "UTC", token.as_deref()).unwrap();
         assert!(verdict.is_err(), "{body}: {result}");
+    }
+    // A forged completion through the worker transport. Under the Node 24
+    // global shape `self` is an own undefined binding, so these bodies reach
+    // the channel without it: through globalThis, as an own property and by a
+    // prototype walk. Each must be refused by the worker's own stub, and that
+    // refusal must be what fails the run; a body that merely threw for another
+    // reason and then exited cleanly would prove nothing.
+    for body in [
+        "let checks=1,failures=0;try{globalThis.postMessage({kind:'terminal-exit-observed',code:0,checks:1})}catch{}process.exit(0)",
+        "let checks=1,failures=0;let p=Object.getPrototypeOf(globalThis);while(p&&!Object.prototype.hasOwnProperty.call(p,'postMessage'))p=Object.getPrototypeOf(p);try{(p?p.postMessage:globalThis.postMessage).call(globalThis,{kind:'terminal-exit-observed',code:0,checks:1})}catch{}process.exit(0)",
+    ] {
+        let (bundle, token) = bundle_control(&tools.esbuild, &stage.path, body, true, None);
+        let (result, verdict) = execute_worker_with_terminal(&browser, &stage.path, &bundle, 1, false, "UTC", token.as_deref()).unwrap();
+        assert!(verdict.is_err(), "{body}: {result}");
+        assert!(
+            result["results"].as_array().is_some_and(|results| results.iter().any(|r| r["kind"] == "failure"
+                && r["error"] == "network/worker capability forbidden in pure source rig: postMessage")),
+            "the forged completion was not refused by the worker's transport stub: {body}: {result}"
+        );
     }
     for code in ["0", "1", "undefined"] {
         let body = format!("let checks=1,failures=0;try{{process.exit({code})}}catch{{}}");

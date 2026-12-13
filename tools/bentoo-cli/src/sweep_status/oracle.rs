@@ -21,7 +21,9 @@ fn pure_source() -> io::Result<String> {
         .map(|byte| format!("{byte:02x}"))
         .collect::<String>();
     if hash != PIN {
-        return Err(invalid("original sweep authority changed; review pure helpers before updating the pin"));
+        return Err(invalid(
+            "original sweep authority changed; review pure helpers before updating the pin",
+        ));
     }
     let start = normalized
         .find("/** A result's file:")
@@ -92,14 +94,25 @@ return {cases}.map(c=>({{
     let actual = page.evaluate(&expression).unwrap();
     let mut assertions = 0usize;
     let mut failures = Vec::new();
-    for (case, expected) in cases.as_array().unwrap().iter().zip(actual.as_array().unwrap()) {
+    for (case, expected) in cases
+        .as_array()
+        .unwrap()
+        .iter()
+        .zip(actual.as_array().unwrap())
+    {
         let commit = case["sha"].as_str().unwrap();
         let app = case["app"].as_str();
         let run_scope = case["scope"].as_str().unwrap();
         let native_receipt = read_receipt(&dir, commit, run_scope).unwrap();
         let mut native = vec![
             ("green", json!(is_green(&dir, commit, app).unwrap())),
-            ("file", json!(result_file(&dir, commit, run_scope).file_name().unwrap().to_string_lossy())),
+            (
+                "file",
+                json!(result_file(&dir, commit, run_scope)
+                    .file_name()
+                    .unwrap()
+                    .to_string_lossy()),
+            ),
         ];
         // The original `--status` branch has its own "none yet" line; the
         // extracted pure `summaryLine(null)` stays "sweep: none" and is not
@@ -110,7 +123,10 @@ return {cases}.map(c=>({{
         for (field, value) in native {
             assertions += 1;
             if value != expected[field] {
-                failures.push(format!("{commit}/{field}: native {value} != original {}", expected[field]));
+                failures.push(format!(
+                    "{commit}/{field}: native {value} != original {}",
+                    expected[field]
+                ));
             }
         }
     }

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 //! Explicit serialized integration check over an owned, already built checkout.
 //! No Node runner. All temporary source edits are checked before restoration.
+//! The probed app is built first, with the executable under test: every receipt
+//! covers the whole native tool cache, and a later job step can add to it.
 use std::{
     fs, io,
     path::{Path, PathBuf},
@@ -59,6 +61,20 @@ fn stale_frontend_and_stale_builder_never_pass_current_checks() {
     let bin = PathBuf::from(
         std::env::var_os("BENTOO_CHECK_BIN")
             .expect("exact executable that built the receipt required"),
+    );
+    // The job builds every app once. A step after that can install a locked
+    // package on its first use (the QR page's), and that package is a build
+    // input of every app, so the earlier receipts report them stale. The
+    // control starts from an artifact that is fresh at this point of the job.
+    let built = Command::new(&bin)
+        .args(["build", "--app", "spaces", "--root"])
+        .arg(&root)
+        .output()
+        .expect("execute native build");
+    assert!(
+        built.status.success(),
+        "spaces must build before the freshness control: {}",
+        String::from_utf8_lossy(&built.stderr)
     );
     assert!(
         check(&bin, &root).status.success(),

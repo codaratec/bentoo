@@ -51,7 +51,9 @@ fn check_json(value: &str) -> io::Result<Value> {
     let meta = fs::symlink_metadata(&path)
         .map_err(|error| invalid(format!("sweep-result-plan cannot read check JSON: {error}")))?;
     if meta.file_type().is_symlink() || !meta.is_file() || meta.len() > MAX_CHECK_JSON {
-        return Err(invalid("sweep-result-plan needs a bounded regular check JSON file"));
+        return Err(invalid(
+            "sweep-result-plan needs a bounded regular check JSON file",
+        ));
     }
     serde_json::from_slice(&fs::read(&path)?)
         .map_err(|error| invalid(format!("invalid check JSON: {error}")))
@@ -404,7 +406,10 @@ mod tests {
         ]);
         let built = build(&args).unwrap();
         assert_eq!(built.value["receipt"]["failures"][0]["id"], "check");
-        assert_eq!(built.value["receipt"]["failures"][0]["label"], "check.mjs exit 3");
+        assert_eq!(
+            built.value["receipt"]["failures"][0]["label"],
+            "check.mjs exit 3"
+        );
         fs::remove_dir_all(&dir).unwrap();
     }
 
@@ -420,7 +425,12 @@ mod tests {
         };
         assert!(bad(&["--nope"]));
         assert!(bad(&["--sha", "abc"]));
-        assert!(bad(&["--sha", "a".repeat(40).as_str(), "--sha", "b".repeat(40).as_str()]));
+        assert!(bad(&[
+            "--sha",
+            "a".repeat(40).as_str(),
+            "--sha",
+            "b".repeat(40).as_str()
+        ]));
         assert!(bad(&["--release", "unknown"]));
         assert!(bad(&["--code", "256"]));
         assert!(bad(&["--seconds", "-1"]));

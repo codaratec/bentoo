@@ -4,7 +4,11 @@
 //! creating, writing or removing anything, probing real processes, running a
 //! check, or granting release eligibility.
 use serde_json::{json, Value};
-use std::{collections::BTreeSet, env, fs, io, path::{Path, PathBuf}};
+use std::{
+    collections::BTreeSet,
+    env, fs, io,
+    path::{Path, PathBuf},
+};
 
 const MAX_PID: u64 = 1024 * 1024;
 const USAGE: &str = "bentoo sweep-lock-status <name> [--worktrees DIR] [--alive PID,...] [--contended] [--json]\n  Advisory decision of the original sweep lock (never takes or removes a lock).\n  Exit: 0 would acquire, 1 busy/blocked, 2 invalid arguments.";
@@ -35,10 +39,7 @@ fn worktrees_dir(flag: Option<&str>) -> io::Result<PathBuf> {
         return Ok(PathBuf::from(value));
     }
     let sweeps = crate::sweep_status::default_sweeps_dir()?;
-    Ok(sweeps
-        .parent()
-        .unwrap_or(&sweeps)
-        .join("wt"))
+    Ok(sweeps.parent().unwrap_or(&sweeps).join("wt"))
 }
 
 fn alive_list(value: &str) -> io::Result<BTreeSet<i64>> {
@@ -47,9 +48,15 @@ fn alive_list(value: &str) -> io::Result<BTreeSet<i64>> {
         return Ok(out);
     }
     if value.len() > 64 * 1024 {
-        return Err(invalid("--alive must be a bounded comma-separated PID list"));
+        return Err(invalid(
+            "--alive must be a bounded comma-separated PID list",
+        ));
     }
-    for item in value.split(',').map(str::trim).filter(|item| !item.is_empty()) {
+    for item in value
+        .split(',')
+        .map(str::trim)
+        .filter(|item| !item.is_empty())
+    {
         let pid = item
             .parse::<i64>()
             .map_err(|_| invalid("--alive needs integer process IDs"))?;
@@ -142,7 +149,13 @@ fn decide(
     };
     if !meta.is_dir() {
         return Ok(if contended {
-            decision(false, "blocked", 2, 0, Some(format!("sweep: could not lock {}", lock.display())))
+            decision(
+                false,
+                "blocked",
+                2,
+                0,
+                Some(format!("sweep: could not lock {}", lock.display())),
+            )
         } else {
             decision(true, "takeover", 2, 0, None)
         });
@@ -218,10 +231,7 @@ fn build(args: &[String]) -> io::Result<Built> {
     }
 
     let worktrees = worktrees_dir(worktrees_flag)?;
-    let alive = alive_flag
-        .map(alive_list)
-        .transpose()?
-        .unwrap_or_default();
+    let alive = alive_flag.map(alive_list).transpose()?.unwrap_or_default();
     let result = decide(&worktrees, name, &alive, contended)?;
     let summary = match &result.error {
         Some(error) => error.clone(),

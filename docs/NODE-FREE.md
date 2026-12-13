@@ -72,7 +72,7 @@ tools/bentoo-cli/target/release/bentoo convert --out local-converter
 | `check` | Current runtimes/catalogs, semantic typechecks, native shell/splice checks and inspection of the actual packed JS for one own WASM and no other app's dormant payload. |
 | `test-runtime` | Actual Wasmi ABI/history checks, 2,000 floating-point patterns, 250 view fixtures, eight app boundaries and all 32 packaged isolation negative controls. |
 | `test-scripts` | 119 unchanged default source rigs with 88,492 original checks, plus three explicit original CI convergence variants with 46,452 checks and authenticated complete seed/step/actor evidence. Real timezone matrices and independent failure controls remain available. Two reviewed rigs run with the Node event-loop profile. |
-| `test-source-files` | Two hundred fourteen complete source-based rigs, bounded actual file/directory snapshots, original per-module URLs/filenames, an explicitly admitted root CWD and authenticated read/context evidence. Two body-seal filename expectations follow the bentoo rename and one `sync-spaces` entry re-export is stripped from the reviewed execution copy; both adjustments are reported explicitly. Measured assertions are recorded below. |
+| `test-source-files` | Two hundred thirty-seven complete source-based rigs, bounded actual file/directory snapshots, original per-module URLs/filenames, an explicitly admitted root CWD and authenticated read/context evidence. Twenty rigs run under the reviewed Node event-loop profile and the worker presents the original Node 24 global shape; two body-seal filename expectations follow the bentoo rename and one `sync-spaces` entry re-export is stripped from the reviewed execution copy; all adjustments are reported explicitly. Measured assertions are recorded below. |
 | `model-keys` | Rust TypeScript AST generation/check of the original slides property table; fresh review copies and retained explicit output writes. |
 | `display-table` | Pure Rust Unicode 17 identity refusal-table generation/check from pinned official data; kernel and desktop outputs, fresh review workspaces and retained explicit writes. |
 | `rust-tests --suite NAME` | 39 exact individual CLI-package Cargo test contracts over sealed native executable bodies, full inventories and per-test results. Includes native development, directory configuration/lever and guestbook archive/reseed contracts; whole-step and release credit remain excluded. |
@@ -2616,3 +2616,176 @@ native equivalents with `complete: false`, 831 legacy command lines, 107
 JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
 declarations and 21 declared-native declarations. `node-audit --strict` still
 exits 1. No GitHub workflow, release, signing key or publication was touched.
+
+## Two parallel migration lines united on main — 2026-12-13
+
+`d39a3a2b`, the merge that brought `zcode/native-migration20` into main, took
+the branch side of every textual conflict. Both lines had branched from
+`d64b2b30` (migration 42) and had each numbered their next two tables 43 and 44
+with different rigs, so the merged `registry.rs` carried the branch's two
+tables and none of main's later ones. On that main the crate did not compile:
+`script_tests::WorkerAudit` had gained `reviewed_skip_note` on main (migration
+45) while the one source-file initializer still had the branch's shape. Main's
+migration 45–50 tables were present as files but declared by no module, so
+their eighteen rigs ran nowhere and `node-audit` listed 358 native equivalents
+instead of the union's 376. `cargo fmt --check` and strict all-target Clippy
+were red at the same commit.
+
+The union keeps both lines. Every conflicted file carries both sides: the
+registry and driver (both byte bridges, the jsdom and crypto stand-ins, the
+reviewed skip note), the worker controls and the count assertions of the
+earlier migration tests. The main line keeps its numbers 43–50, so its
+approval-prefix pins and the decision log stay exact; the branch line's two
+tables are appended as migration 51 (`convert/media`, `slides-font-weight`,
+with its buffer bridge) and 52 (`anim-elements`). `spaces-undo` is now listed
+by both drivers, as 84 rigs already were. No rig, pin or measured minimum was
+dropped or changed.
+
+Two `#[ignore]` Chrome controls on the main line were already red and are fixed
+here, each to its own intent:
+
+- `chrome_terminal_exit_controls`: since migration 43 the worker ends with the
+  Node 24 global shape, where `self` is undefined. Its two bodies that forged a
+  completion through `self.postMessage` no longer reached the transport; the
+  rig threw privately and exited 0. They now reach it through `globalThis` (as
+  an own property, and by a prototype walk) and must fail with the worker's own
+  `postMessage` refusal.
+- `pinned_process_contract_is_ast_checked_not_string_grep`: migrations 45, 46
+  and 49 each added a reviewed shape without extending the contract:
+  `process.versions.unicode` (statements), `process.argv.includes('--mutate')`
+  (audience-embed, audience-projection) and `form-rust-runtime`, which never
+  calls `process.exit`. Each is admitted by its exact compiled shape with
+  positive and negative AST controls, and a rig with the empty final suffix is
+  pinned to exit nowhere. An independent esbuild pass over every registered
+  entry found no read outside these shapes and the existing per-rig CWD.
+
+`cargo fmt --check` and strict all-target Clippy (`--all-targets -Dwarnings`)
+are green under the CI toolchain, Rust 1.100.0: the crate was normalized with
+its edition-2021 formatter, and six test-code Clippy lints are fixed. Files
+outside the repair changed by formatting only.
+
+### The native CI job, run locally in order
+
+The hosted job had one run, which stopped at its sixth step because main did
+not compile. The job was mirrored on this Windows machine: every step of
+`.github/workflows/ci.yml` in order, each body run as the hosted job runs it
+(`set -eo pipefail`, Rust 1.100.0, the job's environment, one build job), with
+only the executable name and the log path changed. Of 70 steps, 64 ran here:
+63 are green and one is red, the packaged-extension step, on the listing race
+described below. Six did not run and are not counted as passed: the four
+hosted-runner setup steps (checkout, toolchain install, the two Node-denial
+fixture steps) and the two Linux-only steps (the rsync site mirror and the
+Nginx runtime). The mirror took 3,509 s.
+
+It took three runs to get a result worth recording. The first ran each step's
+lines without `-e`, so its fifth step was recorded green while its Clippy line
+had failed. The second started from a tree the first had rewritten. The third
+started from the committed bytes of the eight generated runtime files.
+
+What was red, and what was done:
+
+- **Deck-check (step 47).** `default_root()` is spelled
+  `<crate>/../..` unless the working directory is the repository, and the
+  verified reader refuses `..` by spelling. `bentoo deck-check` therefore
+  failed with `relative components in native file path` from any other
+  directory, even with `--shell`, and three of its Chrome controls with it.
+  `deck_check::run` now resolves the root as `--root` does, the controls use
+  the same root, and two controls were added: the entry refuses a root that
+  cannot be resolved, and it drives the entry with the unresolved default. In
+  the clean mirror the five controls pass.
+- **Home library frame (step 50).** The three frozen files of
+  `home/web/fixtures/slides-1.3.0/` were CRLF in this working copy: the
+  committed shell hashes to the README's pin, the working copy did not, so the
+  home page answered `no held history matches`. Restored from the index, which
+  changed no tracked content. In the clean mirror the six tests pass.
+- **Stale frontend control (step 67).** Every build receipt covers the whole
+  native tool cache. The QR page's step installs `qrcode` and twenty-eight
+  packages on first use, after the apps were built, so in a clean checkout
+  every receipt was stale when the control asserted "fresh native artifact
+  must pass". The control now builds the app it probes before its first
+  check. Its negative controls (an edited app source, an edited CLI source)
+  are unchanged. In the clean mirror it passes.
+- **Packaged extension in Edge (step 58).** Two different failures. The
+  control itself fails under this agent session only: the session carries
+  `__COMPAT_LAYER=DetectorsAppHealth` in every process, Edge exits at once and
+  starts a replacement the launcher does not own, and the launcher reports
+  `Chrome exited before exposing its DevTools port`. With the variable unset
+  the control passes (17.9 s) and leaves no process behind. The step's first
+  line then failed in the clean mirror on the listing race: `cargo test
+  -- --list | grep -Fqx` loses the writer to a closed pipe once the reader has
+  its match. The listing is now written to `$RUNNER_TEMP` and read from
+  there. No launcher code was changed; the relaunch case is open.
+
+The complete mirror was not re-run after these changes and after migration 53.
+The gates those changes touch were re-run: format, strict Clippy, the unit
+suite, the capability controls under `--include-ignored`, both drivers and
+`node-audit` (results in the migration 53 section). The Linux-only steps have
+never run here.
+
+The eight `src/runtime-bytes.generated.ts` files deserve an owner's decision.
+They are reproduced byte for byte by Rust 1.95.0 (measured in an isolated
+copy, all eight). Rust 1.100.0, which the job pins, produces eight different
+binaries, and `build --all` rewrites the files; the 24 unit tests that pin
+sources fail on that tree until the files are restored (24 fail with the
+rewritten files, 24 pass after). The workflow already runs the reviewed
+source-file graph before the build for this reason, and nothing after the
+build re-checks those pins, so the job is green; but everything the job
+builds and tests after step 19 carries runtimes that are not the committed
+bytes. Either the compiler of the runtime build is pinned, or its bytes stop
+being pinned.
+
+## Migration 53: link, the session rigs and docstore — 2026-12-13
+
+Five unchanged source-file rigs were admitted, each measured by the native
+driver alone (no original Node trace was taken): the rig was read, its import
+closure was bundled with the pinned native esbuild to find the modules to
+stage and pin, and the driver ran it to its own success summary, with the same
+count in three runs.
+
+| rig | assertions | modules pinned | what it rides |
+| --- | --- | --- | --- |
+| `link` | 443 | 8 | the byte-object bridge (`Buffer.from`, hex); reads `kernel/fixtures/identity-v1.json` |
+| `sync-show` | 28 | 26 | the TypeScript resolve hook, real timers |
+| `sync-snapshot-collab` | 24 | 26 | the hook, real timers, the byte-object bridge (base64url); reads the pinned kernel session source |
+| `sync-spaces-session` | 79 | 40 | the hook, real timers |
+| `docstore` | 43 | 12 | the hook, real timers, its own in-memory `localStorage`/`indexedDB` |
+
+No capability was added and no stand-in changed. The four session rigs join
+the reviewed Node event-loop profile (twenty rigs now) and the resolve-hook
+contract; `link` and `sync-snapshot-collab` join the byte-object bridge. This
+is the first time the hook, the timers and the byte bridge were combined in
+one rig.
+
+`test-source-files --all` runs 237 unchanged source-file rigs with
+28,955 checks; `test-scripts --all` runs 119 rigs with 88,492 checks. The
+main unit suite under the CI toolchain: 1008 passed, 0 failed, 94 ignored.
+Under `--include-ignored`, the source-file capability controls pass (163
+passed, 0 failed) and the script driver's controls pass (34 passed, 0
+failed).
+
+`node-audit --json` lists 381 native equivalents (296 distinct files; 85 rigs are listed by both source drivers), 831 legacy command lines, 107 JavaScript actions and 614 registered rigs.
+
+Tried and not admitted: `form-box` (its helper imports `webcrypto` from
+`node:crypto`), `sync-inbound-docfields` (`process.on('uncaughtException')`),
+`sync-session` (`fetch`, base64), `sync-keyproof` (a WebSocket transport),
+`type-compare` (lists a built shell directory), `type-share` (computed reads,
+a directory listing), `type-embed` (an exit call from a non-terminal shape).
+
+### What remains
+
+338 of the 614 registered rigs have no native run: 147 browser
+rigs and 191 others by the tag screen. By source text, 168 import
+Playwright and 170 do not. A static screen of those 170 (approximate: it
+follows builtin imports, not what runs) finds 82 that start a process, 43 of
+them Node itself; 77 that reach a file or directory write and 74 that call
+`os.tmpdir()`; and 77 that start no process, write no file and never ask for
+a temp directory — the next pool. Inside them: 41 schedule timers, 27 build a
+file URL, 21 register loader hooks (`module.register` or `registerHooks`),
+17 use `node:assert/strict`, 17 call `createHash`, 14 reach signing or
+memory-hard crypto, 8 open an HTTP server, and 7 each reach `node:vm`,
+`node:async_hooks` or `node:zlib`. The browser rigs import Playwright
+through `process.env.PLAYWRIGHT_MODULE || 'playwright'`, so a reviewed
+stand-in has a seam to take without touching them. Still unfinished: those
+rigs, the release/site/host orchestration, the legacy CI lists (831 command
+lines) and the 107 JavaScript actions. `node-audit --strict` still exits 1.
+No release, signing key or publication was touched.

@@ -4,7 +4,7 @@
 //! editor with trusted Chrome/CDP mouse and key events, without Playwright or
 //! a JavaScript host process.
 use crate::browser::{Browser, Page};
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::{fs, io, path::Path, thread, time::Duration};
 

@@ -17,8 +17,10 @@ mod migration17_bytes;
 mod migration18_observer;
 #[path = "source_file_tests/migration19_relay.rs"]
 mod migration19_relay;
-#[path = "source_file_tests/migration43_buffer.rs"]
-mod migration43_buffer;
+#[path = "source_file_tests/migration48_bytes.rs"]
+mod migration48_bytes;
+#[path = "source_file_tests/migration51_buffer.rs"]
+mod migration51_buffer;
 mod registry;
 mod snapshot;
 #[cfg(test)]
@@ -106,9 +108,8 @@ impl Capability {
         let context = serde_json::to_string(&self.context).map_err(invalid)?;
         // One pass over the authored template. Inserted source bytes and root
         // names may themselves contain marker text and must never be rescanned.
-        let markers =
-            regex::Regex::new("__WINDOWS__|__BINARY_FS__|__KEY_JSON__|__TABLE__|__CWD__")
-                .map_err(invalid)?;
+        let markers = regex::Regex::new("__WINDOWS__|__BINARY_FS__|__KEY_JSON__|__TABLE__|__CWD__")
+            .map_err(invalid)?;
         Ok(markers
             .replace_all(
                 include_str!("source_file_tests/adapter.js"),
@@ -268,6 +269,8 @@ fn bundle_configured(
             assertions,
             ts: None,
             assert_default: false,
+            jsdom: false,
+            crypto: false,
             buffer_module: false,
         },
     )
@@ -278,6 +281,14 @@ struct BundleHooks<'a> {
     assertions: Option<&'a migration16_assertions::Contract>,
     ts: Option<&'a ts_hooks::Contract>,
     assert_default: bool,
+    /// The optional-jsdom refusal stand-in: `jsdom` resolves to a module whose
+    /// import rejects, so a rig's own try/catch takes the same no-jsdom branch
+    /// it takes under Node without the package installed.
+    jsdom: bool,
+    /// The reviewed crypto stand-in: `node:crypto` resolves to a module whose
+    /// createHash admits only sha256 over the byte bridge installed by the
+    /// bytes bootstrap.
+    crypto: bool,
     buffer_module: bool,
 }
 fn bundle_with_hooks(
@@ -292,6 +303,8 @@ fn bundle_with_hooks(
         assertions,
         ts,
         assert_default,
+        jsdom,
+        crypto,
         buffer_module,
     } = hooks;
     let output = stage.join("bundle.js");
@@ -319,6 +332,18 @@ fn bundle_with_hooks(
         command.arg(format!(
             "--alias:node:buffer={}",
             stage.join("capabilities/buffer.mjs").display()
+        ));
+    }
+    if jsdom {
+        command.arg(format!(
+            "--alias:jsdom={}",
+            stage.join("capabilities/jsdom.mjs").display()
+        ));
+    }
+    if crypto {
+        command.arg(format!(
+            "--alias:node:crypto={}",
+            stage.join("capabilities/crypto.mjs").display()
         ));
     }
     if css.is_some() {
@@ -699,11 +724,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             "UTF-8 buffer and assertion bridges have no combined buffer profile",
         ));
     }
-    if !binary_reads.is_empty()
-        && binary_reads
-            .iter()
-            .any(|path| !rig.reads.contains(path))
-    {
+    if !binary_reads.is_empty() && binary_reads.iter().any(|path| !rig.reads.contains(path)) {
         return Err(invalid("binary read outside the reviewed read set"));
     }
     let css = css_hooks::Contract::capture(snapshot, rig)?;
@@ -721,7 +742,8 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
     )?)?;
     let assertions = migration16_assertions::Contract::capture(rig, source, &capability.key)?;
     let signature_bytes = migration17_bytes::Contract::capture(rig, snapshot, &capability.key)?;
-    let byte_contract = migration43_buffer::Contract::capture(rig, snapshot, &capability.key)?;
+    let byte_object = migration48_bytes::Contract::capture(rig, &capability.key)?;
+    let byte_contract = migration51_buffer::Contract::capture(rig, snapshot, &capability.key)?;
     if byte_contract.is_some() && (signature_bytes.is_some() || assertions.is_some()) {
         return Err(invalid(
             "signature-byte and assertion profiles have no combined buffer contract",
@@ -731,6 +753,9 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
     let relay = migration19_relay::Contract::capture(rig, snapshot, &capability.key)?;
     if let Some(byte_contract) = &byte_contract {
         capability.bootstrap.push_str(&byte_contract.bootstrap);
+    }
+    if let Some(bytes) = &byte_object {
+        capability.bootstrap.push_str(&bytes.bootstrap);
     }
     if let Some(relay) = &relay {
         capability.bootstrap.push_str(&relay.bootstrap);
@@ -771,13 +796,32 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
     }
     for (name, exports) in [
         ("fs", migration14_caps::fs_exports(default_namespace)),
-        ("path", "join, dirname"),
+        ("path", "join, dirname, resolve"),
         ("url", "fileURLToPath"),
     ] {
         write(
             &stage.path,
             &format!("capabilities/{name}.mjs"),
             &format!("export {{ {exports} }} from './core.mjs';"),
+            &mut allowed,
+        )?;
+    }
+    if registry::jsdom_refusal(rig) {
+        write(
+            &stage.path,
+            "capabilities/jsdom.mjs",
+            include_str!("source_file_tests/jsdom_refusal.js"),
+            &mut allowed,
+        )?;
+    }
+    if registry::byte_object(rig) {
+        write(
+            &stage.path,
+            "capabilities/crypto.mjs",
+            &include_str!("source_file_tests/migration48_hash.js")
+                .replace("__CRYPTO_AUDIT_KEY__", &json!(capability.key).to_string())
+                .replace("__PROFILE__", &json!(rig.name).to_string())
+                .replace("__LIMIT__", "1048576"),
             &mut allowed,
         )?;
     }
@@ -896,6 +940,8 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         script_tests::source_entry_with_named_counters(source, profile, token.as_deref())?
     } else if let Some((checks, bad)) = registry::counter_names(rig) {
         script_tests::source_entry_with_counter_names(source, checks, bad, token.as_deref())?
+    } else if registry::checks_only(rig) {
+        script_tests::source_entry(source, false, token.as_deref())?
     } else {
         script_tests::source_entry(source, true, token.as_deref())?
     };
@@ -918,6 +964,8 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             assertions: assertions.as_ref(),
             ts: ts.as_ref(),
             assert_default: assert_module,
+            jsdom: registry::jsdom_refusal(rig),
+            crypto: registry::byte_object(rig),
             buffer_module: byte_buffer,
         },
     )?;
@@ -925,6 +973,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         terminal_token: token.as_deref(),
         trusted_bootstrap: &capability.bootstrap,
         audit_token: Some(&capability.key),
+        reviewed_skip_note: registry::reviewed_skip_note(rig),
     };
     let (result, verdict) = match registry::event_loop(rig) {
         Some(idle_ms) => script_tests::execute_worker_with_event_loop(
@@ -961,6 +1010,9 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             } else if let Some(contract) = &signature_bytes {
                 reads_only = contract.validate(&result)?;
                 &reads_only
+            } else if let Some(contract) = &byte_object {
+                reads_only = contract.validate(&result)?;
+                &reads_only
             } else if let Some(contract) = &byte_contract {
                 reads_only = contract.validate(&result)?;
                 &reads_only
@@ -987,7 +1039,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         .map(|e| e.to_string());
     let canonical_stage = stage.path.canonicalize()?;
     Ok(
-        json!({"test":rig.name,"source":source_name,"source_sha256":snapshot.files[&source_name].sha256,"normalized_approval_sha256":rig.pin,"source_adjustment":registry::source_adjustment(rig),"original_assertions":result["results"][0]["checks"],"timezone":"UTC","terminal_success_exit":rig.terminal,"counter_contract":registry::counter_contract(rig),"assertion_profile":assertions.as_ref().map(|c|json!({"id":c.name(),"source_call_sites":c.call_sites})),"assert_module":assert_module,"signature_bytes":signature_bytes.as_ref().map(migration17_bytes::Contract::evidence),"byte_buffer":byte_contract.as_ref().map(migration43_buffer::Contract::evidence),"source_helper_observer":const_helper.as_ref().map(migration18_observer::Contract::evidence),"relay_helper_observer":relay.as_ref().map(migration19_relay::Contract::evidence),"utf8_buffer":utf8_buffer,"inputs":snapshot.files,"directory_inputs":snapshot.directories,"declared_missing_inputs":missing,"transformed_inputs":allowed.iter().map(|(p,h)|(p.strip_prefix(&canonical_stage).unwrap_or(p).to_string_lossy().into_owned(),h)).collect::<BTreeMap<_,_>>(),"result":result,"error":error}),
+        json!({"test":rig.name,"source":source_name,"source_sha256":snapshot.files[&source_name].sha256,"normalized_approval_sha256":rig.pin,"source_adjustment":registry::source_adjustment(rig),"original_assertions":result["results"][0]["checks"],"timezone":"UTC","terminal_success_exit":rig.terminal,"counter_contract":registry::counter_contract(rig),"assertion_profile":assertions.as_ref().map(|c|json!({"id":c.name(),"source_call_sites":c.call_sites})),"assert_module":assert_module,"signature_bytes":signature_bytes.as_ref().map(migration17_bytes::Contract::evidence),"byte_object":byte_object.as_ref().map(migration48_bytes::Contract::evidence),"byte_buffer":byte_contract.as_ref().map(migration51_buffer::Contract::evidence),"source_helper_observer":const_helper.as_ref().map(migration18_observer::Contract::evidence),"relay_helper_observer":relay.as_ref().map(migration19_relay::Contract::evidence),"utf8_buffer":utf8_buffer,"inputs":snapshot.files,"directory_inputs":snapshot.directories,"declared_missing_inputs":missing,"transformed_inputs":allowed.iter().map(|(p,h)|(p.strip_prefix(&canonical_stage).unwrap_or(p).to_string_lossy().into_owned(),h)).collect::<BTreeMap<_,_>>(),"result":result,"error":error}),
     )
 }
 pub fn run(args: &[String], default_root: &Path) -> io::Result<()> {

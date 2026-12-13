@@ -18,7 +18,9 @@ fn invalid(message: impl std::fmt::Display) -> io::Error {
 
 fn sha(value: &str) -> io::Result<()> {
     if !matches!(value.len(), 40 | 64) || !value.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return Err(invalid("sweep-worktree-plan commit must be a full object ID"));
+        return Err(invalid(
+            "sweep-worktree-plan commit must be a full object ID",
+        ));
     }
     Ok(())
 }
@@ -44,7 +46,9 @@ fn stamp(value: &str) -> io::Result<()> {
             .bytes()
             .any(|b| matches!(b, b'/' | b'\\' | b':' | b'.'))
     {
-        return Err(invalid("sweep-worktree-plan stamp must be a safe ISO-style token"));
+        return Err(invalid(
+            "sweep-worktree-plan stamp must be a safe ISO-style token",
+        ));
     }
     Ok(())
 }
@@ -90,9 +94,9 @@ fn result_file(sweeps: &Path, commit: &str, scope: &str) -> PathBuf {
 /// Never follows a symlink: an observed path that is one fails closed.
 fn observe_metadata(path: &Path) -> io::Result<Option<fs::Metadata>> {
     match fs::symlink_metadata(path) {
-        Ok(metadata) if metadata.file_type().is_symlink() => {
-            Err(invalid("sweep-worktree-plan refuses symlinks in observed paths"))
-        }
+        Ok(metadata) if metadata.file_type().is_symlink() => Err(invalid(
+            "sweep-worktree-plan refuses symlinks in observed paths",
+        )),
         Ok(metadata) => Ok(Some(metadata)),
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
         Err(error) => Err(error),
@@ -194,7 +198,10 @@ fn build(args: &[String]) -> io::Result<Built> {
     let mut release = Map::new();
     for app in crate::runtime::APPS {
         let scope = format!("release-{app}");
-        release.insert((*app).to_owned(), path_value(&result_file(&sweeps, commit, &scope)));
+        release.insert(
+            (*app).to_owned(),
+            path_value(&result_file(&sweeps, commit, &scope)),
+        );
     }
     let logs = stamp_flag.map(|value| {
         cache
@@ -254,10 +261,7 @@ pub fn run(args: &[String]) -> io::Result<u8> {
     match build(args) {
         Ok(built) => {
             if built.json {
-                println!(
-                    "{}",
-                    serde_json::to_string(&built.plan).map_err(invalid)?
-                );
+                println!("{}", serde_json::to_string(&built.plan).map_err(invalid)?);
             } else {
                 println!("{}", built.summary);
             }
@@ -356,7 +360,11 @@ mod tests {
         );
         assert_eq!(
             built.plan["logs"],
-            path_value(&cache.join("sweep-logs").join(format!("{}-{}", &commit[..12], stamp)))
+            path_value(
+                &cache
+                    .join("sweep-logs")
+                    .join(format!("{}-{}", &commit[..12], stamp))
+            )
         );
         assert_eq!(built.plan["observed"]["worktree_git_entry"], true);
         assert_eq!(built.plan["observed"]["lock_dir"], true);
@@ -368,21 +376,35 @@ mod tests {
     #[test]
     fn arguments_are_bounded_and_never_mutate_release_state() {
         let commit = "f".repeat(40);
-        let bad = |values: &[&str]| {
-            run(&arguments(values)).unwrap() == 2
-        };
+        let bad = |values: &[&str]| run(&arguments(values)).unwrap() == 2;
         assert!(bad(&["sweep-worktree-plan"]));
         assert!(bad(&["sweep-worktree-plan", "short"]));
         assert!(bad(&["sweep-worktree-plan", &commit, "--nope"]));
         assert!(bad(&["sweep-worktree-plan", &commit, "--name", "../x"]));
         assert!(bad(&["sweep-worktree-plan", &commit, "--name", "a/b"]));
-        assert!(bad(&["sweep-worktree-plan", &commit, "--name", "one", "--name", "two"]));
+        assert!(bad(&[
+            "sweep-worktree-plan",
+            &commit,
+            "--name",
+            "one",
+            "--name",
+            "two"
+        ]));
         assert!(bad(&["sweep-worktree-plan", &commit, "--stamp", "a/b"]));
         assert!(bad(&["sweep-worktree-plan", &commit, "--stamp", "a:b"]));
         assert!(bad(&["sweep-worktree-plan", &commit, "--cache"]));
-        assert!(bad(&["sweep-worktree-plan", &commit, "--worktrees", "a", "--worktrees", "b"]));
-        assert!(crate::check_runner::sweep::read_result(Path::new("unused"), &commit, "all")
-            .unwrap()
-            .is_none());
+        assert!(bad(&[
+            "sweep-worktree-plan",
+            &commit,
+            "--worktrees",
+            "a",
+            "--worktrees",
+            "b"
+        ]));
+        assert!(
+            crate::check_runner::sweep::read_result(Path::new("unused"), &commit, "all")
+                .unwrap()
+                .is_none()
+        );
     }
 }

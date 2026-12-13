@@ -20,7 +20,9 @@ fn pure_source() -> io::Result<String> {
         .map(|byte| format!("{byte:02x}"))
         .collect::<String>();
     if hash != PIN {
-        return Err(invalid("original sweep authority changed; review the receipt oracle before updating the pin"));
+        return Err(invalid(
+            "original sweep authority changed; review the receipt oracle before updating the pin",
+        ));
     }
     Ok(normalized)
 }
@@ -122,7 +124,12 @@ return {cases}.map(build);
     let mut page = browser.page().unwrap();
     let actual = page.evaluate(&expression).unwrap();
     let mut failures = Vec::new();
-    for (case, expected) in cases.as_array().unwrap().iter().zip(actual.as_array().unwrap()) {
+    for (case, expected) in cases
+        .as_array()
+        .unwrap()
+        .iter()
+        .zip(actual.as_array().unwrap())
+    {
         let params = Params {
             sha: case["sha"].as_str().unwrap().to_owned(),
             scope: case["scope"].as_str().unwrap().to_owned(),
@@ -158,10 +165,7 @@ return {cases}.map(build);
             if native[field] != original {
                 failures.push(format!(
                     "case {}/{}: native {} != original {}",
-                    params.scope,
-                    field,
-                    native[field],
-                    original
+                    params.scope, field, native[field], original
                 ));
             }
         }

@@ -11,7 +11,9 @@ use std::{fs, path::Path};
 const PIN: &str = "167c9508db420c131486dfb77cb59345af6664913af6a8014492f22a02dd6a78";
 
 fn commits(count: usize, digit: char) -> Vec<String> {
-    (0..count).map(|index| format!("{digit}{index:039}")).collect()
+    (0..count)
+        .map(|index| format!("{digit}{index:039}"))
+        .collect()
 }
 
 fn pure_source() -> io::Result<String> {
@@ -64,7 +66,12 @@ return Promise.all({cases}.map(c=>mod.bisect(c.commits, sha=>new Set(c.bad).has(
     let mut page = browser.page().unwrap();
     let actual = page.evaluate(&expression).unwrap();
     let mut failures = Vec::new();
-    for (case, expected) in cases.as_array().unwrap().iter().zip(actual.as_array().unwrap()) {
+    for (case, expected) in cases
+        .as_array()
+        .unwrap()
+        .iter()
+        .zip(actual.as_array().unwrap())
+    {
         let range = case["commits"]
             .as_array()
             .unwrap()
@@ -79,7 +86,10 @@ return Promise.all({cases}.map(c=>mod.bisect(c.commits, sha=>new Set(c.bad).has(
             .collect::<Vec<_>>();
         let native = replay(&range, &bad).unwrap();
         if native != *expected {
-            failures.push(format!("{} commits: native {native} != original {expected}", range.len()));
+            failures.push(format!(
+                "{} commits: native {native} != original {expected}",
+                range.len()
+            ));
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));

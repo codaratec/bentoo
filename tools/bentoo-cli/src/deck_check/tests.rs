@@ -9,6 +9,12 @@ fn options(input: PathBuf) -> Options {
         machine: true,
     }
 }
+// The root as the CLI derives it (`run`), not as the test binary receives it:
+// under cargo the default is spelled `<crate>/../..`, which the verified reads
+// refuse by spelling.
+fn root() -> PathBuf {
+    crate::canonical_root(crate::default_root().unwrap()).unwrap()
+}
 fn fixture(stage: &deck_assets::Stage, name: &str, document: &Value) -> PathBuf {
     let path = stage.path.join(name);
     fs::write(&path, serde_json::to_vec(document).unwrap()).unwrap();
@@ -28,7 +34,7 @@ fn full() -> Value {
 }
 #[test]
 fn arguments_refuse_unknown_repeated_and_ambiguous_inputs() {
-    let root = crate::default_root().unwrap();
+    let root = root();
     for args in [
         vec!["deck-check"],
         vec!["deck-check", "a", "b"],
@@ -75,7 +81,7 @@ fn report_exit_rules_keep_warning_and_error_distinct() {
 }
 #[test]
 fn input_errors_are_early_and_snapshot_changes_are_refused() {
-    let root = crate::default_root().unwrap();
+    let root = root();
     let stage = new_stage().unwrap();
     assert!(Inputs::capture(&root, &options(stage.path.join("absent.json"))).is_err());
     let input = fixture(&stage, "doc.json", &full());
@@ -111,7 +117,7 @@ impl<T> ErrorString for io::Result<T> {
 }
 #[test]
 fn probe_keeps_complete_original_algorithm_and_escapes_document_text() {
-    let root = crate::default_root().unwrap();
+    let root = root();
     let probe = probe::source(
         &root,
         Some(concat!("{\"title\":\"</scr", "ipt>😀\"}")),
@@ -163,7 +169,7 @@ fn image_urls_require_real_png_headers() {
 #[test]
 #[ignore = "requires native source compiler and actual Chrome"]
 fn actual_original_probe_finds_layout_errors_and_exports_real_pages() {
-    let root = crate::default_root().unwrap();
+    let root = root();
     let stage = new_stage().unwrap();
     let mut opt = options(fixture(&stage, "full.json", &full()));
     opt.fail_warning = true;
@@ -203,7 +209,7 @@ fn actual_original_probe_finds_layout_errors_and_exports_real_pages() {
 #[test]
 #[ignore = "requires native source compiler and actual Chrome"]
 fn real_starter_compact_and_all_agent_fixtures_keep_load_reports() {
-    let root = crate::default_root().unwrap();
+    let root = root();
     let stage = new_stage().unwrap();
     let (report, exit) = check(
         &root,
@@ -254,7 +260,7 @@ fn report_transfer_keeps_astral_text_across_chunk_boundaries() {
 #[test]
 #[ignore = "requires native source compiler and actual Chrome"]
 fn real_rounded_and_square_tables_report_only_overflowing_rows() {
-    let root = crate::default_root().unwrap();
+    let root = root();
     let stage = new_stage().unwrap();
     let table = |id: &str, y: u32, h: u32, n: u32, radius: u32| json!({"id":id,"type":"table","x":96,"y":y,"w":400,"h":h,"rotation":0,"opacity":1,"columns":[{"w":1},{"w":1}],"header":false,"rows":(0..n).map(|i|json!({"cells":[{"html":format!("Row {}",i+1)},{"html":(i*10).to_string()}]})).collect::<Vec<_>>(),"style":{"fontSize":16,"cellPadX":10,"cellPadY":8,"borderWidth":1,"borderColor":"#ccc","radius":radius}});
     let mut doc = full();
@@ -278,4 +284,36 @@ fn real_rounded_and_square_tables_report_only_overflowing_rows() {
         .unwrap()
         .iter()
         .any(|f| f["element"] == "round-over"));
+}
+
+#[test]
+fn entry_refuses_a_root_that_cannot_be_resolved() {
+    let absent = std::env::temp_dir().join(format!(
+        "bentoo-deck-check-absent-root-{}",
+        std::process::id()
+    ));
+    let args = ["deck-check".to_owned(), "deck.json".to_owned()];
+    assert_eq!(run(&args, &absent), 2);
+}
+#[test]
+#[ignore = "requires native source compiler, actual Chrome and the built slides shell"]
+fn entry_resolves_the_default_root_spelled_with_parent_components() {
+    // cargo runs this binary in the crate directory, so the dispatcher's
+    // default root is spelled `<repository>/tools/bentoo-cli/../..`. The
+    // entry must read through it exactly as through the repository itself.
+    let root = crate::default_root().unwrap();
+    assert!(
+        root.components()
+            .any(|c| c == std::path::Component::ParentDir),
+        "this control needs a root spelled with ..: {}",
+        root.display()
+    );
+    let args = [
+        "deck-check".to_owned(),
+        root.join("slides/dist-single/bentoo_slides.bento.html")
+            .display()
+            .to_string(),
+        "--json".to_owned(),
+    ];
+    assert_eq!(run(&args, &root), 0);
 }

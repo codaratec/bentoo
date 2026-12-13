@@ -279,8 +279,8 @@ mod tests {
     #[test]
     fn native_save_browser_pins_the_complete_originals() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        assert_eq!(handles("test-save-browser"), true);
-        assert_eq!(handles("test-scripts"), false);
+        assert!(handles("test-save-browser"));
+        assert!(!handles("test-scripts"));
         assert_eq!(APPS.len(), 2);
         assert_eq!(APPS[0].name, "spaces");
         assert_eq!(APPS[1].name, "slides");

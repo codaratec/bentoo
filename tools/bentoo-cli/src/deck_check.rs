@@ -503,14 +503,20 @@ fn human(out: &Value, options: &Options) {
     );
 }
 pub fn run(args: &[String], root: &Path) -> u8 {
-    let result = parse(args, root).and_then(|(root, options)| {
-        let (out, exit) = check(&root, &options)?;
-        if options.machine {
-            println!("{}", serde_json::to_string_pretty(&out).map_err(invalid)?);
-        } else {
-            human(&out, &options);
-        }
-        Ok(exit)
+    // Every path derived from the root is a verified native read, which refuses
+    // `.` and `..` by spelling. The dispatcher's default root is spelled
+    // `<crate>/../..` unless the working directory is the repository, as
+    // `--root` already is, so it is resolved before anything is derived from it.
+    let result = crate::canonical_root(root.to_path_buf()).and_then(|root| {
+        parse(args, &root).and_then(|(root, options)| {
+            let (out, exit) = check(&root, &options)?;
+            if options.machine {
+                println!("{}", serde_json::to_string_pretty(&out).map_err(invalid)?);
+            } else {
+                human(&out, &options);
+            }
+            Ok(exit)
+        })
     });
     match result {
         Ok(exit) => exit,

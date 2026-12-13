@@ -171,7 +171,13 @@ fn structured_service_and_launch_argv_are_not_shell_text() {
         r.iter()
             .map(|r| r["classification"].as_str().unwrap())
             .collect::<Vec<_>>(),
-        ["node-bound", "declared-native", "unreviewed", "declared-native", "node-bound"]
+        [
+            "node-bound",
+            "declared-native",
+            "unreviewed",
+            "declared-native",
+            "node-bound"
+        ]
     );
     let r = collect(&p, |out| {
         formats::compose("compose.yml","services:\n  web:\n    image: node:24\n    command: [node, serve.mjs]\n  other:\n    image: ${UNOBSERVED_IMAGE}\n    entrypoint: [sh, -c, 'node nested.mjs']\n",out).unwrap()

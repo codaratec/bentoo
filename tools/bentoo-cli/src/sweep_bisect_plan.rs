@@ -17,7 +17,9 @@ fn invalid(message: impl std::fmt::Display) -> io::Error {
 
 fn sha_list(value: &str, flag: &str) -> io::Result<Vec<String>> {
     if value.is_empty() || value.len() > MAX_INPUT {
-        return Err(invalid(format!("{flag} must be a bounded comma-separated SHA list")));
+        return Err(invalid(format!(
+            "{flag} must be a bounded comma-separated SHA list"
+        )));
     }
     let list = value
         .split(',')
@@ -30,7 +32,9 @@ fn sha_list(value: &str, flag: &str) -> io::Result<Vec<String>> {
     }
     for item in &list {
         if !matches!(item.len(), 40 | 64) || !item.bytes().all(|b| b.is_ascii_hexdigit()) {
-            return Err(invalid(format!("{flag} needs full 40 or 64 hex object IDs")));
+            return Err(invalid(format!(
+                "{flag} needs full 40 or 64 hex object IDs"
+            )));
         }
     }
     Ok(list)
@@ -101,10 +105,7 @@ fn build(args: &[String]) -> io::Result<Built> {
         };
     }
 
-    let commits = sha_list(
-        commits_flag.ok_or_else(|| invalid(USAGE))?,
-        "--commits",
-    )?;
+    let commits = sha_list(commits_flag.ok_or_else(|| invalid(USAGE))?, "--commits")?;
     if commits.len() > MAX_COMMITS {
         return Err(invalid("sweep-bisect-plan accepts at most 200 commits"));
     }
@@ -177,7 +178,9 @@ mod tests {
     }
 
     fn commits(count: usize, digit: char) -> Vec<String> {
-        (0..count).map(|index| format!("{digit}{index:039}")).collect()
+        (0..count)
+            .map(|index| format!("{digit}{index:039}"))
+            .collect()
     }
 
     #[test]
@@ -216,8 +219,20 @@ mod tests {
         assert!(bad(&["sweep-bisect-plan"]));
         assert!(bad(&["sweep-bisect-plan", "--commits"]));
         assert!(bad(&["sweep-bisect-plan", "--commits", "short"]));
-        assert!(bad(&["sweep-bisect-plan", "--commits", &sha, "--commits", &sha]));
-        assert!(bad(&["sweep-bisect-plan", "--commits", &sha, "--bad", "nope"]));
+        assert!(bad(&[
+            "sweep-bisect-plan",
+            "--commits",
+            &sha,
+            "--commits",
+            &sha
+        ]));
+        assert!(bad(&[
+            "sweep-bisect-plan",
+            "--commits",
+            &sha,
+            "--bad",
+            "nope"
+        ]));
         assert!(bad(&["sweep-bisect-plan", "--commits", &sha, "--nope"]));
         let too_many = (0..201)
             .map(|index| format!("{index:040x}"))

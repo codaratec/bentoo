@@ -268,8 +268,7 @@ impl Snapshot {
             let mut entry = json!({"path":name,"text":String::from_utf8_lossy(&input.content),"sha256":input.sha256,"bytes":input.bytes});
             if binary.contains(name) {
                 entry["binary"] = json!(true);
-                entry["base64"] =
-                    json!(general_purpose::STANDARD.encode(&input.content));
+                entry["base64"] = json!(general_purpose::STANDARD.encode(&input.content));
             }
             entries.insert(path, entry);
         }

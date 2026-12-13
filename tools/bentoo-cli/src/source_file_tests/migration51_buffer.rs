@@ -114,7 +114,11 @@ impl Visit for Shapes {
                         {
                             match node.args.len() {
                                 0 => self.to_plain += 1,
-                                1 if literal_is(node.args.first().map(|arg| arg.expr.as_ref()), "base64") => {
+                                1 if literal_is(
+                                    node.args.first().map(|arg| arg.expr.as_ref()),
+                                    "base64",
+                                ) =>
+                                {
                                     self.to_base64 += 1
                                 }
                                 _ => {}
@@ -130,10 +134,7 @@ impl Visit for Shapes {
 fn audit_source(source: &str, path: &str, profile: &Profile) -> io::Result<Shapes> {
     GLOBALS.set(&Globals::new(), || {
         let map: Lrc<SourceMap> = Default::default();
-        let file = map.new_source_file(
-            FileName::Custom(path.to_owned()).into(),
-            source.to_owned(),
-        );
+        let file = map.new_source_file(FileName::Custom(path.to_owned()).into(), source.to_owned());
         let mut parser = Parser::new_from(Lexer::new(
             Syntax::Typescript(TsSyntax::default()),
             EsVersion::latest(),
@@ -161,7 +162,9 @@ fn audit_source(source: &str, path: &str, profile: &Profile) -> io::Result<Shape
                 return Err(invalid("unreviewed Buffer reference/call shape"));
             }
         } else if shapes.references != 0 {
-            return Err(invalid(format!("Buffer reference outside the reviewed entry: {path}")));
+            return Err(invalid(format!(
+                "Buffer reference outside the reviewed entry: {path}"
+            )));
         }
         Ok(shapes)
     })
@@ -201,7 +204,7 @@ impl Contract {
         {
             return Err(invalid("buffer profile requires private audit key"));
         }
-        let bootstrap = include_str!("migration43_buffer.js")
+        let bootstrap = include_str!("migration51_buffer.js")
             .replace(
                 "__AUDIT_KEY__",
                 &serde_json::to_string(key).map_err(invalid)?,
@@ -229,9 +232,10 @@ impl Contract {
             }
             match event["op"].as_str() {
                 Some("buffer-from") => {
-                    let id = event["id"].as_u64().filter(|id| {
-                        !created.contains_key(id) && *id > 0 && *id <= 1_000_000
-                    }).ok_or_else(|| invalid("buffer identity missing or repeated"))?;
+                    let id = event["id"]
+                        .as_u64()
+                        .filter(|id| !created.contains_key(id) && *id > 0 && *id <= 1_000_000)
+                        .ok_or_else(|| invalid("buffer identity missing or repeated"))?;
                     let bytes = validate_from(event, id)?;
                     created.insert(id, bytes);
                     match event["source"].as_str() {
@@ -301,15 +305,17 @@ fn event_fields(event: &Value, expected: &[&str]) -> io::Result<()> {
     Ok(())
 }
 fn validate_from(event: &Value, id: u64) -> io::Result<String> {
-    event_fields(event, &["op", "id", "source", "input", "bytes", "output_hex"])?;
+    event_fields(
+        event,
+        &["op", "id", "source", "input", "bytes", "output_hex"],
+    )?;
     if event["op"] != "buffer-from" || event["id"].as_u64() != Some(id) {
         return Err(invalid("unreviewed buffer-from event"));
     }
     let bytes = event["bytes"]
         .as_u64()
         .filter(|n| *n <= LIMIT as u64)
-        .ok_or_else(|| invalid("buffer input length not admitted"))?
-        as usize;
+        .ok_or_else(|| invalid("buffer input length not admitted"))? as usize;
     let hex = event["output_hex"]
         .as_str()
         .ok_or_else(|| invalid("buffer output hex missing"))?;
@@ -319,9 +325,11 @@ fn validate_from(event: &Value, id: u64) -> io::Result<String> {
     }
     match event["source"].as_str() {
         Some("bytes") => {
-            let input = hex_bytes(event["input"]
-                .as_str()
-                .ok_or_else(|| invalid("buffer byte input missing"))?)?;
+            let input = hex_bytes(
+                event["input"]
+                    .as_str()
+                    .ok_or_else(|| invalid("buffer byte input missing"))?,
+            )?;
             if input != output {
                 return Err(invalid("buffer byte copy differs from its audited input"));
             }
@@ -330,8 +338,9 @@ fn validate_from(event: &Value, id: u64) -> io::Result<String> {
             let input = event["input"]
                 .as_str()
                 .ok_or_else(|| invalid("buffer base64 input missing"))?;
-            let decoded = general_purpose::STANDARD.decode(input)
-                .map_err(|_| invalid("buffer base64 input is not canonical padded standard base64"))?;
+            let decoded = general_purpose::STANDARD.decode(input).map_err(|_| {
+                invalid("buffer base64 input is not canonical padded standard base64")
+            })?;
             if decoded.len() != bytes || decoded != output {
                 return Err(invalid(
                     "buffer base64 decode differs from independent Rust implementation",
@@ -343,7 +352,10 @@ fn validate_from(event: &Value, id: u64) -> io::Result<String> {
     Ok(hex.to_owned())
 }
 fn validate_tostring(event: &Value, created: &BTreeMap<u64, String>) -> io::Result<()> {
-    event_fields(event, &["op", "id", "encoding", "bytes", "input_hex", "output"])?;
+    event_fields(
+        event,
+        &["op", "id", "encoding", "bytes", "input_hex", "output"],
+    )?;
     if event["op"] != "buffer-tostring" {
         return Err(invalid("unreviewed buffer-tostring event"));
     }
@@ -357,13 +369,14 @@ fn validate_tostring(event: &Value, created: &BTreeMap<u64, String>) -> io::Resu
         .as_str()
         .ok_or_else(|| invalid("buffer-tostring input hex missing"))?;
     if hex_bytes(input)? != hex_bytes(expected)? {
-        return Err(invalid("buffer-tostring input differs from the created buffer"));
+        return Err(invalid(
+            "buffer-tostring input differs from the created buffer",
+        ));
     }
     let bytes = event["bytes"]
         .as_u64()
         .filter(|n| *n <= LIMIT as u64)
-        .ok_or_else(|| invalid("buffer-tostring length not admitted"))?
-        as usize;
+        .ok_or_else(|| invalid("buffer-tostring length not admitted"))? as usize;
     if bytes * 2 != input.len() {
         return Err(invalid("buffer-tostring length/hex mismatch"));
     }
