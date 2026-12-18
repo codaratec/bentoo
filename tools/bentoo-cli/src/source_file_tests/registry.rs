@@ -228,6 +228,11 @@ mod migration53;
 #[cfg(test)]
 #[path = "migration53_tests.rs"]
 mod migration53_tests;
+#[path = "migration54.rs"]
+mod migration54;
+#[cfg(test)]
+#[path = "migration54_tests.rs"]
+mod migration54_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -275,6 +280,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration51::MIGRATION51.iter())
         .chain(migration52::MIGRATION52.iter())
         .chain(migration53::MIGRATION53.iter())
+        .chain(migration54::MIGRATION54.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -293,7 +299,7 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
             "process.exit(failures ? 1 : 0);"
         }
         "spaces-mentions" => "process.exit(failed ? 1 : 0)",
-        "type-track" => "if (bad) process.exit(1);",
+        "type-track" | "type-font" | "type-preview" => "if (bad) process.exit(1);",
         "enc-title" => "process.exit(bad ? 1 : 0)",
         "type-store" => "if (failures) process.exit(1);",
         "type-image" | "type-print" | "type-blocks" | "type-toc" | "type-layout" | "type-cite"
@@ -368,13 +374,17 @@ pub(super) fn named_counter_profile(rig: &Rig) -> Option<crate::script_tests::Na
 /// Reviewed rigs whose own counters are not named `checks`/`failures`.
 pub(super) fn counter_names(rig: &Rig) -> Option<(&'static str, &'static str)> {
     match rig.name {
-        "type-fields" | "type-move" | "type-track" | "enc-title" => Some(("checks", "bad")),
+        "type-fields" | "type-move" | "type-track" | "enc-title" | "type-font" | "type-preview" => {
+            Some(("checks", "bad"))
+        }
         _ => None,
     }
 }
 pub(super) fn counter_contract(rig: &Rig) -> &'static str {
     match rig.name {
-        "type-fields" | "type-move" | "type-track" | "enc-title" => "checks/bad",
+        "type-fields" | "type-move" | "type-track" | "enc-title" | "type-font" | "type-preview" => {
+            "checks/bad"
+        }
         "relay-auth" | "relay-broadcast" | "relay-blob-errors" => "observed exported ok/tally",
         "doc-layout" => "observed ok/FAILS.length",
         "anim-elements" | "tokenize" | "codediff" => "observed check/FAILS.length",
@@ -445,16 +455,19 @@ pub(super) fn byte_object(rig: &Rig) -> bool {
 /// branch the original rig takes under Node without the package installed. The
 /// original entry bytes are unchanged.
 pub(super) fn jsdom_refusal(rig: &Rig) -> bool {
-    rig.name == "enc-title"
+    matches!(rig.name, "enc-title" | "type-font" | "type-preview")
 }
-/// The one reviewed optional-section note. `enc-title` prints it when its
+/// The reviewed optional-section notes. Each rig prints its own when its
 /// guarded `jsdom` import rejects, describing a section its own header marks
 /// as separately verified; the note must appear exactly once, byte-exact, and
-/// any other skip-like line still fails the run. The measured minimum (2)
-/// is the note branch's own original assertion count.
+/// any other skip-like line still fails the run. Each rig's measured minimum
+/// is the count of its own run on that branch.
 pub(super) fn reviewed_skip_note(rig: &Rig) -> Option<&'static str> {
     match rig.name {
-        "enc-title" => Some("— skipped: jsdom is not installed —"),
+        "enc-title" | "type-preview" => Some("— skipped: jsdom is not installed —"),
+        "type-font" => {
+            Some("--    skipped: jsdom is not installed (the browser check below covers it)")
+        }
         _ => None,
     }
 }
@@ -569,6 +582,8 @@ pub(super) fn ts_hooks(rig: &Rig) -> bool {
             | "sync-snapshot-collab"
             | "sync-spaces-session"
             | "docstore"
+            | "type-font"
+            | "type-preview"
     )
 }
 pub(super) fn css_hooks(rig: &Rig) -> bool {

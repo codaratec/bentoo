@@ -72,7 +72,7 @@ tools/bentoo-cli/target/release/bentoo convert --out local-converter
 | `check` | Current runtimes/catalogs, semantic typechecks, native shell/splice checks and inspection of the actual packed JS for one own WASM and no other app's dormant payload. |
 | `test-runtime` | Actual Wasmi ABI/history checks, 2,000 floating-point patterns, 250 view fixtures, eight app boundaries and all 32 packaged isolation negative controls. |
 | `test-scripts` | 119 unchanged default source rigs with 88,492 original checks, plus three explicit original CI convergence variants with 46,452 checks and authenticated complete seed/step/actor evidence. Real timezone matrices and independent failure controls remain available. Two reviewed rigs run with the Node event-loop profile. |
-| `test-source-files` | Two hundred thirty-seven complete source-based rigs, bounded actual file/directory snapshots, original per-module URLs/filenames, an explicitly admitted root CWD and authenticated read/context evidence. Twenty rigs run under the reviewed Node event-loop profile and the worker presents the original Node 24 global shape; two body-seal filename expectations follow the bentoo rename and one `sync-spaces` entry re-export is stripped from the reviewed execution copy; all adjustments are reported explicitly. Measured assertions are recorded below. |
+| `test-source-files` | Two hundred thirty-nine complete source-based rigs, bounded actual file/directory snapshots, original per-module URLs/filenames, an explicitly admitted root CWD and authenticated read/context evidence. Twenty rigs run under the reviewed Node event-loop profile and the worker presents the original Node 24 global shape; two body-seal filename expectations follow the bentoo rename and one `sync-spaces` entry re-export is stripped from the reviewed execution copy; all adjustments are reported explicitly. Measured assertions are recorded below. |
 | `model-keys` | Rust TypeScript AST generation/check of the original slides property table; fresh review copies and retained explicit output writes. |
 | `display-table` | Pure Rust Unicode 17 identity refusal-table generation/check from pinned official data; kernel and desktop outputs, fresh review workspaces and retained explicit writes. |
 | `rust-tests --suite NAME` | 39 exact individual CLI-package Cargo test contracts over sealed native executable bodies, full inventories and per-test results. Includes native development, directory configuration/lever and guestbook archive/reseed contracts; whole-step and release credit remain excluded. |
@@ -2897,3 +2897,43 @@ fetch the exact CI commit by SHA, two commits deep, detach at it and assert
   quick check, the Linux-only steps, the release/site/host orchestration, the
   831 legacy CI command lines, the 106 JavaScript actions in the legacy lists
   and the strict audit. No release, signing key or publication was touched.
+
+## Migration 54: type-font and type-preview — 2026-12-18
+
+Two unchanged source-file rigs were admitted, each measured by the native
+driver alone (no original Node trace was taken): the rig was read, its import
+closure was bundled with the pinned native esbuild to find the modules to
+stage and pin, and the driver ran it to its own success summary, with the same
+count in three runs.
+
+| rig | assertions | modules pinned | what it rides |
+| --- | --- | --- | --- |
+| `type-font` | 39 | 37 | the TypeScript resolve hook, the optional-`jsdom` refusal and its one reviewed note |
+| `type-preview` | 9 | 44 | the hook, the refusal and its own reviewed note |
+
+No capability was added and no stand-in changed. Both rigs import `jsdom`
+inside their own try/catch and take the no-DOM branch the original takes under
+Node without the package; the alias maps the package name to a module whose
+import rejects, and each rig's one optional-section note is declared byte-exact
+in the registry (`type-preview` prints the note `enc-title` already declares).
+Neither is terminal: `if (bad) process.exit(1)` only runs on failure, so the
+driver's manual completion publishes the rigs' own `checks`/`bad` counters.
+
+`test-source-files` registers 239 unchanged source-file rigs whose measured
+minimums sum to 29,003 checks; `test-scripts` still runs 119 rigs with 88,492
+checks.
+
+`node-audit --json` lists 383 native equivalents, 831 legacy command lines,
+106 JavaScript actions and 614 registered rigs; 336 of the registered rigs
+have no native run.
+
+Screened by reading and not attempted: `rust-apps` (its
+``import(`../${app}/src/…`)`` is a computed import no reviewed bundle can
+resolve) and `dash-snapshot-collab` (it installs
+`process.on('uncaughtException')`, as `sync-inbound-docfields` already was for
+that reason).
+
+Still unfinished: those rigs, the release/site/host orchestration, the legacy
+CI lists (831 command lines) and the 106 JavaScript actions.
+`node-audit --strict` still exits 1. No release, signing key or publication
+was touched.

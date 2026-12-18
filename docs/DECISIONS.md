@@ -19680,3 +19680,22 @@ directory drill, historical sweep and release/publication remain unfinished.
   Linux-only steps and the Linux half of the hosted job have never run to their
   end, and the release/site/host orchestration, legacy CI lists and the
   JavaScript actions in them remain unported.
+
+## 2026-12-18 — migration 54: two type rigs under the reviewed refusal
+
+- **An optional dependency is a branch, not a requirement.** `type-font` and
+  `type-preview` import `jsdom` inside their own try/catch and print one note
+  when it is absent; under Node without the package they take the no-DOM
+  branch. The reviewed refusal alias makes the worker copy take exactly that
+  branch, and each rig's note is declared byte-exact in the registry, so the
+  skip policy still fails any other skip-like line.
+- **A conditional exit is not a terminal exit.** Both rigs end on
+  `if (bad) process.exit(1)`. They are admitted as non-terminal rigs whose
+  `checks`/`bad` counters the driver's manual completion publishes; the exit
+  only runs when the rig has already failed.
+- **The closure is what the bundler resolved.** Every module esbuild reached
+  from each entry is staged and pinned (37 and 44 modules) and nothing else is.
+  The counts are the native driver's own (39 and 9, the same in three runs).
+- **Still unfinished.** As in the 2026-12-18 checkout entry: the remaining 336
+  registered rigs without a native run, the release/site/host orchestration,
+  the legacy CI lists and the JavaScript actions in them.
