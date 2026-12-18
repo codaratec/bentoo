@@ -693,7 +693,7 @@ mod tests {
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
             + 21;
-        assert_eq!(expected, 383);
+        assert_eq!(expected, 384);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));

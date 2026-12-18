@@ -19699,3 +19699,20 @@ directory drill, historical sweep and release/publication remain unfinished.
 - **Still unfinished.** As in the 2026-12-18 checkout entry: the remaining 336
   registered rigs without a native run, the release/site/host orchestration,
   the legacy CI lists and the JavaScript actions in them.
+
+## 2026-12-18 — migration 55: dash-recovery under the reviewed CSS hook
+
+- **A read written as a template is still a fixed read.** `dash-recovery`
+  builds its three source reads as `new URL(`../dash/src/${rel}`,
+  import.meta.url)`. Each resolves to one file that is also a staged module,
+  so they are declared reads; a path no reviewed table contains is still
+  refused.
+- **A stylesheet is a module of the graph.** The rig registers the reviewed
+  CSS-only hook. The native bundler replaces the hook with its empty module
+  and keeps the three stylesheets pinned in the staged graph, so the closure
+  is what esbuild resolved (62 modules).
+- **Checked by the driver's own run.** 93 original assertions, the same in
+  three runs; terminal, `checks`/`failures`, no skip-like line.
+- **Still unfinished.** As in the 2026-12-18 migration 54 entry: the
+  remaining 335 registered rigs without a native run, the release/site/host
+  orchestration, the legacy CI lists and the JavaScript actions in them.

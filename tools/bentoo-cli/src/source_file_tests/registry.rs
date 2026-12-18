@@ -233,6 +233,11 @@ mod migration54;
 #[cfg(test)]
 #[path = "migration54_tests.rs"]
 mod migration54_tests;
+#[path = "migration55.rs"]
+mod migration55;
+#[cfg(test)]
+#[path = "migration55_tests.rs"]
+mod migration55_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -281,6 +286,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration52::MIGRATION52.iter())
         .chain(migration53::MIGRATION53.iter())
         .chain(migration54::MIGRATION54.iter())
+        .chain(migration55::MIGRATION55.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -617,6 +623,7 @@ pub(super) fn css_hooks(rig: &Rig) -> bool {
             | "dash-a11y"
             | "dash-spill"
             | "dash-sync-inbound"
+            | "dash-recovery"
     )
 }
 pub(super) fn ambient_keys(rig: &Rig) -> &'static [&'static str] {

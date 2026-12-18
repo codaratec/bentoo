@@ -72,7 +72,7 @@ tools/bentoo-cli/target/release/bentoo convert --out local-converter
 | `check` | Current runtimes/catalogs, semantic typechecks, native shell/splice checks and inspection of the actual packed JS for one own WASM and no other app's dormant payload. |
 | `test-runtime` | Actual Wasmi ABI/history checks, 2,000 floating-point patterns, 250 view fixtures, eight app boundaries and all 32 packaged isolation negative controls. |
 | `test-scripts` | 119 unchanged default source rigs with 88,492 original checks, plus three explicit original CI convergence variants with 46,452 checks and authenticated complete seed/step/actor evidence. Real timezone matrices and independent failure controls remain available. Two reviewed rigs run with the Node event-loop profile. |
-| `test-source-files` | Two hundred thirty-nine complete source-based rigs, bounded actual file/directory snapshots, original per-module URLs/filenames, an explicitly admitted root CWD and authenticated read/context evidence. Twenty rigs run under the reviewed Node event-loop profile and the worker presents the original Node 24 global shape; two body-seal filename expectations follow the bentoo rename and one `sync-spaces` entry re-export is stripped from the reviewed execution copy; all adjustments are reported explicitly. Measured assertions are recorded below. |
+| `test-source-files` | Two hundred forty complete source-based rigs, bounded actual file/directory snapshots, original per-module URLs/filenames, an explicitly admitted root CWD and authenticated read/context evidence. Twenty rigs run under the reviewed Node event-loop profile and the worker presents the original Node 24 global shape; two body-seal filename expectations follow the bentoo rename and one `sync-spaces` entry re-export is stripped from the reviewed execution copy; all adjustments are reported explicitly. Measured assertions are recorded below. |
 | `model-keys` | Rust TypeScript AST generation/check of the original slides property table; fresh review copies and retained explicit output writes. |
 | `display-table` | Pure Rust Unicode 17 identity refusal-table generation/check from pinned official data; kernel and desktop outputs, fresh review workspaces and retained explicit writes. |
 | `rust-tests --suite NAME` | 39 exact individual CLI-package Cargo test contracts over sealed native executable bodies, full inventories and per-test results. Includes native development, directory configuration/lever and guestbook archive/reseed contracts; whole-step and release credit remain excluded. |
@@ -2932,6 +2932,43 @@ Screened by reading and not attempted: `rust-apps` (its
 resolve) and `dash-snapshot-collab` (it installs
 `process.on('uncaughtException')`, as `sync-inbound-docfields` already was for
 that reason).
+
+Still unfinished: those rigs, the release/site/host orchestration, the legacy
+CI lists (831 command lines) and the 106 JavaScript actions.
+`node-audit --strict` still exits 1. No release, signing key or publication
+was touched.
+
+## Migration 55: dash-recovery — 2026-12-18
+
+One unchanged source-file rig was admitted, measured by the native driver
+alone (no original Node trace was taken): the rig was read, its import closure
+was bundled with the pinned native esbuild to find the modules to stage and
+pin, and the driver ran it to its own success summary, with the same count in
+three runs.
+
+| rig | assertions | modules pinned | what it rides |
+| --- | --- | --- | --- |
+| `dash-recovery` | 93 | 62 (three of them stylesheets) | the reviewed CSS-only hook; reads `dash/src/about.ts`, `dash/src/recovery.ts` and `dash/src/dropopen.ts` |
+
+No capability was added and no stand-in changed. The rig's three reads are
+written as URLs built from a template and from `import.meta.url`, and each
+resolves to one fixed file that is also a staged module. It registers the
+reviewed CSS-only hook, which the native bundler replaces with its empty
+module while the three stylesheets stay pinned in the staged graph. It is
+terminal (`process.exit(failures ? 1 : 0)`) and prints no skip-like line: its
+header calls the DOM halves unverified, and the rig says so in prose only.
+
+`test-source-files` registers 240 unchanged source-file rigs whose measured
+minimums sum to 29,096 checks.
+
+`node-audit --json` lists 384 native equivalents, 831 legacy command lines,
+106 JavaScript actions and 614 registered rigs; 335 of the registered rigs
+have no native run.
+
+Screened by reading and not attempted: `identity` (it walks five source trees
+with `statSync`, which the reviewed read-only surface does not export),
+`dash-dates` (it writes `process.env.TZ`) and `packs` (it imports `webcrypto`
+from `node:crypto`, which the reviewed hash stand-in does not export).
 
 Still unfinished: those rigs, the release/site/host orchestration, the legacy
 CI lists (831 command lines) and the 106 JavaScript actions.
