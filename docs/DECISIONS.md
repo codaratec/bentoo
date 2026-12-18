@@ -19716,3 +19716,19 @@ directory drill, historical sweep and release/publication remain unfinished.
 - **Still unfinished.** As in the 2026-12-18 migration 54 entry: the
   remaining 335 registered rigs without a native run, the release/site/host
   orchestration, the legacy CI lists and the JavaScript actions in them.
+
+## 2026-12-18 — migration 56: dash-save-revisions on the reviewed timers
+
+- **A gate is not a timer, but stepping needs one.** The rig holds real writes
+  open on a promise gate and steps the queue with `setTimeout(0)`. It joins
+  the reviewed Node event-loop profile, whose manual completion waits for the
+  timer queue to idle; no stand-in was added.
+- **A file read is not a module.** `dash/src/saveui.ts` is read as text and is
+  not in the rig's import closure, so it is a separate declared input; the
+  closure itself stays what esbuild resolved (43 modules, two stylesheets
+  under the reviewed CSS-only hook).
+- **Checked by the driver's own run.** 41 original assertions, the same in
+  three runs; not terminal, `checks`/`failures`.
+- **Still unfinished.** As in the 2026-12-18 migration 55 entry: the
+  remaining 334 registered rigs without a native run, the release/site/host
+  orchestration, the legacy CI lists and the JavaScript actions in them.
