@@ -19732,3 +19732,40 @@ directory drill, historical sweep and release/publication remain unfinished.
 - **Still unfinished.** As in the 2026-12-18 migration 55 entry: the
   remaining 334 registered rigs without a native run, the release/site/host
   orchestration, the legacy CI lists and the JavaScript actions in them.
+
+## 2026-12-19 — migration 57: the dash xlsx package rigs on a byte-compare bridge
+
+- **An audited byte capability must fit the audit channel, and must check at
+  use.** The first bridge carried both operands of every comparison and
+  overran the 1 MiB audit budget on the looped comparison in
+  `dash-xlsx-edits`. Now each distinct byte string is audited once and later
+  events refer to it by number; Rust still recomputes every base64 decode,
+  every encoding and every `equals` result. Integrity does not rest on
+  freezing: `.buffer` exposes the same bytes through another view. A
+  `toString` or `equals` event names the byte string each operand holds at
+  that moment, and Rust requires the one audited at creation. Refer by number,
+  then verify the reference.
+- **A reviewed spelling list grows one exact text at a time.**
+  `dash-xlsx-edits` writes the CSS-only hook decision as a ternary in a
+  one-line object. The stand-in's list gained that one method source; its
+  behavioral call over the real graph is unchanged, and the Chrome control
+  gained a positive and two negative ternary cases.
+- **`process.exitCode` is not an exit.** Each rig ends with
+  `if (failures) process.exitCode = 1`, which a passing run never reaches.
+  They are not terminal; the driver's manual completion publishes their own
+  `checks`/`failures`.
+- **Checked by the driver's own run.** 49, 33, 317 and 17 original assertions,
+  the same in three runs. On the final tree the default Cargo suite is green
+  (733 passed), the ignored Chrome CSS-hook control and
+  `test-source-files --all` (245) pass, and so do `cargo fmt --check` and
+  strict all-target Clippy.
+- **Build, then test.** Rebuilding the CLI binary while its suite runs fails
+  every actual-CLI test that executes it. The suite is not a background
+  neighbour of a build.
+- **A profile list is part of the admission.** The event-loop profile test
+  had not been extended for `dash-save-revisions`, so it was red on `main`.
+  An admission that puts a rig on a reviewed list updates that list's test in
+  the same commit.
+- **Still unfinished.** As in the 2026-12-18 migration 56 entry: the remaining
+  330 registered rigs without a native run, the release/site/host
+  orchestration, the legacy CI lists and the JavaScript actions in them.

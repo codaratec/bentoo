@@ -72,7 +72,7 @@ tools/bentoo-cli/target/release/bentoo convert --out local-converter
 | `check` | Current runtimes/catalogs, semantic typechecks, native shell/splice checks and inspection of the actual packed JS for one own WASM and no other app's dormant payload. |
 | `test-runtime` | Actual Wasmi ABI/history checks, 2,000 floating-point patterns, 250 view fixtures, eight app boundaries and all 32 packaged isolation negative controls. |
 | `test-scripts` | 119 unchanged default source rigs with 88,492 original checks, plus three explicit original CI convergence variants with 46,452 checks and authenticated complete seed/step/actor evidence. Real timezone matrices and independent failure controls remain available. Two reviewed rigs run with the Node event-loop profile. |
-| `test-source-files` | Two hundred forty-one complete source-based rigs, bounded actual file/directory snapshots, original per-module URLs/filenames, an explicitly admitted root CWD and authenticated read/context evidence. Twenty-one rigs run under the reviewed Node event-loop profile and the worker presents the original Node 24 global shape; two body-seal filename expectations follow the bentoo rename and one `sync-spaces` entry re-export is stripped from the reviewed execution copy; all adjustments are reported explicitly. Measured assertions are recorded below. |
+| `test-source-files` | Two hundred forty-five complete source-based rigs, bounded actual file/directory snapshots, original per-module URLs/filenames, an explicitly admitted root CWD and authenticated read/context evidence. Twenty-one rigs run under the reviewed Node event-loop profile and the worker presents the original Node 24 global shape; two body-seal filename expectations follow the bentoo rename and one `sync-spaces` entry re-export is stripped from the reviewed execution copy; all adjustments are reported explicitly. Measured assertions are recorded below. |
 | `model-keys` | Rust TypeScript AST generation/check of the original slides property table; fresh review copies and retained explicit output writes. |
 | `display-table` | Pure Rust Unicode 17 identity refusal-table generation/check from pinned official data; kernel and desktop outputs, fresh review workspaces and retained explicit writes. |
 | `rust-tests --suite NAME` | 39 exact individual CLI-package Cargo test contracts over sealed native executable bodies, full inventories and per-test results. Includes native development, directory configuration/lever and guestbook archive/reseed contracts; whole-step and release credit remain excluded. |
@@ -3008,6 +3008,85 @@ imports `node:zlib`, which no reviewed bundle provides),
 compare bytes with `Buffer.from(...).equals(...)`, a method outside the
 reviewed Buffer surfaces) and `dash-xlsx-drawings` (it replaces
 `globalThis.fetch` and uses the same Buffer surface).
+
+Still unfinished: those rigs, the release/site/host orchestration, the legacy
+CI lists (831 command lines) and the 106 JavaScript actions.
+`node-audit --strict` still exits 1. No release, signing key or publication
+was touched.
+
+## Migration 57: the dash xlsx package rigs — 2026-12-19
+
+Four unchanged source-file rigs were admitted, each measured by the native
+driver alone (no original Node trace was taken): the rig was read, its import
+closure was bundled with the pinned native esbuild to find the modules to
+stage and pin, and the driver ran it to its own success summary, with the same
+count in three runs.
+
+| rig | assertions | modules pinned | what it rides |
+| --- | --- | --- | --- |
+| `dash-xlsx-style-overlay` | 49 | 3 | the byte-compare bridge; reads `scripts/fixtures/dash-excel-independent.xlsx` as bytes |
+| `dash-xlsx-roundtrip` | 33 | 42 | the bridge with base64, and the reviewed Node event-loop profile; reads the same workbook |
+| `dash-xlsx-edits` | 317 | 52 (three of them stylesheets) | the bridge, the event-loop profile and the reviewed CSS-only hook in its ternary spelling; reads the same workbook |
+| `dash-xlsx-drawings` | 17 | 40 | the bridge's base64 encoding only, and the event-loop profile |
+
+One capability was added and one reviewed stand-in changed.
+
+- **Byte-compare bridge** (`tools/bentoo-cli/src/source_file_tests/migration57_bytes.rs`
+  and `.js`). The entry's whole `Buffer` surface is audited as an AST: every
+  reference is a `Buffer.from` call, and every method call on a created buffer,
+  behind parentheses and a non-null assertion too, is either
+  `toString('base64')` or `equals` against another created buffer; a call
+  through a computed name is refused. No module of the closure mentions
+  `Buffer`, a stylesheet included. Each distinct byte string crosses the audit
+  channel once. A `toString` or `equals` event names the byte string each
+  operand holds at that moment, and Rust requires the one audited at creation;
+  the check is made at use because freezing a buffer does not close it
+  (`.buffer` exposes the same bytes through another view). Rust recomputes
+  each base64 decode, each encoding and each `equals` result from the audited
+  byte strings; a comparison in a profile that admits none, an uncreated
+  buffer, an unaudited byte string, a changed buffer, a reused number or a
+  flipped result each fails the run. The first design carried both operands in
+  every event and overran the 1 MiB audit budget on the looped comparison in
+  `dash-xlsx-edits`.
+- **CSS-only hook.** `dash-xlsx-edits` writes the reviewed decision as a
+  ternary in a one-line object, a third method-source spelling. The stand-in
+  admits it by the same exact-text comparison, and still calls the hook with
+  every stylesheet and every module of the real graph before it registers.
+
+None is terminal: each ends with `if (failures) process.exitCode = 1`, which a
+passing run never reaches, so the driver's manual completion publishes
+`checks`/`failures`. No registered rig used `process.exitCode` before.
+
+Checked on Windows on the final tree: `test-source-files --all` passes with 245
+rigs, the default Cargo suite is green (733 passed, 85 ignored in the main
+binary, every integration binary green), the ignored Chrome CSS-hook control
+passes with the ternary cases, and `cargo fmt --check` and strict all-target
+Clippy pass. Three things seen on the way are worth keeping.
+
+- `only_the_reviewed_rigs_declare_the_event_loop_profile` was red on `main`
+  before this migration: migration 56 put `dash-save-revisions` on the
+  reviewed timer profile without extending the test's expected list. It now
+  lists the four rigs added since.
+- Rebuilding `target/debug/bentoo.exe` while the suite is running fails the
+  actual-CLI tests that execute it (seventeen, the builder-fingerprint check
+  included). Build first, then test.
+- `native_dev_http_routes_host_and_generation_bytes_are_bounded` reads a
+  dev-server reply under a ten-second timeout. It failed once in three full
+  runs on a machine also running another project's test build, and passed
+  alone and in the other two runs.
+
+`test-source-files` registers 245 unchanged source-file rigs whose measured
+minimums sum to 29,553 checks; `test-scripts` still runs 119 rigs with 88,492
+checks.
+
+`node-audit --json` lists 389 native equivalents, 831 legacy command lines,
+106 JavaScript actions and 614 registered rigs; 330 of the registered rigs
+have no native run.
+
+Screened by reading and not attempted: `dash-xlsx-package` (its `ok` helper
+calls the default import itself, `assert(value, label)`, a callable shape the
+reviewed `node:assert/strict` bridge does not export, on top of the byte
+comparison).
 
 Still unfinished: those rigs, the release/site/host orchestration, the legacy
 CI lists (831 command lines) and the 106 JavaScript actions.

@@ -243,6 +243,11 @@ mod migration56;
 #[cfg(test)]
 #[path = "migration56_tests.rs"]
 mod migration56_tests;
+#[path = "migration57.rs"]
+mod migration57;
+#[cfg(test)]
+#[path = "migration57_tests.rs"]
+mod migration57_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -293,6 +298,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration54::MIGRATION54.iter())
         .chain(migration55::MIGRATION55.iter())
         .chain(migration56::MIGRATION56.iter())
+        .chain(migration57::MIGRATION57.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -495,6 +501,11 @@ pub(super) fn binary_reads(rig: &Rig) -> &'static [&'static str] {
             "scripts/fixtures/fonts/BentoWeightVar.woff",
             "scripts/fixtures/fonts/BentoWeightVar.woff2",
         ],
+        // The three xlsx package rigs read one independent openpyxl workbook
+        // as bytes; every other path is refused.
+        "dash-xlsx-style-overlay" | "dash-xlsx-roundtrip" | "dash-xlsx-edits" => {
+            &["scripts/fixtures/dash-excel-independent.xlsx"]
+        }
         _ => &[],
     }
 }
@@ -506,6 +517,19 @@ pub(super) fn binary_fs(rig: &Rig) -> bool {
 /// `toString()`/`toString('base64')`, audited and re-checked by Rust.
 pub(super) fn byte_buffer(rig: &Rig) -> bool {
     matches!(rig.name, "convert/media" | "slides-font-weight")
+}
+/// Reviewed closed byte-compare Buffer bridge: the four migration-57 xlsx rigs
+/// reach only `Buffer.from(bytes)`, `Buffer.from(text,'base64')`,
+/// `toString('base64')` and `equals` between two created buffers, audited and
+/// re-checked by Rust.
+pub(super) fn byte_compare(rig: &Rig) -> bool {
+    matches!(
+        rig.name,
+        "dash-xlsx-style-overlay"
+            | "dash-xlsx-roundtrip"
+            | "dash-xlsx-edits"
+            | "dash-xlsx-drawings"
+    )
 }
 /// Reviewed default-import assertion bridge. These five complete original mail
 /// rigs import `node:assert` (or `node:assert/strict`) and reach only
@@ -549,6 +573,11 @@ pub(super) fn checks_only(rig: &Rig) -> bool {
 /// refuses before any assertion can run. `file-handle`, `webext-saveas` and
 /// `dash-sync-inbound` await the same real timers through their own settle
 /// promises and heartbeat waits.
+///
+/// `dash-xlsx-roundtrip` and `dash-xlsx-drawings`, like `blobs`, install their
+/// own in-process `fetch` replacement and restore it in a `finally`.
+/// `dash-xlsx-edits`, like `dash-save-revisions`, drives the real dash store,
+/// whose edit transaction defers its observer notification through `setTimeout`.
 pub(super) fn event_loop(rig: &Rig) -> Option<u64> {
     match rig.name {
         "anim-elements"
@@ -571,7 +600,10 @@ pub(super) fn event_loop(rig: &Rig) -> Option<u64> {
         | "sync-snapshot-collab"
         | "sync-spaces-session"
         | "docstore"
-        | "dash-save-revisions" => Some(15_000),
+        | "dash-save-revisions"
+        | "dash-xlsx-roundtrip"
+        | "dash-xlsx-drawings"
+        | "dash-xlsx-edits" => Some(15_000),
         _ => None,
     }
 }
@@ -632,6 +664,7 @@ pub(super) fn css_hooks(rig: &Rig) -> bool {
             | "dash-sync-inbound"
             | "dash-recovery"
             | "dash-save-revisions"
+            | "dash-xlsx-edits"
     )
 }
 pub(super) fn ambient_keys(rig: &Rig) -> &'static [&'static str] {

@@ -176,7 +176,7 @@ fn chrome_css_hook_exact_declaration_and_caught_mutation_controls() {
     let capability = Capability::new(json!({})).unwrap();
     // Native esbuild deliberately retains a one-line object's method at a
     // different indentation. Match the original multiline declaration shape;
-    // production's exact two method-source approvals remain unchanged.
+    // production's exact three method-source approvals remain unchanged.
     let braced = r#"{
   load(url, context, next) {
     if (url.endsWith('.css')) {
@@ -191,6 +191,13 @@ fn chrome_css_hook_exact_declaration_and_caught_mutation_controls() {
     return next(url, context)
   },
 }"#;
+    // Migration 57: the ternary spelling of the same decision, in the one-line
+    // object dash-xlsx-edits writes, so it transforms to the shallower body.
+    let ternary = r#"{ load(url, context, next) {
+  return url.endsWith('.css')
+    ? { format: 'module', source: 'export {}', shortCircuit: true }
+    : next(url, context)
+} }"#;
     let run = |body: &str| {
         let bundled =
             control_bundle(&tools.esbuild, &stage.path, &css, &capability, body, true).unwrap();
@@ -211,7 +218,7 @@ fn chrome_css_hook_exact_declaration_and_caught_mutation_controls() {
         .unwrap();
         verdict.and_then(|_| validate_audits_with_css(&result, &snapshot, &reads(), Some(&css)))
     };
-    for declaration in [braced, unbraced] {
+    for declaration in [braced, unbraced, ternary] {
         run(&format!("import {{registerHooks}} from 'node:module';let checks=1,failures=0;registerHooks({declaration});")).unwrap();
     }
     for declaration in [
@@ -220,6 +227,8 @@ fn chrome_css_hook_exact_declaration_and_caught_mutation_controls() {
         "{get load(){return ()=>({format:'module',source:'export {}',shortCircuit:true})}}",
         "{load:()=>({format:'module',source:'export {}',shortCircuit:true})}",
         "{load(url,context,next){if(url.endsWith('.css'))return {format:'module',source:'export {const x=1}',shortCircuit:true};return next(url,context)}}",
+        "{load(url,context,next){return url.endsWith('.css')?{format:'module',source:'export {const x=1}',shortCircuit:true}:next(url,context)}}",
+        "{load(url,context,next){return url.startsWith('file:')?{format:'module',source:'export {}',shortCircuit:true}:next(url,context)}}",
     ] {
         assert!(run(&format!("import {{registerHooks}} from 'node:module';let checks=1,failures=0;try{{registerHooks({declaration})}}catch{{}};")).is_err(),"{declaration}");
     }

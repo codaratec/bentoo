@@ -101,8 +101,10 @@ const ownKeys=Reflect.ownKeys,descriptors=Object.getOwnPropertyDescriptors,proto
 const ordinary=Object.prototype,freeze=Object.freeze,apply=Reflect.apply,toString=Function.prototype.toString,NativeProxy=Proxy;
 const authored=[
   'load(url, context, next) {\n    if (url.endsWith(".css")) {\n      return { format: "module", source: "export {}", shortCircuit: true };\n    }\n    return next(url, context);\n  }',
-  'load(url, context, next) {\n    if (url.endsWith(".css")) return { format: "module", source: "export {}", shortCircuit: true };\n    return next(url, context);\n  }'
-];
+  'load(url, context, next) {\n    if (url.endsWith(".css")) return { format: "module", source: "export {}", shortCircuit: true };\n    return next(url, context);\n  }',
+  // Migration 57: dash-xlsx-edits writes the same decision as a ternary, in a
+  // one-line object, so its method body keeps the shallower indentation.
+  'load(url, context, next) {\n  return url.endsWith(".css") ? { format: "module", source: "export {}", shortCircuit: true } : next(url, context);\n}'];
 const cssUrls=freeze(['file:///__bentoo_css_hook_control__.css',...spec.css.map(item=>item.url)]);
 const moduleUrls=freeze(['file:///__bentoo_css_hook_control__.ts',...spec.modules]);
 let registered=false;
@@ -121,7 +123,7 @@ export function registerHooks(hooks){
     if(arguments.length!==1||registered)return deny();
     const d=fields(hooks,['load']),load=d.load.value;
     if(typeof load!=='function')return deny();
-    const source=apply(toString,load,[]);if(source!==authored[0]&&source!==authored[1])return deny();
+    const source=apply(toString,load,[]);if(!authored.includes(source))return deny();
     for(let i=0;i<cssUrls.length;i++){
       const url=cssUrls[i];
       const result=apply(load,hooks,[url,freeze({}),deny]);

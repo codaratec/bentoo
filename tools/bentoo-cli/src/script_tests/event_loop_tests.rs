@@ -98,6 +98,10 @@ fn only_the_reviewed_rigs_declare_the_event_loop_profile() {
             ("sync-snapshot-collab", Some(15_000)),
             ("sync-spaces-session", Some(15_000)),
             ("docstore", Some(15_000)),
+            ("dash-save-revisions", Some(15_000)),
+            ("dash-xlsx-roundtrip", Some(15_000)),
+            ("dash-xlsx-edits", Some(15_000)),
+            ("dash-xlsx-drawings", Some(15_000)),
         ]
     );
 }
