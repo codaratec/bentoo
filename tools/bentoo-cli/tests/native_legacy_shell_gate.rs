@@ -11,6 +11,7 @@ use std::{
     io::Read,
     path::{Path, PathBuf},
     process::{Command, Stdio},
+    sync::atomic::{AtomicU64, Ordering},
     thread,
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
@@ -179,13 +180,18 @@ struct Fixture {
 impl Fixture {
     fn new() -> Self {
         let parent = std::env::temp_dir().canonicalize().unwrap();
+        // The clock moves in 100 ns steps: tests started together can read the
+        // same nanosecond and would name one directory. Each fixture takes a
+        // number of its own as well, so `create_dir` never meets its twin.
+        static NUMBERS: AtomicU64 = AtomicU64::new(0);
         let path = parent.join(format!(
-            "bentoo-legacy-gate-{}-{}",
+            "bentoo-legacy-gate-{}-{}-{}",
             std::process::id(),
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)
                 .unwrap()
-                .as_nanos()
+                .as_nanos(),
+            NUMBERS.fetch_add(1, Ordering::Relaxed)
         ));
         fs::create_dir(&path).unwrap();
         Self { parent, path }

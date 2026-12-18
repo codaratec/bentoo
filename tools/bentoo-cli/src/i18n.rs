@@ -1236,6 +1236,9 @@ pub fn generate(root: &Path, app: Option<&str>, check: bool) -> io::Result<Vec<I
 }
 
 #[cfg(test)]
+#[path = "i18n/oracle.rs"]
+mod oracle;
+#[cfg(test)]
 mod tests {
     use super::*;
     struct Fixture {
@@ -1291,7 +1294,7 @@ mod tests {
             fs::remove_dir_all(path).unwrap();
         }
     }
-    fn root() -> PathBuf {
+    pub(super) fn root() -> PathBuf {
         let module = Path::new(file!());
         let module = if module.is_absolute() {
             module.to_path_buf()
@@ -1347,7 +1350,10 @@ mod tests {
         assert_eq!(seen.len(), count);
         fs::remove_dir_all(&dir).unwrap();
     }
+    // The original generator itself: run in a browser, without Node, and held
+    // to nothing but what it reads from the repository.
     #[test]
+    #[ignore = "requires native esbuild/Chrome; executes the complete original pack generator without Node"]
     fn slides_packs_match_the_original_generator_byte_for_byte() {
         let root = root();
         let package: Value =
@@ -1357,38 +1363,28 @@ mod tests {
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let original = std::env::temp_dir().join(format!("bentoo-pack-oracle-{nonce}"));
+        let original = oracle::packs();
         let native = std::env::temp_dir().join(format!("bentoo-pack-native-{nonce}"));
-        let status = std::process::Command::new("node")
-            .arg(root.join("scripts/build-i18n.mjs"))
-            .args(["--packs"])
-            .arg(&original)
-            .status()
-            .unwrap();
-        assert!(status.success());
+        fs::create_dir(&native).unwrap();
         assert_eq!(emit_packs(&root, &version, &native).unwrap(), 22);
-        let mut expected = fs::read_dir(&original)
-            .unwrap()
-            .map(|entry| {
-                let entry = entry.unwrap();
-                (entry.file_name().into_string().unwrap(), entry.path())
-            })
-            .collect::<Vec<_>>();
-        expected.sort_by(|a, b| a.0.cmp(&b.0));
         let mut actual = fs::read_dir(&native)
             .unwrap()
             .map(|entry| {
                 let entry = entry.unwrap();
-                (entry.file_name().into_string().unwrap(), entry.path())
+                let text = fs::read_to_string(entry.path()).unwrap();
+                (entry.file_name().into_string().unwrap(), text)
             })
-            .collect::<Vec<_>>();
-        actual.sort_by(|a, b| a.0.cmp(&b.0));
-        assert_eq!(expected.len(), actual.len());
-        for ((expected_name, expected_path), (name, path)) in expected.into_iter().zip(actual) {
-            assert_eq!(name, expected_name);
-            assert_eq!(fs::read(path).unwrap(), fs::read(expected_path).unwrap());
+            .collect::<std::collections::BTreeMap<_, _>>();
+        assert_eq!(actual.len(), original.writes.len());
+        for (path, expected) in &original.writes {
+            let name = path.rsplit('/').next().unwrap();
+            assert_eq!(
+                actual.remove(name).as_deref(),
+                Some(expected.as_str()),
+                "{name}"
+            );
         }
-        fs::remove_dir_all(original).unwrap();
+        assert!(actual.is_empty());
         fs::remove_dir_all(native).unwrap();
     }
     #[test]

@@ -19599,3 +19599,84 @@ directory drill, historical sweep and release/publication remain unfinished.
   `process.env.PLAYWRIGHT_MODULE || 'playwright'`, a seam a reviewed stand-in
   could take. Complete Node removal, the release/site/host orchestration and
   release/publication remain unclaimed.
+
+## 2026-12-13 — the hosted job denies Node; a default test ran it
+
+- **A mirror that skips a step cannot see what that step protects.** The
+  hosted job denies node, npm and npx before anything else runs. The local
+  mirror skips the two fixture steps, and every default-suite run under it
+  executed `node scripts/build-i18n.mjs --packs` through one test and counted
+  it green. A local run is the hosted job only where it keeps the job's
+  refusals; the next mirror installs the same fixture.
+- **A test may not execute the runtime the job denies.**
+  `slides_packs_match_the_original_generator_byte_for_byte` (902b688b) is the
+  one default test that starts Node. It could not pass the job that contains
+  it; the job had never compiled far enough to reach it. Under the job's own
+  fixture here the default suite fails on that one test and on nothing else.
+  It is unchanged; how its oracle runs without Node is the maintainer's
+  decision, and the three ways are in NODE-FREE.md.
+- **A directory named from the clock is not unique.** `native_legacy_shell_gate`
+  named its fixture from the process id and `SystemTime::now()`. The clock
+  moves in 100 ns steps, so tests started together read the same nanosecond
+  (measured: eight threads released by one barrier, equal readings in 55–66%
+  of 40,000 rounds), and the second `create_dir` failed with "already
+  exists". The fixture now adds a number of its own. A timestamp is not an
+  identity: pair it with a counter, or create exclusively.
+- **A blocked step fails the quick check, and that is intended.** `validate`
+  is red for any change that selects a Rust step on Linux, because
+  `rust-tests` and `rust-gates` are blocked off Windows and an incomplete run
+  exits 1. It is not a flake and is not to be relaxed; the missing piece is
+  the ownership of nested Unix process groups.
+- **Still unfinished.** As in the migration 53 entry, and in addition: one
+  default test needs the Node runtime, the quick check cannot pass on Linux
+  for a change to the CLI, and the Linux-only steps and the Linux half of the
+  hosted job have not been run to their end anywhere.
+
+## 2026-12-16 — the oracle runs the original, not a copy of its output
+
+- **A denied runtime cannot be an oracle.** The one default test that started
+  Node now runs the complete original `scripts/build-i18n.mjs` in real Chrome
+  over a finite, declared filesystem, with native esbuild and blob-URL module
+  imports. Its writes are recorded, never written. The native emitter is held
+  to those recorded bytes. A committed recording of the output was rejected:
+  it would grade the native code against stale data when a catalog changes.
+- **Excluding the test was also rejected.** It stays in CI as an explicit
+  ignored test (`i18n-packs`, 43 Cargo contracts) after the Node-denial
+  fixture. Default runs no longer need Node; hosted runs still check the
+  complete original generator.
+- **A capability oracle needs negative controls in the same frame.** Denied
+  writes, foreign modules and a program that returns without `process.exit`
+  each have to fail; the passing frame has to deny nothing and emit the
+  expected log lines. Otherwise a shim that silently swallows a refusal would
+  look green.
+- **A timestamp is not an identity.** The shell-gate fixture now adds an
+  atomic counter to its clock-derived directory name so parallel tests cannot
+  claim the same path.
+- **Still unfinished.** As in the 2026-12-13 entry, minus the Node oracle:
+  the Linux quick check cannot pass for a CLI change until nested Unix process
+  groups are owned, the Linux-only steps and the Linux half of the hosted job
+  have never run to their end, and the release/site/host orchestration, legacy
+  CI lists and JavaScript actions remain unported.
+
+## 2026-12-18 — the required check checks out without a JavaScript action
+
+- **A JavaScript action is Node, whatever else the job refuses.** `validate`
+  ran `actions/checkout@v4` while every other step in both hosted jobs was a
+  native command; the action starts the runner's bundled Node by absolute path.
+  It now uses the same native Git checkout as `native-tools`: the exact CI
+  commit by SHA, two commits deep, detached, with `HEAD` asserted. No `uses:`
+  step is left in `.github/workflows/ci.yml`.
+- **The quick check needs a commit and its first parent, not a checkout
+  action.** `native-check --affected HEAD^1` resolves `HEAD^1`, diffs it
+  against `HEAD` and reads the index. The native step provides all three, and
+  as a non-legacy shell step without a native translation it is neither
+  selected nor executed by the planner.
+- **Checked locally only.** The step's own script, run verbatim against a
+  local remote serving a merge commit by SHA, produced a shallow detached
+  checkout with the right first parent, and the dry-run plan matched a full
+  clone of the same commit. The hosted job has not been run.
+- **Still unfinished.** As in the 2026-12-16 entry: the Linux quick check
+  cannot pass for a CLI change until nested Unix process groups are owned, the
+  Linux-only steps and the Linux half of the hosted job have never run to their
+  end, and the release/site/host orchestration, legacy CI lists and the
+  JavaScript actions in them remain unported.

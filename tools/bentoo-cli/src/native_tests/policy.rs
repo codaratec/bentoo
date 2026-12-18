@@ -145,6 +145,8 @@ const CONTRACTS: &[Contract] = &[
         "--bin", "bentoo", "worker_tools", "--", "--include-ignored", "--test-threads=1"),
     contract!("worker-dev", TargetScope::Bin, Some("worker_dev"), Include, false, Some(1);
         "--bin", "bentoo", "worker_dev", "--", "--include-ignored", "--test-threads=1"),
+    contract!("i18n-packs", TargetScope::Bin, Some("i18n::tests::slides_packs"), Include, false, Some(1);
+        "--bin", "bentoo", "i18n::tests::slides_packs", "--", "--include-ignored", "--test-threads=1"),
 ];
 
 pub(super) fn contracts() -> &'static [Contract] {
@@ -455,7 +457,7 @@ mod tests {
 
     #[test]
     fn finite_cargo_contracts_are_unique_and_exact() {
-        assert_eq!(contracts().len(), 42);
+        assert_eq!(contracts().len(), 43);
         let mut ids = BTreeSet::new();
         let mut commands = BTreeSet::new();
         for contract in contracts() {
@@ -643,6 +645,7 @@ mod tests {
             (39, "directory-logkeys", "directory_logkeys"),
             (40, "worker-tools", "worker_tools"),
             (41, "worker-dev", "worker_dev"),
+            (42, "i18n-packs", "i18n::tests::slides_packs"),
         ] {
             let contract = by_id(id).unwrap();
             assert_eq!(contracts()[at], *contract);

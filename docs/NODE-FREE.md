@@ -144,9 +144,10 @@ so a temporary edit followed by undo cannot attest the wrong staged input.
 Legacy/missing receipts require `bentoo build`; typechecking alone cannot make
 old HTML current. Receipts are local build metadata, not release signatures.
 
-The native CI job uses Git checkout directly. JavaScript Actions can start the
-runner's bundled Node by absolute path despite project PATH denial. The legacy
-required `validate` job still needs migration with its existing coverage intact.
+Both hosted CI jobs use Git checkout directly, so no JavaScript Action runs in
+the hosted workflow. JavaScript Actions can start the runner's bundled Node by
+absolute path despite project PATH denial. The legacy step lists the planner
+reads still need migration with their existing coverage intact.
 
 ## Verification and migration boundary
 
@@ -2716,11 +2717,17 @@ What was red, and what was done:
   its match. The listing is now written to `$RUNNER_TEMP` and read from
   there. No launcher code was changed; the relaunch case is open.
 
-The complete mirror was not re-run after these changes and after migration 53.
-The gates those changes touch were re-run: format, strict Clippy, the unit
-suite, the capability controls under `--include-ignored`, both drivers and
-`node-audit` (results in the migration 53 section). The Linux-only steps have
-never run here.
+A fourth mirror ran on the committed tree, after migration 53 (`2ee8f7a8`),
+with the job's `RUNNER_TEMP` set and without this session's `__COMPAT_LAYER`:
+of 64 steps that ran, 63 passed, in 3,849 s, and step 58 passed in place. The
+one red step was 63 (`native_legacy_shell_gate`), on a defect of the test's
+own making. Its fixture directory was named from the process id and a
+nanosecond timestamp; the clock moves in 100 ns steps, so tests started
+together read the same nanosecond (measured: eight threads released by one
+barrier read equal nanoseconds in 55–66% of 40,000 rounds) and the second
+`create_dir` failed with "already exists". Each fixture now takes a number
+of its own as well; no assertion changed. The Linux-only steps have never run
+here.
 
 The eight `src/runtime-bytes.generated.ts` files deserve an owner's decision.
 They are reproduced byte for byte by Rust 1.95.0 (measured in an isolated
@@ -2789,3 +2796,104 @@ stand-in has a seam to take without touching them. Still unfinished: those
 rigs, the release/site/host orchestration, the legacy CI lists (831 command
 lines) and the 107 JavaScript actions. `node-audit --strict` still exits 1.
 No release, signing key or publication was touched.
+
+## The hosted run of `2ee8f7a8`: the default suite still runs Node — 2026-12-13
+
+The hosted job has run twice. At `d39a3a2b` all three jobs stopped where main
+did not compile. At `2ee8f7a8` the CLI builds on all three runners and all
+three jobs are still red: `native-tools` on windows-latest and on ubuntu-latest
+at "Native tool tests and lint", and `validate` at "Native quick check". The
+logs need repository admin rights; the causes were found by reading and by
+running the same commands under the same fixture here.
+
+- **A default test executes the Node runtime.** `i18n.rs` holds
+  `slides_packs_match_the_original_generator_byte_for_byte` (from `902b688b`),
+  which runs `node scripts/build-i18n.mjs --packs` as the oracle for the native
+  pack emitter. The job's third step replaces node, nodejs, npm and npx with a
+  program that exits 98, so in that job the test can never pass. Every local
+  gate and mirror before this one ran it with the real Node and counted it
+  green: the mirror skips the two fixture steps, because it needs neither a
+  checkout nor a toolchain install, and so it cannot see a Node invocation.
+  Under the same fixture here, the default suite (`--no-fail-fast`, Windows)
+  runs its 20 test binaries: 1007 tests pass, one fails, that test, at
+  `assert!(status.success())`, and the fixture logs one invocation of node in
+  the whole suite and none of npm or npx. Whether anything else fails on Linux
+  after it is not known; Linux has not been run here.
+- **`validate` blocks Rust steps off Windows.** In `check_runner.rs` a selected
+  step that translates to `rust-tests` or `rust-gates` is blocked on a
+  non-Windows runner: the nested Unix process groups are not owned by the
+  outer runner yet. A blocked step leaves the run incomplete, and an
+  incomplete run exits 1. A change under `tools/bentoo-cli/src` selects
+  "Native tool tests and lint", so the required check cannot pass on
+  ubuntu-latest for such a change until that is owned. The audit records it as
+  `rust-tests.unix_nested_execution`.
+- **What does not touch Node.** Under the fixture, `ci-catalog --check`,
+  `i18n --all --check`, `typecheck --app slides`, `test-source-files --all`,
+  `test-scripts --all`, `build --app dash`, `check --app dash`, the format
+  check, strict Clippy and six runs of `native_legacy_shell_gate
+  --include-ignored` pass without one invocation of node, npm or npx.
+- **Open.** The Node-oracle test is unchanged. Three ways were put to the
+  maintainer: execute the original generator natively (it needs directory
+  listings, imports of TypeScript catalogs by file URL, and writes into an
+  owned directory, none of them reviewed yet), compare against the original
+  generator's output recorded once as committed bytes, or leave it out of the
+  default suite with its reason.
+
+## The original pack generator now runs without Node — 2026-12-16
+
+The first of those three ways was taken: the byte-for-byte comparison stays,
+and no test in the default suite starts the Node runtime.
+
+- `tools/bentoo-cli/src/i18n/oracle.rs` reads the pinned original
+  `scripts/build-i18n.mjs`, the package manifest and the two catalog
+  directories. Native esbuild bundles the original as a browser module with
+  `node:fs`, `node:path` and `node:url` aliased to shims over a finite API;
+  each TypeScript catalog is compiled separately so the original can still
+  import it by `file:` URL. In real Chrome the program sees only the supplied
+  directory listings, manifest and modules; its writes are recorded and never
+  reach a disk, and `process.exit` is the only way it can finish. The worker
+  driver (`tools/bentoo-cli/src/i18n/oracle_driver.js`) refuses network,
+  timers, workers, extra paths and every undeclared file with a sticky
+  denial. The native emitter is compared with the 22 recorded files.
+- The run also asserts its controls: a caught undeclared write, a module
+  outside the two directories, and a program that returns instead of exiting
+  each fail; the original run denies nothing, exits 0 and logs one line per
+  pack plus its summary. The page is navigated under Fetch interception that
+  fails HTTP and HTTPS, and the test asserts that no request was paused.
+- The test is `#[ignore]` in the default suite and is registered as
+  `i18n-packs` in the native test policy (43 exact Cargo contracts).
+  `.github/workflows/ci.yml` runs it with `--include-ignored --test-threads=1`
+  after the step that denies node, npm and npx, so a reintroduced Node call
+  fails the hosted job. `native_legacy_shell_gate` now pairs its
+  clock-derived fixture name with an atomic counter: two threads could
+  previously read the same 100 ns tick and both call `create_dir`.
+- Still open: the nested Unix process groups that block Rust steps in the
+  Linux quick check, the Linux-only steps, the release/site/host orchestration,
+  the 831 legacy CI command lines, the 107 JavaScript actions and the strict
+  audit. No release, signing key or publication was touched.
+
+## The hosted workflow no longer starts a JavaScript action — 2026-12-18
+
+`validate` still checked out with `actions/checkout@v4`: the last JavaScript
+action in the hosted workflow, in a job whose every other step was already a
+native command. It now runs the native checkout `native-tools` already uses —
+fetch the exact CI commit by SHA, two commits deep, detach at it and assert
+`HEAD` is that commit — so neither hosted job starts a JavaScript action.
+`bentoo node-audit` counts 106 JavaScript actions, none in
+`.github/workflows/ci.yml`, and `ci-catalog --check` passes.
+
+- The quick check's Git needs are unchanged: `native-check --affected HEAD^1`
+  resolves `HEAD^1`, diffs it against `HEAD` and reads the index and the
+  untracked files. The native step provides all of them. The step is a
+  non-legacy shell step with no native translation, so the planner neither
+  selects nor executes it.
+- Checked on Windows: the step's own script, run verbatim against a local
+  remote serving a merge commit by SHA, produced a shallow detached checkout
+  whose first parent is the base, and the dry-run plan equalled the plan of a
+  full clone of the same commit (52 selected steps, the same base and changed
+  files; only the root path and two timing fields differed). The hosted job
+  itself has not been run.
+- Still open: the nested Unix process groups that block Rust steps in the Linux
+  quick check, the Linux-only steps, the release/site/host orchestration, the
+  831 legacy CI command lines, the 106 JavaScript actions in the legacy lists
+  and the strict audit. No release, signing key or publication was touched.
