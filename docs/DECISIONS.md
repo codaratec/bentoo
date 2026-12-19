@@ -19769,3 +19769,62 @@ directory drill, historical sweep and release/publication remain unfinished.
 - **Still unfinished.** As in the 2026-12-18 migration 56 entry: the remaining
   330 registered rigs without a native run, the release/site/host
   orchestration, the legacy CI lists and the JavaScript actions in them.
+
+## 2026-12-19 — migration 58: eight rigs that needed only registration
+
+- **A screening note is a claim about code; check the code before it hardens.**
+  Migration 57 screened `dash-xlsx-package` out because its `ok` helper calls
+  `assert(value, label)` directly, and wrote that the reviewed
+  `node:assert/strict` bridge does not export that shape. It does:
+  `script_tests/assert.ts` has always built `strict` as a function with the
+  methods on it. The rig needed only registration. Read the stand-in, not the
+  memory of it.
+- **A counter shape is not a rig.** `checks_only` compared a name against one
+  rig. A rig whose failing check is a thrown original assertion, and that
+  therefore keeps only a `checks` counter, is the same shape whatever its
+  name; the predicate now names four.
+- **Trial beats reading for "needs only what exists".** Fifty rigs that looked
+  that way on paper were put in a table with no minimum and run once; the
+  driver named each blocker exactly, and eight came through. Four of the
+  twelve that survived a first read did not: two keep a `failures` counter and
+  no `checks` binding, one compares objects the assertion comparator refuses,
+  and one is stale on `main`.
+- **`type-embed` is stale on `main`, with or without Node.** It expects the
+  fallback embed to say `Bento Slides`; `type/src/embed.ts` has mapped that
+  app to `bentoo/slides` since `49e08d8d`. It was left unchanged. A native
+  driver that reports an original failure is doing its job; the expectation
+  belongs to whoever owns it.
+- **A conditional exit is not terminal.** `if (failures) process.exit(1)` as a
+  last line is failure-only: a passing run never reaches it, and the driver's
+  manual completion publishes the counters. `process.exit(fails)` is terminal,
+  with the rig's own failure count as the code.
+- **Run every ignored control the new rigs pass through.** Migration 57 ended
+  its rigs with `if (failures) process.exitCode = 1` and ran the ignored
+  Chrome CSS-hook control, but not the esbuild process contract that CI runs
+  with `--include-ignored`. That contract had no reviewed shape for an
+  exit-code write, and the four rigs' final statement had never been
+  registered, so it was red on `main` from that commit on, and it stopped at
+  the first offender, auditing nothing after it. It now admits exactly that
+  compiled tail for exactly those four entries, expects no exit call from a
+  rig that ends by writing the exit code, and compiles twelve refusals as
+  controls. An admission that introduces a process shape extends the contract
+  that audits process shapes, in the same commit.
+- **Try a compiled-shape control against the pinned compiler before the test
+  binary is built.** The test binary costs sixteen minutes to compile. The
+  first repair was tried on twelve expressions alone and stopped one assertion
+  later; the second compiled all 253 entries with the pinned esbuild from a
+  scratch script, against the contract's own rules, before building. The same
+  was done for the checkpoint hash: a script that reproduces every hash the
+  earlier tests pin (forty-three, all matching) computed the new one without a
+  build.
+- **Checked by the driver's own run.** 4854, 120, 39, 59, 53, 249, 68 and 114
+  original assertions, the same in three runs. On the final tree the default
+  Cargo suite is green (738 passed in the main binary, 1030 across twenty
+  binaries), `test-source-files --all` (253) passes under the Node-denial
+  fixture with no Node call logged, the ignored `source_file_tests` controls
+  pass, and so do `cargo fmt --check` and strict all-target Clippy.
+- **Still unfinished.** Of the 348 script files the native drivers do not
+  run, 188 drive a browser through Playwright and 75 spawn Node itself.
+  Neither cluster is a registration pass; each needs a design decision. Then
+  the release/site/host orchestration, the legacy CI lists and the JavaScript
+  actions in them.

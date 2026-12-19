@@ -102,6 +102,8 @@ fn only_the_reviewed_rigs_declare_the_event_loop_profile() {
             ("dash-xlsx-roundtrip", Some(15_000)),
             ("dash-xlsx-edits", Some(15_000)),
             ("dash-xlsx-drawings", Some(15_000)),
+            ("dash-surfaces", Some(15_000)),
+            ("dash-session-replace", Some(15_000)),
         ]
     );
 }

@@ -49,7 +49,7 @@ fn previous_two_hundred_thirty_nine_approval_tuples_order_and_measured_assertion
 #[test]
 fn the_dash_recovery_rig_keeps_its_complete_graph_reads_and_reviewed_css_hook() {
     let names = all().map(|rig| rig.name).collect::<Vec<_>>();
-    assert_eq!(names.len(), 245);
+    assert_eq!(names.len(), 253);
     assert_eq!(names.len(), names.iter().collect::<BTreeSet<_>>().len());
     assert_eq!(
         migration55::MIGRATION55

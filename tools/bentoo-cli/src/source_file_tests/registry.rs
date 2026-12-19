@@ -248,6 +248,11 @@ mod migration57;
 #[cfg(test)]
 #[path = "migration57_tests.rs"]
 mod migration57_tests;
+#[path = "migration58.rs"]
+mod migration58;
+#[cfg(test)]
+#[path = "migration58_tests.rs"]
+mod migration58_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -299,6 +304,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration55::MIGRATION55.iter())
         .chain(migration56::MIGRATION56.iter())
         .chain(migration57::MIGRATION57.iter())
+        .chain(migration58::MIGRATION58.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -320,6 +326,14 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         "type-track" | "type-font" | "type-preview" => "if (bad) process.exit(1);",
         "enc-title" => "process.exit(bad ? 1 : 0)",
         "type-store" => "if (failures) process.exit(1);",
+        // The directory rig exits with its own failure count as the code.
+        "directory" => "process.exit(fails)",
+        // The four xlsx package rigs end by writing the exit code, which under
+        // Node lets the script finish; none calls exit.
+        "dash-xlsx-style-overlay"
+        | "dash-xlsx-roundtrip"
+        | "dash-xlsx-edits"
+        | "dash-xlsx-drawings" => "if (failures) process.exitCode = 1",
         "type-image" | "type-print" | "type-blocks" | "type-toc" | "type-layout" | "type-cite"
         | "type-model" | "type-find" | "type-comments" | "type-xref" | "type-math"
         | "type-styles" | "mail-invite" | "type-redline" | "type-link" | "draw-model"
@@ -372,7 +386,11 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "spaces-agent"
         | "dash-viz3d"
         | "convert/media"
-        | "slides-font-weight" => "if (failures) process.exit(1)",
+        | "slides-font-weight"
+        | "dash-surfaces"
+        | "spaces-copytiers"
+        | "spaces-invite"
+        | "type-share" => "if (failures) process.exit(1)",
         "convert/pptx-charts"
         | "convert/pptx-parts"
         | "convert/pptx-media"
@@ -395,6 +413,9 @@ pub(super) fn counter_names(rig: &Rig) -> Option<(&'static str, &'static str)> {
         "type-fields" | "type-move" | "type-track" | "enc-title" | "type-font" | "type-preview" => {
             Some(("checks", "bad"))
         }
+        // The directory worker rig counts `passes`/`fails` and exits with the
+        // failure count.
+        "directory" => Some(("passes", "fails")),
         _ => None,
     }
 }
@@ -403,6 +424,7 @@ pub(super) fn counter_contract(rig: &Rig) -> &'static str {
         "type-fields" | "type-move" | "type-track" | "enc-title" | "type-font" | "type-preview" => {
             "checks/bad"
         }
+        "directory" => "passes/fails",
         "relay-auth" | "relay-broadcast" | "relay-blob-errors" => "observed exported ok/tally",
         "doc-layout" => "observed ok/FAILS.length",
         "anim-elements" | "tokenize" | "codediff" => "observed check/FAILS.length",
@@ -501,11 +523,13 @@ pub(super) fn binary_reads(rig: &Rig) -> &'static [&'static str] {
             "scripts/fixtures/fonts/BentoWeightVar.woff",
             "scripts/fixtures/fonts/BentoWeightVar.woff2",
         ],
-        // The three xlsx package rigs read one independent openpyxl workbook
-        // as bytes; every other path is refused.
-        "dash-xlsx-style-overlay" | "dash-xlsx-roundtrip" | "dash-xlsx-edits" => {
-            &["scripts/fixtures/dash-excel-independent.xlsx"]
-        }
+        // The xlsx package rigs read one independent openpyxl workbook as
+        // bytes; every other path is refused.
+        "dash-xlsx-style-overlay"
+        | "dash-xlsx-roundtrip"
+        | "dash-xlsx-edits"
+        | "dash-session-replace"
+        | "dash-xlsx-package" => &["scripts/fixtures/dash-excel-independent.xlsx"],
         _ => &[],
     }
 }
@@ -518,8 +542,8 @@ pub(super) fn binary_fs(rig: &Rig) -> bool {
 pub(super) fn byte_buffer(rig: &Rig) -> bool {
     matches!(rig.name, "convert/media" | "slides-font-weight")
 }
-/// Reviewed closed byte-compare Buffer bridge: the four migration-57 xlsx rigs
-/// reach only `Buffer.from(bytes)`, `Buffer.from(text,'base64')`,
+/// Reviewed closed byte-compare Buffer bridge: the migration-57 xlsx rigs and
+/// `dash-xlsx-package` reach only `Buffer.from(bytes)`, `Buffer.from(text,'base64')`,
 /// `toString('base64')` and `equals` between two created buffers, audited and
 /// re-checked by Rust.
 pub(super) fn byte_compare(rig: &Rig) -> bool {
@@ -529,11 +553,13 @@ pub(super) fn byte_compare(rig: &Rig) -> bool {
             | "dash-xlsx-roundtrip"
             | "dash-xlsx-edits"
             | "dash-xlsx-drawings"
+            | "dash-xlsx-package"
     )
 }
-/// Reviewed default-import assertion bridge. These five complete original mail
-/// rigs import `node:assert` (or `node:assert/strict`) and reach only
-/// `assert.deepStrictEqual`/`assert.ok` inside their own try/catch comparison
+/// Reviewed default-import assertion bridge. The complete original mail rigs,
+/// `type-rust-pagination` and the two migration-58 xlsx/session rigs import
+/// `node:assert` (or `node:assert/strict`) and reach only the shim's own
+/// callable `assert(...)` / `assert.equal` / `assert.ok` inside their own check
 /// helpers; the shim is the already-reviewed script-rig assertion capability,
 /// and its calls are counted by the worker without replacing the rig's own
 /// `checks`/`failures` counters.
@@ -547,6 +573,9 @@ pub(super) fn assert_module(rig: &Rig) -> bool {
             | "mail-mime"
             | "mail-model"
             | "mail-thread"
+            | "type-rust-pagination"
+            | "dash-session-replace"
+            | "dash-xlsx-package"
     )
 }
 /// Reviewed checks-only counter shape: these rigs throw on failure (their
@@ -554,7 +583,25 @@ pub(super) fn assert_module(rig: &Rig) -> bool {
 /// manual completion publishes `failures: 0` literally and a failing run is a
 /// thrown original assertion, not a published failure count.
 pub(super) fn checks_only(rig: &Rig) -> bool {
-    rig.name == "form-rust-runtime"
+    matches!(
+        rig.name,
+        "form-rust-runtime" | "type-rust-pagination" | "dash-session-replace" | "dash-xlsx-package"
+    )
+}
+/// Reviewed exit-code write. The four migration-57 rigs end with
+/// `if (failures) process.exitCode = 1`: under Node that only sets the exit
+/// code and lets the script finish, which is why none is terminal. The
+/// worker's `process` stand-in has no `exitCode`; a run that reaches the line
+/// has already failed and fails there, so the verdict is the same.
+#[cfg(test)]
+pub(super) fn exit_code_write(rig: &Rig) -> bool {
+    matches!(
+        rig.name,
+        "dash-xlsx-style-overlay"
+            | "dash-xlsx-roundtrip"
+            | "dash-xlsx-edits"
+            | "dash-xlsx-drawings"
+    )
 }
 /// Reviewed Node event-loop profile: real timers and the original Node global
 /// shape, with a manual completion that waits for the timer queue to idle.
@@ -578,6 +625,11 @@ pub(super) fn checks_only(rig: &Rig) -> bool {
 /// own in-process `fetch` replacement and restore it in a `finally`.
 /// `dash-xlsx-edits`, like `dash-save-revisions`, drives the real dash store,
 /// whose edit transaction defers its observer notification through `setTimeout`.
+///
+/// `dash-session-replace` drives real `SyncSession`s (an interval heartbeat it
+/// clears itself) and awaits its own settle timers.
+/// `dash-surfaces` awaits one settle timer while the About surface lists saved
+/// versions.
 pub(super) fn event_loop(rig: &Rig) -> Option<u64> {
     match rig.name {
         "anim-elements"
@@ -603,7 +655,9 @@ pub(super) fn event_loop(rig: &Rig) -> Option<u64> {
         | "dash-save-revisions"
         | "dash-xlsx-roundtrip"
         | "dash-xlsx-drawings"
-        | "dash-xlsx-edits" => Some(15_000),
+        | "dash-xlsx-edits"
+        | "dash-session-replace"
+        | "dash-surfaces" => Some(15_000),
         _ => None,
     }
 }
@@ -629,6 +683,8 @@ pub(super) fn ts_hooks(rig: &Rig) -> bool {
             | "docstore"
             | "type-font"
             | "type-preview"
+            | "type-rust-pagination"
+            | "type-share"
     )
 }
 pub(super) fn css_hooks(rig: &Rig) -> bool {
@@ -665,6 +721,7 @@ pub(super) fn css_hooks(rig: &Rig) -> bool {
             | "dash-recovery"
             | "dash-save-revisions"
             | "dash-xlsx-edits"
+            | "dash-surfaces"
     )
 }
 pub(super) fn ambient_keys(rig: &Rig) -> &'static [&'static str] {
@@ -796,6 +853,25 @@ pub(super) fn directory_rules(rig: &Rig) -> &'static [super::directories::Rule] 
             recursive: false,
             extensions: &["json"],
         }],
+        // The directory rig lists the worker's source directory and reads
+        // every file it lists.
+        "directory" => &[Rule {
+            path: "server/directory/src",
+            recursive: false,
+            extensions: &["*"],
+        }],
+        // Both rigs list the app's top-level `.ts` sources and read each one
+        // whose text they check.
+        "spaces-copytiers" => &[Rule {
+            path: "spaces/src",
+            recursive: false,
+            extensions: &["ts"],
+        }],
+        "type-share" => &[Rule {
+            path: "type/src",
+            recursive: false,
+            extensions: &["ts"],
+        }],
         _ => &[],
     }
 }
@@ -811,6 +887,8 @@ pub(super) fn cwd_context(rig: &Rig) -> bool {
             | "slides-agent-decks"
             | "slides-connectors"
             | "slides-schema"
+            | "spaces-copytiers"
+            | "spaces-invite"
     )
 }
 pub(super) fn cwd_required(rig: &Rig) -> bool {

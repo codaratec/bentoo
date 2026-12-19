@@ -298,18 +298,24 @@ fn pinned_process_contract_is_ast_checked_not_string_grep() {
     let tools = deps::prepare(&root).unwrap();
     let mut paths = BTreeSet::new();
     let mut entries = BTreeMap::new();
+    let mut exit_code_writes = BTreeSet::new();
     for rig in registry::all() {
         let path = entry_path(rig);
+        if registry::exit_code_write(rig) {
+            exit_code_writes.insert(path.clone());
+        }
         entries.insert(
             path.clone(),
             (
                 registry::cwd_context(rig),
                 registry::ambient_keys(rig),
-                // A rig that publishes its own counters and ends, or that never
-                // exits at all (the empty final suffix), has no approved exit.
+                // A rig that publishes its own counters and ends, that never
+                // exits at all (the empty final suffix), or that ends by
+                // writing the exit code, has no approved exit call.
                 !registry::strict_assertions(rig)
                     && !registry::checks_only(rig)
                     && !never_exits(rig)
+                    && !registry::exit_code_write(rig)
                     && !migration19_relay::is_relay(rig),
             ),
         );
@@ -557,6 +563,7 @@ fn pinned_process_contract_is_ast_checked_not_string_grep() {
         .unwrap();
         let code = fs::read_to_string(output).unwrap();
         let mut saw_exit = false;
+        let mut saw_exit_code = false;
         let mut saw_cwd = false;
         let mut saw_environment = BTreeSet::new();
         for (at, _) in code.match_indices(&marker) {
@@ -566,6 +573,9 @@ fn pinned_process_contract_is_ast_checked_not_string_grep() {
             let allowed = entries.get(path).is_some_and(|(cwd, keys, _)| {
                 if let Some(key) = approved_environment_read(tail, keys) {
                     saw_environment.insert(key);
+                    true
+                } else if exit_code_writes.contains(path) && approved_exit_code_write(tail) {
+                    saw_exit_code = true;
                     true
                 } else {
                     tail.starts_with(".exit(")
@@ -591,8 +601,66 @@ fn pinned_process_contract_is_ast_checked_not_string_grep() {
                 "entry environment contract drift: {path}"
             );
         }
+        assert_eq!(
+            saw_exit_code,
+            exit_code_writes.contains(path),
+            "entry exit-code write contract drift: {path}"
+        );
     }
     snapshot.verify().unwrap();
+}
+
+/// The exit-code write the process contract admits is matched on the compiled
+/// tail, so the controls are compiled by the same esbuild as the entries.
+#[test]
+#[ignore = "requires native esbuild; compiles the reviewed exit-code write and its refusals"]
+fn exit_code_write_is_admitted_by_its_exact_compiled_shape() {
+    let root = crate::default_root().unwrap();
+    let tools = deps::prepare(&root).unwrap();
+    let stage = frontend::Stage::new().unwrap();
+    let marker = "__bentoo_exit_code_audit__";
+    for (expression, accepted) in [
+        ("process.exitCode = 1", true),
+        ("if (failures) process.exitCode = 1", true),
+        ("process.exitCode = 0", false),
+        ("process.exitCode = 2", false),
+        ("process.exitCode = failures ? 1 : 0", false),
+        ("process.exitCode = failures", false),
+        ("process.exitCode", false),
+        ("process.exitCode ?? 0", false),
+        ("process.exitCode++", false),
+        ("process.exitCode += 1", false),
+        ("process['exitCode'] = 1", false),
+        ("process.exitCodes = 1", false),
+    ] {
+        let input = stage.path.join("exit-code-control.ts");
+        let output = stage.path.join("exit-code-control.js");
+        fs::write(&input, format!("{expression};\n{expression};\n")).unwrap();
+        let mut command = Command::new(&tools.esbuild);
+        command
+            .arg(input)
+            .args([
+                "--format=esm",
+                "--platform=neutral",
+                "--tree-shaking=false",
+                "--log-level=warning",
+            ])
+            .arg(format!("--define:process={marker}"))
+            .arg(format!("--outfile={}", output.display()));
+        native_output(&mut command, "independent exit-code AST control").unwrap();
+        let code = fs::read_to_string(output).unwrap();
+        let reads = code
+            .match_indices(&marker)
+            .map(|(at, _)| &code[at + marker.len()..])
+            .collect::<Vec<_>>();
+        assert_eq!(reads.len(), 2, "AST control was vacuous: {expression}");
+        assert!(
+            reads
+                .iter()
+                .all(|read| approved_exit_code_write(read) == accepted),
+            "{expression}: {code}"
+        );
+    }
 }
 
 /// Rigs whose reviewed final suffix is empty: the original body ends without
@@ -618,6 +686,15 @@ fn approved_versions_read(tail: &str) -> bool {
 /// computed and optional-chained reads stay unreviewed and fail the contract.
 fn approved_argv_read(tail: &str) -> bool {
     tail.starts_with(".argv.includes(")
+}
+/// The one reviewed exit-code write (migration 57). Under Node
+/// `process.exitCode = 1` sets the exit code and lets the script finish, which
+/// is why the four rigs that end with `if (failures) process.exitCode = 1` are
+/// not terminal. Exactly that compiled tail is admitted, and only for the
+/// entries `registry::exit_code_write` names: another value, a computed value,
+/// a read, an increment or a computed member stays unreviewed.
+fn approved_exit_code_write(tail: &str) -> bool {
+    tail.starts_with(".exitCode = 1;")
 }
 fn approved_environment_read<'a>(tail: &str, keys: &[&'a str]) -> Option<&'a str> {
     // Native nonminifying esbuild preserves optional/computed/call syntax.

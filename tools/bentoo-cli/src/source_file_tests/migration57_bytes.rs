@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-//! Closed byte-compare Buffer profiles: four whole-source-pinned xlsx rigs
+//! Closed byte-compare Buffer profiles: five whole-source-pinned xlsx rigs
 //! whose complete original `Buffer` usage is `Buffer.from(bytes)`,
 //! `Buffer.from(text,'base64')`, `toString('base64')` and
 //! `Buffer.from(a).equals(Buffer.from(b))`.
@@ -59,6 +59,16 @@ impl Profile {
                 from_base64: 0,
                 to_base64: 1,
                 equals: 0,
+            },
+            // Migration 58: sixteen `Buffer.from(bytes)` paired into eight
+            // byte-for-byte `equals` comparisons of preserved package parts.
+            "dash-xlsx-package" => Self {
+                name: "dash-xlsx-package-byte-compare",
+                entry_pin: "95fff81daffebaf3ce929ddee5a8c74865af372ec30a791fd3910ce099702060",
+                from_single: 16,
+                from_base64: 0,
+                to_base64: 0,
+                equals: 8,
             },
             _ => return None,
         })
@@ -250,6 +260,7 @@ fn profile_entry(profile: &Profile) -> &'static str {
         "dash-xlsx-roundtrip-byte-compare" => "dash-xlsx-roundtrip",
         "dash-xlsx-edits-byte-compare" => "dash-xlsx-edits",
         "dash-xlsx-drawings-byte-compare" => "dash-xlsx-drawings",
+        "dash-xlsx-package-byte-compare" => "dash-xlsx-package",
         _ => unreachable!(),
     }
 }
@@ -791,7 +802,11 @@ mod tests {
             "short"
         )
         .is_err());
-        for (name, profile) in [("dash-xlsx-style-overlay", 4), ("dash-xlsx-edits", 2)] {
+        for (name, profile) in [
+            ("dash-xlsx-style-overlay", 4),
+            ("dash-xlsx-edits", 2),
+            ("dash-xlsx-package", 16),
+        ] {
             let shapes = audit_source(
                 &std::fs::read_to_string(
                     std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -805,5 +820,60 @@ mod tests {
             .unwrap();
             assert_eq!(shapes.from_single, profile);
         }
+    }
+
+    #[test]
+    fn the_package_rig_audits_sixteen_copies_into_eight_comparisons() {
+        let profile = Profile::for_name("dash-xlsx-package").unwrap();
+        assert_eq!(
+            (
+                profile.from_single,
+                profile.from_base64,
+                profile.to_base64,
+                profile.equals
+            ),
+            (16, 0, 0, 8)
+        );
+        assert_eq!(entry_of(&profile), "scripts/test-dash-xlsx-package.ts");
+        let source = std::fs::read_to_string(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../scripts/test-dash-xlsx-package.ts"),
+        )
+        .unwrap();
+        let shapes = audit_source(&source, &entry_of(&profile), &profile).unwrap();
+        assert_eq!((shapes.from_single, shapes.equals), (16, 8));
+        assert!(contract("dash-xlsx-package")
+            .bootstrap
+            .contains("admitsEquals=true"));
+        // The rig's own `ok(value, label)` helper, which calls the default
+        // assertion import, wraps every comparison; the wrapper hides nothing.
+        const WRAPPED: &str = "ok(Buffer.from(a).equals(Buffer.from(b)), 'label');\n";
+        let entry = entry_of(&profile);
+        let seven = WRAPPED.repeat(7);
+        assert!(audit_source(&WRAPPED.repeat(8), &entry, &profile).is_ok());
+        // One comparison fewer, or more, is outside the reviewed count.
+        assert!(audit_source(&seven, &entry, &profile).is_err());
+        assert!(audit_source(&WRAPPED.repeat(9), &entry, &profile).is_err());
+        // A comparison against a byte string the capability did not create.
+        assert!(audit_source(
+            &format!("{seven}ok(Buffer.from(a).equals(other), 'label');\n"),
+            &entry,
+            &profile
+        )
+        .is_err());
+        // Any other Buffer method beside the sixteen copies.
+        assert!(audit_source(
+            &format!("{}ok(Buffer.isBuffer(a), 'label');\n", WRAPPED.repeat(8)),
+            &entry,
+            &profile
+        )
+        .is_err());
+        // Another rig's entry is only a module of this profile.
+        assert!(audit_source(
+            &WRAPPED.repeat(8),
+            "scripts/test-dash-xlsx-style-overlay.ts",
+            &profile
+        )
+        .is_err());
     }
 }

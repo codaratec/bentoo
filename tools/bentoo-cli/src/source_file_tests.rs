@@ -752,16 +752,18 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         ));
     }
     let byte_compare = migration57_bytes::Contract::capture(rig, snapshot, &capability.key)?;
+    // The reviewed default-import assertion bridge may ride with the
+    // byte-compare bridge (`dash-xlsx-package` wraps each `equals` in its own
+    // `assert` helper); the byte, UTF-8 and counting contracts may not.
     if byte_compare.is_some()
         && (byte_contract.is_some()
             || byte_object.is_some()
             || signature_bytes.is_some()
             || assertions.is_some()
-            || assert_module
             || utf8_buffer)
     {
         return Err(invalid(
-            "byte-compare profile has no combined byte, UTF-8 or assertion contract",
+            "byte-compare profile has no combined byte, UTF-8 or counting assertion contract",
         ));
     }
     let const_helper = migration18_observer::Contract::capture(rig, source, &capability.key)?;

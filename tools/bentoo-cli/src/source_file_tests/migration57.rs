@@ -25,10 +25,9 @@
 //!
 //! Admitted and then withdrawn in this migration: none.
 //!
-//! Screened by reading and not attempted: `dash-xlsx-package` (its `ok` helper
-//! calls the default import itself, `assert(value, label)`, a callable shape
-//! the reviewed `node:assert/strict` bridge does not export, on top of the
-//! byte comparison).
+//! Screened by reading and not attempted: none. (`dash-xlsx-package` was
+//! screened out here for calling the default import itself, `assert(value,
+//! label)`, a shape the reviewed bridge does export; migration 58 admits it.)
 use super::Rig;
 pub(super) const MIGRATION57: &[Rig] = &[
     Rig {

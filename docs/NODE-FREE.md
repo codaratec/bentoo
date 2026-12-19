@@ -72,7 +72,7 @@ tools/bentoo-cli/target/release/bentoo convert --out local-converter
 | `check` | Current runtimes/catalogs, semantic typechecks, native shell/splice checks and inspection of the actual packed JS for one own WASM and no other app's dormant payload. |
 | `test-runtime` | Actual Wasmi ABI/history checks, 2,000 floating-point patterns, 250 view fixtures, eight app boundaries and all 32 packaged isolation negative controls. |
 | `test-scripts` | 119 unchanged default source rigs with 88,492 original checks, plus three explicit original CI convergence variants with 46,452 checks and authenticated complete seed/step/actor evidence. Real timezone matrices and independent failure controls remain available. Two reviewed rigs run with the Node event-loop profile. |
-| `test-source-files` | Two hundred forty-five complete source-based rigs, bounded actual file/directory snapshots, original per-module URLs/filenames, an explicitly admitted root CWD and authenticated read/context evidence. Twenty-one rigs run under the reviewed Node event-loop profile and the worker presents the original Node 24 global shape; two body-seal filename expectations follow the bentoo rename and one `sync-spaces` entry re-export is stripped from the reviewed execution copy; all adjustments are reported explicitly. Measured assertions are recorded below. |
+| `test-source-files` | Two hundred fifty-three complete source-based rigs, bounded actual file/directory snapshots, original per-module URLs/filenames, an explicitly admitted root CWD and authenticated read/context evidence. Twenty-six rigs run under the reviewed Node event-loop profile and the worker presents the original Node 24 global shape; two body-seal filename expectations follow the bentoo rename and one `sync-spaces` entry re-export is stripped from the reviewed execution copy; all adjustments are reported explicitly. Measured assertions are recorded below. |
 | `model-keys` | Rust TypeScript AST generation/check of the original slides property table; fresh review copies and retained explicit output writes. |
 | `display-table` | Pure Rust Unicode 17 identity refusal-table generation/check from pinned official data; kernel and desktop outputs, fresh review workspaces and retained explicit writes. |
 | `rust-tests --suite NAME` | 39 exact individual CLI-package Cargo test contracts over sealed native executable bodies, full inventories and per-test results. Includes native development, directory configuration/lever and guestbook archive/reseed contracts; whole-step and release credit remain excluded. |
@@ -3083,12 +3083,134 @@ checks.
 106 JavaScript actions and 614 registered rigs; 330 of the registered rigs
 have no native run.
 
-Screened by reading and not attempted: `dash-xlsx-package` (its `ok` helper
-calls the default import itself, `assert(value, label)`, a callable shape the
-reviewed `node:assert/strict` bridge does not export, on top of the byte
-comparison).
+Screened by reading and not attempted: none. (`dash-xlsx-package` was screened
+out here for calling the default import itself, `assert(value, label)`, which
+this note called a shape the reviewed `node:assert/strict` bridge does not
+export. That was wrong: `script_tests/assert.ts` builds `strict` as a function
+with the methods on it. Migration 58 admits the rig.)
 
-Still unfinished: those rigs, the release/site/host orchestration, the legacy
-CI lists (831 command lines) and the 106 JavaScript actions.
+Still unfinished: the other 330 registered rigs without a native run, the
+release/site/host orchestration, the legacy CI lists (831 command lines) and
+the 106 JavaScript actions.
+`node-audit --strict` still exits 1. No release, signing key or publication
+was touched.
+
+## Migration 58: eight rigs that needed only registration — 2026-12-19
+
+No new capability. Eight unchanged source-file rigs whose every need was
+already a reviewed profile were admitted, each measured by the native driver
+alone (no original Node trace was taken), with the same count in three runs.
+
+| rig | assertions | modules pinned | what it rides |
+| --- | --- | --- | --- |
+| `type-rust-pagination` | 4854 | 39 | the TypeScript resolve hook and the assertion bridge, checks-only |
+| `type-share` | 120 | 50 | the TypeScript resolve hook; lists `type/src` and reads two of its sources |
+| `dash-surfaces` | 39 | 27 (two of them stylesheets) | the CSS-only hook in its existing one-line spelling and the event-loop profile; reads four dash sources as text |
+| `dash-session-replace` | 59 | 46 | the assertion bridge (checks-only), the event-loop profile and one workbook read as bytes |
+| `dash-xlsx-package` | 53 | 3 | the byte-compare bridge (sixteen copies, eight comparisons) together with the assertion bridge; reads the same workbook |
+| `spaces-copytiers` | 249 | 41 | the root CWD; lists `spaces/src` and reads `editor.ts` |
+| `spaces-invite` | 68 | 27 | the root CWD; reads `kernel/src/sync/crdt.ts` |
+| `directory` | 114 | 29 (23 of them the worker's JavaScript sources) | terminal, `passes`/`fails`, `process.exit(fails)`; lists `server/directory/src` |
+
+Three things in the registry changed shape rather than only growing.
+
+- **The default import was callable all along.** Migration 57 screened
+  `dash-xlsx-package` out for calling `assert(value, label)` directly. The
+  reviewed `node:assert/strict` bridge exports exactly that
+  (`script_tests/assert.ts` builds `strict` as a function with the methods on
+  it); the note was wrong and is corrected in the migration 57 entry above.
+  Three rigs here call the default import.
+- **Checks-only is a counter shape, not one rig.** `checks_only` was
+  `form-rust-runtime` alone. A rig whose failing check is a thrown original
+  assertion, and that therefore keeps only a `checks` counter, is the same
+  shape; three more ride it.
+- **The byte-compare bridge may ride with the assertion bridge.**
+  `dash-xlsx-package` wraps each of its eight comparisons in its own `ok`
+  helper. The bridge still may not ride with the byte, UTF-8 or counting
+  contracts, and `dash-xlsx-package` is the only rig on both lists.
+
+`directory` is the first registered rig whose terminal exit code is its own
+failure count, and the first to count `passes`/`fails`; the terminal-exit
+contract needed only those two spellings. `dash-surfaces` reads two modules of
+its own graph again as text, so for it alone a declared read is also a pinned
+module.
+
+The candidates were chosen by trial rather than by reading alone: fifty rigs
+that looked as if they needed only existing stand-ins were put in a table with
+no minimum, and the driver reported each one's exact blocker. Twelve survived
+the first screen. What the other four met is recorded in the table's header
+and is the map for the next batch.
+
+- `slides-starterdeck` and `spaces-save-revisions` keep a `failures` counter
+  and no `checks` binding. Their passing checks are calls of a helper, and the
+  reviewed observer profiles that count such calls were pinned to other rigs.
+  The first fits the const-arrow profile as it stands (a non-terminal rig is
+  already on it); the second declares its helper as a function and needs that
+  profile's non-terminal twin.
+- `type-rust-math` compares parse trees carrying enumerable accessors, which
+  the assertion comparator refuses.
+- `type-embed` is stale on main independently of Node: it expects the fallback
+  embed still to say `Bento Slides`, and `type/src/embed.ts` has mapped that
+  app to `bentoo/slides` since the rename (commit `49e08d8d`). It was not
+  edited; the expectation is the maintainer's to settle.
+
+Checked on Windows on the final tree: `test-source-files --all` passes with
+253 rigs under the Node-denial fixture (a `node` that exits 98 and logs every
+call; the log stayed empty); the default Cargo suite is green (738 passed, 86
+ignored in the main binary, every integration binary green: 1030 passed across
+20 binaries); the ignored `source_file_tests` controls pass, the esbuild
+process contract over every registered rig included; and `cargo fmt --check`
+and strict all-target Clippy pass. Three things seen on the way are worth
+keeping.
+
+- The esbuild process contract
+  (`pinned_process_contract_is_ast_checked_not_string_grep`) was red on `main`
+  since migration 57, for two reasons. The four xlsx rigs end with
+  `if (failures) process.exitCode = 1`: the contract had no reviewed shape for
+  an exit-code write, and their final statement had never been registered in
+  `final_exit_suffix`, so the contract also expected an exit call it could
+  never see. The control CI runs with `--include-ignored` failed on
+  `scripts/test-dash-xlsx-drawings.ts` and audited nothing after it.
+  Migration 57 ran the ignored Chrome CSS-hook control but not this one. The
+  contract now admits exactly that compiled tail for exactly those four
+  entries (`registry::exit_code_write`), expects no exit call from a rig that
+  ends by writing the exit code, and compiles twelve expressions as controls
+  for the refusals. The first repair stopped one assertion later, on the
+  missing suffix. Before the next sixteen-minute build, a scratch script
+  compiled all 253 entries with the pinned esbuild against the contract's own
+  rules and found nothing more.
+- `native_dev_http_routes_host_and_generation_bytes_are_bounded` failed once
+  in the full runs here, with a connection reset on its dev-server reply, and
+  passed in every other run on the same binaries.
+- The event-loop profile test compares its expected list in registry order.
+  Migration 58 put two rigs on the profile; the first draft of the list had
+  them reversed, which reading the test caught before the first build.
+
+`test-source-files` registers 253 unchanged source-file rigs whose measured
+minimums sum to 35,109 checks; `test-scripts` still runs 119 rigs with 88,492
+checks.
+
+`node-audit --json` lists 397 native equivalents, 831 legacy command lines,
+106 JavaScript actions and 614 registered rigs; 322 of the registered rigs
+have no native run.
+
+Reading every one of the 348 script files the native drivers do not run
+(registered rigs and tooling alike) gives this map:
+
+| what the script needs | scripts |
+| --- | --- |
+| Playwright | 188 |
+| `node:child_process`, 75 of them spawning Node itself | 85 |
+| nothing beyond small additions (`pathToFileURL`, `statSync`, `createHash`, a failures-only counter) | about 30 |
+| `node:crypto` beyond `createHash('sha256')`, `node:vm`, `async_hooks`, zlib, a written `process.env` | about 45 |
+
+The small-capability cluster yields a rig or two per capability; the two large
+clusters are where Node actually remains. Each needs a design decision rather
+than another registration pass: a browser rig drives a built shell through the
+Playwright API, which the native driver's one-way worker audit channel cannot
+carry, and a spawning rig runs Node to build or to run another script.
+
+Still unfinished: those 322 rigs, the release/site/host orchestration, the
+legacy CI lists (831 command lines) and the 106 JavaScript actions.
 `node-audit --strict` still exits 1. No release, signing key or publication
 was touched.

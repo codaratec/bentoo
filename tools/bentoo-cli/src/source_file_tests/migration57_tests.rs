@@ -56,7 +56,7 @@ fn previous_two_hundred_forty_one_approval_tuples_order_and_measured_assertions_
 #[test]
 fn four_xlsx_rigs_keep_their_complete_graphs_reads_and_reviewed_profiles() {
     let names = all().map(|rig| rig.name).collect::<Vec<_>>();
-    assert_eq!(names.len(), 245);
+    assert_eq!(names.len(), 253);
     assert_eq!(names.len(), names.iter().collect::<BTreeSet<_>>().len());
     assert_eq!(
         migration57::MIGRATION57
@@ -104,6 +104,7 @@ fn four_xlsx_rigs_keep_their_complete_graphs_reads_and_reviewed_profiles() {
         assert!(source
             .trim_end()
             .ends_with("if (failures) process.exitCode = 1"));
+        assert_eq!(final_exit_suffix(rig), "if (failures) process.exitCode = 1");
         assert_eq!(
             rig.minimum,
             ADMITTED
@@ -139,12 +140,27 @@ fn four_xlsx_rigs_keep_their_complete_graphs_reads_and_reviewed_profiles() {
         assert!(!byte_buffer(rig));
         assert!(byte_compare(rig));
         assert!(!relative_alias(rig));
+        // The one reviewed exit-code write.
+        assert!(exit_code_write(rig));
     }
-    // No earlier rig rides the byte-compare bridge or reads the workbook.
+    // No earlier rig rides the byte-compare bridge, reads the workbook or
+    // writes the exit code.
     for rig in all().take(241) {
         assert!(!byte_compare(rig), "{}", rig.name);
+        assert!(!exit_code_write(rig), "{}", rig.name);
         assert!(binary_reads(rig).is_empty() || !binary_reads(rig).contains(&WORKBOOK));
     }
+}
+
+#[test]
+fn only_the_four_xlsx_rigs_write_the_exit_code() {
+    assert_eq!(
+        all()
+            .filter(|rig| exit_code_write(rig))
+            .map(|rig| rig.name)
+            .collect::<Vec<_>>(),
+        ADMITTED.map(|(name, _)| name)
+    );
 }
 
 #[test]
