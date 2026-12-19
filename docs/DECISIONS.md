@@ -19828,3 +19828,26 @@ directory drill, historical sweep and release/publication remain unfinished.
   Neither cluster is a registration pass; each needs a design decision. Then
   the release/site/host orchestration, the legacy CI lists and the JavaScript
   actions in them.
+
+## 2026-12-19 — migration 59: a failures-only rig on the existing observer
+
+- **Before building a profile, read the ones that exist.** Migration 58
+  recorded `slides-starterdeck` as needing a new reviewed profile for rigs
+  that keep a `failures` counter and no `checks` binding. Migration 18's
+  const-arrow observer is that profile and already carried a non-terminal
+  rig; the rig needed a seventh pinned entry. What it did need was one rule
+  made explicit: its hook registration precedes the observer's own events.
+- **A "first event" rule is relative to what may precede it.** The observer
+  required its initialization to be the first audit event. That held while no
+  observer rig registered a hook. The rule is now stated on the profile
+  (`hook_leads`) and audited exactly: one leading registration for the one rig
+  reviewed for it, none for the other six, and nothing else before the helper
+  in either case.
+- **Checked by the driver's own run.** 941 original assertions, the same in
+  three runs. On the final tree the default Cargo suite is green (742 passed in the main
+  binary), `test-source-files --all` (254) passes under the Node-denial
+  fixture with no Node call logged, the ignored `source_file_tests` controls
+  pass, and so do `cargo fmt --check` and strict all-target Clippy.
+- **Still unfinished.** As in the migration 58 entry: 321 registered rigs
+  without a native run; 188 of the unrun scripts drive a browser through
+  Playwright and 75 spawn Node itself.

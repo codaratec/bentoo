@@ -17,6 +17,7 @@ fn whole_source_const_helpers_only_wrap_the_exact_initializer_and_preserve_origi
         "tokenize",
         "codediff",
         "locale-resolve",
+        "slides-starterdeck",
     ] {
         let rig = registry::all().find(|rig| rig.name == name).unwrap();
         let source = fs::read_to_string(root.join(entry_path(rig))).unwrap();
@@ -32,6 +33,7 @@ fn whole_source_const_helpers_only_wrap_the_exact_initializer_and_preserve_origi
                 "tokenize" => 19,
                 "codediff" => 16,
                 "locale-resolve" => 8,
+                "slides-starterdeck" => 19,
                 _ => unreachable!(),
             }
         );
@@ -162,15 +164,18 @@ fn fixture(
         .then(script_tests::terminal_registration_token)
         .transpose()
         .unwrap();
-    let binding = if profile.failures == "failed" {
-        "let failed=0;"
+    // A rig's failure counter is either a plain binding or the length of
+    // an array of failures.
+    let counter = (profile.failures != "FAILS.length").then_some(profile.failures);
+    let binding = if let Some(name) = counter {
+        format!("let {name}=0;")
     } else {
-        "const FAILS=[];"
+        "const FAILS=[];".to_owned()
     };
-    let fail = if profile.failures == "failed" {
-        "failed++;"
+    let fail = if let Some(name) = counter {
+        format!("{name}++;")
     } else {
-        "FAILS.push('failed');"
+        "FAILS.push('failed');".to_owned()
     };
     let params = profile.params.join(",");
     let cond = profile.params[profile.condition];
@@ -243,6 +248,7 @@ fn chrome_source_const_helper_observation_preserves_real_calls_and_refuses_count
         "tokenize",
         "codediff",
         "locale-resolve",
+        "slides-starterdeck",
     ] {
         let profile = Profile::for_name(name).unwrap();
         let (result, verdict) = fixture(&tools, &browser, profile, "");
@@ -253,10 +259,10 @@ fn chrome_source_const_helper_observation_preserves_real_calls_and_refuses_count
         } else {
             format!("{}('failure',false);", profile.helper)
         };
-        let erase = if profile.failures == "failed" {
-            "failed=0;"
+        let erase = if profile.failures == "FAILS.length" {
+            "FAILS.length=0;".to_owned()
         } else {
-            "FAILS.length=0;"
+            format!("{}=0;", profile.failures)
         };
         for extra in [
             original_fail.clone(),
@@ -269,4 +275,65 @@ fn chrome_source_const_helper_observation_preserves_real_calls_and_refuses_count
             assert!(verdict.is_err(), "{name}: {result:#}");
         }
     }
+}
+
+#[test]
+fn one_hook_registration_may_lead_the_source_helper_events_and_nothing_else_may() {
+    let profile = Profile::for_name("slides-starterdeck").unwrap();
+    let contract = Contract::new(profile, &"a".repeat(64)).unwrap();
+    let hook = |op: &str| json!({"kind":"source-file-audit","op":op,"path":"@ts-hook","sha256":"b".repeat(64),"bytes":3558,"seq":1});
+    let mut led = json!({"results":[{"kind":"result","checks":941,"failures":0}],"fileAudits":[
+        hook("ts-hook-registered"),
+        marker(profile,"source-helper-initialized",0,2),
+        marker(profile,"source-helper-finalized",941,3)
+    ]});
+    // The one registration leads, survives projection with its own sequence
+    // number restored, and reaches the hook contract that audits it.
+    let projected = contract.validate(&led).unwrap();
+    assert_eq!(
+        projected["fileAudits"],
+        json!([{"kind":"source-file-audit","op":"ts-hook-registered","path":"@ts-hook",
+            "sha256":"b".repeat(64),"bytes":3558,"seq":1}])
+    );
+    led["fileAudits"][0]["op"] = json!("css-hook-registered");
+    assert!(contract.validate(&led).is_ok());
+    // Whether the registration ran at all is the hook contract's audit:
+    // the helper audit accepts the lifecycle without it and renumbers.
+    let unhooked = json!({"results":led["results"],"fileAudits":[
+        marker(profile,"source-helper-initialized",0,1),
+        marker(profile,"source-helper-finalized",941,2)
+    ]});
+    let projected = contract.validate(&unhooked).unwrap();
+    assert_eq!(projected["fileAudits"], json!([]));
+    // Two registrations, a registration after the helper, an ordinary read
+    // before the helper, or an unreviewed leading operation are all refused.
+    for bad in [
+        json!({"results":led["results"],"fileAudits":[hook("ts-hook-registered"),hook("css-hook-registered"),marker(profile,"source-helper-initialized",0,3),marker(profile,"source-helper-finalized",941,4)]}),
+        json!({"results":led["results"],"fileAudits":[marker(profile,"source-helper-initialized",0,1),hook("ts-hook-registered"),marker(profile,"source-helper-finalized",941,3)]}),
+        json!({"results":led["results"],"fileAudits":[{"kind":"source-file-audit","op":"read","path":"save.ts","seq":1},marker(profile,"source-helper-initialized",0,2),marker(profile,"source-helper-finalized",941,3)]}),
+        json!({"results":led["results"],"fileAudits":[{"kind":"source-file-audit","op":"write","path":"save.ts","seq":1},marker(profile,"source-helper-initialized",0,2),marker(profile,"source-helper-finalized",941,3)]}),
+        json!({"results":led["results"],"fileAudits":[hook("ts-hook-registered"),marker(profile,"source-helper-initialized",1,2),marker(profile,"source-helper-finalized",941,3)]}),
+        json!({"results":led["results"],"fileAudits":[hook("ts-hook-registered"),marker(profile,"source-helper-initialized",0,2)]}),
+    ] {
+        assert!(contract.validate(&bad).is_err(), "{bad}");
+    }
+    // A rig reviewed without a hook is held to the earlier rule: its
+    // helper's initialization is still the very first event, and a leading
+    // registration is refused rather than tolerated.
+    let plain = Profile::for_name("doc-layout").unwrap();
+    let plain_contract = Contract::new(plain, &"a".repeat(64)).unwrap();
+    let good = json!({"results":[{"kind":"result","checks":12,"failures":0}],"fileAudits":[
+        marker(plain,"source-helper-initialized",0,1),
+        {"kind":"source-file-audit","op":"read","path":"save.ts","seq":2},
+        marker(plain,"source-helper-finalized",12,3)
+    ]});
+    assert!(plain_contract.validate(&good).is_ok());
+    let mut led_plain = good.clone();
+    led_plain["fileAudits"] = json!([
+        hook("ts-hook-registered"),
+        marker(plain,"source-helper-initialized",0,2),
+        {"kind":"source-file-audit","op":"read","path":"save.ts","seq":3},
+        marker(plain,"source-helper-finalized",12,4)
+    ]);
+    assert!(plain_contract.validate(&led_plain).is_err());
 }

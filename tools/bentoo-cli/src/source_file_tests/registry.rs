@@ -253,6 +253,11 @@ mod migration58;
 #[cfg(test)]
 #[path = "migration58_tests.rs"]
 mod migration58_tests;
+#[path = "migration59.rs"]
+mod migration59;
+#[cfg(test)]
+#[path = "migration59_tests.rs"]
+mod migration59_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -305,6 +310,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration56::MIGRATION56.iter())
         .chain(migration57::MIGRATION57.iter())
         .chain(migration58::MIGRATION58.iter())
+        .chain(migration59::MIGRATION59.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -429,6 +435,7 @@ pub(super) fn counter_contract(rig: &Rig) -> &'static str {
         "doc-layout" => "observed ok/FAILS.length",
         "anim-elements" | "tokenize" | "codediff" => "observed check/FAILS.length",
         "locale-resolve" => "observed ok/failed",
+        "slides-starterdeck" => "observed ok/failures",
         "bentoo-brand" | "rust-runtime" => "nodeAssertions",
         "type-chrome" => "checks/bad",
         "spaces-mentions" => "ran/failed",
@@ -685,6 +692,7 @@ pub(super) fn ts_hooks(rig: &Rig) -> bool {
             | "type-preview"
             | "type-rust-pagination"
             | "type-share"
+            | "slides-starterdeck"
     )
 }
 pub(super) fn css_hooks(rig: &Rig) -> bool {

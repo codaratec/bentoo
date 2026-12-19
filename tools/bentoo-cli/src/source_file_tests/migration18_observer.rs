@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-//! Five exact const-arrow helper initializers, never a generic script rewriter.
+//! Source-pinned const-arrow helper initializers, never a generic script rewriter.
 use super::*;
 use swc_common::{sync::Lrc, FileName, Globals, SourceMap, Spanned, GLOBALS};
 use swc_ecma_ast::*;
@@ -15,6 +15,9 @@ struct Profile {
     condition: usize,
     failures: &'static str,
     terminal: bool,
+    /// The rig registers one reviewed resolve hook before its helper is
+    /// initialized; that registration, and nothing else, may lead.
+    hook_leads: bool,
 }
 impl Profile {
     fn for_name(name: &str) -> Option<Self> {
@@ -27,6 +30,7 @@ impl Profile {
                 condition: 0,
                 failures: "FAILS.length",
                 terminal: true,
+                hook_leads: false,
             },
             "anim-elements" => Self {
                 name: "anim-elements",
@@ -36,6 +40,7 @@ impl Profile {
                 condition: 1,
                 failures: "FAILS.length",
                 terminal: true,
+                hook_leads: false,
             },
             "tokenize" => Self {
                 name: "tokenize",
@@ -45,6 +50,7 @@ impl Profile {
                 condition: 1,
                 failures: "FAILS.length",
                 terminal: true,
+                hook_leads: false,
             },
             "anim-inline" => Self {
                 name: "anim-inline",
@@ -54,6 +60,7 @@ impl Profile {
                 condition: 1,
                 failures: "FAILS.length",
                 terminal: true,
+                hook_leads: false,
             },
             "codediff" => Self {
                 name: "codediff",
@@ -63,6 +70,7 @@ impl Profile {
                 condition: 1,
                 failures: "FAILS.length",
                 terminal: true,
+                hook_leads: false,
             },
             "locale-resolve" => Self {
                 name: "locale-resolve",
@@ -72,6 +80,20 @@ impl Profile {
                 condition: 0,
                 failures: "failed",
                 terminal: false,
+                hook_leads: false,
+            },
+            // Migration 59: the starter deck rig keeps a `failures` counter and
+            // no `checks` binding. It registers the TypeScript resolve hook
+            // before its helper is initialized.
+            "slides-starterdeck" => Self {
+                name: "slides-starterdeck",
+                pin: "e587836db2f12bdc167b7b9ba4c9c76f20cbbbf91475b86dee97b200b37d67a2",
+                helper: "ok",
+                params: &["c", "msg"],
+                condition: 0,
+                failures: "failures",
+                terminal: false,
+                hook_leads: true,
             },
             _ => return None,
         })
@@ -328,6 +350,25 @@ impl Contract {
         let mut initialized = false;
         let mut finalized = false;
         let mut reads = vec![];
+        // One reviewed rig registers a resolve hook before its helper is
+        // initialized (`slides-starterdeck` registers the TypeScript hook).
+        // For it that one registration may lead; for every other rig nothing
+        // may precede the helper. Whether the registration is present is the
+        // hook contract's own audit, not this one's.
+        let hooks = events
+            .iter()
+            .take_while(|event| {
+                matches!(
+                    event["op"].as_str(),
+                    Some("ts-hook-registered" | "css-hook-registered")
+                )
+            })
+            .count();
+        if hooks > usize::from(self.profile.hook_leads) {
+            return Err(invalid(
+                "source helper is preceded by more than its reviewed hook registration",
+            ));
+        }
         for (at, event) in events.iter().enumerate() {
             if event["kind"] != "source-file-audit" || event["seq"].as_u64() != Some(at as u64 + 1)
             {
@@ -356,9 +397,9 @@ impl Contract {
                     ));
                 }
                 if event["op"] == "source-helper-initialized" {
-                    if initialized || finalized || at != 0 || event["count"] != 0 {
+                    if initialized || finalized || at != hooks || event["count"] != 0 {
                         return Err(invalid(
-                            "source helper initializer must be unique and first",
+                            "source helper initializer must be unique and first after any hook registration",
                         ));
                     }
                     initialized = true;

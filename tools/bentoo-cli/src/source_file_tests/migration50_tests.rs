@@ -38,7 +38,7 @@ fn previous_two_hundred_twenty_eight_approval_tuples_order_and_measured_assertio
 #[test]
 fn the_type_canon_rig_keeps_its_complete_graph_and_reviewed_surfaces() {
     let names = all().map(|rig| rig.name).collect::<Vec<_>>();
-    assert_eq!(names.len(), 253);
+    assert_eq!(names.len(), 254);
     assert_eq!(names.len(), names.iter().collect::<BTreeSet<_>>().len());
     assert_eq!(
         migration50::MIGRATION50

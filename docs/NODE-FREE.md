@@ -72,7 +72,7 @@ tools/bentoo-cli/target/release/bentoo convert --out local-converter
 | `check` | Current runtimes/catalogs, semantic typechecks, native shell/splice checks and inspection of the actual packed JS for one own WASM and no other app's dormant payload. |
 | `test-runtime` | Actual Wasmi ABI/history checks, 2,000 floating-point patterns, 250 view fixtures, eight app boundaries and all 32 packaged isolation negative controls. |
 | `test-scripts` | 119 unchanged default source rigs with 88,492 original checks, plus three explicit original CI convergence variants with 46,452 checks and authenticated complete seed/step/actor evidence. Real timezone matrices and independent failure controls remain available. Two reviewed rigs run with the Node event-loop profile. |
-| `test-source-files` | Two hundred fifty-three complete source-based rigs, bounded actual file/directory snapshots, original per-module URLs/filenames, an explicitly admitted root CWD and authenticated read/context evidence. Twenty-six rigs run under the reviewed Node event-loop profile and the worker presents the original Node 24 global shape; two body-seal filename expectations follow the bentoo rename and one `sync-spaces` entry re-export is stripped from the reviewed execution copy; all adjustments are reported explicitly. Measured assertions are recorded below. |
+| `test-source-files` | Two hundred fifty-four complete source-based rigs, bounded actual file/directory snapshots, original per-module URLs/filenames, an explicitly admitted root CWD and authenticated read/context evidence. Twenty-six rigs run under the reviewed Node event-loop profile and the worker presents the original Node 24 global shape; two body-seal filename expectations follow the bentoo rename and one `sync-spaces` entry re-export is stripped from the reviewed execution copy; all adjustments are reported explicitly. Measured assertions are recorded below. |
 | `model-keys` | Rust TypeScript AST generation/check of the original slides property table; fresh review copies and retained explicit output writes. |
 | `display-table` | Pure Rust Unicode 17 identity refusal-table generation/check from pinned official data; kernel and desktop outputs, fresh review workspaces and retained explicit writes. |
 | `rust-tests --suite NAME` | 39 exact individual CLI-package Cargo test contracts over sealed native executable bodies, full inventories and per-test results. Includes native development, directory configuration/lever and guestbook archive/reseed contracts; whole-step and release credit remain excluded. |
@@ -3211,6 +3211,65 @@ Playwright API, which the native driver's one-way worker audit channel cannot
 carry, and a spawning rig runs Node to build or to run another script.
 
 Still unfinished: those 322 rigs, the release/site/host orchestration, the
+legacy CI lists (831 command lines) and the 106 JavaScript actions.
+`node-audit --strict` still exits 1. No release, signing key or publication
+was touched.
+
+## Migration 59: slides-starterdeck, a failures-only rig — 2026-12-19
+
+One unchanged source-file rig was admitted, measured by the native driver
+alone (no original Node trace was taken), with the same count in three runs.
+
+| rig | assertions | modules pinned | what it rides |
+| --- | --- | --- | --- |
+| `slides-starterdeck` | 941 | 40 | the const-arrow observer (migration 18) and the TypeScript resolve hook |
+
+No new capability. `slides-starterdeck` keeps a `failures` counter and no
+`checks` binding: its checks are the calls of its own const-arrow `ok` (19 call
+sites, most of them in loops over the deck's elements), and a failing run is
+its own failure counter. Migration 18's const-arrow observer counts such
+calls, and a non-terminal rig was already on it (`locale-resolve`). Two things
+changed.
+
+- **A seventh profile on the observer**, pinned to the rig's whole source with
+  its helper's two parameters and the index of the condition.
+- **One reviewed hook registration may lead the observer's events.** The rig
+  registers the TypeScript resolve hook before its helper is initialized, and
+  the observer's audit required its own initialization to be the first audit
+  event. The profile now says whether a hook leads (`hook_leads`), and the
+  audit requires exactly that many leading registrations: one for this rig,
+  none for the other six, whose rule is therefore unchanged. A second
+  registration, a registration after the helper, or any other event before it
+  is still refused.
+
+The Chrome control's fixture knew two failure counters, a binding named
+`failed` and the length of `FAILS`. It now reads the name from the profile, so
+`failures` is the third.
+
+`spaces-save-revisions` is the same counter shape with a function-declared
+helper. It needs the hoisted-helper profile's non-terminal twin and was not
+attempted.
+
+Checked on Windows on the final tree: `test-source-files --all` passes with
+254 rigs under the Node-denial fixture (the log stayed empty); the default
+Cargo suite is green (742 passed, 86 ignored in the main binary, every
+integration binary green); the ignored `source_file_tests` controls pass; and
+`cargo fmt --check` and strict all-target Clippy pass. The default suite and
+the ignored controls were run with `--test-threads=2`, which is how CI runs
+the default suite. At full parallelism on this machine a first run failed four
+Chrome controls with `Chrome DevTools startup timed out` and two `serve`
+tests with connection timeouts; nothing those tests cover had changed, and
+they pass with two threads.
+
+`test-source-files` registers 254 unchanged source-file rigs whose measured
+minimums sum to 36,050 checks; `test-scripts` still runs 119 rigs with 88,492
+checks.
+
+`node-audit --json` lists 398 native equivalents, 831 legacy command lines,
+106 JavaScript actions and 614 registered rigs; 321 of the registered rigs
+have no native run.
+
+Still unfinished: those 321 rigs, the release/site/host orchestration, the
 legacy CI lists (831 command lines) and the 106 JavaScript actions.
 `node-audit --strict` still exits 1. No release, signing key or publication
 was touched.
