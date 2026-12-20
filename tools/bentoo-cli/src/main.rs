@@ -3,6 +3,7 @@
 pub mod affected_plan;
 pub mod artifact_output;
 mod browser;
+mod browser_rig;
 mod build_receipt;
 pub mod cancel;
 pub mod check_runner;

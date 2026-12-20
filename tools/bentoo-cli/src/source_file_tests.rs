@@ -683,7 +683,13 @@ fn validate_audits_all(
     }
     Ok(())
 }
-fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) -> io::Result<Value> {
+fn execute(
+    browser: &Browser,
+    app_browser: Option<&Browser>,
+    esbuild: &Path,
+    snapshot: &Snapshot,
+    rig: &Rig,
+) -> io::Result<Value> {
     let stage = frontend::Stage::new()?;
     let source_name = entry_path(rig);
     let source = snapshot.text(&source_name)?;
@@ -768,6 +774,26 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
     }
     let const_helper = migration18_observer::Contract::capture(rig, source, &capability.key)?;
     let relay = migration19_relay::Contract::capture(rig, snapshot, &capability.key)?;
+    let channel = registry::browser(rig);
+    let mut shells = vec![];
+    if let Some(profile) = channel {
+        if app_browser.is_none() {
+            return Err(invalid("a browser channel rig has no application browser"));
+        }
+        if assertions.is_some()
+            || const_helper.is_some()
+            || relay.is_some()
+            || css.is_some()
+            || registry::named_counter_profile(rig).is_some()
+        {
+            return Err(invalid(
+                "the browser channel has no combined capability profile",
+            ));
+        }
+        for shell in profile.shells {
+            shells.push(crate::browser_rig::shell(&snapshot.root.join(shell))?);
+        }
+    }
     if let Some(byte_contract) = &byte_contract {
         capability.bootstrap.push_str(&byte_contract.bootstrap);
     }
@@ -912,6 +938,11 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         }
     }
     let observed_helper = registry::observed_helper(rig);
+    if channel.is_some() && observed_helper.is_some() {
+        return Err(invalid(
+            "the browser channel has no combined capability profile",
+        ));
+    }
     let entry_source = if let Some(relay) = &relay {
         if assertions.is_some()
             || signature_bytes.is_some()
@@ -995,8 +1026,8 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         audit_token: Some(&capability.key),
         reviewed_skip_note: registry::reviewed_skip_note(rig),
     };
-    let (result, verdict) = match registry::event_loop(rig) {
-        Some(idle_ms) => script_tests::execute_worker_with_event_loop(
+    let (result, verdict) = match (registry::event_loop(rig), channel) {
+        (Some(idle_ms), _) => script_tests::execute_worker_with_event_loop(
             browser,
             &stage.path,
             &bundled,
@@ -1005,7 +1036,30 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             "UTC",
             script_tests::EventLoopProfile { audit, idle_ms },
         )?,
-        None => script_tests::execute_worker_with_terminal_audit(
+        (None, Some(profile)) => {
+            // Every pinned input is a file a page may read; its working-tree
+            // path is what the page names, bound to the snapshot's hash.
+            let files = snapshot
+                .files
+                .keys()
+                .filter_map(|path| snapshot.root.join(path).canonicalize().ok())
+                .collect();
+            let session = crate::browser_rig::Session {
+                app_browser: app_browser.ok_or_else(|| invalid("no application browser"))?,
+                shells,
+                files,
+                deadline: std::time::Duration::from_millis(profile.deadline_ms),
+            };
+            script_tests::execute_worker_with_browser(
+                browser,
+                &stage.path,
+                &bundled,
+                rig.minimum,
+                audit,
+                &session,
+            )?
+        }
+        (None, None) => script_tests::execute_worker_with_terminal_audit(
             browser,
             &stage.path,
             &bundled,
@@ -1058,11 +1112,16 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
                 ts.as_ref(),
             )
         })
+        .and_then(|_| {
+            channel.map_or(Ok(()), |_| {
+                crate::browser_rig::World::validate(&result["browser"])
+            })
+        })
         .err()
         .map(|e| e.to_string());
     let canonical_stage = stage.path.canonicalize()?;
     Ok(
-        json!({"test":rig.name,"source":source_name,"source_sha256":snapshot.files[&source_name].sha256,"normalized_approval_sha256":rig.pin,"source_adjustment":registry::source_adjustment(rig),"original_assertions":result["results"][0]["checks"],"timezone":"UTC","terminal_success_exit":rig.terminal,"counter_contract":registry::counter_contract(rig),"assertion_profile":assertions.as_ref().map(|c|json!({"id":c.name(),"source_call_sites":c.call_sites})),"assert_module":assert_module,"signature_bytes":signature_bytes.as_ref().map(migration17_bytes::Contract::evidence),"byte_object":byte_object.as_ref().map(migration48_bytes::Contract::evidence),"byte_buffer":byte_contract.as_ref().map(migration51_buffer::Contract::evidence),"byte_compare":byte_compare.as_ref().map(migration57_bytes::Contract::evidence),"source_helper_observer":const_helper.as_ref().map(migration18_observer::Contract::evidence),"relay_helper_observer":relay.as_ref().map(migration19_relay::Contract::evidence),"utf8_buffer":utf8_buffer,"inputs":snapshot.files,"directory_inputs":snapshot.directories,"declared_missing_inputs":missing,"transformed_inputs":allowed.iter().map(|(p,h)|(p.strip_prefix(&canonical_stage).unwrap_or(p).to_string_lossy().into_owned(),h)).collect::<BTreeMap<_,_>>(),"result":result,"error":error}),
+        json!({"test":rig.name,"source":source_name,"source_sha256":snapshot.files[&source_name].sha256,"normalized_approval_sha256":rig.pin,"source_adjustment":registry::source_adjustment(rig),"original_assertions":result["results"][0]["checks"],"timezone":"UTC","terminal_success_exit":rig.terminal,"counter_contract":registry::counter_contract(rig),"assertion_profile":assertions.as_ref().map(|c|json!({"id":c.name(),"source_call_sites":c.call_sites})),"assert_module":assert_module,"signature_bytes":signature_bytes.as_ref().map(migration17_bytes::Contract::evidence),"byte_object":byte_object.as_ref().map(migration48_bytes::Contract::evidence),"byte_buffer":byte_contract.as_ref().map(migration51_buffer::Contract::evidence),"byte_compare":byte_compare.as_ref().map(migration57_bytes::Contract::evidence),"source_helper_observer":const_helper.as_ref().map(migration18_observer::Contract::evidence),"relay_helper_observer":relay.as_ref().map(migration19_relay::Contract::evidence),"utf8_buffer":utf8_buffer,"inputs":snapshot.files,"directory_inputs":snapshot.directories,"declared_missing_inputs":missing,"transformed_inputs":allowed.iter().map(|(p,h)|(p.strip_prefix(&canonical_stage).unwrap_or(p).to_string_lossy().into_owned(),h)).collect::<BTreeMap<_,_>>(),"result":result,"browser":result["browser"],"error":error}),
     )
 }
 pub fn run(args: &[String], default_root: &Path) -> io::Result<()> {
@@ -1150,10 +1209,25 @@ pub fn run(args: &[String], default_root: &Path) -> io::Result<()> {
     }
     let tools = deps::prepare(&root)?;
     let browser = Browser::launch()?;
+    // A browser channel rig's application pages live in a second Chrome,
+    // started behind a dead proxy the first such rig that needs it.
+    let mut apps = None;
     let mut results = vec![];
     let mut errors = vec![];
     for rig in selected {
-        match execute(&browser, &tools.esbuild, &snapshot, rig) {
+        let app_browser = if registry::browser(rig).is_some() {
+            if apps.is_none() {
+                apps = Some(Browser::launch_with_proxy_for_pages(
+                    &"127.0.0.1:9"
+                        .parse()
+                        .map_err(|_| invalid("dead proxy address"))?,
+                )?);
+            }
+            apps.as_ref()
+        } else {
+            None
+        };
+        match execute(&browser, app_browser, &tools.esbuild, &snapshot, rig) {
             Ok(report) => {
                 if let Some(error) = report["error"].as_str() {
                     eprintln!(

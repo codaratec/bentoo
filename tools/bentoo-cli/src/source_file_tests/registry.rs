@@ -9,6 +9,225 @@ pub(super) struct Rig {
     pub reads: &'static [&'static str],
     pub modules: &'static [(&'static str, &'static str)],
 }
+/// A rig admitted to the Playwright stand-in: the built shells its pages may
+/// open, relative to the repository root, and the deadline of the whole rig.
+pub(super) struct BrowserRig {
+    pub shells: &'static [&'static str],
+    pub deadline_ms: u64,
+}
+/// The browser channel is a reviewed capability: a rig is installed on it only
+/// by being named here, and only with the shells this table gives it.
+pub(super) fn browser(rig: &Rig) -> Option<&'static BrowserRig> {
+    BROWSER
+        .iter()
+        .find(|(name, _)| *name == rig.name)
+        .map(|(_, profile)| profile)
+}
+const BROWSER: &[(&str, BrowserRig)] = &[
+    (
+        "dash-fields-browser",
+        BrowserRig {
+            shells: &["dash/dist-single/Bento_Dash.bento.html"],
+            deadline_ms: 600_000,
+        },
+    ),
+    (
+        "slides-audience-gate-browser",
+        BrowserRig {
+            shells: &["slides/dist-single/Bento_Slides.bento.html"],
+            deadline_ms: 600_000,
+        },
+    ),
+    (
+        "slides-code-fence-browser",
+        BrowserRig {
+            shells: &["slides/dist-single/Bento_Slides.bento.html"],
+            deadline_ms: 600_000,
+        },
+    ),
+    (
+        "slides-color-popover-browser",
+        BrowserRig {
+            shells: &["slides/dist-single/Bento_Slides.bento.html"],
+            deadline_ms: 600_000,
+        },
+    ),
+    (
+        "slides-fields-browser",
+        BrowserRig {
+            shells: &["slides/dist-single/Bento_Slides.bento.html"],
+            deadline_ms: 600_000,
+        },
+    ),
+    (
+        "slides-finish-browser",
+        BrowserRig {
+            shells: &["slides/dist-single/Bento_Slides.bento.html"],
+            deadline_ms: 600_000,
+        },
+    ),
+    (
+        "slides-frames-browser",
+        BrowserRig {
+            shells: &["slides/dist-single/Bento_Slides.bento.html"],
+            deadline_ms: 600_000,
+        },
+    ),
+    (
+        "slides-inspector-fixes-browser",
+        BrowserRig {
+            shells: &["slides/dist-single/Bento_Slides.bento.html"],
+            deadline_ms: 600_000,
+        },
+    ),
+    (
+        "slides-inspector-look-browser",
+        BrowserRig {
+            shells: &["slides/dist-single/Bento_Slides.bento.html"],
+            deadline_ms: 600_000,
+        },
+    ),
+    (
+        "slides-inspector-scrub-browser",
+        BrowserRig {
+            shells: &["slides/dist-single/Bento_Slides.bento.html"],
+            deadline_ms: 600_000,
+        },
+    ),
+    (
+        "slides-laser-release-browser",
+        BrowserRig {
+            shells: &["slides/dist-single/Bento_Slides.bento.html"],
+            deadline_ms: 600_000,
+        },
+    ),
+    (
+        "slides-press-handoff-browser",
+        BrowserRig {
+            shells: &["slides/dist-single/Bento_Slides.bento.html"],
+            deadline_ms: 600_000,
+        },
+    ),
+    (
+        "slides-recovery-off-browser",
+        BrowserRig {
+            shells: &["slides/dist-single/Bento_Slides.bento.html"],
+            deadline_ms: 600_000,
+        },
+    ),
+    (
+        "slides-segmented-browser",
+        BrowserRig {
+            shells: &["slides/dist-single/Bento_Slides.bento.html"],
+            deadline_ms: 600_000,
+        },
+    ),
+    (
+        "slides-shift-select-browser",
+        BrowserRig {
+            shells: &["slides/dist-single/Bento_Slides.bento.html"],
+            deadline_ms: 600_000,
+        },
+    ),
+    (
+        "slides-table-radius-browser",
+        BrowserRig {
+            shells: &["slides/dist-single/Bento_Slides.bento.html"],
+            deadline_ms: 600_000,
+        },
+    ),
+    (
+        "type-find-browser",
+        BrowserRig {
+            shells: &["type/dist-single/Bento_Type.bento.html"],
+            deadline_ms: 600_000,
+        },
+    ),
+    (
+        "draw-rust-routing-browser",
+        BrowserRig {
+            shells: &["draw/dist-single/bentoo_draw.bento.html"],
+            deadline_ms: 600_000,
+        },
+    ),
+    (
+        "slides-empty-fold-browser",
+        BrowserRig {
+            shells: &["slides/dist-single/Bento_Slides.bento.html"],
+            deadline_ms: 600_000,
+        },
+    ),
+    (
+        "slides-figma-paint-browser",
+        BrowserRig {
+            shells: &["slides/dist-single/Bento_Slides.bento.html"],
+            deadline_ms: 600_000,
+        },
+    ),
+    (
+        "slides-handles-browser",
+        BrowserRig {
+            shells: &["slides/dist-single/Bento_Slides.bento.html"],
+            deadline_ms: 600_000,
+        },
+    ),
+    (
+        "slides-help-sheet-browser",
+        BrowserRig {
+            shells: &["slides/dist-single/Bento_Slides.bento.html"],
+            deadline_ms: 600_000,
+        },
+    ),
+    (
+        "slides-hover-steady-browser",
+        BrowserRig {
+            shells: &["slides/dist-single/Bento_Slides.bento.html"],
+            deadline_ms: 600_000,
+        },
+    ),
+    (
+        "slides-steady-chrome-browser",
+        BrowserRig {
+            shells: &["slides/dist-single/Bento_Slides.bento.html"],
+            deadline_ms: 600_000,
+        },
+    ),
+    (
+        "slides-ux-canvas-browser",
+        BrowserRig {
+            shells: &["slides/dist-single/Bento_Slides.bento.html"],
+            deadline_ms: 600_000,
+        },
+    ),
+    (
+        "slides-ux-craft-browser",
+        BrowserRig {
+            shells: &["slides/dist-single/Bento_Slides.bento.html"],
+            deadline_ms: 600_000,
+        },
+    ),
+    (
+        "slides-ux-inspector-browser",
+        BrowserRig {
+            shells: &["slides/dist-single/Bento_Slides.bento.html"],
+            deadline_ms: 600_000,
+        },
+    ),
+    (
+        "slides-ux-morph-browser",
+        BrowserRig {
+            shells: &["slides/dist-single/Bento_Slides.bento.html"],
+            deadline_ms: 600_000,
+        },
+    ),
+    (
+        "type-boot-browser",
+        BrowserRig {
+            shells: &["type/dist-single/Bento_Type.bento.html"],
+            deadline_ms: 600_000,
+        },
+    ),
+];
 #[path = "extra.rs"]
 mod extra;
 #[path = "host.rs"]
@@ -258,6 +477,11 @@ mod migration59;
 #[cfg(test)]
 #[path = "migration59_tests.rs"]
 mod migration59_tests;
+#[path = "migration60.rs"]
+mod migration60;
+#[cfg(test)]
+#[path = "migration60_tests.rs"]
+mod migration60_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -311,6 +535,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration57::MIGRATION57.iter())
         .chain(migration58::MIGRATION58.iter())
         .chain(migration59::MIGRATION59.iter())
+        .chain(migration60::MIGRATION60.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -318,7 +543,11 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         // driver's manual completion publishes its checks-only counters. The
         // empty suffix pins that there is no exit call to match.
         "form-rust-runtime" => "",
-        "mail-jmap" => "",
+        "mail-jmap"
+        | "mail-i18n-browser"
+        | "slides-font-lifecycle-browser"
+        | "draw-rust-routing-browser"
+        | "mail-rust-search-browser" => "",
         "relay-auth" => "finish('test-relay-auth')",
         "relay-broadcast" => "finish('test-relay-broadcast')",
         "relay-blob-errors" => "finish('relay blob errors')",
@@ -396,7 +625,17 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "dash-surfaces"
         | "spaces-copytiers"
         | "spaces-invite"
-        | "type-share" => "if (failures) process.exit(1)",
+        | "type-share"
+        | "dash-fields-browser"
+        | "slides-copy-browser"
+        | "slides-fields-browser"
+        | "slides-inspector-fixes-browser"
+        | "slides-inspector-look-browser"
+        | "slides-laser-release-browser"
+        | "slides-segmented-browser"
+        | "slides-shift-select-browser"
+        | "type-find-browser"
+        | "type-boot-browser" => "if (failures) process.exit(1)",
         "convert/pptx-charts"
         | "convert/pptx-parts"
         | "convert/pptx-media"
@@ -574,6 +813,10 @@ pub(super) fn assert_module(rig: &Rig) -> bool {
     matches!(
         rig.name,
         "form-rust-runtime"
+            | "mail-i18n-browser"
+            | "slides-font-lifecycle-browser"
+            | "draw-rust-routing-browser"
+            | "mail-rust-search-browser"
             | "mail-callayout"
             | "mail-grants"
             | "mail-ical"
@@ -592,7 +835,11 @@ pub(super) fn assert_module(rig: &Rig) -> bool {
 pub(super) fn checks_only(rig: &Rig) -> bool {
     matches!(
         rig.name,
-        "form-rust-runtime" | "type-rust-pagination" | "dash-session-replace" | "dash-xlsx-package"
+        "form-rust-runtime"
+            | "type-rust-pagination"
+            | "dash-session-replace"
+            | "dash-xlsx-package"
+            | "draw-rust-routing-browser"
     )
 }
 /// Reviewed exit-code write. The four migration-57 rigs end with
@@ -734,6 +981,46 @@ pub(super) fn css_hooks(rig: &Rig) -> bool {
 }
 pub(super) fn ambient_keys(rig: &Rig) -> &'static [&'static str] {
     match rig.name {
+        // Browser channel rigs: the Playwright seam, the Chrome path and the
+        // shell overrides each entry reads. Each list is exactly what its
+        // entries read, which the process contract checks.
+        "dash-fields-browser"
+        | "mail-i18n-browser"
+        | "slides-audience-gate-browser"
+        | "slides-autolink-browser"
+        | "slides-backslash-browser"
+        | "slides-code-fence-browser"
+        | "slides-color-popover-browser"
+        | "slides-copy-browser"
+        | "slides-disk-change-browser"
+        | "slides-fields-browser"
+        | "slides-finish-browser"
+        | "slides-font-lifecycle-browser"
+        | "slides-frames-browser"
+        | "slides-inspector-fixes-browser"
+        | "slides-inspector-look-browser"
+        | "slides-inspector-scrub-browser"
+        | "slides-laser-release-browser"
+        | "slides-paste-spaces-browser"
+        | "slides-press-handoff-browser"
+        | "slides-recovery-off-browser"
+        | "slides-segmented-browser"
+        | "slides-shift-select-browser"
+        | "slides-table-radius-browser"
+        | "type-find-browser" => &["CHROME_PATH", "PLAYWRIGHT_MODULE"],
+        "draw-rust-routing-browser" => &["CHROME_PATH", "DRAW_SHELL", "PLAYWRIGHT_MODULE"],
+        "mail-rust-search-browser" => &["CHROME_PATH", "MAIL_SHELL", "PLAYWRIGHT_MODULE"],
+        "slides-empty-fold-browser"
+        | "slides-figma-paint-browser"
+        | "slides-handles-browser"
+        | "slides-help-sheet-browser"
+        | "slides-hover-steady-browser"
+        | "slides-steady-chrome-browser"
+        | "slides-ux-canvas-browser"
+        | "slides-ux-craft-browser"
+        | "slides-ux-inspector-browser"
+        | "slides-ux-morph-browser" => &["CHROME_PATH", "PLAYWRIGHT_MODULE", "SHELL_HTML"],
+        "type-boot-browser" => &["CHROME_PATH", "PLAYWRIGHT_MODULE", "TYPE_SHELL"],
         "webauthn" => &["WEBAUTHN_FIXTURE"],
         "devices" => &["DEVICE_FIXTURE"],
         "roster" => &["ROSTER_FIXTURE"],
@@ -795,6 +1082,20 @@ pub(super) fn directory_rules(rig: &Rig) -> &'static [super::directories::Rule] 
             recursive: false,
             extensions: &["ts"],
         }],
+        // The original rig lists the catalogues and the packs and reads each
+        // one for the word it checks the inspector against.
+        "slides-inspector-look-browser" => &[
+            Rule {
+                path: "slides/src/i18n",
+                recursive: false,
+                extensions: &["ts"],
+            },
+            Rule {
+                path: "slides/src/i18n/packs",
+                recursive: false,
+                extensions: &["*"],
+            },
+        ],
         // The original rig lists mail/src (non-recursively) and reads every
         // top-level .ts file it lists.
         "mail-grants" => &[Rule {

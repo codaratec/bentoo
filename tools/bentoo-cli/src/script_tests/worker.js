@@ -26,7 +26,8 @@ let __bentooExitFailureSeen = false;
 let __bentooManualEmitter = null;
 const __bentooExitFailure = (message) => {
   const error = 'terminal exit protocol: ' + message;
-  if (!__bentooExitFailureSeen) __bentooEmit({kind:'failure', error});
+  // With what the rig printed before it: an exit the protocol refuses is the only end of a failing terminal rig, and its lines are its evidence.
+  if (!__bentooExitFailureSeen) __bentooEmit({kind:'failure', error, logs: __bentooLogs});
   __bentooExitFailureSeen = true;
   throw new Error(error);
 };

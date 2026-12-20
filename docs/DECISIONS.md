@@ -19851,3 +19851,31 @@ directory drill, historical sweep and release/publication remain unfinished.
 - **Still unfinished.** As in the migration 58 entry: 321 registered rigs
   without a native run; 188 of the unrun scripts drive a browser through
   Playwright and 75 spawn Node itself.
+
+## 2026-12-20 — migration 60: the browser is a reviewed channel
+
+- **A stand-in is a capability boundary, not a mock.** The original
+  Playwright rigs run unchanged: their `PLAYWRIGHT_MODULE` seam receives a
+  finite channel whose every call is checked against a named table of shells,
+  a call budget and a deadline. A page may be launched only through it, and
+  the channel's own verdict fails a run that launched nothing or met a
+  refusal the rig caught.
+- **A trial table is cut by its own run.** Ten of the 39 first admissions
+  were removed: two read undeclared files, one needs `Buffer`, one needs a
+  new-tab capability, four disagree with the shell text or fonts, and one is
+  stable alone but times out in the full run, and one needs a URL helper the
+  source-file shim does not provide. They are excluded, not
+  grandfathered; four rigs that failed only in the full run pass alone and
+  remain admitted with the flake recorded.
+- **The table is the admission.** A rig is on the channel only by being named
+  in `registry.rs` with its shells and deadline, and its complete original
+  source is pinned in `migration60.rs`. `migration60_tests.rs` checks the
+  previous 254 tuples by hash so an earlier pin or measured count cannot move
+  unnoticed. This is what caught the stale 254 count in 41 earlier tests.
+- **A different floor needs a different guard.** Browser rigs carry no worker
+  minimum because their floor is the channel's world verdict; the driver
+  still requires at least one original check. The generic `minimum > 1` test
+  exempts only rigs on this channel, rather than lowering the bar for all.
+- **Still unfinished.** As in the migration 59 entry: 321 registered rigs
+  without a native run, the release/site/host orchestration, the legacy CI
+  lists and the JavaScript actions in them.

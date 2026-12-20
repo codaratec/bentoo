@@ -154,12 +154,28 @@ class AssertionError extends Error {
   readonly operator: string
   readonly generatedMessage: boolean
   constructor(options: { actual?: unknown; expected?: unknown; operator?: string; message?: string }) {
-    super(options.message ?? 'Expected values to satisfy ' + (options.operator ?? 'assertion'))
+    super(show(options.message ?? 'Expected values to satisfy ' + (options.operator ?? 'assertion'), options))
     this.name = 'AssertionError'
     this.actual = options.actual; this.expected = options.expected
     this.operator = options.operator ?? 'fail'
     this.generatedMessage = options.message === undefined
   }
+}
+// What a compared value shows as, bounded: the shape of a deep comparison
+// is what a failing rig needs, not the whole object.
+function shown(value: unknown): string {
+  const text = typeof value === 'string' ? JSON.stringify(value)
+    : typeof value === 'function' ? '[Function]'
+      : typeof value === 'bigint' ? String(value) + 'n'
+        : value instanceof Error ? String(value)
+          : value instanceof Uint8Array ? `Uint8Array(${value.length})`
+            : JSON.stringify(value, (_key, seen) => typeof seen === 'bigint' ? String(seen) + 'n' : seen)
+  return text === undefined ? String(value) : text.length > 220 ? text.slice(0, 217) + '…' : text
+}
+function show(message: string, options: { actual?: unknown; expected?: unknown; operator?: string }): string {
+  if (options.actual === undefined && options.expected === undefined) return message
+  const what = `actual: ${shown(options.actual)}${options.operator ? ' ' + options.operator : ''} expected: ${shown(options.expected)}`
+  return message.includes('satisfy') ? `${message}\n${what}` : `${message} — ${what}`
 }
 function failure(actual: unknown, expected: unknown, operator: string, message?: unknown): never {
   if (message instanceof Error) throw message

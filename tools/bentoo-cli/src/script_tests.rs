@@ -701,6 +701,7 @@ pub fn run(args: &[String]) -> io::Result<()> {
                     },
                     variant: variant_runtime.as_ref(),
                     event_loop,
+                    browser: None,
                 },
             )?;
             if let Some(runtime) = &variant_runtime {
@@ -843,6 +844,9 @@ struct WorkerExecution<'a> {
     audit: WorkerAudit<'a>,
     variant: Option<&'a environment::Runtime>,
     event_loop: Option<u64>,
+    /// A rig admitted to the Playwright stand-in: its pages, its budget and
+    /// the browser the driver executes its calls in.
+    browser: Option<&'a crate::browser_rig::Session<'a>>,
 }
 
 /// A compiled source-file driver can install one authenticated evidence sink.
@@ -867,6 +871,7 @@ pub(crate) fn execute_worker_with_terminal_audit(
             audit,
             variant: None,
             event_loop: None,
+            browser: None,
         },
     )
 }
@@ -900,6 +905,34 @@ pub(crate) fn execute_worker_with_event_loop(
             audit: profile.audit,
             variant: None,
             event_loop: Some(profile.idle_ms),
+            browser: None,
+        },
+    )
+}
+
+/// One reviewed rig drives the app through the Playwright stand-in. The
+/// worker runs as any audited rig's does; while the driver waits for its
+/// report it executes the rig's browser calls through the channel.
+pub(crate) fn execute_worker_with_browser<'a>(
+    browser: &Browser,
+    stage: &Path,
+    bundle: &str,
+    minimum: usize,
+    audit: WorkerAudit<'_>,
+    session: &'a crate::browser_rig::Session<'a>,
+) -> io::Result<(Value, io::Result<()>)> {
+    execute_worker_configured(
+        browser,
+        stage,
+        bundle,
+        minimum,
+        false,
+        "UTC",
+        WorkerExecution {
+            audit,
+            variant: None,
+            event_loop: None,
+            browser: Some(session),
         },
     )
 }
@@ -917,7 +950,18 @@ fn execute_worker_configured(
         audit,
         variant,
         event_loop,
+        browser: channel,
     } = execution;
+    if let Some(session) = &channel {
+        if variant.is_some() || event_loop.is_some() || audit.audit_token.is_none() {
+            return Err(invalid(
+                "the browser channel requires an audited worker and no combined capability",
+            ));
+        }
+        if session.deadline.is_zero() || session.deadline > std::time::Duration::from_secs(600) {
+            return Err(invalid("browser channel deadline outside 1 ms..=600 s"));
+        }
+    }
     if event_loop.is_some() && variant.is_some() {
         return Err(invalid(
             "reviewed seed variant has no combined event-loop profile",
@@ -932,6 +976,12 @@ fn execute_worker_configured(
         audit_token,
         reviewed_skip_note,
     } = audit;
+    // The channel's worker side is trusted prelude: a rig on the channel is
+    // always an audited rig, with or without another trusted bootstrap.
+    let trusted_bootstrap = match channel {
+        Some(_) => format!("{trusted_bootstrap}\n{}", crate::browser_rig::channel()),
+        None => trusted_bootstrap.to_string(),
+    };
     if trusted_bootstrap.len() > 64 * 1024 {
         return Err(invalid("trusted source-file bootstrap exceeds 64 KiB"));
     }
@@ -985,8 +1035,18 @@ fn execute_worker_configured(
     let bundle_literal = serde_json::to_string(bundle).map_err(invalid)?;
     let event_loop_enabled = event_loop.is_some();
     let event_loop_idle_ms = event_loop.unwrap_or(0);
+    // A rig on the browser channel reads the stand-in through the seam every
+    // browser rig already has, and the trusted prelude gains the channel's
+    // worker side. Neither is installed for any other rig.
+    let browser_enabled = channel.is_some();
+    let environment = match channel {
+        Some(_) => crate::browser_rig::seam_environment(&crate::browser_rig::stand_in(
+            audit_token.unwrap_or_default(),
+        )),
+        None => variant_environment,
+    };
     let worker = format!(
-        "const __bentooTimezone={zone};const __bentooSourceEnvironment={variant_environment};const __bentooTerminalEnabled={terminal_success_exit};const __bentooEntryRegistrationToken={registration};const __bentooEventLoopEnabled={event_loop_enabled};const __bentooEventLoopIdleMs={event_loop_idle_ms};\n{}\n{}\n{trusted_bootstrap}\n{variant_bootstrap}\n{}\nconst __bentooBundleURL=URL.createObjectURL(new Blob([{bundle_literal}],{{type:'text/javascript'}}));try {{ await import(__bentooBundleURL); }} catch(error) {{ if(!__bentooTerminalProtocol.unwind(error)) __bentooEmit({{kind:'failure', error:String(error?.stack || error),logs:__bentooLogs}}); }} finally {{ URL.revokeObjectURL(__bentooBundleURL); }}",
+        "const __bentooTimezone={zone};const __bentooSourceEnvironment={environment};const __bentooTerminalEnabled={terminal_success_exit};const __bentooEntryRegistrationToken={registration};const __bentooEventLoopEnabled={event_loop_enabled};const __bentooEventLoopIdleMs={event_loop_idle_ms};\n{}\n{}\n{trusted_bootstrap}\n{variant_bootstrap}\n{}\nconst __bentooBundleURL=URL.createObjectURL(new Blob([{bundle_literal}],{{type:'text/javascript'}}));try {{ await import(__bentooBundleURL); }} catch(error) {{ if(!__bentooTerminalProtocol.unwind(error)) __bentooEmit({{kind:'failure', error:String(error?.stack || error),logs:__bentooLogs}}); }} finally {{ URL.revokeObjectURL(__bentooBundleURL); }}",
         include_str!("script_tests/worker.js"),
         if utf8_buffer {
             include_str!("script_tests/buffer.js")
@@ -1011,9 +1071,12 @@ fn execute_worker_configured(
         "Emulation.setTimezoneOverride",
         json!({"timezoneId":timezone}),
     )?;
+    let browser_max_calls = crate::browser_rig::MAX_CALLS;
+    let browser_max_bytes = crate::browser_rig::MAX_BYTES;
     let js = serde_json::to_string(&worker).map_err(invalid)?;
-    page.evaluate(&format!("window.__rigResults=[];window.__rigErrors=[];window.__rigTerminalExits=[];window.__rigFileAudits=[];window.__rigAuditBytes=0;window.__rigAuditOverflow=false;window.__rigAuditAuthFailure=false;window.__rigSeedAudits=[];window.__rigSeedAuditFailure=false;window.__rigWorker=new Worker(URL.createObjectURL(new Blob([{js}],{{type:'text/javascript'}})),{{type:'module'}});__rigWorker.onmessage=e=>{{if(e.data?.kind==='terminal-exit-observed')__rigTerminalExits.push(e.data);else if({variant_enabled}&&e.data?.kind==='source-seed-audit'){{if(typeof e.data.capability!=='string'||e.data.capability!=={variant_registration}||__rigSeedAudits.length>=1000){{if(!__rigSeedAuditFailure)__rigErrors.push('source seed audit authentication or budget failed');__rigSeedAuditFailure=true;return}}const frame={{...e.data}};delete frame.capability;__rigSeedAudits.push(frame)}}else if({audit_enabled}&&e.data?.kind==='source-file-audit'){{if(typeof e.data.capability!=='string'||e.data.capability!=={audit_registration}){{if(!__rigAuditAuthFailure)__rigErrors.push('source-file audit authentication failed');__rigAuditAuthFailure=true;return}}const frame={{...e.data}};delete frame.capability;__rigAuditBytes+=JSON.stringify(frame).length;if(__rigFileAudits.length>=10000||__rigAuditBytes>1024*1024){{if(!__rigAuditOverflow)__rigErrors.push('source-file audit budget exceeded');__rigAuditOverflow=true}}else __rigFileAudits.push(frame)}}else __rigResults.push(e.data)}};__rigWorker.onerror=e=>__rigErrors.push(String(e.message));true"))?;
+    page.evaluate(&format!("window.__rigResults=[];window.__rigErrors=[];window.__rigTerminalExits=[];window.__rigFileAudits=[];window.__rigAuditBytes=0;window.__rigAuditOverflow=false;window.__rigAuditAuthFailure=false;window.__rigSeedAudits=[];window.__rigSeedAuditFailure=false;window.__rigBrowserRequests=[];window.__rigBrowserCalls=0;window.__rigBrowserBytes=0;window.__rigBrowserAuthFailure=false;window.__rigBrowserOverflow=false;window.__rigWorker=new Worker(URL.createObjectURL(new Blob([{js}],{{type:'text/javascript'}})),{{type:'module'}});__rigWorker.onmessage=e=>{{if(e.data?.kind==='terminal-exit-observed')__rigTerminalExits.push(e.data);else if({variant_enabled}&&e.data?.kind==='source-seed-audit'){{if(typeof e.data.capability!=='string'||e.data.capability!=={variant_registration}||__rigSeedAudits.length>=1000){{if(!__rigSeedAuditFailure)__rigErrors.push('source seed audit authentication or budget failed');__rigSeedAuditFailure=true;return}}const frame={{...e.data}};delete frame.capability;__rigSeedAudits.push(frame)}}else if({audit_enabled}&&e.data?.kind==='source-file-audit'){{if(typeof e.data.capability!=='string'||e.data.capability!=={audit_registration}){{if(!__rigAuditAuthFailure)__rigErrors.push('source-file audit authentication failed');__rigAuditAuthFailure=true;return}}const frame={{...e.data}};delete frame.capability;__rigAuditBytes+=JSON.stringify(frame).length;if(__rigFileAudits.length>=10000||__rigAuditBytes>1024*1024){{if(!__rigAuditOverflow)__rigErrors.push('source-file audit budget exceeded');__rigAuditOverflow=true}}else __rigFileAudits.push(frame)}}else if ({browser_enabled}&&e.data?.kind==='browser-request'){{if(typeof e.data.capability!=='string'||e.data.capability!=={audit_registration}){{if(!__rigBrowserAuthFailure)__rigErrors.push('browser call authentication failed');__rigBrowserAuthFailure=true;return}}__rigBrowserBytes+=JSON.stringify(e.data).length;__rigBrowserCalls++;if(__rigBrowserCalls>{browser_max_calls}||__rigBrowserBytes>{browser_max_bytes}){{if(!__rigBrowserOverflow)__rigErrors.push('browser call budget exceeded');__rigBrowserOverflow=true;return}}__rigBrowserRequests.push(e.data)}}else __rigResults.push(e.data)}};__rigWorker.onerror=e=>__rigErrors.push(String(e.message));true"))?;
     let condition = "__rigResults.length>0 || __rigErrors.length>0";
+    let mut evidence = None;
     let waited = if variant_enabled {
         let until = std::time::Instant::now() + std::time::Duration::from_secs(120);
         loop {
@@ -1045,17 +1108,25 @@ fn execute_worker_configured(
                 _ => std::thread::sleep(std::time::Duration::from_millis(50)),
             }
         }
+    } else if let Some(session) = channel {
+        // The channel serves the rig's pages until the worker reports.
+        let world = crate::browser_rig::serve(&mut page, session, condition)?;
+        evidence = Some(world.evidence());
+        Ok(())
     } else {
         page.wait(condition)
     };
     page.evaluate("new Promise(resolve=>setTimeout(()=>resolve(true),100))")?;
-    let result = page.evaluate(if variant_enabled {
+    let mut result = page.evaluate(if variant_enabled {
         "({results:__rigResults, errors:__rigErrors, terminalExits:__rigTerminalExits,seedAudits:__rigSeedAudits})"
     } else if audit_enabled {
         "({results:__rigResults, errors:__rigErrors, terminalExits:__rigTerminalExits,fileAudits:__rigFileAudits})"
     } else {
         "({results:__rigResults, errors:__rigErrors, terminalExits:__rigTerminalExits})"
     })?;
+    if let Some(evidence) = evidence {
+        result["browser"] = evidence;
+    }
     page.evaluate("__rigWorker.terminate();true")?;
     let events = page.take_events();
     let verdict = waited.and_then(|_| {

@@ -309,6 +309,7 @@ fn control(
             },
             variant: Some(runtime),
             event_loop: None,
+            browser: None,
         },
     )
     .unwrap();

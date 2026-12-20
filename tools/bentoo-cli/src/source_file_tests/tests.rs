@@ -56,11 +56,16 @@ fn finite_cli_registry_never_admits_unknown_variants() {
             + 4
             + 8
             + 1
+            + 29
     );
     assert!(native_invocation(&["--all"]));
     for rig in registry::all() {
         assert!(native_invocation(&["--test", rig.name]));
-        assert!(rig.minimum > 1);
+        // A browser-channel rig's checks come from the reviewed stand-in and
+        // its world verdict; the driver still requires at least one check.
+        if registry::browser(rig).is_none() {
+            assert!(rig.minimum > 1, "{}", rig.name);
+        }
         assert_eq!(rig.pin.len(), 64);
     }
     for args in [

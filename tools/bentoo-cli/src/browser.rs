@@ -22,6 +22,21 @@ mod slides;
 fn invalid(message: impl std::fmt::Display) -> io::Error {
     io::Error::other(message.to_string())
 }
+/// Whether a socket error means only that nothing has arrived, or that the
+/// socket had no room just now; both are answered by asking again.
+fn would_block(error: &tungstenite::Error) -> bool {
+    matches!(error, tungstenite::Error::Io(inner) if inner.kind() == io::ErrorKind::WouldBlock)
+}
+/// What becomes of a request Chrome paused, answered where Chrome reports
+/// it: the owner of a page may be blocked in the very command that request
+/// holds up, a navigation on its own document.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Verdict {
+    /// The rule says this one waits for the owner.
+    Hold,
+    Continue,
+    Fail,
+}
 pub struct Browser {
     process: Child,
     profile: PathBuf,
@@ -39,6 +54,17 @@ impl Browser {
         }
         Self::launch_inner(Some(proxy), false)
     }
+    /// The browser the reviewed browser channel opens application pages in:
+    /// behind the dead proxy, and with the switches Playwright gives its own
+    /// Chromium, so a page under test behaves as it does under the original.
+    pub fn launch_with_proxy_for_pages(proxy: &SocketAddr) -> io::Result<Self> {
+        if !proxy.ip().is_loopback() || proxy.port() == 0 {
+            return Err(invalid(
+                "browser proxy must be an explicit loopback socket with a nonzero port",
+            ));
+        }
+        Self::launch_inner_with_extension(Some(proxy), false, None, true)
+    }
     #[cfg(test)]
     pub(crate) fn launch_for_extension_checks(
         proxy: &SocketAddr,
@@ -49,15 +75,16 @@ impl Browser {
                 "extension check proxy must be an explicit loopback socket with a nonzero port",
             ));
         }
-        Self::launch_inner_with_extension(Some(proxy), true, extension)
+        Self::launch_inner_with_extension(Some(proxy), true, extension, false)
     }
     fn launch_inner(proxy: Option<&SocketAddr>, extension_checks: bool) -> io::Result<Self> {
-        Self::launch_inner_with_extension(proxy, extension_checks, None)
+        Self::launch_inner_with_extension(proxy, extension_checks, None, false)
     }
     fn launch_inner_with_extension(
         proxy: Option<&SocketAddr>,
         extension_checks: bool,
         extension: Option<&Path>,
+        pages: bool,
     ) -> io::Result<Self> {
         if extension.is_some_and(|path| !extension_checks || !path.is_absolute() || !path.is_dir())
         {
@@ -86,6 +113,20 @@ impl Browser {
         ]);
         if extension_checks {
             command.arg("--enable-unsafe-extension-debugging");
+        }
+        if pages {
+            // Pages under test act as visible and unfettered whatever else
+            // is open, as they do under Playwright.
+            command.args([
+                "--disable-background-timer-throttling",
+                "--disable-backgrounding-occluded-windows",
+                "--disable-renderer-backgrounding",
+                "--disable-popup-blocking",
+                "--disable-ipc-flooding-protection",
+                "--disable-field-trial-config",
+                "--disable-back-forward-cache",
+                "--force-color-profile=srgb",
+            ]);
         }
         if let Some(path) = extension {
             command
@@ -169,6 +210,16 @@ impl Browser {
             allowed_http_prefix: None,
             events: EventQueue::default(),
             auto_dismiss_dialogs: false,
+            held_requests: vec![],
+            hold_requests: false,
+            kept: vec![],
+            router: None,
+            released: 0,
+            denied: vec![],
+            refused_requests: vec![],
+            nonblocking: false,
+            outstanding: vec![],
+            late: vec![],
         };
         page.command("Browser.setDownloadBehavior", json!({"behavior":"deny"}))?;
         page.command("Page.addScriptToEvaluateOnNewDocument",json!({"source":"window.__nativeBlockedWebSockets=[];window.WebSocket=new Proxy(WebSocket,{construct(_target,args){window.__nativeBlockedWebSockets.push(String(args[0]));throw new DOMException('WebSocket blocked by the offline native check','NetworkError')}});"}))?;
@@ -195,6 +246,8 @@ impl Drop for Browser {
         }
     }
 }
+type Router = Box<dyn FnMut(&str) -> Verdict + Send>;
+
 pub struct Page {
     socket: WebSocket<MaybeTlsStream<TcpStream>>,
     next_id: u64,
@@ -205,6 +258,24 @@ pub struct Page {
     allowed_http_prefix: Option<String>,
     events: EventQueue,
     auto_dismiss_dialogs: bool,
+    /// A page under the browser channel answers its own paused requests.
+    held_requests: Vec<Value>,
+    hold_requests: bool,
+    /// CDP methods this page keeps in the evidence queue beyond the fixed set.
+    kept: Vec<String>,
+    /// The rule for a paused request, asked inside `command`.
+    router: Option<Router>,
+    /// The paused requests `command` let go under that rule, and the ones it
+    /// refused, as requests the owner reports to the rig.
+    released: u64,
+    denied: Vec<String>,
+    refused_requests: Vec<Value>,
+    /// A socket that reports "nothing yet" instead of waiting.
+    nonblocking: bool,
+    /// Commands sent and not yet answered, and the answers that arrived
+    /// while the one who sent them was doing something else.
+    outstanding: Vec<(u64, String)>,
+    late: Vec<(u64, io::Result<Value>)>,
 }
 #[derive(Default)]
 struct EventQueue {
@@ -213,20 +284,25 @@ struct EventQueue {
     overflow: bool,
 }
 impl EventQueue {
-    fn push(&mut self, value: &Value, bytes: usize) -> io::Result<()> {
-        if !matches!(
-            value["method"].as_str(),
-            Some(
-                "Runtime.bindingCalled"
-                    | "Log.entryAdded"
-                    | "Runtime.exceptionThrown"
-                    | "Network.requestWillBeSent"
-                    | "Fetch.requestPaused"
-                    | "Page.javascriptDialogOpening"
-                    | "Target.receivedMessageFromTarget"
-                    | "Target.detachedFromTarget"
+    fn push(&mut self, value: &Value, bytes: usize, kept: &[String]) -> io::Result<()> {
+        let kept_here = value["method"]
+            .as_str()
+            .is_some_and(|method| kept.iter().any(|name| name == method));
+        if !kept_here
+            && !matches!(
+                value["method"].as_str(),
+                Some(
+                    "Runtime.bindingCalled"
+                        | "Log.entryAdded"
+                        | "Runtime.exceptionThrown"
+                        | "Network.requestWillBeSent"
+                        | "Fetch.requestPaused"
+                        | "Page.javascriptDialogOpening"
+                        | "Target.receivedMessageFromTarget"
+                        | "Target.detachedFromTarget"
+                )
             )
-        ) {
+        {
             return Ok(());
         }
         if self.overflow
@@ -272,7 +348,79 @@ impl Page {
         loopback_prefix(prefix)?;
         allow_server(self, prefix)
     }
-    pub fn command(&mut self, method: &str, params: Value) -> io::Result<Value> {
+    /// The caller answers every paused request of this page itself.
+    pub fn hold_requests(&mut self) {
+        self.hold_requests = true;
+    }
+    pub fn take_held_requests(&mut self) -> Vec<Value> {
+        std::mem::take(&mut self.held_requests)
+    }
+    /// Keeps these CDP methods in this page's evidence queue as well.
+    pub fn keep_events(&mut self, methods: &[&str]) {
+        self.kept
+            .extend(methods.iter().map(|method| method.to_string()));
+    }
+    /// Reads whatever Chrome has queued for this page. Events are only read
+    /// while a command waits for its reply, so a caller that owns a page must
+    /// keep it moving to see its events.
+    pub fn flush(&mut self) {
+        if let Ok(events) = self.command(
+            "Runtime.evaluate",
+            json!({"expression":"0","returnByValue":false}),
+        ) {
+            drop(events);
+        }
+    }
+    /// Hands the page the rule for a request Chrome pauses. The owner may be
+    /// blocked in the very command that request holds up, so `command` asks
+    /// the rule first and keeps only what the rule says waits for the owner.
+    pub fn route_with(&mut self, router: impl FnMut(&str) -> Verdict + Send + 'static) {
+        self.router = Some(Box::new(router));
+    }
+    /// How many paused requests `command` let go under the rule, and the
+    /// URLs it refused.
+    pub fn answered(&self) -> (u64, &[String]) {
+        (self.released, &self.denied)
+    }
+    /// The requests `command` refused, each once, for the owner to report.
+    pub fn take_refused_requests(&mut self) -> Vec<Value> {
+        std::mem::take(&mut self.refused_requests)
+    }
+    /// Makes the socket report "nothing yet" instead of waiting, for an
+    /// owner that reads what has arrived and does other work in between.
+    pub fn nonblocking(&mut self) -> io::Result<()> {
+        if let MaybeTlsStream::Plain(stream) = self.socket.get_ref() {
+            stream.set_nonblocking(true)?;
+        }
+        self.nonblocking = true;
+        Ok(())
+    }
+    /// Writes one frame. A non-blocking socket may have no room for a
+    /// moment; the frame then stays buffered and the next flush sends it,
+    /// so it is written once and only flushed again.
+    fn write(&mut self, text: String) -> io::Result<()> {
+        let mut buffered = false;
+        for _ in 0..200 {
+            let outcome = if buffered {
+                self.socket.flush()
+            } else {
+                self.socket.send(Message::Text(text.clone().into()))
+            };
+            match outcome {
+                Ok(()) => return Ok(()),
+                Err(error) if would_block(&error) => {
+                    buffered = true;
+                    thread::sleep(Duration::from_millis(5));
+                }
+                Err(error) => return Err(invalid(error)),
+            }
+        }
+        Err(invalid(
+            "Chrome DevTools socket had no room for a command for one second",
+        ))
+    }
+    /// Sends a command whose reply nobody waits for.
+    pub fn post(&mut self, method: &str, params: Value) -> io::Result<()> {
         if self.events.overflow {
             return Err(invalid(
                 "Chrome evidence queue overflowed; the proof is invalid",
@@ -280,31 +428,150 @@ impl Page {
         }
         self.next_id += 1;
         let id = self.next_id;
-        self.socket
-            .send(Message::Text(
-                json!({"id":id,"method":method,"params":params})
-                    .to_string()
-                    .into(),
-            ))
-            .map_err(invalid)?;
+        self.write(json!({"id":id,"method":method,"params":params}).to_string())
+    }
+    /// Sends a command and returns its id, for an owner that serves other
+    /// work before `arrived` brings the reply.
+    pub fn send(&mut self, method: &str, params: Value) -> io::Result<u64> {
+        if self.events.overflow {
+            return Err(invalid(
+                "Chrome evidence queue overflowed; the proof is invalid",
+            ));
+        }
+        self.next_id += 1;
+        let id = self.next_id;
+        self.write(json!({"id":id,"method":method,"params":params}).to_string())?;
+        self.outstanding.push((id, method.to_string()));
+        Ok(id)
+    }
+    /// Brings the reply to `id` when it has arrived, reading whatever came
+    /// with it; `Ok(None)` means Chrome has not answered yet. A reply to a
+    /// command nobody is waiting on is kept for it.
+    pub fn arrived(&mut self, id: u64) -> io::Result<Option<io::Result<Value>>> {
+        if let Some(at) = self.late.iter().position(|(sent, _)| *sent == id) {
+            let (_, result) = self.late.remove(at);
+            return Ok(Some(result));
+        }
         loop {
-            let message = self.socket.read().map_err(invalid)?;
+            let message = match self.socket.read() {
+                Ok(message) => message,
+                Err(error) if would_block(&error) => return Ok(None),
+                Err(error) => return Err(invalid(error)),
+            };
             let Message::Text(message) = message else {
                 continue;
             };
             let value: Value = serde_json::from_str(&message).map_err(invalid)?;
-            self.events.push(&value, message.len())?;
-            if self.auto_dismiss_dialogs && value["method"] == "Page.javascriptDialogOpening" {
-                self.next_id += 1;
-                self.socket.send(Message::Text(json!({"id":self.next_id,"method":"Page.handleJavaScriptDialog","params":{"accept":false}}).to_string().into())).map_err(invalid)?;
+            if let Some(result) = self.absorb(value, message.len(), id)? {
+                return Ok(Some(result));
             }
-            if value["method"] == "Fetch.requestPaused" {
+        }
+    }
+    /// Reads what Chrome has queued for this page without waiting and
+    /// without asking it anything. A page whose navigation waits on one of
+    /// the rig's routes answers nothing, not even the `flush` probe, so the
+    /// owner of such a page reads it this way.
+    pub fn drain(&mut self) -> io::Result<()> {
+        loop {
+            let message = match self.socket.read() {
+                Ok(message) => message,
+                Err(error) if would_block(&error) => return Ok(()),
+                Err(error) => return Err(invalid(error)),
+            };
+            let Message::Text(message) = message else {
+                continue;
+            };
+            let value: Value = serde_json::from_str(&message).map_err(invalid)?;
+            self.absorb(value, message.len(), 0)?;
+        }
+    }
+    /// The error for a command Chrome left unanswered.
+    pub fn give_up(&mut self, id: u64) -> io::Error {
+        let method = self
+            .outstanding
+            .iter()
+            .find(|(sent, _)| *sent == id)
+            .map(|(_, method)| method.clone())
+            .unwrap_or_default();
+        self.outstanding.retain(|(sent, _)| *sent != id);
+        invalid(format!("Chrome did not answer {method} in time"))
+    }
+    pub fn command(&mut self, method: &str, params: Value) -> io::Result<Value> {
+        let id = self.send(method, params)?;
+        let until = Instant::now() + Duration::from_secs(20);
+        loop {
+            if let Some(result) = self.arrived(id)? {
+                return result;
+            }
+            // Only a non-blocking socket gets here; a blocking one waited.
+            if Instant::now() >= until {
+                return Err(self.give_up(id));
+            }
+            thread::sleep(Duration::from_millis(1));
+        }
+    }
+    /// Notes one message from Chrome, its events included, and answers with
+    /// the reply when it is the command waited on.
+    fn absorb(
+        &mut self,
+        value: Value,
+        bytes: usize,
+        waiting: u64,
+    ) -> io::Result<Option<io::Result<Value>>> {
+        self.events.push(&value, bytes, &self.kept)?;
+        if self.auto_dismiss_dialogs && value["method"] == "Page.javascriptDialogOpening" {
+            self.next_id += 1;
+            self.socket.send(Message::Text(json!({"id":self.next_id,"method":"Page.handleJavaScriptDialog","params":{"accept":false}}).to_string().into())).map_err(invalid)?;
+        }
+        if value["method"] == "Fetch.requestPaused" {
+            if self.hold_requests {
+                let url = value["params"]["request"]["url"].as_str().unwrap_or("");
+                // The rule answers here: the owner of this page may be the
+                // command waiting on this request. Only what waits for the
+                // owner is kept; nothing leaves this page without the rule.
+                let verdict = self
+                    .router
+                    .as_mut()
+                    .map_or(Verdict::Hold, |router| router(url));
+                if verdict == Verdict::Hold {
+                    if self.held_requests.len() >= 1024 {
+                        return Err(invalid("browser channel page held more than 1024 requests"));
+                    }
+                    self.held_requests.push(value.clone());
+                } else {
+                    if verdict == Verdict::Continue {
+                        self.released += 1;
+                    } else {
+                        if self.denied.len() < 200 {
+                            self.denied.push(url.to_string());
+                        }
+                        if self.refused_requests.len() < 1024 {
+                            self.refused_requests.push(json!({
+                                "networkId": value["params"]["networkId"],
+                                "url": url, "method": value["params"]["request"]["method"],
+                                "headers": value["params"]["request"]["headers"],
+                                "postData": value["params"]["request"]["postData"],
+                                "resourceType": value["params"]["resourceType"],
+                            }));
+                        }
+                    }
+                    let action = if verdict == Verdict::Continue {
+                        "Fetch.continueRequest"
+                    } else {
+                        "Fetch.failRequest"
+                    };
+                    let mut params = json!({"requestId":value["params"]["requestId"]});
+                    if verdict == Verdict::Fail {
+                        params["errorReason"] = json!("BlockedByClient");
+                    }
+                    self.post(action, params)?;
+                }
+            } else {
                 let url = value["params"]["request"]["url"].as_str().unwrap_or("");
                 let allowed = self
                     .allowed_http_prefix
                     .as_ref()
                     .is_some_and(|prefix| url.starts_with(prefix));
-                self.next_id += 1;
                 let action = if allowed {
                     "Fetch.continueRequest"
                 } else {
@@ -314,43 +581,53 @@ impl Page {
                 if !allowed {
                     params["errorReason"] = json!("BlockedByClient");
                 }
-                self.socket
-                    .send(Message::Text(
-                        json!({"id":self.next_id,"method":action,"params":params})
-                            .to_string()
-                            .into(),
-                    ))
-                    .map_err(invalid)?;
-            }
-            if value["method"] == "Runtime.exceptionThrown" {
-                self.exceptions
-                    .push(value["params"]["exceptionDetails"].to_string());
-            }
-            if value["method"] == "Page.fileChooserOpened" {
-                self.file_chooser = value["params"]["backendNodeId"].as_i64();
-            }
-            if value["method"] == "Network.requestWillBeSent" {
-                if let Some(url) = value["params"]["request"]["url"].as_str() {
-                    if url.starts_with("http://") || url.starts_with("https://") {
-                        self.http_requests.push(url.into());
-                    }
-                    if url.starts_with("http")
-                        && url
-                            .split(['?', '#'])
-                            .next()
-                            .is_some_and(|s| s.ends_with(".wasm"))
-                    {
-                        self.wasm_requests.push(url.into());
-                    }
-                }
-            }
-            if value["id"] == id {
-                if value.get("error").is_some() {
-                    return Err(invalid(format!("CDP {method}: {}", value["error"])));
-                }
-                return Ok(value["result"].clone());
+                self.post(action, params)?;
             }
         }
+        if value["method"] == "Runtime.exceptionThrown" {
+            self.exceptions
+                .push(value["params"]["exceptionDetails"].to_string());
+        }
+        if value["method"] == "Page.fileChooserOpened" {
+            self.file_chooser = value["params"]["backendNodeId"].as_i64();
+        }
+        if value["method"] == "Network.requestWillBeSent" {
+            if let Some(url) = value["params"]["request"]["url"].as_str() {
+                if url.starts_with("http://") || url.starts_with("https://") {
+                    self.http_requests.push(url.into());
+                }
+                if url.starts_with("http")
+                    && url
+                        .split(['?', '#'])
+                        .next()
+                        .is_some_and(|s| s.ends_with(".wasm"))
+                {
+                    self.wasm_requests.push(url.into());
+                }
+            }
+        }
+        if let Some(sent) = value["id"].as_u64() {
+            let method = self
+                .outstanding
+                .iter()
+                .find(|(known, _)| *known == sent)
+                .map(|(_, method)| method.as_str())
+                .unwrap_or("");
+            let result = if value.get("error").is_some() {
+                Err(invalid(format!("CDP {method}: {}", value["error"])))
+            } else {
+                Ok(value["result"].clone())
+            };
+            if sent == waiting {
+                self.outstanding.retain(|(known, _)| *known != sent);
+                return Ok(Some(result));
+            }
+            if !method.is_empty() {
+                self.outstanding.retain(|(known, _)| *known != sent);
+                self.late.push((sent, result));
+            }
+        }
+        Ok(None)
     }
     pub fn evaluate(&mut self, expression: &str) -> io::Result<Value> {
         let result = self.command(
@@ -639,23 +916,23 @@ mod event_tests {
         let mut queue = EventQueue::default();
         let event = json!({"method":"Runtime.bindingCalled","params":{"payload":"x"}});
         queue
-            .push(&json!({"id":42,"result":{}}), usize::MAX)
+            .push(&json!({"id":42,"result":{}}), usize::MAX, &[])
             .unwrap();
         assert!(queue.take().is_empty());
         for _ in 0..20_000 {
-            queue.push(&event, 1).unwrap();
+            queue.push(&event, 1, &[]).unwrap();
         }
-        assert!(queue.push(&event, 1).is_err());
+        assert!(queue.push(&event, 1, &[]).is_err());
         assert_eq!(queue.take().len(), 20_000);
-        assert!(queue.push(&event, 1).is_err());
+        assert!(queue.push(&event, 1, &[]).is_err());
         let mut queue = EventQueue::default();
-        queue.push(&event, 8 * 1024 * 1024).unwrap();
-        assert!(queue.push(&event, 1).is_err());
+        queue.push(&event, 8 * 1024 * 1024, &[]).unwrap();
+        assert!(queue.push(&event, 1, &[]).is_err());
         let mut queue = EventQueue::default();
-        queue.push(&event, 1).unwrap();
+        queue.push(&event, 1, &[]).unwrap();
         assert_eq!(queue.take(), vec![event.clone()]);
         assert_eq!(queue.bytes, 0);
-        queue.push(&event, 1).unwrap();
+        queue.push(&event, 1, &[]).unwrap();
     }
     #[test]
     fn attached_target_messages_share_the_evidence_budget() {
@@ -663,11 +940,11 @@ mod event_tests {
         let reply = json!({"method":"Target.receivedMessageFromTarget","params":{"sessionId":"owned-session","message":"{\"id\":1,\"result\":{}}"}});
         let detached =
             json!({"method":"Target.detachedFromTarget","params":{"sessionId":"owned-session"}});
-        queue.push(&reply, 7).unwrap();
-        queue.push(&detached, 9).unwrap();
+        queue.push(&reply, 7, &[]).unwrap();
+        queue.push(&detached, 9, &[]).unwrap();
         assert_eq!(queue.take(), vec![reply.clone(), detached]);
         assert_eq!(queue.bytes, 0);
-        assert!(queue.push(&reply, 8 * 1024 * 1024 + 1).is_err());
-        assert!(queue.push(&reply, 1).is_err());
+        assert!(queue.push(&reply, 8 * 1024 * 1024 + 1, &[]).is_err());
+        assert!(queue.push(&reply, 1, &[]).is_err());
     }
 }

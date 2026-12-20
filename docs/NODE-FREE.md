@@ -3273,3 +3273,45 @@ Still unfinished: those 321 rigs, the release/site/host orchestration, the
 legacy CI lists (831 command lines) and the 106 JavaScript actions.
 `node-audit --strict` still exits 1. No release, signing key or publication
 was touched.
+
+## Migration 60: Playwright rigs run on a native stand-in — 2026-12-20
+
+Twenty-nine unchanged Playwright browser rigs now run without Node or the
+Playwright package. `tools/bentoo-cli/src/browser_rig.rs` and its `browser_rig/`
+modules implement a reviewed stand-in: the rig's
+`process.env.PLAYWRIGHT_MODULE || 'playwright'` seam receives a finite
+channel, and its browser calls are executed as CDP commands against a second
+Chrome started behind a dead proxy. The channel owns the app pages, their
+shells, the call budget and the deadline; `World::validate` refuses a run
+that launched no browser or met a refusal, even one the rig caught.
+
+- The channel is a named capability, not an ambient one. `registry.rs` admits
+  exactly the 29 rigs of `migration60.rs`, each with the built shells it may
+  open and one 600 s deadline. `migration60_tests.rs` checks that table, the
+  fixed pins, the previous 254 approval tuples by hash, and that no combined
+  worker capability rides with a browser rig.
+- The worker's `minimum` is zero for these rigs: their floor is the channel's
+  world verdict, and the driver still requires at least one original check.
+  The generic registry guard exempts only rigs on this channel.
+- Checked here: all 16 stand-in controls pass in real Chrome (10 of them
+  ignored by default), and `slides-table-radius-browser` passes end to end
+  with its 9 original assertions both normally and under the CI Node-denial
+  fixture (the trap exits 98 for node, nodejs, npm and npx). The source-file
+  registry suite is green (178 passed, 16 ignored); the 41 prior migration
+  tests now expect 283 rigs.
+- `test-source-files` registers 283 unchanged rigs whose worker minimums sum
+  to 36,050 checks. `node-audit --json` lists 427 native equivalents, 831
+  legacy command lines, 106 JavaScript actions and 614 registered rigs;
+  321 of those rigs still have no native run.
+- Ten of the 39 trial admissions were removed after the full run: two
+  read undeclared files (`slides-disk-change`, `slides-font-lifecycle`), one
+  needs `Buffer` (`mail-rust-search`), one needs a new-tab capability
+  (`slides-autolink`), four fail on their shell's current text or fonts
+  (`mail-i18n`, `slides-copy`, `slides-paste-spaces`, `slides-backslash`), and
+  one (`slides-scrub-coverage`) passes alone but times out in the full run, and one (`rust-suite`) imports a URL helper the source-file shim does not provide.
+  The other four that failed only in the full run pass on their own and stay
+  admitted; that interleaving is recorded as an open flake.
+- Still unfinished: the 321 unrun rigs, the Linux process groups that block
+  the quick check, the release/site/host orchestration, the legacy CI lists
+  and the JavaScript actions. `node-audit --strict` still exits 1. No
+  release, signing key or publication was touched.
