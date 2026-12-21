@@ -227,6 +227,62 @@ const BROWSER: &[(&str, BrowserRig)] = &[
             deadline_ms: 600_000,
         },
     ),
+    (
+        "slides-components-browser",
+        BrowserRig {
+            shells: &["slides/dist-single/Bento_Slides.bento.html"],
+            deadline_ms: 600_000,
+        },
+    ),
+    (
+        "slides-layer-groups-browser",
+        BrowserRig {
+            shells: &["slides/dist-single/Bento_Slides.bento.html"],
+            deadline_ms: 600_000,
+        },
+    ),
+    (
+        "slides-booleans-browser",
+        BrowserRig {
+            shells: &["slides/dist-single/Bento_Slides.bento.html"],
+            deadline_ms: 600_000,
+        },
+    ),
+    (
+        "slides-bullet-indent-browser",
+        BrowserRig {
+            shells: &["slides/dist-single/Bento_Slides.bento.html"],
+            deadline_ms: 600_000,
+        },
+    ),
+    (
+        "slides-typed-list-browser",
+        BrowserRig {
+            shells: &["slides/dist-single/Bento_Slides.bento.html"],
+            deadline_ms: 600_000,
+        },
+    ),
+    (
+        "slides-paint-browser",
+        BrowserRig {
+            shells: &["slides/dist-single/Bento_Slides.bento.html"],
+            deadline_ms: 600_000,
+        },
+    ),
+    (
+        "slides-pick-layer-browser",
+        BrowserRig {
+            shells: &["slides/dist-single/Bento_Slides.bento.html"],
+            deadline_ms: 600_000,
+        },
+    ),
+    (
+        "slides-topbar-stable-browser",
+        BrowserRig {
+            shells: &["slides/dist-single/Bento_Slides.bento.html"],
+            deadline_ms: 600_000,
+        },
+    ),
 ];
 #[path = "extra.rs"]
 mod extra;
@@ -482,6 +538,11 @@ mod migration60;
 #[cfg(test)]
 #[path = "migration60_tests.rs"]
 mod migration60_tests;
+#[path = "migration61.rs"]
+mod migration61;
+#[cfg(test)]
+#[path = "migration61_tests.rs"]
+mod migration61_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -536,6 +597,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration58::MIGRATION58.iter())
         .chain(migration59::MIGRATION59.iter())
         .chain(migration60::MIGRATION60.iter())
+        .chain(migration61::MIGRATION61.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -635,6 +697,8 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "slides-segmented-browser"
         | "slides-shift-select-browser"
         | "type-find-browser"
+        | "slides-layer-groups-browser"
+        | "slides-pick-layer-browser"
         | "type-boot-browser" => "if (failures) process.exit(1)",
         "convert/pptx-charts"
         | "convert/pptx-parts"
@@ -1007,6 +1071,14 @@ pub(super) fn ambient_keys(rig: &Rig) -> &'static [&'static str] {
         | "slides-segmented-browser"
         | "slides-shift-select-browser"
         | "slides-table-radius-browser"
+        | "slides-components-browser"
+        | "slides-layer-groups-browser"
+        | "slides-booleans-browser"
+        | "slides-bullet-indent-browser"
+        | "slides-typed-list-browser"
+        | "slides-paint-browser"
+        | "slides-pick-layer-browser"
+        | "slides-topbar-stable-browser"
         | "type-find-browser" => &["CHROME_PATH", "PLAYWRIGHT_MODULE"],
         "draw-rust-routing-browser" => &["CHROME_PATH", "DRAW_SHELL", "PLAYWRIGHT_MODULE"],
         "mail-rust-search-browser" => &["CHROME_PATH", "MAIL_SHELL", "PLAYWRIGHT_MODULE"],

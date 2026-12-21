@@ -19879,3 +19879,18 @@ directory drill, historical sweep and release/publication remain unfinished.
 - **Still unfinished.** As in the migration 59 entry: 321 registered rigs
   without a native run, the release/site/host orchestration, the legacy CI
   lists and the JavaScript actions in them.
+
+## 2026-12-21 — migration 61: the second browser trial
+
+- **A screen is a filter, not an admission.** Eighteen candidates passed the
+  static check for the stand-in's API and shell set; only eight survived the
+  full run. Element handles, strict-mode ambiguity, an unsupported `dragTo`
+  and a disabled control are all real rig needs the stand-in does not yet
+  certify, so they are excluded rather than weakened.
+- **A flake is not a green rig.** `slides-ghost-cut` and `slides-chrome-rulings`
+  pass alone and fail when interleaved. As in migration 60, both are removed:
+  a rig that cannot pass the full suite is not admitted, whatever its single
+  run says.
+- **Still unfinished.** As in the migration 60 entry: 313 registered rigs
+  without a native run, the Linux quick check, the release/site/host
+  orchestration and the legacy CI lists.

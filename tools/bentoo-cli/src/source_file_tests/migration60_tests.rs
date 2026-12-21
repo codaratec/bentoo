@@ -69,7 +69,7 @@ fn previous_two_hundred_fifty_four_approval_tuples_order_and_measured_assertions
 #[test]
 fn the_stand_in_rigs_keep_their_sources_and_channel_profiles_exactly() {
     let names = all().map(|rig| rig.name).collect::<Vec<_>>();
-    assert_eq!(names.len(), 283);
+    assert_eq!(names.len(), 291);
     assert_eq!(names.len(), names.iter().collect::<BTreeSet<_>>().len());
     assert_eq!(
         migration60::MIGRATION60
@@ -104,8 +104,12 @@ fn the_stand_in_rigs_keep_their_sources_and_channel_profiles_exactly() {
             assert_eq!(event_loop(rig), None, "{}", rig.name);
         }
     }
-    assert_eq!(on_channel.len(), ADMITTED.len());
-    assert_eq!(on_channel, ADMITTED.iter().map(|(name, _)| *name).collect());
+    // Migration 61 adds eight more rigs to the same channel; only the 29
+    // admitted here are checked against this table.
+    assert_eq!(on_channel.len(), 37);
+    for (name, _) in ADMITTED {
+        assert!(on_channel.contains(name), "{}", name);
+    }
     for (at, rig) in migration60::MIGRATION60.iter().enumerate() {
         let source = std::fs::read_to_string(root.join(super::super::entry_path(rig))).unwrap();
         super::super::approval(&source, rig.pin).unwrap();

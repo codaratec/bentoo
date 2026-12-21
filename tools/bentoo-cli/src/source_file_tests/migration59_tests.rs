@@ -55,7 +55,7 @@ fn previous_two_hundred_fifty_three_approval_tuples_order_and_measured_assertion
 #[test]
 fn the_starter_deck_rig_keeps_its_graph_and_rides_the_const_arrow_observer() {
     let names = all().map(|rig| rig.name).collect::<Vec<_>>();
-    assert_eq!(names.len(), 283);
+    assert_eq!(names.len(), 291);
     assert_eq!(names.len(), names.iter().collect::<BTreeSet<_>>().len());
     assert_eq!(
         migration59::MIGRATION59

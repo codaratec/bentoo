@@ -3315,3 +3315,31 @@ that launched no browser or met a refusal, even one the rig caught.
   the quick check, the release/site/host orchestration, the legacy CI lists
   and the JavaScript actions. `node-audit --strict` still exits 1. No
   release, signing key or publication was touched.
+
+## Migration 61: eight more browser rigs — 2026-12-21
+
+A second trial table admits eight unchanged Playwright rigs to the same
+stand-in, following migration 60's pattern exactly: `migration61.rs` pins the
+complete original sources, `registry.rs` names the slides shell each opens,
+and `migration61_tests.rs` checks the table plus the previous 283 approval
+tuples by hash. The rigs cover components, layer groups, booleans, bullet
+indent, typed list, paint, pick-layer and a stable topbar.
+
+- Eighteen candidates passed the static screen (single file, shell already
+  built, no unsupported stand-in API). Eight pass in the full run under the
+  Node-denial fixture. Eight were removed on their real failures: element
+  handles (`slides-hud`, `slides-command-palette`), a strict-mode locator
+  resolving to two elements (`slides-insert-tools`), `dragTo` (`slides-morph-render`),
+  a disabled control (`slides-fmtbar-indent`), and three exit-protocol failures
+  (`slides-copy-slides`, `slides-paste-position`, `slides-stacks`). Two more,
+  `slides-ghost-cut` and `slides-chrome-rulings`, pass alone but fail in the
+  full run and are excluded as flakes, as `slides-scrub-coverage` was before
+  them: the ghost-cut failed its terminal unwind, and chrome-rulings failed
+  an unapproved/failing exit after its own People-row assertion failed.
+- `test-source-files` registers 291 unchanged rigs. `node-audit --json`
+  lists 435 native equivalents, 831 legacy command lines, 106 JavaScript
+  actions and 614 registered rigs; 313 of those rigs still have no native run.
+- Still unfinished: the 313 unrun rigs, the nested Unix process groups that
+  block the Linux quick check, the release/site/host orchestration, the legacy
+  CI lists and the JavaScript actions. `node-audit --strict` still exits 1.
+  No release, signing key or publication was touched.

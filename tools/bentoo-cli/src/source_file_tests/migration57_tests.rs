@@ -56,7 +56,7 @@ fn previous_two_hundred_forty_one_approval_tuples_order_and_measured_assertions_
 #[test]
 fn four_xlsx_rigs_keep_their_complete_graphs_reads_and_reviewed_profiles() {
     let names = all().map(|rig| rig.name).collect::<Vec<_>>();
-    assert_eq!(names.len(), 283);
+    assert_eq!(names.len(), 291);
     assert_eq!(names.len(), names.iter().collect::<BTreeSet<_>>().len());
     assert_eq!(
         migration57::MIGRATION57
