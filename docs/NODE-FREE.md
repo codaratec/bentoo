@@ -2650,3 +2650,38 @@ declarations and 21 declared-native declarations. `node-audit --strict` still
 exits 1 and reports the migration as incomplete; partial coverage, filtered
 tests and dry runs are not release proof. No GitHub workflow, release, signing
 key or publication was touched.
+
+## Reviewed slides press-handoff browser rig — 2026-12-10
+
+`bentoo test-slides-press-handoff-browser [--json]` now drives the packaged
+slides editor through Rust/CDP. The complete original
+`scripts/test-slides-press-handoff-browser.mjs` is unchanged and pinned at
+`47e193a961dba42d2b21b8a186c38f13aa5723786c31014244a6fed116196812`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver loads the already-built
+`slides/dist-single/Bento_Slides.bento.html` (SHA-256
+`79065e79214da6b4bb50263ad08a5bca176a21a9706d085cb0bc0789e54807f9`) at a
+1440×1000 viewport, blocks HTTP(S), seeds the original one-slide document with a
+full-slide backdrop and a small rectangle, and replays trusted `mouseMoved`,
+`mousePressed`, two four-step move passes and `mouseReleased` events. It reads
+positions from `window.bento.doc` and audits `Runtime.exceptionThrown`. All six
+assertions passed: the backdrop drag produced no errors and moved by the
+pointer distance (100, 59.40); a click-only press and subsequent hover left it
+at (0, 0) with no errors; the small element moved by (200, 150) with no errors.
+
+The first full-suite attempt hit a `site_prepare` temporary-directory race; that
+test passed in isolation, and the completed suite with four known concurrency
+flakes skipped reported 686 passed, 0 failed, 83 ignored and 4 filtered out in
+the main unit suite, with all 20 test binaries `ok`. All four skipped tests
+passed when rerun individually. Strict binary Clippy, the release build,
+new-module rustfmt (edition 2021, matching `Cargo.toml`) and `git diff --check`
+passed; the focused pin test and all six `node_audit` unit tests passed.
+`node-audit --json` lists 360 native equivalents with `complete: false`, 831
+legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
+zero unreviewed entry declarations and 21 declared-native declarations.
+`node-audit --strict` still exits 1 and reports the migration as incomplete; no
+release proof was issued. No GitHub workflow, release, signing key or
+publication was touched.
