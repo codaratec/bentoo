@@ -2685,3 +2685,34 @@ zero unreviewed entry declarations and 21 declared-native declarations.
 `node-audit --strict` still exits 1 and reports the migration as incomplete; no
 release proof was issued. No GitHub workflow, release, signing key or
 publication was touched.
+
+## Reviewed slides segmented browser rig — 2026-12-10
+
+`bentoo test-slides-segmented-browser [--json]` now drives the packaged slides
+editor through Rust/CDP. The complete original
+`scripts/test-slides-segmented-browser.mjs` is unchanged and pinned at
+`da1160690891443c957769ef1eab863b3bc1de00e7b5a1851f445c93b174cb50`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver opens one page per `en-US` and `pt-BR` context, sets the same
+1440×1000 viewport, blocks HTTP(S), applies CDP locale override without writing
+`bento-lang` (matching a fresh Playwright context), seeds the original text box,
+and clicks the inspector controls with trusted mouse events. All 12 assertions
+passed: in `en-US` the three segmented controls are visible at rest, one click
+updates align/valign/Interior and the pressed state follows the model, Align and
+V-align share a captionless `ed-line`, and no duplicate `<select>` remains; in
+both locales no segment is clipped and no page error is raised.
+
+The full CLI suite passed with four known concurrency flakes skipped: 687
+passed, 0 failed, 83 ignored and 4 filtered out in the main unit suite; all 20
+test binaries reported `ok`, and all four skipped tests passed when rerun
+individually. Strict binary Clippy, the release build, new-module rustfmt
+(edition 2021, matching `Cargo.toml`) and `git diff --check` passed; the focused
+pin test and all six `node_audit` unit tests passed. `node-audit --json` lists
+361 native equivalents with `complete: false`, 831 legacy command lines, 107
+JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native declarations. `node-audit --strict` still
+exits 1; partial coverage, filtered tests and dry runs are not release proof.
+No GitHub workflow, release, signing key or publication was touched.
