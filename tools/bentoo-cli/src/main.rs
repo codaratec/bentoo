@@ -66,6 +66,7 @@ mod slides_fmtbar_indent;
 mod slides_hints;
 mod slides_hover_steady;
 mod slides_paste_spaces;
+mod slides_scrub_coverage;
 mod slides_sidebar_drop_end;
 mod slides_stacks;
 mod slides_steady_chrome;
@@ -379,6 +380,7 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-slides-hints-browser [--json]\n",
             "bentoo test-slides-hover-steady-browser [--json]\n",
             "bentoo test-slides-paste-spaces-browser [--json]\n",
+            "bentoo test-slides-scrub-coverage-browser [--json]\n",
             "bentoo test-slides-table-radius-browser [--json]\n",
             "bentoo test-slides-sidebar-drop-end-browser [--json]\n",
             "bentoo test-slides-stacks-browser [--json]\n",
@@ -495,6 +497,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if slides_paste_spaces::handles(&args[0]) {
         return slides_paste_spaces::run(&args, &default_root()?);
+    }
+    if slides_scrub_coverage::handles(&args[0]) {
+        return slides_scrub_coverage::run(&args, &default_root()?);
     }
     if slides_table_radius::handles(&args[0]) {
         return slides_table_radius::run(&args, &default_root()?);

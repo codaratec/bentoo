@@ -2616,3 +2616,37 @@ native equivalents with `complete: false`, 831 legacy command lines, 107
 JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
 declarations and 21 declared-native declarations. `node-audit --strict` still
 exits 1. No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed slides scrub-coverage browser rig — 2026-12-10
+
+`bentoo test-slides-scrub-coverage-browser [--json]` now drives the packaged
+slides editor through Rust/CDP. The complete original
+`scripts/test-slides-scrub-coverage-browser.mjs` is unchanged and pinned at
+`c5fa91716885d55480b1eb1df41b2b4c32213180455fd41194efe98b02757145`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver loads the already-built
+`slides/dist-single/Bento_Slides.bento.html` (SHA-256
+`79065e79214da6b4bb50263ad08a5bca176a21a9706d085cb0bc0789e54807f9`) at a
+1440×1000 viewport, blocks HTTP(S), clicks each of the 19 sidebar thumbnails
+with trusted mouse events, dismisses the inspector with Escape, and clicks each
+layer before auditing `.ed-props input.ed-num` and `Runtime.exceptionThrown`.
+The original exemptions (`.ed-pie-val`, `.ed-chart-grid input`) and the
+single-field mini-row rule are preserved. All three assertions passed: 4,026
+numeric fields observed, zero visible fields without a scrub handle, and no page
+errors. The rig was rerun after the final release build with the same result.
+
+The full CLI suite passed with three known concurrency flakes skipped: 686
+passed, 0 failed, 83 ignored and 3 filtered out in the main unit suite; all 20
+test binaries reported `ok`, and all three skipped tests passed when rerun
+individually. Strict binary Clippy, the release build, new-module rustfmt
+(edition 2021, matching `Cargo.toml`) and `git diff --check` passed. The focused
+pin test and all six `node_audit` unit tests passed. `node-audit --json` lists
+359 native equivalents with `complete: false`, 831 legacy command lines, 107
+JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native declarations. `node-audit --strict` still
+exits 1 and reports the migration as incomplete; partial coverage, filtered
+tests and dry runs are not release proof. No GitHub workflow, release, signing
+key or publication was touched.

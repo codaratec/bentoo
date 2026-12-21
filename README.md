@@ -173,7 +173,8 @@ paste by `bentoo test-slides-paste-spaces-browser`, typed and pasted URLs by
 `bentoo test-slides-command-palette-browser`, editor hints by
 `bentoo test-slides-hints-browser`, paint-layer stacks by
 `bentoo test-slides-stacks-browser`, hover and copy-drag by
-`bentoo test-slides-drag-copy-browser`, and code-run end-of-line typing by
+`bentoo test-slides-drag-copy-browser`, inspector scrub coverage by
+`bentoo test-slides-scrub-coverage-browser`, and code-run end-of-line typing by
 `bentoo test-slides-code-run-exit-browser`,
 empty inspector sections by `bentoo test-slides-empty-fold-browser`,
 formatting-bar list indentation by `bentoo test-slides-fmtbar-indent-browser`,
