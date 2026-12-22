@@ -2877,3 +2877,38 @@ JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
 declarations and 21 declared-native declarations. `node-audit --strict` still
 exits 1; no release proof was issued. No GitHub workflow, release, signing key
 or publication was touched.
+## Reviewed slides figma-paint browser rig — 2026-12-22
+
+`bentoo test-slides-figma-paint-browser [--json]` now drives the packaged slides
+editor through Rust/CDP. The complete original
+`scripts/test-slides-figma-paint-browser.mjs` is unchanged and pinned at
+`167c4d2c82e90e6f7dc502cd971c0e19c08e5f649e95f5cb7e8a404f6c957179`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver opens the packaged shell at 1440x1000 with the slideshow and
+format-tab init keys, blocks HTTP(S), loads a shape with fill/stroke/shadow/blur
+and a stacked-fills shape through `loadDoc`, and drives page-side section and
+layer clicks plus Escape. All 19 assertions passed: Fill/Stroke/Shadow/Blur head
+with the ⠿ catalog, fields carry no picker button of their own, Fill’s ⠿ opens
+the tokens picker whose foot offers Manage tokens and opens the Tokens view;
+👁 hides a fill, stroke, shadow, blur and a stack layer while keeping the model
+value and removing the canvas draw, and one undo restores each; − removes blur
+and fill, and + restores fill; the 👁/− column (1398/1428) and header ⠿/+
+share one right edge; and no page error is raised. The initial check of "Manage
+tokens" used an empty-element filter that missed icon-bearing buttons and was
+corrected to Playwright's direct-text-node `:text()` semantics without changing
+any assertion.
+
+The full CLI suite passed with four known concurrency flakes skipped: 693
+passed, 0 failed, 83 ignored and 4 filtered out in the main unit suite; all 20
+test binaries reported `ok`, and all four skipped tests passed when rerun
+individually. Strict binary Clippy, the release build, new-module rustfmt
+(edition 2021, matching `Cargo.toml`) and `git diff --check` passed; the focused
+pin test and all six `node_audit` unit tests passed. `node-audit --json` lists
+367 native equivalents with `complete: false`, 831 legacy command lines, 107
+JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native declarations. `node-audit --strict` still
+exits 1; no release proof was issued. No GitHub workflow, release, signing key
+or publication was touched.

@@ -181,8 +181,9 @@ paste by `bentoo test-slides-paste-spaces-browser`, typed and pasted URLs by
 `bentoo test-slides-help-sheet-browser`, inspector copy wording by
 `bentoo test-slides-copy-browser`, laser-pointer release by
 `bentoo test-slides-laser-release-browser`, toolbar tools and Select-only
-marquee by `bentoo test-slides-select-tool-browser`, and code-run end-of-line
-typing by `bentoo test-slides-code-run-exit-browser`,
+marquee by `bentoo test-slides-select-tool-browser`, Figma-style paint rows by
+`bentoo test-slides-figma-paint-browser`, and code-run end-of-line typing by
+`bentoo test-slides-code-run-exit-browser`,
 empty inspector sections by `bentoo test-slides-empty-fold-browser`,
 formatting-bar list indentation by `bentoo test-slides-fmtbar-indent-browser`,
 hover stability by `bentoo test-slides-hover-steady-browser`, rounded-table
