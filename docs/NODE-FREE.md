@@ -2779,3 +2779,39 @@ JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
 declarations and 21 declared-native declarations. `node-audit --strict` still
 exits 1; no release proof was issued. No GitHub workflow, release, signing key
 or publication was touched.
+
+## Reviewed slides copy browser rig — 2026-12-22
+
+`bentoo test-slides-copy-browser [--json]` now drives the packaged slides
+editor through Rust/CDP. The complete original
+`scripts/test-slides-copy-browser.mjs` is unchanged and pinned at
+`1563db2d8e514decdf90b45e6e91dfe236fcda4b26eee6c8ae602d00aad2e0d1`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver walks every showcase slide, element and inspector tab in
+en-US and pt-BR, with blocked HTTP(S), trusted tab clicks, page-side
+slide/layer picks, DOM label harvest and an explicit exception audit. One
+adaptation was required: `kernel/src/i18n.ts`'s `resolve()` starts every fresh
+installation in English from `bento-lang` in localStorage and ignores
+`navigator.language`, so the original rig's Playwright `locale: 'pt-BR'` alone
+left the shell in English (its "renamed rows are translated" check failed with
+13 English labels). The native driver seeds `bento-lang` per locale alongside
+`Emulation.setLocaleOverride` so the pt-BR branch really exercises the packed
+Portuguese catalog; all ten assertions are unchanged. All 10 checks passed:
+274/273 distinct labels and options read, no stored kebab-case model value as a
+label, no retired wording, English wording present in en-US (13/15) and absent
+in pt-BR, and no page errors.
+
+The full CLI suite passed with four known concurrency flakes skipped: 690
+passed, 0 failed, 83 ignored and 4 filtered out in the main unit suite; all 20
+test binaries reported `ok`, and all four skipped tests passed when rerun
+individually. Strict binary Clippy, the release build, new-module rustfmt
+(edition 2021, matching `Cargo.toml`) and `git diff --check` passed; the focused
+pin test and all six `node_audit` unit tests passed. `node-audit --json` lists
+364 native equivalents with `complete: false`, 831 legacy command lines, 107
+JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native declarations. `node-audit --strict` still
+exits 1; no release proof was issued. No GitHub workflow, release, signing key
+or publication was touched.
