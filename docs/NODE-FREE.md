@@ -2815,3 +2815,33 @@ JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
 declarations and 21 declared-native declarations. `node-audit --strict` still
 exits 1; no release proof was issued. No GitHub workflow, release, signing key
 or publication was touched.
+## Reviewed slides laser-release browser rig — 2026-12-22
+
+`bentoo test-slides-laser-release-browser [--json]` now drives the packaged slides
+editor through Rust/CDP. The complete original
+`scripts/test-slides-laser-release-browser.mjs` is unchanged and pinned at
+`b5886309552cf32c1a9119bcfd7319a34f85b1293a30e7c21bbe8c935f3378a5`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver opens the packaged shell at 1280x800, blocks HTTP(S), presses
+F5 to enter the show, arms the laser with `l`, and drives 25-step trusted mouse
+sweeps. All seven assertions passed with the original timings unchanged: while
+drawing the dot and 24 trail segments show; 60ms after release 24 segments are
+still fading and the dot has opacity 0.91; within its lifetime the trail runs
+out to 0; a new stroke right after a release starts clean with 0 segments at
+press and no join into the fading stroke; leaving the slide clears at once; and
+no page error is raised.
+
+The full CLI suite passed with four known concurrency flakes skipped: 691
+passed, 0 failed, 83 ignored and 4 filtered out in the main unit suite; all 20
+test binaries reported `ok`, and all four skipped tests passed when rerun
+individually. Strict binary Clippy, the release build, new-module rustfmt
+(edition 2021, matching `Cargo.toml`) and `git diff --check` passed; the focused
+pin test and all six `node_audit` unit tests passed. `node-audit --json` lists
+365 native equivalents with `complete: false`, 831 legacy command lines, 107
+JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native declarations. `node-audit --strict` still
+exits 1; no release proof was issued. No GitHub workflow, release, signing key
+or publication was touched.
