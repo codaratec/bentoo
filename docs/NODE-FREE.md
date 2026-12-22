@@ -2845,3 +2845,35 @@ JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
 declarations and 21 declared-native declarations. `node-audit --strict` still
 exits 1; no release proof was issued. No GitHub workflow, release, signing key
 or publication was touched.
+## Reviewed slides select-tool browser rig — 2026-12-22
+
+`bentoo test-slides-select-tool-browser [--json]` now drives the packaged slides
+editor through Rust/CDP. The complete original
+`scripts/test-slides-select-tool-browser.mjs` is unchanged and pinned at
+`61551139cd8c7b32663e0914ea92da2d0a58a278e5c03d13a50df419f22049ea`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver opens the packaged shell at 1440x900 with the slideshow-started
+init key, blocks HTTP(S), loads a full-bleed backdrop and three cards through
+`loadDoc`, and drives trusted key, ⌘K typing and multi-step mouse events. All 18
+assertions passed with the original timings unchanged: exactly one pressed tool
+at a time (V at rest, R arms, Esc stands down); S presses Select-only, a drag
+starting on an element moves nothing while selecting a,b, a click selects c,
+Shift-drag adds to a,c, the tool persists across selections and Esc clears the
+selection before returning to V; ⌘K "select only" arms it and the topbar button
+carries its icon and (S) key; in V empty space marquees without moving while a
+drag on an element moves it; and no page error is raised.
+
+The full CLI suite passed with four known concurrency flakes skipped: 692
+passed, 0 failed, 83 ignored and 4 filtered out in the main unit suite; all 20
+test binaries reported `ok`, and all four skipped tests passed when rerun
+individually. Strict binary Clippy, the release build, new-module rustfmt
+(edition 2021, matching `Cargo.toml`) and `git diff --check` passed; the focused
+pin test and all six `node_audit` unit tests passed. `node-audit --json` lists
+366 native equivalents with `complete: false`, 831 legacy command lines, 107
+JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native declarations. `node-audit --strict` still
+exits 1; no release proof was issued. No GitHub workflow, release, signing key
+or publication was touched.
