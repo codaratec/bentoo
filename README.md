@@ -177,7 +177,8 @@ paste by `bentoo test-slides-paste-spaces-browser`, typed and pasted URLs by
 `bentoo test-slides-scrub-coverage-browser`, press-drag handoff by
 `bentoo test-slides-press-handoff-browser`, inspector segmented controls by
 `bentoo test-slides-segmented-browser`, selection handles by
-`bentoo test-slides-handles-browser`, and code-run end-of-line typing by
+`bentoo test-slides-handles-browser`, shortcuts-dialog layout by
+`bentoo test-slides-help-sheet-browser`, and code-run end-of-line typing by
 `bentoo test-slides-code-run-exit-browser`,
 empty inspector sections by `bentoo test-slides-empty-fold-browser`,
 formatting-bar list indentation by `bentoo test-slides-fmtbar-indent-browser`,
