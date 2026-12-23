@@ -251,8 +251,11 @@ gating by `bentoo test-slides-doc-layout-browser`, sealed window titles by
 `bentoo test-dash-entryparse-browser`, and the dash Rust WASM pivot by
 `bentoo test-dash-rust-pivot-browser`, live-edit style sanitization by
 `bentoo test-live-edit-styles-browser`, the spaces Rust calculator by
-`bentoo test-spaces-rust-calc-browser`, and saved-file live session reopen by
-`bentoo test-type-reopen-browser`. The bento/type
+`bentoo test-spaces-rust-calc-browser`, saved-file live session reopen by
+`bentoo test-type-reopen-browser`, spaces regional Rust queries by
+`bentoo test-spaces-rust-query-browser`, type SVG/footnote sink sanitization by
+`bentoo test-type-sinks-browser`, and dash light/dark field and focus-ring
+styling by `bentoo test-dash-fields-browser`. The bento/type
 inline boot and field wiring are covered by `bentoo test-type-boot-browser`,
 find opening by `bentoo test-type-find-browser`, and literal-text refusal
 messages by `bentoo test-type-cantopen-browser`.

@@ -4101,3 +4101,44 @@ Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
 614 historical rigs, zero unreviewed entry declarations and 21 declared-native
 declarations. `node-audit --strict` still exits 1; no release proof was issued.
 No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed spaces-rust-query, type-sinks and dash-fields browser rigs — 2026-12-24
+
+Three more Playwright browser wrappers have pinned Rust/CDP counterparts; the
+original `.mjs` files stay as the reviewed source of truth. Regional browser
+locales are seeded through both `Emulation.setLocaleOverride` and
+`navigator.language`/`navigator.languages` definitions, since CDP's locale
+override alone does not change `navigator.language`.
+
+- `bentoo test-spaces-rust-query-browser [--json]`
+  (`scripts/test-spaces-rust-query-browser.mjs`, pin
+  `42befe73e9d8d67eb3797beb93cbf88aff4efcfddfbd23c6f360cae144a4c13d`):
+  fixed `Date.now()`, `WebAssembly.Instance` instrumentation and
+  `showSaveFilePicker` stub across four locale/timezone scenarios. All 72
+  assertions passed: regional week start/format queries, real Filter UI
+  conditions, undo/redo, lost Rust query and advance response recovery, ABI
+  key checks, one own WASM module, Ctrl+S save and offline reopen, with no
+  runtime errors or network egress.
+- `bentoo test-type-sinks-browser [--json]`
+  (`scripts/test-type-sinks-browser.mjs`, pin
+  `2d361b51cdcf2208e4a8a14da1e11dabb05b9b2cc881d34fcb4e08d594a1f27d`):
+  real mouse hover/click and blocked HTTP(S) egress. All 21 assertions passed:
+  a benign SVG positive control, 18 hostile SVG embed variants checked in the
+  editor and in `printHtml()` DOMParser output, and a hostile footnote id in a
+  loaded file, with no script execution and no runtime errors.
+- `bentoo test-dash-fields-browser [--json]`
+  (`scripts/test-dash-fields-browser.mjs`, pin
+  `3c0879c0ace5a5e20b1471868cd6b515c611b520d9fc134511cf4a6723c830ba`):
+  real keyboard/mouse interaction and computed-style audit over light and dark
+  theme with 262 fields measured per theme. All 52 assertions passed: 1px solid `--line`
+  border, `--field` background, 6px radius, 26px height, visible focus ring on
+  a planted browser-dressed field, Ctrl+F find focus, and no runtime errors or
+  network egress.
+
+Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
+`git diff --check`, the full CLI suite, and the three real Chrome rigs
+(72/21/52) passed. `node-audit --json` lists 433 native equivalents with
+`complete: false`, 831 legacy command lines, 107 JavaScript/unreviewed actions,
+614 historical rigs, zero unreviewed entry declarations and 21 declared-native
+declarations. `node-audit --strict` still exits 1; no release proof was issued.
+No GitHub workflow, release, signing key or publication was touched.

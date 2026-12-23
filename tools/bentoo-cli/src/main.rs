@@ -16,6 +16,7 @@ mod dash_attrs;
 mod dash_colours;
 mod dash_dates;
 mod dash_entryparse;
+mod dash_fields;
 mod dash_gate;
 mod dash_rust_filter;
 mod dash_rust_pivot;
@@ -148,6 +149,7 @@ mod slides_ui_fixes;
 mod source_file_tests;
 mod spaces_encrypted;
 mod spaces_rust_calc;
+mod spaces_rust_query;
 mod static_serve;
 mod sweep_bisect_plan;
 mod sweep_lock_status;
@@ -159,6 +161,7 @@ mod type_boot;
 mod type_cantopen;
 mod type_find;
 mod type_reopen;
+mod type_sinks;
 mod webext_id;
 mod webext_pack;
 mod worker_dev;
@@ -524,6 +527,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-live-edit-styles-browser [--json]\n",
             "bentoo test-spaces-rust-calc-browser [--json]\n",
             "bentoo test-type-reopen-browser [--json]\n",
+            "bentoo test-spaces-rust-query-browser [--json]\n",
+            "bentoo test-type-sinks-browser [--json]\n",
+            "bentoo test-dash-fields-browser [--json]\n",
             "bentoo test-type-boot-browser [--json]\n",
             "bentoo test-type-find-browser [--json]\n",
             "bentoo ci-catalog [--check] [--json] [--out PATH]\n",
@@ -851,6 +857,15 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if type_reopen::handles(&args[0]) {
         return type_reopen::run(&args, &default_root()?);
+    }
+    if spaces_rust_query::handles(&args[0]) {
+        return spaces_rust_query::run(&args, &default_root()?);
+    }
+    if type_sinks::handles(&args[0]) {
+        return type_sinks::run(&args, &default_root()?);
+    }
+    if dash_fields::handles(&args[0]) {
+        return dash_fields::run(&args, &default_root()?);
     }
     if slides_table_radius::handles(&args[0]) {
         return slides_table_radius::run(&args, &default_root()?);
