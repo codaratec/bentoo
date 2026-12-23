@@ -179,6 +179,7 @@ impl Browser {
             events: EventQueue::default(),
             auto_dismiss_dialogs: false,
             accept_dialogs: false,
+            dialog_prompt: None,
         })
     }
     /// Wait for a newly opened popup page whose URL starts with `url_prefix`,
@@ -265,6 +266,7 @@ pub struct Page {
     events: EventQueue,
     auto_dismiss_dialogs: bool,
     accept_dialogs: bool,
+    dialog_prompt: Option<String>,
 }
 #[derive(Default)]
 struct EventQueue {
@@ -334,6 +336,13 @@ impl Page {
     }
     pub fn set_accept_dialogs(&mut self, enabled: bool) {
         self.accept_dialogs = enabled;
+        if !enabled {
+            self.dialog_prompt = None;
+        }
+    }
+    pub fn set_accept_prompt(&mut self, text: impl Into<String>) {
+        self.accept_dialogs = true;
+        self.dialog_prompt = Some(text.into());
     }
     pub fn take_events(&mut self) -> Vec<Value> {
         self.events.take()
@@ -405,7 +414,13 @@ impl Page {
                 && value["method"] == "Page.javascriptDialogOpening"
             {
                 self.next_id += 1;
-                self.socket.send(Message::Text(json!({"id":self.next_id,"method":"Page.handleJavaScriptDialog","params":{"accept":self.accept_dialogs}}).to_string().into())).map_err(invalid)?;
+                let mut params = json!({"accept":self.accept_dialogs});
+                if self.accept_dialogs {
+                    if let Some(text) = &self.dialog_prompt {
+                        params["promptText"] = json!(text);
+                    }
+                }
+                self.socket.send(Message::Text(json!({"id":self.next_id,"method":"Page.handleJavaScriptDialog","params":params}).to_string().into())).map_err(invalid)?;
             }
             if value["method"] == "Fetch.requestPaused" {
                 let url = value["params"]["request"]["url"].as_str().unwrap_or("");

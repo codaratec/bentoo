@@ -4142,3 +4142,47 @@ Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
 614 historical rigs, zero unreviewed entry declarations and 21 declared-native
 declarations. `node-audit --strict` still exits 1; no release proof was issued.
 No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed type-rust-pagination, type-fields and dash-panel-context browser rigs — 2026-12-24
+
+Three more Playwright browser wrappers have pinned Rust/CDP counterparts; the
+original `.mjs` files stay as the reviewed source of truth. The shared CDP
+driver now accepts a `promptText` for JavaScript prompt dialogs
+(`Page::set_accept_prompt`) so native file chooser and prompt-driven dialogs
+exercise the same code paths as the original rigs.
+
+- `bentoo test-type-rust-pagination-browser [--json]`
+  (`scripts/test-type-rust-pagination-browser.mjs`, pin
+  `0f62433b681cf615a7f2f9a97e263eac19942e60347e8fae91dc8db4099d51f2`;
+  pinned TypeScript oracles `type/src/layout-compat.ts` and
+  `type/src/paginate-compat.ts` are erased with the same native SWC eraser):
+  `WebAssembly.Instance` instrumentation over the packaged type shell. All 20
+  assertions passed: 157 real-font pages with dense footnotes match the frozen
+  planner exactly, an oversized image/keeps/breaks fixture matches, selection
+  and composition DOM stay unchanged, trusted input and undo preserve identity,
+  a lost advance reply replays the old planner, and the next real pagination
+  recovers Rust with zero ABI errors, uncaught errors or network egress.
+- `bentoo test-type-fields-browser [--json]`
+  (`scripts/test-type-fields-browser.mjs`, pin
+  `935317ae0afa6401655bae4806f5a70bef01541a0a888d547b1e19cbfef1a952`):
+  real file chooser, prompt answering and computed-style audit across 12
+  surfaces in light and dark theme. All 40 assertions passed: 192 fields
+  measured per theme in the single field look, four kinds of focused field
+  show the amber ring, a planted browser-dressed field is flagged, and no
+  uncaught page error occurs.
+- `bentoo test-dash-panel-context-browser [--json]`
+  (`scripts/test-dash-panel-context-browser.mjs`, pin
+  `8a882d72563b0afdd2f5c1d436ee54f0106d02c76cd16e6b4312b20be29102ef`):
+  OS colour-scheme emulation, real mouse/keyboard input and CDP clip screenshot
+  pixel reads. All 82 assertions passed: context-sensitive rows for every
+  column type, one number-format control with custom and Time presets, unset
+  and set colour wells in light and dark theme, bare checkboxes, and Money
+  formula columns with consistent grouping and no page errors.
+
+Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
+`git diff --check`, the full CLI suite, and the three real Chrome rigs
+(20/40/82) passed. `node-audit --json` lists 436 native equivalents with
+`complete: false`, 831 legacy command lines, 107 JavaScript/unreviewed actions,
+614 historical rigs, zero unreviewed entry declarations and 21 declared-native
+declarations. `node-audit --strict` still exits 1; no release proof was issued.
+No GitHub workflow, release, signing key or publication was touched.

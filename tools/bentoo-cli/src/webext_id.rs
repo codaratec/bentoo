@@ -8,7 +8,7 @@ mod oracle;
 #[path = "webext_id/snapshot.rs"]
 mod snapshot;
 #[path = "webext_id/strip.rs"]
-mod strip;
+pub(crate) mod strip;
 #[cfg(test)]
 #[path = "webext_id/tests.rs"]
 mod tests;

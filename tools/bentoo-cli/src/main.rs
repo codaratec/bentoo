@@ -18,6 +18,7 @@ mod dash_dates;
 mod dash_entryparse;
 mod dash_fields;
 mod dash_gate;
+mod dash_panel_context;
 mod dash_rust_filter;
 mod dash_rust_pivot;
 mod deck_assets;
@@ -159,8 +160,10 @@ mod sweep_status;
 mod sweep_worktree_plan;
 mod type_boot;
 mod type_cantopen;
+mod type_fields;
 mod type_find;
 mod type_reopen;
+mod type_rust_pagination;
 mod type_sinks;
 mod webext_id;
 mod webext_pack;
@@ -530,6 +533,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-spaces-rust-query-browser [--json]\n",
             "bentoo test-type-sinks-browser [--json]\n",
             "bentoo test-dash-fields-browser [--json]\n",
+            "bentoo test-type-rust-pagination-browser [--json]\n",
+            "bentoo test-type-fields-browser [--json]\n",
+            "bentoo test-dash-panel-context-browser [--json]\n",
             "bentoo test-type-boot-browser [--json]\n",
             "bentoo test-type-find-browser [--json]\n",
             "bentoo ci-catalog [--check] [--json] [--out PATH]\n",
@@ -866,6 +872,15 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if dash_fields::handles(&args[0]) {
         return dash_fields::run(&args, &default_root()?);
+    }
+    if type_rust_pagination::handles(&args[0]) {
+        return type_rust_pagination::run(&args, &default_root()?);
+    }
+    if type_fields::handles(&args[0]) {
+        return type_fields::run(&args, &default_root()?);
+    }
+    if dash_panel_context::handles(&args[0]) {
+        return dash_panel_context::run(&args, &default_root()?);
     }
     if slides_table_radius::handles(&args[0]) {
         return slides_table_radius::run(&args, &default_root()?);
