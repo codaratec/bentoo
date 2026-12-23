@@ -2912,3 +2912,43 @@ JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
 declarations and 21 declared-native declarations. `node-audit --strict` still
 exits 1; no release proof was issued. No GitHub workflow, release, signing key
 or publication was touched.
+## Reviewed slides paste-position browser rig — 2026-12-23
+
+`bentoo test-slides-paste-position-browser [--json]` now drives the packaged
+slides editor through Rust/CDP. The complete original
+`scripts/test-slides-paste-position-browser.mjs` is unchanged and pinned at
+`66e1e027599d6e50e3afb1d041f8787b97eee1aacfc14f8c61c88b73da06ef02`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver opens the packaged shell at 1440x1000 with `Page.bringToFront`
+(needed because `/json/new` creates a background tab whose early
+`Input.dispatchKeyEvent` calls are dropped), installs the same
+`navigator.clipboard.writeText` recorder, blocks HTTP(S), loads the two-slide
+fixture through `loadDoc`, and drives trusted mouse and Ctrl+C/D/Z keys with
+page-local `ClipboardEvent` delivery. All seven assertions passed: ⌘C wrote a
+Bento clip payload, pasting onto slide 2 kept 200,160, pasting twice onto slide
+1 stepped +20/+20 to 200,160 220,180 240,200, a click selected the whole pair,
+⌘D and copy/paste each created one fresh group id for the two copies, and no
+page error was raised.
+
+The full CLI suite passed with six skips: four known concurrency flakes
+(`native_dev_http_routes_host_and_generation_bytes_are_bounded`,
+`a_link_inside_a_previously_valid_package_is_also_refused`,
+`cache_rederives_trust_from_archive_and_ignores_forged_marker`,
+`site_prepare_complete_local_tree_host_files_and_input_git_are_retained`) all
+passed when rerun individually, plus two Windows symlink-host tests
+(`actual_source_script_and_action_directory_links_stay_rejected` and
+`home_release_containment_follows_real_alias_identity_and_refuses_dangling`)
+that were confirmed to fail identically on clean baseline `2b403a08` in this
+environment and are unrelated to this change. Main unit suite: 692 passed, 0
+failed, 83 ignored, 6 filtered out; all 20 test binaries reported `ok`. Strict
+binary Clippy, the release build, new-module rustfmt (edition 2021, matching
+`Cargo.toml`) and `git diff --check` passed; the focused pin test and all six
+`node_audit` unit tests passed. `node-audit --json` lists 368 native equivalents
+with `complete: false`, 831 legacy command lines, 107 JavaScript/unreviewed
+actions, 614 historical rigs, zero unreviewed entry declarations and 21
+declared-native declarations. `node-audit --strict` still exits 1; no release
+proof was issued. No GitHub workflow, release, signing key or publication was
+touched.
