@@ -2952,3 +2952,46 @@ actions, 614 historical rigs, zero unreviewed entry declarations and 21
 declared-native declarations. `node-audit --strict` still exits 1; no release
 proof was issued. No GitHub workflow, release, signing key or publication was
 touched.
+## Reviewed slides inspector-tabs browser rig — 2026-12-23
+
+`bentoo test-slides-inspector-tabs-browser [--json]` now drives the packaged
+slides editor through Rust/CDP. The complete original
+`scripts/test-slides-inspector-tabs-browser.mjs` is unchanged and pinned at
+`93e2262b56779e6dc6e57cf1a534d9829864abde29842ac600eeb168ec0adfbc`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver opens two fresh pages (en-US and pt-BR) at 1440x1000 with
+`Page.bringToFront`, the stored `'show'` tab seed, the original locale override
+and a `bento-lang` seed (the shell resolves language from localStorage, not
+navigator.language), blocks HTTP(S), loads the two-text-box fixture through
+`loadDoc`, and drives trusted stage/tab/side-column clicks, Escape and a real
+reload. To let the reload proceed, `Page::set_accept_dialogs` was added to
+`browser.rs` so the CDP event loop accepts the editor's dirty `beforeunload`
+confirmation just as Playwright's `reload()` does; existing auto-dismiss
+behaviour is unchanged. All 50 assertions passed (25 per locale): stored 'show'
+opens on Animate, three tabs head the panel, Format/Animate/Interact section
+order and labelled rows in both languages, measures/toolbar above every section,
+an un-rebuilt panel field, empty-tab message, slide vs deck sections and page
+size home, side Layers view replacing thumbnails and selecting rows, and tab and
+side-view persistence across reload with no page errors.
+
+The full CLI suite passed with six skips: four known concurrency flakes
+(`native_dev_http_routes_host_and_generation_bytes_are_bounded`,
+`a_link_inside_a_previously_valid_package_is_also_refused`,
+`cache_rederives_trust_from_archive_and_ignores_forged_marker`,
+`site_prepare_complete_local_tree_host_files_and_input_git_are_retained`) all
+passed when rerun individually, plus two Windows symlink-host tests
+(`actual_source_script_and_action_directory_links_stay_rejected` and
+`home_release_containment_follows_real_alias_identity_and_refuses_dangling`)
+confirmed to fail identically on clean baseline `2b403a08` in this environment.
+Main unit suite: 693 passed, 0 failed, 83 ignored, 6 filtered out; all 20 test
+binaries reported `ok`. Strict binary Clippy, the release build, new-module
+rustfmt (edition 2021, matching `Cargo.toml`) and `git diff --check` passed; the
+focused pin test and all six `node_audit` unit tests passed. `node-audit --json`
+lists 369 native equivalents with `complete: false`, 831 legacy command lines,
+107 JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native declarations. `node-audit --strict` still
+exits 1; no release proof was issued. No GitHub workflow, release, signing key
+or publication was touched.

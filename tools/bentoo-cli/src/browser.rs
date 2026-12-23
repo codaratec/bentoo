@@ -169,6 +169,7 @@ impl Browser {
             allowed_http_prefix: None,
             events: EventQueue::default(),
             auto_dismiss_dialogs: false,
+            accept_dialogs: false,
         };
         page.command("Browser.setDownloadBehavior", json!({"behavior":"deny"}))?;
         page.command("Page.addScriptToEvaluateOnNewDocument",json!({"source":"window.__nativeBlockedWebSockets=[];window.WebSocket=new Proxy(WebSocket,{construct(_target,args){window.__nativeBlockedWebSockets.push(String(args[0]));throw new DOMException('WebSocket blocked by the offline native check','NetworkError')}});"}))?;
@@ -205,6 +206,7 @@ pub struct Page {
     allowed_http_prefix: Option<String>,
     events: EventQueue,
     auto_dismiss_dialogs: bool,
+    accept_dialogs: bool,
 }
 #[derive(Default)]
 struct EventQueue {
@@ -265,6 +267,9 @@ impl Page {
     pub fn set_auto_dismiss_dialogs(&mut self, enabled: bool) {
         self.auto_dismiss_dialogs = enabled;
     }
+    pub fn set_accept_dialogs(&mut self, enabled: bool) {
+        self.accept_dialogs = enabled;
+    }
     pub fn take_events(&mut self) -> Vec<Value> {
         self.events.take()
     }
@@ -294,9 +299,11 @@ impl Page {
             };
             let value: Value = serde_json::from_str(&message).map_err(invalid)?;
             self.events.push(&value, message.len())?;
-            if self.auto_dismiss_dialogs && value["method"] == "Page.javascriptDialogOpening" {
+            if (self.auto_dismiss_dialogs || self.accept_dialogs)
+                && value["method"] == "Page.javascriptDialogOpening"
+            {
                 self.next_id += 1;
-                self.socket.send(Message::Text(json!({"id":self.next_id,"method":"Page.handleJavaScriptDialog","params":{"accept":false}}).to_string().into())).map_err(invalid)?;
+                self.socket.send(Message::Text(json!({"id":self.next_id,"method":"Page.handleJavaScriptDialog","params":{"accept":self.accept_dialogs}}).to_string().into())).map_err(invalid)?;
             }
             if value["method"] == "Fetch.requestPaused" {
                 let url = value["params"]["request"]["url"].as_str().unwrap_or("");
