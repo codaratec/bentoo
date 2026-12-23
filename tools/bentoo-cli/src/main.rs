@@ -93,6 +93,10 @@ mod slides_import_link;
 mod slides_connectors;
 mod slides_recovery_off;
 mod slides_font_weight;
+mod slides_save_recovery;
+mod slides_swatch_egress;
+mod slides_reveal_preview;
+mod slides_code_fence;
 mod slides_stacks;
 mod slides_steady_chrome;
 mod slides_table_radius;
@@ -431,6 +435,10 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-slides-connectors-browser [--json]\n",
             "bentoo test-slides-recovery-off-browser [--json]\n",
             "bentoo test-slides-font-weight-browser [--json]\n",
+            "bentoo test-slides-save-recovery-browser [--json]\n",
+            "bentoo test-slides-swatch-egress-browser [--json]\n",
+            "bentoo test-slides-reveal-preview-browser [--json]\n",
+            "bentoo test-slides-code-fence-browser [--json]\n",
             "bentoo test-slides-table-radius-browser [--json]\n",
             "bentoo test-slides-sidebar-drop-end-browser [--json]\n",
             "bentoo test-slides-stacks-browser [--json]\n",
@@ -625,6 +633,18 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if slides_font_weight::handles(&args[0]) {
         return slides_font_weight::run(&args, &default_root()?);
+    }
+    if slides_save_recovery::handles(&args[0]) {
+        return slides_save_recovery::run(&args, &default_root()?);
+    }
+    if slides_swatch_egress::handles(&args[0]) {
+        return slides_swatch_egress::run(&args, &default_root()?);
+    }
+    if slides_reveal_preview::handles(&args[0]) {
+        return slides_reveal_preview::run(&args, &default_root()?);
+    }
+    if slides_code_fence::handles(&args[0]) {
+        return slides_code_fence::run(&args, &default_root()?);
     }
     if slides_table_radius::handles(&args[0]) {
         return slides_table_radius::run(&args, &default_root()?);

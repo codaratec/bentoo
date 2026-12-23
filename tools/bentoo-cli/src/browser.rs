@@ -165,8 +165,11 @@ impl Browser {
             exceptions: vec![],
             wasm_requests: vec![],
             file_chooser: None,
+            file_chooser_seen: false,
             http_requests: vec![],
             allowed_http_prefix: None,
+            mock_routes: vec![],
+            mock_log: vec![],
             events: EventQueue::default(),
             auto_dismiss_dialogs: false,
             accept_dialogs: false,
@@ -202,8 +205,11 @@ pub struct Page {
     exceptions: Vec<String>,
     wasm_requests: Vec<String>,
     file_chooser: Option<i64>,
+    file_chooser_seen: bool,
     http_requests: Vec<String>,
     allowed_http_prefix: Option<String>,
+    mock_routes: Vec<(String, u16, String, Vec<u8>)>,
+    mock_log: Vec<String>,
     events: EventQueue,
     auto_dismiss_dialogs: bool,
     accept_dialogs: bool,
@@ -275,13 +281,47 @@ impl Page {
     }
     pub fn clear_file_chooser(&mut self) {
         self.file_chooser = None;
+        self.file_chooser_seen = false;
     }
     pub fn take_file_chooser(&mut self) -> Option<i64> {
         self.file_chooser.take()
     }
+    pub fn take_file_chooser_event(&mut self) -> bool {
+        std::mem::take(&mut self.file_chooser_seen)
+    }
     pub fn allow_http_prefix(&mut self, prefix: &str) -> io::Result<()> {
         loopback_prefix(prefix)?;
         allow_server(self, prefix)
+    }
+    /// Serve intercepted HTTP(S) requests from Rust-owned in-memory routes.
+    /// Every matched URL is recorded for egress assertions; everything else fails.
+    pub fn set_mock_routes(
+        &mut self,
+        routes: Vec<(String, u16, String, Vec<u8>)>,
+    ) -> io::Result<()> {
+        for (prefix, status, _, _) in &routes {
+            if !(prefix.starts_with("http://") || prefix.starts_with("https://"))
+                || *status < 100
+                || *status > 599
+            {
+                return Err(invalid(
+                    "mock route needs an absolute HTTP(S) prefix and a valid status",
+                ));
+            }
+        }
+        self.mock_routes = routes;
+        self.allowed_http_prefix = None;
+        self.command(
+            "Fetch.enable",
+            json!({"patterns":[
+                {"urlPattern":"http://*","requestStage":"Request"},
+                {"urlPattern":"https://*","requestStage":"Request"}
+            ]}),
+        )?;
+        Ok(())
+    }
+    pub fn take_mock_log(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.mock_log)
     }
     pub fn command(&mut self, method: &str, params: Value) -> io::Result<Value> {
         if self.events.overflow {
@@ -313,27 +353,53 @@ impl Page {
             }
             if value["method"] == "Fetch.requestPaused" {
                 let url = value["params"]["request"]["url"].as_str().unwrap_or("");
-                let allowed = self
-                    .allowed_http_prefix
-                    .as_ref()
-                    .is_some_and(|prefix| url.starts_with(prefix));
-                self.next_id += 1;
-                let action = if allowed {
-                    "Fetch.continueRequest"
-                } else {
-                    "Fetch.failRequest"
-                };
-                let mut params = json!({"requestId":value["params"]["requestId"]});
-                if !allowed {
-                    params["errorReason"] = json!("BlockedByClient");
-                }
-                self.socket
-                    .send(Message::Text(
-                        json!({"id":self.next_id,"method":action,"params":params})
+                let request_id = value["params"]["requestId"].clone();
+                if let Some((_, status, content_type, body)) = self
+                    .mock_routes
+                    .iter()
+                    .find(|(prefix, _, _, _)| url.starts_with(prefix))
+                {
+                    self.mock_log.push(url.to_string());
+                    self.next_id += 1;
+                    self.socket
+                        .send(Message::Text(
+                            json!({
+                                "id":self.next_id,
+                                "method":"Fetch.fulfillRequest",
+                                "params":{
+                                    "requestId":request_id,
+                                    "responseCode":status,
+                                    "responseHeaders":[{"name":"Content-Type","value":content_type}],
+                                    "body":STANDARD.encode(body)
+                                }
+                            })
                             .to_string()
                             .into(),
-                    ))
-                    .map_err(invalid)?;
+                        ))
+                        .map_err(invalid)?;
+                } else {
+                    let allowed = self
+                        .allowed_http_prefix
+                        .as_ref()
+                        .is_some_and(|prefix| url.starts_with(prefix));
+                    self.next_id += 1;
+                    let action = if allowed {
+                        "Fetch.continueRequest"
+                    } else {
+                        "Fetch.failRequest"
+                    };
+                    let mut params = json!({"requestId":request_id});
+                    if !allowed {
+                        params["errorReason"] = json!("BlockedByClient");
+                    }
+                    self.socket
+                        .send(Message::Text(
+                            json!({"id":self.next_id,"method":action,"params":params})
+                                .to_string()
+                                .into(),
+                        ))
+                        .map_err(invalid)?;
+                }
             }
             if value["method"] == "Runtime.exceptionThrown" {
                 self.exceptions
@@ -341,6 +407,7 @@ impl Page {
             }
             if value["method"] == "Page.fileChooserOpened" {
                 self.file_chooser = value["params"]["backendNodeId"].as_i64();
+                self.file_chooser_seen = true;
             }
             if value["method"] == "Network.requestWillBeSent" {
                 if let Some(url) = value["params"]["request"]["url"].as_str() {

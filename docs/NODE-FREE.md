@@ -3444,3 +3444,77 @@ JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
 declarations and 21 declared-native declarations. `node-audit --strict` still
 exits 1; no release proof was issued. No GitHub workflow, release, signing key
 or publication was touched.
+
+## Reviewed slides save-recovery, swatch-egress, reveal-preview and code-fence browser rigs — 2026-12-23
+
+A fourth batch of four packaged slides browser rigs was ported together, with
+their complete originals unchanged and pinned:
+
+- `bentoo test-slides-save-recovery-browser [--json]`
+  (`scripts/test-slides-save-recovery-browser.mjs`, pin
+  `969287b8e2b9d7b74004ed3c1c8a025a46cf78c8c65170e809a694f80866cac4`):
+  drives Ctrl+S and title edits, intercepts the save picker with
+  `Page.setInterceptFileChooserDialog` / `Page.handleFileChooser cancel`,
+  allows a private download directory for the picker-less fallback, and scans
+  IndexedDB `databases()` and object stores for the edit marker. All 7
+  assertions passed: `showSaveFilePicker` is present, the picker opened and was
+  cancelled, the dismissed save still left the edit in `recovery`, the
+  successful save produced a download, it recorded both `recovery` and
+  `versions`, and no page errors occurred.
+- `bentoo test-slides-swatch-egress-browser [--json]`
+  (`scripts/test-slides-swatch-egress-browser.mjs`, pin
+  `f131a8e2943660d06360535687a92d6f42d2919a696b81d4b2ac17840cbc9df5`):
+  extends `browser.rs` with Rust-owned `Page::set_mock_routes` /
+  `take_mock_log` (`Fetch.fulfillRequest` for matching prefixes, fail for
+  everything else) and `take_file_chooser_event`. The payload origin is served
+  over `https://h.t` instead of the original `http://h.t` so an
+  `https://deck.test/` page does not silently drop passive mixed content before
+  Fetch sees it. All 7 assertions passed: the Morph picker and Tokens chips
+  drew both swatches with plain colours intact, a collaborator's `url(...)` token
+  reached the second tab, the raw `url()` positive control was fetched, and no
+  document colour triggered an egress request.
+- `bentoo test-slides-reveal-preview-browser [--json]`
+  (`scripts/test-slides-reveal-preview-browser.mjs`, pin
+  `a6cff7bead0da38d65190fff06cb8edb77cf4d0c0777de77a654514b3e0660dd`):
+  splices hostile SVG decks into temporary files, plants trigger attributes
+  after render with `setAttribute` through a `MutationObserver`, enters Present
+  in this tab, and clicks every shape with real `Input.dispatchMouseEvent`.
+  All 26 assertions passed across file boot, `window.bento.loadDoc` and bento
+  clip paste: render stripped every trigger attribute, the planted attributes
+  matched the trigger selector, every click reached a shape, no script ran, no
+  frame or overlay opened, nothing fetched `egress.invalid`, and there were no
+  page errors.
+- `bentoo test-slides-code-fence-browser [--json]`
+  (`scripts/test-slides-code-fence-browser.mjs`, pin
+  `f52f6af8c67dbc950a76c91a0b4738c1c4252fa89f3abc99b9a8375423b5560e`):
+  types each character with `Input.dispatchKeyEvent` (including `\r` on Enter
+  for contentEditable newlines), double-clicks to edit, commits with Escape,
+  and dispatches `DataTransfer` clipboard pastes. All 19 assertions passed:
+  a lone fence becomes a Code element in place with its id and morph key, text
+  around a fence splits into stacked text/code/text, an unclosed fence stays
+  text, typing on entry replaces rather than wraps, backtick selection wraps
+  and unwraps each `<code>` line, and both pasted-fence paths produce Code
+  elements, with no page errors.
+
+Playwright is not installed in this environment, so no original Node trace was
+available; the originals are admitted as pinned evidence and all assertions
+were reproduced in real Chrome. No Node host or Playwright module is loaded.
+
+Strict binary Clippy, the release build, new-module rustfmt (edition 2021,
+matching `Cargo.toml`) and `git diff --check` passed; the focused pin tests and
+all `node_audit` unit tests passed. The full CLI suite passed with six skips:
+four known concurrency flakes
+(`native_dev_http_routes_host_and_generation_bytes_are_bounded`,
+`a_link_inside_a_previously_valid_package_is_also_refused`,
+`cache_rederives_trust_from_archive_and_ignores_forged_marker`,
+`site_prepare_complete_local_tree_host_files_and_input_git_are_retained`) plus
+two Windows symlink-host tests
+(`actual_source_script_and_action_directory_links_stay_rejected` and
+`home_release_containment_follows_real_alias_identity_and_refuses_dangling`)
+confirmed to fail identically on clean baseline `2b403a08` in this environment.
+Main unit suite: 712 passed, 0 failed, 83 ignored, 6 filtered out.
+`node-audit --json` lists 388 native equivalents with `complete: false`, 831
+legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
+zero unreviewed entry declarations and 21 declared-native declarations.
+`node-audit --strict` still exits 1; no release proof was issued. No GitHub
+workflow, release, signing key or publication was touched.

@@ -179,6 +179,10 @@ fn operational_tools(mut report: Value) -> Value {
         json!("test-slides-connectors-browser"),
         json!("test-slides-recovery-off-browser"),
         json!("test-slides-font-weight-browser"),
+        json!("test-slides-save-recovery-browser"),
+        json!("test-slides-swatch-egress-browser"),
+        json!("test-slides-reveal-preview-browser"),
+        json!("test-slides-code-fence-browser"),
     ]);
     report["native_tooling_boundaries"]["directory-lever"] = json!({
         "original":"server/directory/lever.mjs",
@@ -636,6 +640,42 @@ fn operational_tools(mut report: Value) -> Value {
         "execution_status":"not executed by the static inventory",
         "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
+    report["native_tooling_boundaries"]["test-slides-save-recovery-browser"] = json!({
+        "original":"scripts/test-slides-save-recovery-browser.mjs",
+        "original_engine":"Playwright cancels the save picker and checks IndexedDB recovery and version stores before and after a successful download save",
+        "production_engine":"Rust CDP browser driver: intercepted Page.handleFileChooser cancel, Browser.setDownloadBehavior with a private download directory, Ctrl+S and IndexedDB databases()/getAll() reads, and exception audit",
+        "source_pin":"969287b8e2b9d7b74004ed3c1c8a025a46cf78c8c65170e809a694f80866cac4",
+        "scope":"packaged slides save recovery and version baseline only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-swatch-egress-browser"] = json!({
+        "original":"scripts/test-slides-swatch-egress-browser.mjs",
+        "original_engine":"Playwright routes offline payload URLs and checks Morph picker and Tokens chips never fetch document colours, with a raw url() positive control",
+        "production_engine":"Rust CDP browser driver: Rust-owned Fetch fulfilment and egress logging in browser.rs, two tabs on a same-machine collaborator token edit, blocked HTTP(S), real picker clicks and computed-style reads",
+        "source_pin":"f131a8e2943660d06360535687a92d6f42d2919a696b81d4b2ac17840cbc9df5",
+        "scope":"packaged slides Morph and Tokens swatch colour gating only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-reveal-preview-browser"] = json!({
+        "original":"scripts/test-slides-reveal-preview-browser.mjs",
+        "original_engine":"Playwright clicks hostile preview SVG shapes across file boot, loadDoc and bento clip paste with a simulated sanitizer bypass",
+        "production_engine":"Rust CDP browser driver: #bento-doc splice, MutationObserver attribute planting, Present menu clicks, trusted mouse clicks, DOM frame reads and blocked HTTP(S) egress audit",
+        "source_pin":"a6cff7bead0da38d65190fff06cb8edb77cf4d0c0777de77a654514b3e0660dd",
+        "scope":"packaged slides Reveal preview-overlay isolation only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-code-fence-browser"] = json!({
+        "original":"scripts/test-slides-code-fence-browser.mjs",
+        "original_engine":"Playwright types code fences with a real keyboard and checks in-place conversion, splitting, unclosed fences, backtick wrap/unwrap and clipboard pastes",
+        "production_engine":"Rust CDP browser driver: per-character Input.dispatchKeyEvent typing with CR Enter, double-click editing, Escape commit, DataTransfer clipboard paste, blocked HTTP(S) and model reads",
+        "source_pin":"f52f6af8c67dbc950a76c91a0b4738c1c4252fa89f3abc99b9a8375423b5560e",
+        "scope":"packaged slides markdown code-fence editing only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
     let areas = report["remaining_areas"].as_array_mut().unwrap();
     *areas.last_mut().unwrap() = json!("remaining host/server development, other Worker profiles and options, directory drill, complete guestbook daemon regression and publication orchestration");
     report
@@ -718,6 +758,10 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.push("scripts/test-slides-connectors-browser.mjs".into());
     native.push("scripts/test-slides-recovery-off-browser.mjs".into());
     native.push("scripts/test-slides-font-weight-browser.mjs".into());
+    native.push("scripts/test-slides-save-recovery-browser.mjs".into());
+    native.push("scripts/test-slides-swatch-egress-browser.mjs".into());
+    native.push("scripts/test-slides-reveal-preview-browser.mjs".into());
+    native.push("scripts/test-slides-code-fence-browser.mjs".into());
     let entrypoints = entrypoints::inventory(root)?;
     Ok(operational_tools(
         json!({"format":1,"goal":"no Node in build, test, CI or release workflows","complete":false,"ci_scan_clear":remaining==0&&actions.is_empty(),"scope":"static CI inventory, not a transitive execution proof; full historical runner and release orchestration are still pending","workflow_files":paths.len(),"legacy_command_lines":remaining,"javascript_or_unreviewed_actions":actions.len(),"registered_legacy_test_rigs":rigs.len(),"native_equivalent_count":native.len(),"native_equivalents_available":native,"entrypoints":entrypoints,"native_tooling":["dev","rust-gates","display-table","rust-tests","site-prepare","model-keys","home-web-release-plan","deck-check","signin-serve","home-hosting-check","id-hosting-check","affected-plan","native-check","native-sweep","schema","site-assets","site-host","serve-dir","site-inventory","site-verify","webext-id","sign-signin-served","history-backfill","home-web-build","home-web-serve","sign-home-status","sign-home-web-served","webext-pack","id-pages","qr-page","guestbook-build","deck-assets-build","test-source-files","build-checked","shell-gate","directory-devvars","guestbook-archive-pull"],"native_tooling_boundaries":{"display-table":{"originals":["scripts/gen-display-table.ts","home/desktop/agent/gen-display-table.mjs"],"unicode":"17.0","default_mode":"read-only check","production_engine":"Rust with pinned complete official Unicode data","original_browser_oracle":"requires actual native category agreement for every Unicode code point"},"rust-tests":{"admitted_scope":"exact individual CLI-package Cargo test command contracts","workspace_test_credit":false,"doctest_credit":false,"composite_step_credit":false,"release_eligible":false},"rust-gates":rust_gate_scope(),"directory-devvars":directory_devvars_scope(),"guestbook-archive-pull":guestbook_archive_scope()},"commands":commands,"actions":actions,"legacy_test_rigs":rigs,"remaining_areas":["unported historical regression steps and strict/environment variants, nested-mutant lease propagation and complete sweep/release orchestration","other unadmitted Cargo, workspace, doctest and compound-step variants","complete site publication orchestration","remaining host/server and Worker development, directory operations beyond local devvars, guestbook daemon and other operational workflows"]}),
@@ -819,7 +863,7 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 47;
+            + 51;
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(
             report["native_equivalents_available"]
@@ -980,8 +1024,8 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 47;
-        assert_eq!(expected, 384);
+            + 51;
+        assert_eq!(expected, 388);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));
