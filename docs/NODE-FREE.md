@@ -2995,3 +2995,45 @@ lists 369 native equivalents with `complete: false`, 831 legacy command lines,
 declarations and 21 declared-native declarations. `node-audit --strict` still
 exits 1; no release proof was issued. No GitHub workflow, release, signing key
 or publication was touched.
+
+## Reviewed slides copy-slides browser rig — 2026-12-23
+
+`bentoo test-slides-copy-slides-browser [--json]` now drives the packaged slides
+editor through Rust/CDP. The complete original
+`scripts/test-slides-copy-slides-browser.mjs` is unchanged and pinned at
+`e10d2066fd9d95d312513742cfe9336fb0b0b90f03ffb8c24e6332b0fd11e7a4`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver opens a fresh page at 1440x1000 with `Page.bringToFront`,
+blocks HTTP(S), wraps `navigator.clipboard.writeText` and `readText` before boot
+to capture the raw payload without clipboard permissions, and drives trusted
+thumbnail mouse clicks plus Ctrl+C with `Input.dispatchKeyEvent` and
+`Input.dispatchMouseEvent`. A first run failed the multi-selection assertions:
+`modifiers` must be set on the mouse events as well as the modifier key event,
+otherwise Chrome does not deliver a Ctrl/Shift-modified click. After passing
+`modifiers` through `mouse()`, all 9 assertions passed: two selected thumbnails
+including a parent with states copy both slides in deck order with no state
+slides and a plural toast, a Shift-click range across a parent and its states
+copies only the parents in order, a single slide produces the singular toast,
+and there are no page errors.
+
+The full CLI suite passed with six skips: four known concurrency flakes
+(`native_dev_http_routes_host_and_generation_bytes_are_bounded`,
+`a_link_inside_a_previously_valid_package_is_also_refused`,
+`cache_rederives_trust_from_archive_and_ignores_forged_marker`,
+`site_prepare_complete_local_tree_host_files_and_input_git_are_retained`) all
+passed when rerun individually, plus two Windows symlink-host tests
+(`actual_source_script_and_action_directory_links_stay_rejected` and
+`home_release_containment_follows_real_alias_identity_and_refuses_dangling`)
+confirmed to fail identically on clean baseline `2b403a08` in this environment.
+Main unit suite: 694 passed, 0 failed, 83 ignored, 6 filtered out; all 20 test
+binaries reported `ok`. Strict binary Clippy, the release build, new-module
+rustfmt (edition 2021, matching `Cargo.toml`) and `git diff --check` passed; the
+focused pin test and all six `node_audit` unit tests passed. `node-audit --json`
+lists 370 native equivalents with `complete: false`, 831 legacy command lines,
+107 JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native declarations. `node-audit --strict` still
+exits 1; no release proof was issued. No GitHub workflow, release, signing key
+or publication was touched.
