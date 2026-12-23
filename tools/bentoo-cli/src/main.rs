@@ -105,6 +105,7 @@ mod slides_hover_steady;
 mod slides_hud;
 mod slides_image_style;
 mod slides_import_link;
+mod slides_inspector_scrub;
 mod slides_inspector_tabs;
 mod slides_laser_release;
 mod slides_layer_groups;
@@ -117,6 +118,7 @@ mod slides_minimal_doc;
 mod slides_paste_position;
 mod slides_paste_spaces;
 mod slides_people_keyproof;
+mod slides_pick_layer;
 mod slides_press_handoff;
 mod slides_preview_tiers;
 mod slides_recovery_off;
@@ -163,6 +165,7 @@ mod type_cantopen;
 mod type_fields;
 mod type_find;
 mod type_reopen;
+mod type_rust_math;
 mod type_rust_pagination;
 mod type_sinks;
 mod webext_id;
@@ -536,6 +539,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-type-rust-pagination-browser [--json]\n",
             "bentoo test-type-fields-browser [--json]\n",
             "bentoo test-dash-panel-context-browser [--json]\n",
+            "bentoo test-slides-inspector-scrub-browser [--json]\n",
+            "bentoo test-slides-pick-layer-browser [--json]\n",
+            "bentoo test-type-rust-math-browser [--json]\n",
             "bentoo test-type-boot-browser [--json]\n",
             "bentoo test-type-find-browser [--json]\n",
             "bentoo ci-catalog [--check] [--json] [--out PATH]\n",
@@ -881,6 +887,15 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if dash_panel_context::handles(&args[0]) {
         return dash_panel_context::run(&args, &default_root()?);
+    }
+    if slides_inspector_scrub::handles(&args[0]) {
+        return slides_inspector_scrub::run(&args, &default_root()?);
+    }
+    if slides_pick_layer::handles(&args[0]) {
+        return slides_pick_layer::run(&args, &default_root()?);
+    }
+    if type_rust_math::handles(&args[0]) {
+        return type_rust_math::run(&args, &default_root()?);
     }
     if slides_table_radius::handles(&args[0]) {
         return slides_table_radius::run(&args, &default_root()?);

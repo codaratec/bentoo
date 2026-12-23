@@ -4186,3 +4186,47 @@ Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
 614 historical rigs, zero unreviewed entry declarations and 21 declared-native
 declarations. `node-audit --strict` still exits 1; no release proof was issued.
 No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed slides-inspector-scrub, slides-pick-layer and type-rust-math browser rigs — 2026-12-24
+
+Three more Playwright browser wrappers have pinned Rust/CDP counterparts; the
+original `.mjs` files remain the reviewed source of truth. The pure TypeScript
+math typesetter oracle is erased natively with the same SWC eraser as the
+pagination oracle, and real mouse/keyboard events drive inspector scrubbing and
+stacked-element picking.
+
+- `bentoo test-slides-inspector-scrub-browser [--json]`
+  (`scripts/test-slides-inspector-scrub-browser.mjs`, pin
+  `deef4030d21a922ccca317c1e55314ee9378427f206331079af2aa190c27bfdd`):
+  spinbutton arithmetic (`360/2`, `+24`, `*2`, junk refusal), ArrowUp and
+  Shift+ArrowUp, pointer-lock refusal and grant, opacity bounds and turn-back,
+  pointerup/pointercancel, mixed multi-selection scrub, typed relative/plain
+  values and undo semantics. All 33 assertions passed.
+- `bentoo test-slides-pick-layer-browser [--json]`
+  (`scripts/test-slides-pick-layer-browser.mjs`, pin
+  `1d69208a3176dbd6c13be9cb90f6dd18f49550f139dd8c233e01ba80becac3a9`):
+  real CDP modifier/mouse input. All 32 assertions passed: Alt-click digs and
+  wraps, Alt-drag on a handle still resizes, ⌘-click reaches a group member,
+  ⌘-drag duplicates, right-click lists the stack top first, the shared ⌘ dead
+  zone, Alt wobble with no empty undo step, and ⌘-click standing down while the
+  motion-path editor owns the canvas.
+- `bentoo test-type-rust-math-browser [--json]`
+  (`scripts/test-type-rust-math-browser.mjs`, pin
+  `fa0c76e4670f996694723276b2acd2101793e6e5673b65e67cac3b91d6e6a219`;
+  pinned TypeScript oracles `type/src/math/symbols-compat.ts`,
+  `type/src/math/parse-compat.ts` and `type/src/math/layout-compat.ts` are
+  erased with the native SWC eraser): `WebAssembly.Instance` instrumentation
+  over the packaged type shell in both Rust and WebAssembly-unavailable
+  compatibility modes. All 116 assertions passed: live HTML/height equality
+  with the frozen typesetter, source panel editing, inline UTF16 range commit,
+  blur target resolution, readonly/reader refusal, deleted-target invalidation,
+  print CSS geometry, injected lost reply recovery, native resource refusal,
+  and save/offline single-file reopen with identity preserved.
+
+Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
+`git diff --check`, the full CLI suite, and the three real Chrome rigs
+(33/32/116) passed. `node-audit --json` lists 439 native equivalents with
+`complete: false`, 831 legacy command lines, 107 JavaScript/unreviewed actions,
+614 historical rigs, zero unreviewed entry declarations and 21 declared-native
+entry declarations. `node-audit --strict` still exits 1; no release proof was
+issued. No GitHub workflow, release, signing key or publication was touched.

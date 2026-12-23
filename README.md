@@ -257,8 +257,11 @@ gating by `bentoo test-slides-doc-layout-browser`, sealed window titles by
 `bentoo test-type-sinks-browser`, and dash light/dark field and focus-ring
 styling by `bentoo test-dash-fields-browser`, Rust pagination fidelity by
 `bentoo test-type-rust-pagination-browser`, type field styling by
-`bentoo test-type-fields-browser`, and context-sensitive dash properties by
-`bentoo test-dash-panel-context-browser`. The bento/type
+`bentoo test-type-fields-browser`, context-sensitive dash properties by
+`bentoo test-dash-panel-context-browser`, inspector scrub arithmetic by
+`bentoo test-slides-inspector-scrub-browser`, stacked-element picking by
+`bentoo test-slides-pick-layer-browser`, and Rust formula typesetting by
+`bentoo test-type-rust-math-browser`. The bento/type
 inline boot and field wiring are covered by `bentoo test-type-boot-browser`,
 find opening by `bentoo test-type-find-browser`, and literal-text refusal
 messages by `bentoo test-type-cantopen-browser`.
