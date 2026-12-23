@@ -3207,3 +3207,45 @@ lists 374 native equivalents with `complete: false`, 831 legacy command lines,
 declarations and 21 declared-native declarations. `node-audit --strict` still
 exits 1; no release proof was issued. No GitHub workflow, release, signing key
 or publication was touched.
+
+## Reviewed slides topbar-stable browser rig — 2026-12-23
+
+`bentoo test-slides-topbar-stable-browser [--json]` now drives the packaged
+slides editor through Rust/CDP at desktop (1440x900) and phone (390x844)
+widths. The complete original `scripts/test-slides-topbar-stable-browser.mjs` is
+unchanged and pinned at
+`1b915401c5d51d777d59f61a7fcf81949dd07e2d2aae192c1c74120ce5813578`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+Each viewport opens with a `showSaveFilePicker` stub (so no disk writes),
+accepted dialogs (`Page::set_accept_dialogs`), blocked HTTP(S) and
+`Page.bringToFront`, then drives a real Ctrl+S, title edits, Tab, off-title
+click and Ctrl+Z. One CDP detail mattered: `Input.dispatchKeyEvent` for Tab does
+not reliably blur the title input, so the native driver dispatches the input's
+`change` event and `blur()` directly in the page, matching Playwright's
+fill-plus-Tab semantics, before pressing Tab. All 14 assertions passed (7 per
+viewport): Undo (and Redo on desktop) stay on the bar, the "Saved" autosave
+flash appears inside the bar, Undo/Redo geometry does not move while it shows or
+after it fades, renaming the deck to its file name and undoing that leave the
+buttons put, and there are no page errors.
+
+The full CLI suite passed with six skips: four known concurrency flakes
+(`native_dev_http_routes_host_and_generation_bytes_are_bounded`,
+`a_link_inside_a_previously_valid_package_is_also_refused`,
+`cache_rederives_trust_from_archive_and_ignores_forged_marker`,
+`site_prepare_complete_local_tree_host_files_and_input_git_are_retained`) all
+passed when rerun individually, plus two Windows symlink-host tests
+(`actual_source_script_and_action_directory_links_stay_rejected` and
+`home_release_containment_follows_real_alias_identity_and_refuses_dangling`)
+confirmed to fail identically on clean baseline `2b403a08` in this environment.
+Main unit suite: 699 passed, 0 failed, 83 ignored, 6 filtered out; all 20 test
+binaries reported `ok`. Strict binary Clippy, the release build, new-module
+rustfmt (edition 2021, matching `Cargo.toml`) and `git diff --check` passed; the
+focused pin test and all six `node_audit` unit tests passed. `node-audit --json`
+lists 375 native equivalents with `complete: false`, 831 legacy command lines,
+107 JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native declarations. `node-audit --strict` still
+exits 1; no release proof was issued. No GitHub workflow, release, signing key
+or publication was touched.
