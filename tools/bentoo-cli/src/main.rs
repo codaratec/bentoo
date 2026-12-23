@@ -66,6 +66,7 @@ mod slides_backslash;
 mod slides_booleans;
 mod slides_bullet_indent;
 mod slides_caret_ring;
+mod slides_chrome_rulings;
 mod slides_code_fence;
 mod slides_code_run_exit;
 mod slides_color_popover;
@@ -78,7 +79,9 @@ mod slides_drag_copy;
 mod slides_empty_fold;
 mod slides_encrypted_open;
 mod slides_export_section;
+mod slides_fields;
 mod slides_figma_paint;
+mod slides_finish;
 mod slides_fmtbar_indent;
 mod slides_font_lifecycle;
 mod slides_font_weight;
@@ -131,6 +134,7 @@ mod slides_topbar;
 mod slides_topbar_stable;
 mod slides_typed_list;
 mod slides_typewriter;
+mod slides_ui_fixes;
 mod source_file_tests;
 mod static_serve;
 mod sweep_bisect_plan;
@@ -488,6 +492,10 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-slides-export-section-browser [--json]\n",
             "bentoo test-slides-layer-groups-browser [--json]\n",
             "bentoo test-slides-speaker-layout-browser [--json]\n",
+            "bentoo test-slides-chrome-rulings-browser [--json]\n",
+            "bentoo test-slides-fields-browser [--json]\n",
+            "bentoo test-slides-finish-browser [--json]\n",
+            "bentoo test-slides-ui-fixes-browser [--json]\n",
             "bentoo test-type-boot-browser [--json]\n",
             "bentoo test-type-find-browser [--json]\n",
             "bentoo ci-catalog [--check] [--json] [--out PATH]\n",
@@ -761,6 +769,18 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if slides_speaker_layout::handles(&args[0]) {
         return slides_speaker_layout::run(&args, &default_root()?);
+    }
+    if slides_chrome_rulings::handles(&args[0]) {
+        return slides_chrome_rulings::run(&args, &default_root()?);
+    }
+    if slides_fields::handles(&args[0]) {
+        return slides_fields::run(&args, &default_root()?);
+    }
+    if slides_finish::handles(&args[0]) {
+        return slides_finish::run(&args, &default_root()?);
+    }
+    if slides_ui_fixes::handles(&args[0]) {
+        return slides_ui_fixes::run(&args, &default_root()?);
     }
     if slides_table_radius::handles(&args[0]) {
         return slides_table_radius::run(&args, &default_root()?);

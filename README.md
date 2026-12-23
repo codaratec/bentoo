@@ -235,7 +235,11 @@ gating by `bentoo test-slides-doc-layout-browser`, sealed window titles by
 `bentoo test-slides-menus-ia-browser`, the Export section by
 `bentoo test-slides-export-section-browser`, Layers grouping by
 `bentoo test-slides-layer-groups-browser`, and speaker popup layout by
-`bentoo test-slides-speaker-layout-browser`. The bento/type
+`bentoo test-slides-speaker-layout-browser`, chrome rulings by
+`bentoo test-slides-chrome-rulings-browser`, field styling by
+`bentoo test-slides-fields-browser`, inspector finish features by
+`bentoo test-slides-finish-browser`, and editor-UI fixes by
+`bentoo test-slides-ui-fixes-browser`. The bento/type
 inline boot and field wiring are covered by `bentoo test-type-boot-browser`,
 and find opening by `bentoo test-type-find-browser`.
 

@@ -3849,3 +3849,57 @@ legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
 zero unreviewed entry declarations and 21 declared-native declarations.
 `node-audit --strict` still exits 1; no release proof was issued.
 No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed slides chrome-rulings, fields, finish and ui-fixes browser rigs — 2026-12-24
+
+Four more Playwright browser wrappers have pinned Rust/CDP counterparts; the
+original `.mjs` files stay as the reviewed source of truth.
+
+- `bentoo test-slides-chrome-rulings-browser [--json]`
+  (`scripts/test-slides-chrome-rulings-browser.mjs`, pin
+  `a4e8ab7854b7e78017740aa8b01a6ef87dd08559a4f6d04ec06b41366b7f89b4`):
+  real menu clicks, keyboard focus, responsive viewports and computed contrast
+  for the maintainer's D2/D4/D8 rulings. All 35 assertions passed: one-line
+  described Save/File/Share rows, short-window scrolling, your own People row
+  ellipsing the key fingerprint instead of the name, 17px/650 dialog titles,
+  right-aligned interface-face shortcuts, compact caret glyph and accessible
+  name, start-aligned phone rows, 2px `--accent-ink` focus rings ≥3:1 in both
+  themes, theme-specific menu shadows, and canvas viewport rules.
+- `bentoo test-slides-fields-browser [--json]`
+  (`scripts/test-slides-fields-browser.mjs`, pin
+  `c20a4f89d8a7348083b1e348741f19036ab91217d26e49766836dcec4df99af2`):
+  fresh page per surface, real clicks, computed border/fill/radius/height and
+  focus-ring probes in light and dark theme. All 52 assertions passed: 352
+  fields measured across 18 surfaces (slide panel, all ten element panels,
+  Document properties, Preferences, Replace from JSON, Export images, Save with
+  password, Share and comment popovers), all in the single field look, the
+  amber focus ring on every field kind, a planted browser-dressed field flagged,
+  and no page errors in either theme.
+- `bentoo test-slides-finish-browser [--json]`
+  (`scripts/test-slides-finish-browser.mjs`, pin
+  `9fc850d0179fa11ec6e0bcf8566f500e69ede05960aa08fc4ad9b167b29e5d30`):
+  real colour popover, inspector and keyboard interactions with independent
+  OKLCH conversion. All 29 assertions passed: OKLCH read/type/gamut mapping,
+  token groups and previews plus font/shadow/opacity binding, aspect padlock
+  with one-step undo, contrast grading against the painted card, alt text and
+  `role=img`, morph link toggling, reduced-motion popover and no page errors.
+- `bentoo test-slides-ui-fixes-browser [--json]`
+  (`scripts/test-slides-ui-fixes-browser.mjs`, pin
+  `9cdc340aeb0d32e18bdbd211b1af2a60e958f3938ff1c49b8af4d58db4d1c364`):
+  real gradient-stop keys, Mixed field arithmetic, sheet capture, palette
+  shortcuts, language switching and `#bento-doc` reader splice. All 28
+  assertions passed: stops own Backspace/arrows/Enter, Mixed fields step and
+  scale per element, the help sheet swallows editor keys, IME Enter runs
+  nothing and Escape restores focus, ⌘G prevents browser Find next, ⌥⌘K reads
+  the letter and falls back to physical K, language switching does not stack
+  overlays, and a reader copy's palette offers no insert or edit.
+
+No shared CDP driver change was needed for this batch. Strict binary Clippy,
+the release build, changed-file rustfmt (edition 2021), `git diff --check`, the
+focused `native_` and `node_audit::tests` suites, the full CLI suite, and the
+four real Chrome rigs (35/52/29/28) passed. `node-audit --json` lists 416
+native equivalents with `complete: false`, 831 legacy command lines, 107
+JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native declarations. `node-audit --strict` still
+exits 1; no release proof was issued.
+No GitHub workflow, release, signing key or publication was touched.
