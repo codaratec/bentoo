@@ -3377,3 +3377,70 @@ legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
 zero unreviewed entry declarations and 21 declared-native declarations.
 `node-audit --strict` still exits 1; no release proof was issued. No GitHub
 workflow, release, signing key or publication was touched.
+
+## Reviewed slides connectors, recovery-off and font-weight browser rigs — 2026-12-23
+
+A third batch of three packaged slides browser rigs was ported together, with
+their complete originals unchanged and pinned:
+
+- `bentoo test-slides-connectors-browser [--json]`
+  (`scripts/test-slides-connectors-browser.mjs`, pin
+  `9ced8151ef27bd7d64bbfcc8348b15fd0731d4621fe3c5ba86a2272e9ced395f`):
+  splices the stale-endpoint deck into a temporary `.bento.html` and computes
+  line endpoints in Rust. All 8 assertions passed: while slide 1 is shown,
+  slide 2's connector opens on A's and B's borders, its thumbnail draws it
+  there, booting is not dirty, undo does not restore stale endpoints, and
+  `loadDoc` routes the same way, with no page errors.
+- `bentoo test-slides-recovery-off-browser [--json]`
+  (`scripts/test-slides-recovery-off-browser.mjs`, pin
+  `0414ff5182b767b279b5554529ff0020bc778130146680d74dc3c9bf572a33b8`):
+  installs the page-local `__bento_tray__` host responder and notice
+  `MutationObserver`, drives title edits plus Tab, and asserts the two sealed-
+  deck guards in `slides/src/editor/editor.ts`. All 9 assertions passed: the
+  editor asks the host to keep a recovery copy, the exact notice shows and
+  holds past the normal "Saved" duration, the unsaved dot no longer claims a
+  browser backup, a second autosave stays quiet, the keep-copy control shows
+  no notice, and the sealed-deck guards are present. The dot's hint text is
+  read from `title` or `data-hint` so the editor's hint borrowing cannot
+  confuse the check.
+- `bentoo test-slides-font-weight-browser [--json]`
+  (`scripts/test-slides-font-weight-browser.mjs`, pin
+  `dc33e0efd94c2c28eb5257782cd9c09cb03f1b4d5b53925709893dbcbdb1bdac`):
+  pins the five `scripts/fixtures/fonts/*` fixtures and `slides/src/fontdata.ts`,
+  extracts the real variable Instrument Sans WOFF2 into a temporary scratch
+  file, and adds two reusable `Page` file-chooser accessors to `browser.rs`
+  (`clear_file_chooser`, `take_file_chooser`). The real picker is driven with
+  `Page.setInterceptFileChooserDialog` and `DOM.setFileInputFiles`; text widths
+  come from `document.fonts.ready` and a DOM `Range` measurement. All 10
+  assertions passed: declared weights/styles for all six files, 1.55× width
+  growth for declared `100 900` vs 1× faux-bold control, matching 400 widths,
+  and no page errors.
+
+Playwright is not installed in this environment, so no original Node trace was
+available; the originals are admitted as pinned evidence and all assertions
+were reproduced in real Chrome. No Node host or Playwright module is loaded.
+
+The full CLI suite passed with six skips: four known concurrency flakes
+(`native_dev_http_routes_host_and_generation_bytes_are_bounded`,
+`a_link_inside_a_previously_valid_package_is_also_refused`,
+`cache_rederives_trust_from_archive_and_ignores_forged_marker`,
+`site_prepare_complete_local_tree_host_files_and_input_git_are_retained`) plus
+two Windows symlink-host tests
+(`actual_source_script_and_action_directory_links_stay_rejected` and
+`home_release_containment_follows_real_alias_identity_and_refuses_dangling`)
+confirmed to fail identically on clean baseline `2b403a08` in this environment.
+Two load-dependent `AlreadyExists` flakes
+(`check_runner::tests::real_native_child_exit_output_skip_timeout_and_cancellation_are_observed`
+and `cli_usage_failures_keep_exit_two_and_gate_failures_exit_one` in
+`--test native_legacy_shell_gate`; `deps::tests::readonly_admission_never_installs_repairs_or_removes_package_bytes`
+in `--test native_file_ops` on the previous batch) passed when rerun
+individually. Main unit suite: 708 passed, 0 failed, 83 ignored, 6 filtered
+out; all 20 test binaries reported `ok` on the individual reruns. Strict binary
+Clippy, the release build, new-module rustfmt (edition 2021, matching
+`Cargo.toml`) and `git diff --check` passed; the focused pin tests and all
+`node_audit` unit tests passed. `node-audit --json` lists 384 native
+equivalents with `complete: false`, 831 legacy command lines, 107
+JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native declarations. `node-audit --strict` still
+exits 1; no release proof was issued. No GitHub workflow, release, signing key
+or publication was touched.

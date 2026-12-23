@@ -273,6 +273,12 @@ impl Page {
     pub fn take_events(&mut self) -> Vec<Value> {
         self.events.take()
     }
+    pub fn clear_file_chooser(&mut self) {
+        self.file_chooser = None;
+    }
+    pub fn take_file_chooser(&mut self) -> Option<i64> {
+        self.file_chooser.take()
+    }
     pub fn allow_http_prefix(&mut self, prefix: &str) -> io::Result<()> {
         loopback_prefix(prefix)?;
         allow_server(self, prefix)

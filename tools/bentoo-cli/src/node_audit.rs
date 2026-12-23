@@ -176,6 +176,9 @@ fn operational_tools(mut report: Value) -> Value {
         json!("test-slides-font-lifecycle-browser"),
         json!("test-slides-scrub-browser"),
         json!("test-slides-import-link-browser"),
+        json!("test-slides-connectors-browser"),
+        json!("test-slides-recovery-off-browser"),
+        json!("test-slides-font-weight-browser"),
     ]);
     report["native_tooling_boundaries"]["directory-lever"] = json!({
         "original":"server/directory/lever.mjs",
@@ -606,6 +609,33 @@ fn operational_tools(mut report: Value) -> Value {
         "execution_status":"not executed by the static inventory",
         "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
+    report["native_tooling_boundaries"]["test-slides-connectors-browser"] = json!({
+        "original":"scripts/test-slides-connectors-browser.mjs",
+        "original_engine":"Playwright checks that stale connector endpoints in a saved deck route on every slide, in the thumbnail, without dirtying or an undo step, and that loadDoc routes the same way",
+        "production_engine":"Rust CDP browser driver: #bento-doc splice into a temporary file, blocked HTTP(S), Rust line-endpoint geometry, thumbnail style reads, undo and loadDoc, and explicit exception audit",
+        "source_pin":"9ced8151ef27bd7d64bbfcc8348b15fd0731d4621fe3c5ba86a2272e9ced395f",
+        "scope":"packaged slides connector routing on load only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-recovery-off-browser"] = json!({
+        "original":"scripts/test-slides-recovery-off-browser.mjs",
+        "original_engine":"Playwright plays the host tray store, checks the single long-lived recovery-off notice, the unsaved dot tooltip, the keep-copy control and the sealed-deck guard at source",
+        "production_engine":"Rust CDP browser driver: page-local __bento_tray__ host message responder, MutationObserver notice counting, title edits plus Tab, blocked HTTP(S), DOM reads, and editor source assertions",
+        "source_pin":"0414ff5182b767b279b5554529ff0020bc778130146680d74dc3c9bf572a33b8",
+        "scope":"packaged slides recovery-off notice only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-font-weight-browser"] = json!({
+        "original":"scripts/test-slides-font-weight-browser.mjs",
+        "original_engine":"Playwright embeds six pinned font files through the real picker and checks declared weights/styles plus 400 vs 700 rendered text widths",
+        "production_engine":"Rust CDP browser driver: pinned font fixtures and fontdata.ts, Page.setInterceptFileChooserDialog plus DOM.setFileInputFiles for the real file chooser, blocked HTTP(S), document.fonts.ready and Range width reads",
+        "source_pin":"dc33e0efd94c2c28eb5257782cd9c09cb03f1b4d5b53925709893dbcbdb1bdac",
+        "scope":"packaged slides embedded font weight picker and rendering only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
     let areas = report["remaining_areas"].as_array_mut().unwrap();
     *areas.last_mut().unwrap() = json!("remaining host/server development, other Worker profiles and options, directory drill, complete guestbook daemon regression and publication orchestration");
     report
@@ -685,6 +715,9 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.push("scripts/test-slides-font-lifecycle-browser.mjs".into());
     native.push("scripts/test-slides-scrub-browser.mjs".into());
     native.push("scripts/test-slides-import-link-browser.mjs".into());
+    native.push("scripts/test-slides-connectors-browser.mjs".into());
+    native.push("scripts/test-slides-recovery-off-browser.mjs".into());
+    native.push("scripts/test-slides-font-weight-browser.mjs".into());
     let entrypoints = entrypoints::inventory(root)?;
     Ok(operational_tools(
         json!({"format":1,"goal":"no Node in build, test, CI or release workflows","complete":false,"ci_scan_clear":remaining==0&&actions.is_empty(),"scope":"static CI inventory, not a transitive execution proof; full historical runner and release orchestration are still pending","workflow_files":paths.len(),"legacy_command_lines":remaining,"javascript_or_unreviewed_actions":actions.len(),"registered_legacy_test_rigs":rigs.len(),"native_equivalent_count":native.len(),"native_equivalents_available":native,"entrypoints":entrypoints,"native_tooling":["dev","rust-gates","display-table","rust-tests","site-prepare","model-keys","home-web-release-plan","deck-check","signin-serve","home-hosting-check","id-hosting-check","affected-plan","native-check","native-sweep","schema","site-assets","site-host","serve-dir","site-inventory","site-verify","webext-id","sign-signin-served","history-backfill","home-web-build","home-web-serve","sign-home-status","sign-home-web-served","webext-pack","id-pages","qr-page","guestbook-build","deck-assets-build","test-source-files","build-checked","shell-gate","directory-devvars","guestbook-archive-pull"],"native_tooling_boundaries":{"display-table":{"originals":["scripts/gen-display-table.ts","home/desktop/agent/gen-display-table.mjs"],"unicode":"17.0","default_mode":"read-only check","production_engine":"Rust with pinned complete official Unicode data","original_browser_oracle":"requires actual native category agreement for every Unicode code point"},"rust-tests":{"admitted_scope":"exact individual CLI-package Cargo test command contracts","workspace_test_credit":false,"doctest_credit":false,"composite_step_credit":false,"release_eligible":false},"rust-gates":rust_gate_scope(),"directory-devvars":directory_devvars_scope(),"guestbook-archive-pull":guestbook_archive_scope()},"commands":commands,"actions":actions,"legacy_test_rigs":rigs,"remaining_areas":["unported historical regression steps and strict/environment variants, nested-mutant lease propagation and complete sweep/release orchestration","other unadmitted Cargo, workspace, doctest and compound-step variants","complete site publication orchestration","remaining host/server and Worker development, directory operations beyond local devvars, guestbook daemon and other operational workflows"]}),
@@ -786,7 +819,7 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 44;
+            + 47;
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(
             report["native_equivalents_available"]
@@ -947,8 +980,8 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 44;
-        assert_eq!(expected, 381);
+            + 47;
+        assert_eq!(expected, 384);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));

@@ -196,7 +196,10 @@ by `bentoo test-slides-inspector-tabs-browser`, multi-thumbnail slide copy by
 `bentoo test-slides-preview-tiers-browser`, font JSON import/undo lifecycle by
 `bentoo test-slides-font-lifecycle-browser`, numeric-label scrubbing by
 `bentoo test-slides-scrub-browser`, PowerPoint converter links by
-`bentoo test-slides-import-link-browser`, and code-run end-of-line typing
+`bentoo test-slides-import-link-browser`, slide-2 connector routing by
+`bentoo test-slides-connectors-browser`, recovery-off notice by
+`bentoo test-slides-recovery-off-browser`, embedded font weights by
+`bentoo test-slides-font-weight-browser`, and code-run end-of-line typing
 by `bentoo test-slides-code-run-exit-browser`,
 empty inspector sections by `bentoo test-slides-empty-fold-browser`,
 formatting-bar list indentation by `bentoo test-slides-fmtbar-indent-browser`,
