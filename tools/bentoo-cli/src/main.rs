@@ -106,6 +106,7 @@ mod slides_import_link;
 mod slides_inspector_tabs;
 mod slides_laser_release;
 mod slides_layer_groups;
+mod slides_live_edit_styles;
 mod slides_lock;
 mod slides_math_morph;
 mod slides_measure;
@@ -146,6 +147,7 @@ mod slides_typewriter;
 mod slides_ui_fixes;
 mod source_file_tests;
 mod spaces_encrypted;
+mod spaces_rust_calc;
 mod static_serve;
 mod sweep_bisect_plan;
 mod sweep_lock_status;
@@ -156,6 +158,7 @@ mod sweep_worktree_plan;
 mod type_boot;
 mod type_cantopen;
 mod type_find;
+mod type_reopen;
 mod webext_id;
 mod webext_pack;
 mod worker_dev;
@@ -518,6 +521,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-spaces-encrypted-browser [--json]\n",
             "bentoo test-dash-entryparse-browser [--json]\n",
             "bentoo test-dash-rust-pivot-browser [--json]\n",
+            "bentoo test-live-edit-styles-browser [--json]\n",
+            "bentoo test-spaces-rust-calc-browser [--json]\n",
+            "bentoo test-type-reopen-browser [--json]\n",
             "bentoo test-type-boot-browser [--json]\n",
             "bentoo test-type-find-browser [--json]\n",
             "bentoo ci-catalog [--check] [--json] [--out PATH]\n",
@@ -836,6 +842,15 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if dash_rust_pivot::handles(&args[0]) {
         return dash_rust_pivot::run(&args, &default_root()?);
+    }
+    if slides_live_edit_styles::handles(&args[0]) {
+        return slides_live_edit_styles::run(&args, &default_root()?);
+    }
+    if spaces_rust_calc::handles(&args[0]) {
+        return spaces_rust_calc::run(&args, &default_root()?);
+    }
+    if type_reopen::handles(&args[0]) {
+        return type_reopen::run(&args, &default_root()?);
     }
     if slides_table_radius::handles(&args[0]) {
         return slides_table_radius::run(&args, &default_root()?);

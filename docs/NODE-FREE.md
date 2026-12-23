@@ -4058,3 +4058,46 @@ Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
 614 historical rigs, zero unreviewed entry declarations and 21 declared-native
 declarations. `node-audit --strict` still exits 1; no release proof was issued.
 No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed live-edit-styles, spaces-rust-calc and type-reopen browser rigs — 2026-12-24
+
+Three more Playwright browser wrappers have pinned Rust/CDP counterparts; the
+original `.mjs` files stay as the reviewed source of truth. Live edits share
+one same-origin mock route between two real tabs; the relay WebSocket is mocked
+in-page for the reopen rig so no network socket or Node runtime is used.
+
+- `bentoo test-live-edit-styles-browser [--json]`
+  (`scripts/test-live-edit-styles-browser.mjs`, pin
+  `110ed6db851ea753b48325cb407aef86b3ddba9b19449c64e537681381417543`):
+  two tabs of one spliced deck with `#bento-doc` payloads and blocked remote
+  egress. All 11 assertions passed: a colour and a gradient background paint on
+  the receiving canvas, a plain font weight lands in the receiving stylesheet,
+  a CSS rule after the font weight and a declaration after picture fit are
+  refused, no `example.invalid` request is made on any row, and no runtime error
+  occurs.
+- `bentoo test-spaces-rust-calc-browser [--json]`
+  (`scripts/test-spaces-rust-calc-browser.mjs`, pin
+  `bada127d0ce65a468277a2fa261c9e7f46ce7cb566eb2e6e0777de4a8cd33d92`):
+  `WebAssembly.Instance` instrumentation, locale/timezone overrides and a
+  `showSaveFilePicker` stub across three scenarios. All 68 assertions passed:
+  derived answers and the public `calc` API in foreign browser locales, trusted
+  edits, reading-view repaint, scoped undo/redo, ghost preview and Tab commit,
+  one own WASM module with actual Rust calls and zero compatibility calls, lost
+  reply recovery, no-WASM feature preservation, identity preservation and
+  offline save/reopen with no errors or network egress.
+- `bentoo test-type-reopen-browser [--json]`
+  (`scripts/test-type-reopen-browser.mjs`, pin
+  `aa43255122b06b55adcb29bf409675937cf262dccad76a3ce8b2e24827e20800`):
+  in-page relay WebSocket mock and Blob download capture through the real save
+  path. All 8 assertions passed: a live document goes online before saving, the
+  saved file reopens with its own content and no error, the Share button and
+  `window.bento.sync` are mounted, the same relay room reconnects with live
+  state, and a never-shared document also saves and reopens cleanly.
+
+Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
+`git diff --check`, the full CLI suite, and the three real Chrome rigs
+(11/68/8) passed. `node-audit --json` lists 430 native equivalents with
+`complete: false`, 831 legacy command lines, 107 JavaScript/unreviewed actions,
+614 historical rigs, zero unreviewed entry declarations and 21 declared-native
+declarations. `node-audit --strict` still exits 1; no release proof was issued.
+No GitHub workflow, release, signing key or publication was touched.
