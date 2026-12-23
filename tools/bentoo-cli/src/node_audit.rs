@@ -203,6 +203,10 @@ fn operational_tools(mut report: Value) -> Value {
         json!("test-slides-sealed-title-browser"),
         json!("test-slides-frames-browser"),
         json!("test-slides-render-fixes-browser"),
+        json!("test-slides-menus-ia-browser"),
+        json!("test-slides-export-section-browser"),
+        json!("test-slides-layer-groups-browser"),
+        json!("test-slides-speaker-layout-browser"),
     ]);
     report["native_tooling_boundaries"]["directory-lever"] = json!({
         "original":"server/directory/lever.mjs",
@@ -876,6 +880,42 @@ fn operational_tools(mut report: Value) -> Value {
         "execution_status":"not executed by the static inventory",
         "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
+    report["native_tooling_boundaries"]["test-slides-menus-ia-browser"] = json!({
+        "original":"scripts/test-slides-menus-ia-browser.mjs",
+        "original_engine":"Playwright checks top-bar IA, menus, command palette, preferences and multilingual topbar fit",
+        "production_engine":"Rust CDP browser driver: real menu clicks, keyboard shortcuts, locale seeds and viewport geometry probes",
+        "source_pin":"43badc29ab7e5842e0a85907f2e4fc99af572a68afa297a7c5683d50390ede42",
+        "scope":"packaged slides top-bar IA only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-export-section-browser"] = json!({
+        "original":"scripts/test-slides-export-section-browser.mjs",
+        "original_engine":"Playwright checks PNG/SVG export, blend sanitization, rotated cover and Copy as JSON clipboard payload",
+        "production_engine":"Rust CDP browser driver: real export downloads, PNG geometry/pixel reads, clipboard capture and SVG inspection",
+        "source_pin":"989096cfba72eb99cf370539268d18554a5fb7960f815f5d27a970bc81169fee",
+        "scope":"packaged slides Export section only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-layer-groups-browser"] = json!({
+        "original":"scripts/test-slides-layer-groups-browser.mjs",
+        "original_engine":"Playwright checks Layers gather/undo, group rows, fold/unfold, context menu and rename flows",
+        "production_engine":"Rust CDP browser driver: real clicks, Shift-clicks, double-click and context-menu interactions",
+        "source_pin":"1008530817c4d490264015344703e5ed5aa00d4bf9ce9cced7855859649a3a13",
+        "scope":"packaged slides Layers grouping only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-speaker-layout-browser"] = json!({
+        "original":"scripts/test-slides-speaker-layout-browser.mjs",
+        "original_engine":"Playwright checks speaker popup splitters, keyboard resizing, hidden panes and viewport bounds",
+        "production_engine":"Rust CDP browser driver: real popup attachment, mouse/splitter drags, keyboard events and viewport probes",
+        "source_pin":"f0838ce0ba7ae12132d18251336e4943569608a4aa38e928aa6594f299166dc7",
+        "scope":"packaged slides speaker popup layout only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
     let areas = report["remaining_areas"].as_array_mut().unwrap();
     *areas.last_mut().unwrap() = json!("remaining host/server development, other Worker profiles and options, directory drill, complete guestbook daemon regression and publication orchestration");
     report
@@ -982,6 +1022,10 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.push("scripts/test-slides-sealed-title-browser.mjs".into());
     native.push("scripts/test-slides-frames-browser.mjs".into());
     native.push("scripts/test-slides-render-fixes-browser.mjs".into());
+    native.push("scripts/test-slides-menus-ia-browser.mjs".into());
+    native.push("scripts/test-slides-export-section-browser.mjs".into());
+    native.push("scripts/test-slides-layer-groups-browser.mjs".into());
+    native.push("scripts/test-slides-speaker-layout-browser.mjs".into());
     let entrypoints = entrypoints::inventory(root)?;
     Ok(operational_tools(
         json!({"format":1,"goal":"no Node in build, test, CI or release workflows","complete":false,"ci_scan_clear":remaining==0&&actions.is_empty(),"scope":"static CI inventory, not a transitive execution proof; full historical runner and release orchestration are still pending","workflow_files":paths.len(),"legacy_command_lines":remaining,"javascript_or_unreviewed_actions":actions.len(),"registered_legacy_test_rigs":rigs.len(),"native_equivalent_count":native.len(),"native_equivalents_available":native,"entrypoints":entrypoints,"native_tooling":["dev","rust-gates","display-table","rust-tests","site-prepare","model-keys","home-web-release-plan","deck-check","signin-serve","home-hosting-check","id-hosting-check","affected-plan","native-check","native-sweep","schema","site-assets","site-host","serve-dir","site-inventory","site-verify","webext-id","sign-signin-served","history-backfill","home-web-build","home-web-serve","sign-home-status","sign-home-web-served","webext-pack","id-pages","qr-page","guestbook-build","deck-assets-build","test-source-files","build-checked","shell-gate","directory-devvars","guestbook-archive-pull"],"native_tooling_boundaries":{"display-table":{"originals":["scripts/gen-display-table.ts","home/desktop/agent/gen-display-table.mjs"],"unicode":"17.0","default_mode":"read-only check","production_engine":"Rust with pinned complete official Unicode data","original_browser_oracle":"requires actual native category agreement for every Unicode code point"},"rust-tests":{"admitted_scope":"exact individual CLI-package Cargo test command contracts","workspace_test_credit":false,"doctest_credit":false,"composite_step_credit":false,"release_eligible":false},"rust-gates":rust_gate_scope(),"directory-devvars":directory_devvars_scope(),"guestbook-archive-pull":guestbook_archive_scope()},"commands":commands,"actions":actions,"legacy_test_rigs":rigs,"remaining_areas":["unported historical regression steps and strict/environment variants, nested-mutant lease propagation and complete sweep/release orchestration","other unadmitted Cargo, workspace, doctest and compound-step variants","complete site publication orchestration","remaining host/server and Worker development, directory operations beyond local devvars, guestbook daemon and other operational workflows"]}),
@@ -1083,7 +1127,7 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 71;
+            + 75;
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(
             report["native_equivalents_available"]
@@ -1244,8 +1288,8 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 71;
-        assert_eq!(expected, 408);
+            + 75;
+        assert_eq!(expected, 412);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));

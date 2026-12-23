@@ -77,6 +77,7 @@ mod slides_doc_layout;
 mod slides_drag_copy;
 mod slides_empty_fold;
 mod slides_encrypted_open;
+mod slides_export_section;
 mod slides_figma_paint;
 mod slides_fmtbar_indent;
 mod slides_font_lifecycle;
@@ -92,9 +93,11 @@ mod slides_hud;
 mod slides_import_link;
 mod slides_inspector_tabs;
 mod slides_laser_release;
+mod slides_layer_groups;
 mod slides_lock;
 mod slides_math_morph;
 mod slides_measure;
+mod slides_menus_ia;
 mod slides_minimal_doc;
 mod slides_paste_position;
 mod slides_paste_spaces;
@@ -116,6 +119,7 @@ mod slides_shift_select;
 mod slides_shortcuts_ui;
 mod slides_sidebar_click;
 mod slides_sidebar_drop_end;
+mod slides_speaker_layout;
 mod slides_speaker_links;
 mod slides_stacks;
 mod slides_steady_chrome;
@@ -480,6 +484,10 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-slides-sealed-title-browser [--json]\n",
             "bentoo test-slides-frames-browser [--json]\n",
             "bentoo test-slides-render-fixes-browser [--json]\n",
+            "bentoo test-slides-menus-ia-browser [--json]\n",
+            "bentoo test-slides-export-section-browser [--json]\n",
+            "bentoo test-slides-layer-groups-browser [--json]\n",
+            "bentoo test-slides-speaker-layout-browser [--json]\n",
             "bentoo test-type-boot-browser [--json]\n",
             "bentoo test-type-find-browser [--json]\n",
             "bentoo ci-catalog [--check] [--json] [--out PATH]\n",
@@ -741,6 +749,18 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if slides_render_fixes::handles(&args[0]) {
         return slides_render_fixes::run(&args, &default_root()?);
+    }
+    if slides_menus_ia::handles(&args[0]) {
+        return slides_menus_ia::run(&args, &default_root()?);
+    }
+    if slides_export_section::handles(&args[0]) {
+        return slides_export_section::run(&args, &default_root()?);
+    }
+    if slides_layer_groups::handles(&args[0]) {
+        return slides_layer_groups::run(&args, &default_root()?);
+    }
+    if slides_speaker_layout::handles(&args[0]) {
+        return slides_speaker_layout::run(&args, &default_root()?);
     }
     if slides_table_radius::handles(&args[0]) {
         return slides_table_radius::run(&args, &default_root()?);

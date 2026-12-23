@@ -3794,3 +3794,58 @@ focused `native_` and `node_audit::tests` suites, and the four real Chrome rigs
 614 historical rigs, zero unreviewed entry declarations and 21 declared-native
 declarations. `node-audit --strict` still exits 1; no release proof was issued.
 No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed slides menus-ia, export-section, layer-groups and speaker-layout browser rigs — 2026-12-24
+
+Four more Playwright browser wrappers have pinned Rust/CDP counterparts; the
+original `.mjs` files stay as the reviewed source of truth.
+
+- `bentoo test-slides-menus-ia-browser [--json]`
+  (`scripts/test-slides-menus-ia-browser.mjs`, pin
+  `43badc29ab7e5842e0a85907f2e4fc99af572a68afa297a7c5683d50390ede42`):
+  real menu clicks, `Ctrl+,` and `Ctrl+K` shortcuts, locale seeds and viewport
+  geometry probes. All 66 assertions passed: Save ▾ and File ▸ hold exactly
+  their documented commands, Print stays visible with its `CtrlP` hint,
+  Preferences survives reopening, About has no settings, ⌘K finds every moved
+  command, all 6 locale × width combinations fit, and no top-bar control
+  overlaps at 1280/768/390.
+- `bentoo test-slides-export-section-browser [--json]`
+  (`scripts/test-slides-export-section-browser.mjs`, pin
+  `989096cfba72eb99cf370539268d18554a5fb7960f815f5d27a970bc81169fee`):
+  real export-button clicks with the shell's `downloadBlob` anchor click
+  observed in-page (the blob handed to `<a download>` and its filename are
+  captured so Chrome's automatic-download limiter cannot drop a verification
+  download). All 19 assertions passed: PNG 2× and element PNG 1× geometry and
+  corner pixel, SVG `viewBox`, blend keyword sanitization, rotated 142px cover
+  box, Copy as JSON clipboard payload, fixed row geometry, disabled SVG scale,
+  scroll preservation, frames/multi-selection paint order, contrast grading
+  only where painted, and no page errors.
+- `bentoo test-slides-layer-groups-browser [--json]`
+  (`scripts/test-slides-layer-groups-browser.mjs`, pin
+  `1008530817c4d490264015344703e5ed5aa00d4bf9ce9cced7855859649a3a13`):
+  real clicks, Shift-clicks, double-click and context-menu interactions on
+  Layers rows. All 42 assertions passed: gather/undo/redo, group rows,
+  fold/unfold, interleaved old groups, rename via field/Enter/Escape/menu and
+  empty-name fallback, focus and rebuild handling, folded-group Rename, and
+  Shift-click entering/leaving a group.
+- `bentoo test-slides-speaker-layout-browser [--json]`
+  (`scripts/test-slides-speaker-layout-browser.mjs`, pin
+  `f0838ce0ba7ae12132d18251336e4943569608a4aa38e928aa6594f299166dc7`):
+  real speaker popup attachment, pointer-captured splitter drags, keyboard
+  splitter resizing, View checkboxes and viewport bounds across two deck sizes.
+  All 57 assertions passed: notes area grew on both mouse drags, keyboard
+  resize and presenter shortcuts still worked with a focused splitter, hiding
+  Next/current/rail and notes reclaimed space, Space toggled a checkbox without
+  navigating, proportions survived restore and restart, the document stayed
+  byte-identical, and no splitter key leaked into presentation navigation.
+
+No shared CDP driver change was needed for this batch. Strict binary Clippy,
+the release build, changed-file rustfmt (edition 2021), `git diff --check`, the
+focused `native_` (145) and `node_audit::tests` (6) suites, the full CLI suite
+(717 passed, 0 failed with the known Windows symlink-host and concurrency
+flake exclusions), and the four real Chrome rigs (66/19/42/57) passed.
+`node-audit --json` lists 412 native equivalents with `complete: false`, 831
+legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
+zero unreviewed entry declarations and 21 declared-native declarations.
+`node-audit --strict` still exits 1; no release proof was issued.
+No GitHub workflow, release, signing key or publication was touched.
