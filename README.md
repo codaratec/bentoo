@@ -261,7 +261,10 @@ styling by `bentoo test-dash-fields-browser`, Rust pagination fidelity by
 `bentoo test-dash-panel-context-browser`, inspector scrub arithmetic by
 `bentoo test-slides-inspector-scrub-browser`, stacked-element picking by
 `bentoo test-slides-pick-layer-browser`, and Rust formula typesetting by
-`bentoo test-type-rust-math-browser`. The bento/type
+`bentoo test-type-rust-math-browser`, spaces field styling by
+`bentoo test-spaces-fields-browser`, slides inspector colour/section/scrub
+behaviour by `bentoo test-slides-inspector-fixes-browser`, and slides paint
+layers and morph by `bentoo test-slides-morph-render-browser`. The bento/type
 inline boot and field wiring are covered by `bentoo test-type-boot-browser`,
 find opening by `bentoo test-type-find-browser`, and literal-text refusal
 messages by `bentoo test-type-cantopen-browser`.

@@ -105,6 +105,7 @@ mod slides_hover_steady;
 mod slides_hud;
 mod slides_image_style;
 mod slides_import_link;
+mod slides_inspector_fixes;
 mod slides_inspector_scrub;
 mod slides_inspector_tabs;
 mod slides_laser_release;
@@ -115,6 +116,7 @@ mod slides_math_morph;
 mod slides_measure;
 mod slides_menus_ia;
 mod slides_minimal_doc;
+mod slides_morph_render;
 mod slides_paste_position;
 mod slides_paste_spaces;
 mod slides_people_keyproof;
@@ -151,6 +153,7 @@ mod slides_typewriter;
 mod slides_ui_fixes;
 mod source_file_tests;
 mod spaces_encrypted;
+mod spaces_fields;
 mod spaces_rust_calc;
 mod spaces_rust_query;
 mod static_serve;
@@ -542,6 +545,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-slides-inspector-scrub-browser [--json]\n",
             "bentoo test-slides-pick-layer-browser [--json]\n",
             "bentoo test-type-rust-math-browser [--json]\n",
+            "bentoo test-spaces-fields-browser [--json]\n",
+            "bentoo test-slides-inspector-fixes-browser [--json]\n",
+            "bentoo test-slides-morph-render-browser [--json]\n",
             "bentoo test-type-boot-browser [--json]\n",
             "bentoo test-type-find-browser [--json]\n",
             "bentoo ci-catalog [--check] [--json] [--out PATH]\n",
@@ -896,6 +902,15 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if type_rust_math::handles(&args[0]) {
         return type_rust_math::run(&args, &default_root()?);
+    }
+    if spaces_fields::handles(&args[0]) {
+        return spaces_fields::run(&args, &default_root()?);
+    }
+    if slides_inspector_fixes::handles(&args[0]) {
+        return slides_inspector_fixes::run(&args, &default_root()?);
+    }
+    if slides_morph_render::handles(&args[0]) {
+        return slides_morph_render::run(&args, &default_root()?);
     }
     if slides_table_radius::handles(&args[0]) {
         return slides_table_radius::run(&args, &default_root()?);

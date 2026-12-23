@@ -4230,3 +4230,41 @@ Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
 614 historical rigs, zero unreviewed entry declarations and 21 declared-native
 entry declarations. `node-audit --strict` still exits 1; no release proof was
 issued. No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed spaces-fields, slides-inspector-fixes and slides-morph-render browser rigs — 2026-12-24
+
+Three more Playwright browser wrappers have pinned Rust/CDP counterparts; the
+original `.mjs` files remain the reviewed source of truth.
+
+- `bentoo test-spaces-fields-browser [--json]`
+  (`scripts/test-spaces-fields-browser.mjs`, pin
+  `7ff306636622c109995bd7056b7ed0b1aabaef677a91e6cf46ccf508a7202902`):
+  every visible field across 22 spaces surfaces in light, dark and OS-dark
+  theme, including the encrypted password gate and planted browser-dressed
+  field. All 109 assertions passed: 1px solid `--line` borders, `--field` fill,
+  6px radius, 26px height, six focused selector kinds showing the amber ring,
+  named theme colours and no page errors.
+- `bentoo test-slides-inspector-fixes-browser [--json]`
+  (`scripts/test-slides-inspector-fixes-browser.mjs`, pin
+  `6a68982ea1700fb4a6d5876b89649661a2f29941bd71289bfff0c5e95b003ecb`):
+  pointer-lock refusal and real mouse/keyboard input. All 44 assertions passed:
+  theme-linked alpha survives a theme edit, optional sections open on `+`,
+  arrows/lines/open paths paint from the right colour, one undo per typed
+  colour, pointercancel closes the edit burst, accessible names and arrow-key
+  navigation, and RTL/dark/contrast CSS rulings.
+- `bentoo test-slides-morph-render-browser [--json]`
+  (`scripts/test-slides-morph-render-browser.mjs`, pin
+  `177b52831f3236685e1f2b8d1671b0ca5784f2c870182854cedd65e6c01ee34b`):
+  SVG paint layers, manual-clock show tweens, editor preview scrubber and
+  paint-layer drag reordering via CDP drag-data dispatch. All 27 assertions
+  passed: `userSpaceOnUse` gradients, stroke stacks and arrow tips, travelling
+  clip and gradient-stop tweens, preview parity, blend/dash rows, grip drag
+  reordering with single-step undo, and gradient-popover conversion.
+
+Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
+`git diff --check`, the full CLI suite, and the three real Chrome rigs
+(109/44/27) passed. `node-audit --json` lists 442 native equivalents with
+`complete: false`, 831 legacy command lines, 107 JavaScript/unreviewed actions,
+614 historical rigs, zero unreviewed entry declarations and 21 declared-native
+entry declarations. `node-audit --strict` still exits 1; no release proof was
+issued. No GitHub workflow, release, signing key or publication was touched.
