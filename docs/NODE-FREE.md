@@ -3311,3 +3311,69 @@ lists 378 native equivalents with `complete: false`, 831 legacy command lines,
 declarations and 21 declared-native declarations. `node-audit --strict` still
 exits 1; no release proof was issued. No GitHub workflow, release, signing key
 or publication was touched.
+
+## Reviewed slides font-lifecycle, scrub and import-link browser rigs — 2026-12-23
+
+A second batch of three packaged slides browser rigs was ported together, with
+their complete originals unchanged and pinned:
+
+- `bentoo test-slides-font-lifecycle-browser [--json]`
+  (`scripts/test-slides-font-lifecycle-browser.mjs`, pin
+  `6f13afda11db5b408b8acec1d301880715cbedcae7be42a4623acfecd3974a2e`): pins
+  both `scripts/gallery-fonts/SpaceMono-{400,700}-latin.woff2` fixtures as well
+  and encodes them in Rust. Replace from JSON drives font install, removal,
+  undo/redo and byte replacement on the same asset key; `document.fonts.load`
+  and a `MutationObserver` on `#bento-fonts` prove the face loads and unrelated
+  title edits cause zero stylesheet writes. All 10 assertions passed, no page
+  errors.
+- `bentoo test-slides-scrub-browser [--json]`
+  (`scripts/test-slides-scrub-browser.mjs`, pin
+  `b9a5c4c304dedc37e551e95e3fb1a92028e7f9f45840dbe3115fd2b321c32a8d`):
+  refuses pointer lock as the original's helper does, then sends stepped mouse
+  drags with Shift/Ctrl modifiers, mid-drag DOM/model reads, and typing keys.
+  Two CDP/shell details mattered: Chrome clamps `Input.dispatchMouseEvent`
+  coordinates to the 1440px viewport, so the opacity overshoot uses the
+  viewport edge (enough to hold past 100) and reverses 40px inside it; and the
+  editor's hint system temporarily borrows a control's `title` onto
+  `data-hint` while hovered, so the opacity field is found by its stable
+  `input[aria-label="Opacity"]` instead of `.ed-mini[title="Opacity"]` in the
+  pinned original. All 18 assertions passed: live 1-unit-per-2px drag with the
+  same label node, one undo step, Shift ×10, click-to-type, `pt` and `%` chip
+  scrubs, mid-drag 0–100 and ≥1 clamps with instant reversal, and no page
+  errors.
+- `bentoo test-slides-import-link-browser [--json]`
+  (`scripts/test-slides-import-link-browser.mjs`, pin
+  `a93a5b80e8b86c961fdd77b1d04d14ace34e54970bbe132e713dfd13711c1f0d`):
+  records `window.open` arguments (URL, `_blank`, `noopener,noreferrer`) in the
+  page and audits `Fetch.requestPaused` to prove no request leaves the rig.
+  All 16 assertions passed: one-line File-menu entries in order, tooltips
+  naming bento.page/a new tab/the internet and that the deck is not uploaded,
+  exact converter URLs with no opener, unchanged location, closed menu, and
+  German labels.
+
+Playwright is not installed in this environment, so no original Node trace was
+available; the originals are admitted as pinned evidence and all assertions
+were reproduced in real Chrome. No Node host or Playwright module is loaded.
+
+The full CLI suite passed with six skips: four known concurrency flakes
+(`native_dev_http_routes_host_and_generation_bytes_are_bounded`,
+`a_link_inside_a_previously_valid_package_is_also_refused`,
+`cache_rederives_trust_from_archive_and_ignores_forged_marker`,
+`site_prepare_complete_local_tree_host_files_and_input_git_are_retained`) plus
+two Windows symlink-host tests
+(`actual_source_script_and_action_directory_links_stay_rejected` and
+`home_release_containment_follows_real_alias_identity_and_refuses_dangling`)
+confirmed to fail identically on clean baseline `2b403a08` in this environment.
+Two further load-dependent flakes
+(`check_runner::tests::real_native_child_exit_output_skip_timeout_and_cancellation_are_observed`
+and `deps::tests::readonly_admission_never_installs_repairs_or_removes_package_bytes`
+in `--test native_file_ops`) passed when rerun individually. Main unit suite:
+705 passed, 0 failed, 83 ignored, 6 filtered out; all 20 test binaries reported
+`ok` on the individual rerun. Strict binary Clippy, the release build,
+new-module rustfmt (edition 2021, matching `Cargo.toml`) and `git diff --check`
+passed; the focused pin tests and all `node_audit` unit tests passed.
+`node-audit --json` lists 381 native equivalents with `complete: false`, 831
+legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
+zero unreviewed entry declarations and 21 declared-native declarations.
+`node-audit --strict` still exits 1; no release proof was issued. No GitHub
+workflow, release, signing key or publication was touched.

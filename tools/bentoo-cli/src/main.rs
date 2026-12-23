@@ -87,6 +87,9 @@ mod slides_topbar_stable;
 mod slides_table_nostyle;
 mod slides_sidebar_click;
 mod slides_preview_tiers;
+mod slides_font_lifecycle;
+mod slides_scrub;
+mod slides_import_link;
 mod slides_stacks;
 mod slides_steady_chrome;
 mod slides_table_radius;
@@ -419,6 +422,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-slides-table-nostyle-browser [--json]\n",
             "bentoo test-slides-sidebar-click-browser [--json]\n",
             "bentoo test-slides-preview-tiers-browser [--json]\n",
+            "bentoo test-slides-font-lifecycle-browser [--json]\n",
+            "bentoo test-slides-scrub-browser [--json]\n",
+            "bentoo test-slides-import-link-browser [--json]\n",
             "bentoo test-slides-table-radius-browser [--json]\n",
             "bentoo test-slides-sidebar-drop-end-browser [--json]\n",
             "bentoo test-slides-stacks-browser [--json]\n",
@@ -595,6 +601,15 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if slides_preview_tiers::handles(&args[0]) {
         return slides_preview_tiers::run(&args, &default_root()?);
+    }
+    if slides_font_lifecycle::handles(&args[0]) {
+        return slides_font_lifecycle::run(&args, &default_root()?);
+    }
+    if slides_scrub::handles(&args[0]) {
+        return slides_scrub::run(&args, &default_root()?);
+    }
+    if slides_import_link::handles(&args[0]) {
+        return slides_import_link::run(&args, &default_root()?);
     }
     if slides_table_radius::handles(&args[0]) {
         return slides_table_radius::run(&args, &default_root()?);
