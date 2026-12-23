@@ -3687,3 +3687,57 @@ JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
 declarations and 21 declared-native declarations. `node-audit --strict` still
 exits 1; no release proof was issued. No GitHub workflow, release, signing key
 or publication was touched.
+
+## Reviewed slides lock, hud, typewriter and frame-drop browser rigs — 2026-12-23
+
+- `bentoo test-slides-lock-browser [--json]`
+  (`scripts/test-slides-lock-browser.mjs`, pin
+  `0851bfc1f3f52452760c1b950020ee202b5964126a31f6523116c4d3a916f757`):
+  trusted mouse marquee with modifier-key hold events, real Alt-click, Layers
+  row pads and clipboard/IndexedDB reads. All 27 assertions passed: the
+  unlocked-backdrop marquee control swallowed the two items above it, locking
+  the backdrop let the same marquee select exactly those two while a plain
+  click selected nothing, Layers and Alt-click still reached a locked element
+  with no Moveable handles, ⌘/Ctrl+L was preventDefault-ed only with a
+  selection, and Delete/Backspace/panel Delete left locked items alone while
+  mixed selections removed only the unlocked element.
+- `bentoo test-slides-hud-browser [--json]`
+  (`scripts/test-slides-hud-browser.mjs`, pin
+  `a9a712526f5b40cb594295e81cd90d1a608fc07cf2cb28a788ed2cd0a7ec8240`):
+  real modifier keyboard/mouse events, bounding-rect probes, morph preview
+  scrubbing and Layers padlock/eye clicks. All 32 assertions passed: the
+  modifier hint line appeared only over the canvas with Alt/Shift/Ctrl held,
+  the transform pill tracked the drag and disappeared on release, the ↔ badge
+  and dashed morph ghost/preview scrub moved the element without changing the
+  document, and one undo stepped back each padlock and eye toggle.
+- `bentoo test-slides-typewriter-browser [--json]`
+  (`scripts/test-slides-typewriter-browser.mjs`, pin
+  `5e8f1f2cc01ddf4b53765cd4e46b7d22cf9111cb58304706485a73c86bafea1c`):
+  spliced `#bento-doc` deck carrying `fx.typeWriter` and
+  `present.typeWriterSeconds: 0.08`, driven on `window.bento.anim`'s manual
+  clock with F5/Arrow/M keys. All 14 assertions passed: the gate kept both
+  fields, the editor showed identical token IDs with no empty spans and no
+  cursor, carried tokens appeared at once while only new text typed in a
+  character at a time with one cursor, M settled mid-run instantly, and the
+  long-snippet cap and slide exit both left the text whole.
+- `bentoo test-slides-frame-drop-browser [--json]`
+  (`scripts/test-slides-frame-drop-browser.mjs`, pin
+  `905c2aaa231269a442a4c584a1c3dee48a6ba1c24d57b4ed809ca737148baa73`):
+  a shared-`DataTransfer` page-internal `DragEvent` sequence for HTML5 Layers
+  rows (trusted CDP drags did not populate `layers.ts`'s `dragId` in headless
+  Chrome) plus real mouse and modifier drags on the canvas. All 16 assertions
+  passed: the middle of a frame row dropped inside and auto-laid-out with one
+  undo, top/bottom edges reordered instead, a frame never entered its own
+  child, dragging a child past the frame edge released it, the canvas showed
+  the frame outline and slot bar on drop, Ctrl moved across without dropping,
+  and locked frames refused drops from both Layers and canvas.
+
+No shared CDP driver change was needed for this batch. Strict binary Clippy,
+the release build, new-module rustfmt (edition 2021), `git diff --check`, the
+focused `native_` tests (145 passed), `node_audit::tests` (6 passed) and the
+four real Chrome rigs (27/32/14/16) passed. `node-audit --json` lists 404
+native equivalents with `complete: false`, 831 legacy command lines, 107
+JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native declarations. `node-audit --strict` still
+exits 1; no release proof was issued. No GitHub workflow, release, signing key
+or publication was touched.

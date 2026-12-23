@@ -80,14 +80,17 @@ mod slides_figma_paint;
 mod slides_fmtbar_indent;
 mod slides_font_lifecycle;
 mod slides_font_weight;
+mod slides_frame_drop;
 mod slides_ghost_cut;
 mod slides_handles;
 mod slides_help_sheet;
 mod slides_hints;
 mod slides_hover_steady;
+mod slides_hud;
 mod slides_import_link;
 mod slides_inspector_tabs;
 mod slides_laser_release;
+mod slides_lock;
 mod slides_math_morph;
 mod slides_measure;
 mod slides_minimal_doc;
@@ -119,6 +122,7 @@ mod slides_table_radius;
 mod slides_topbar;
 mod slides_topbar_stable;
 mod slides_typed_list;
+mod slides_typewriter;
 mod source_file_tests;
 mod static_serve;
 mod sweep_bisect_plan;
@@ -701,6 +705,18 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if slides_encrypted_open::handles(&args[0]) {
         return slides_encrypted_open::run(&args, &default_root()?);
+    }
+    if slides_lock::handles(&args[0]) {
+        return slides_lock::run(&args, &default_root()?);
+    }
+    if slides_hud::handles(&args[0]) {
+        return slides_hud::run(&args, &default_root()?);
+    }
+    if slides_typewriter::handles(&args[0]) {
+        return slides_typewriter::run(&args, &default_root()?);
+    }
+    if slides_frame_drop::handles(&args[0]) {
+        return slides_frame_drop::run(&args, &default_root()?);
     }
     if slides_table_radius::handles(&args[0]) {
         return slides_table_radius::run(&args, &default_root()?);
