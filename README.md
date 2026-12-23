@@ -186,7 +186,8 @@ marquee by `bentoo test-slides-select-tool-browser`, Figma-style paint rows by
 `bentoo test-slides-paste-position-browser`, inspector information architecture
 by `bentoo test-slides-inspector-tabs-browser`, multi-thumbnail slide copy by
 `bentoo test-slides-copy-slides-browser`, Shift-selection and touch tap by
-`bentoo test-slides-shift-select-browser`, and code-run end-of-line typing
+`bentoo test-slides-shift-select-browser`, under-specified document boot by
+`bentoo test-slides-minimal-doc-browser`, and code-run end-of-line typing
 by `bentoo test-slides-code-run-exit-browser`,
 empty inspector sections by `bentoo test-slides-empty-fold-browser`,
 formatting-bar list indentation by `bentoo test-slides-fmtbar-indent-browser`,

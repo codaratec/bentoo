@@ -3080,3 +3080,47 @@ lists 371 native equivalents with `complete: false`, 831 legacy command lines,
 declarations and 21 declared-native declarations. `node-audit --strict` still
 exits 1; no release proof was issued. No GitHub workflow, release, signing key
 or publication was touched.
+
+## Reviewed slides minimal-doc browser rig — 2026-12-23
+
+`bentoo test-slides-minimal-doc-browser [--json]` now splices and boots
+under-specified documents in the packaged slides shell through Rust/CDP. The
+complete original `scripts/test-slides-minimal-doc-browser.mjs` is unchanged and
+pinned at
+`37740a86c3012bc18e9fb8da55d8793aa9342d634688e417863923fe843245b3`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver reads the packaged shell once, locates the `#bento-doc` block
+by its exact opening and `concat!("</scr", "ipt>")` closing tags, and writes
+temporary `.bento.html` files into a pid-scoped temp directory that is removed
+on exit. Each document JSON escapes `<` as `\u003c` so no literal closing tag
+can enter the block; the empty payload leaves the starter deck intact. Each case
+opens one CDP page with HTTP(S) blocked, polls the original 8-second boot
+condition (`window.bento.doc`, `.ed-topbar`, no `#bento-splash`), reads the
+resulting document, collects `Runtime.exceptionThrown` and closes the page. All
+20 assertions passed: 12 under-specified and malformed documents boot without
+page errors, given title/accent/background survive while missing theme keys and
+size are filled, unknown document/theme/slide keys and an unknown element type
+plus property survive a forward-compatible document, and the starter deck boots
+with 19 slides.
+
+The full CLI suite passed with six skips: four known concurrency flakes
+(`native_dev_http_routes_host_and_generation_bytes_are_bounded`,
+`a_link_inside_a_previously_valid_package_is_also_refused`,
+`cache_rederives_trust_from_archive_and_ignores_forged_marker`,
+`site_prepare_complete_local_tree_host_files_and_input_git_are_retained`) all
+passed when rerun individually, plus two Windows symlink-host tests
+(`actual_source_script_and_action_directory_links_stay_rejected` and
+`home_release_containment_follows_real_alias_identity_and_refuses_dangling`)
+confirmed to fail identically on clean baseline `2b403a08` in this environment.
+Main unit suite: 696 passed, 0 failed, 83 ignored, 6 filtered out; all 20 test
+binaries reported `ok`. Strict binary Clippy, the release build, new-module
+rustfmt (edition 2021, matching `Cargo.toml`) and `git diff --check` passed; the
+focused pin test and all six `node_audit` unit tests passed. `node-audit --json`
+lists 372 native equivalents with `complete: false`, 831 legacy command lines,
+107 JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native declarations. `node-audit --strict` still
+exits 1; no release proof was issued. No GitHub workflow, release, signing key
+or publication was touched.
