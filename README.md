@@ -226,8 +226,12 @@ steady chrome by `bentoo test-slides-steady-chrome-browser`, typed lists by
 `bentoo test-slides-typed-list-browser`, element locking by
 `bentoo test-slides-lock-browser`, the canvas HUD and Layers indicators by
 `bentoo test-slides-hud-browser`, the code typewriter by
-`bentoo test-slides-typewriter-browser`, and auto-layout frame drops by
-`bentoo test-slides-frame-drop-browser`. The bento/type
+`bentoo test-slides-typewriter-browser`, auto-layout frame drops by
+`bentoo test-slides-frame-drop-browser`, saved document layout and restore
+gating by `bentoo test-slides-doc-layout-browser`, sealed window titles by
+`bentoo test-slides-sealed-title-browser`, auto-layout frames by
+`bentoo test-slides-frames-browser`, and render-review fixes by
+`bentoo test-slides-render-fixes-browser`. The bento/type
 inline boot and field wiring are covered by `bentoo test-type-boot-browser`,
 and find opening by `bentoo test-type-find-browser`.
 

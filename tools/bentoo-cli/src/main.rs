@@ -73,6 +73,7 @@ mod slides_command_palette;
 mod slides_connectors;
 mod slides_copy;
 mod slides_copy_slides;
+mod slides_doc_layout;
 mod slides_drag_copy;
 mod slides_empty_fold;
 mod slides_encrypted_open;
@@ -81,6 +82,7 @@ mod slides_fmtbar_indent;
 mod slides_font_lifecycle;
 mod slides_font_weight;
 mod slides_frame_drop;
+mod slides_frames;
 mod slides_ghost_cut;
 mod slides_handles;
 mod slides_help_sheet;
@@ -100,11 +102,13 @@ mod slides_people_keyproof;
 mod slides_press_handoff;
 mod slides_preview_tiers;
 mod slides_recovery_off;
+mod slides_render_fixes;
 mod slides_reveal_preview;
 mod slides_save_copy;
 mod slides_save_recovery;
 mod slides_scrub;
 mod slides_scrub_coverage;
+mod slides_sealed_title;
 mod slides_segmented;
 mod slides_select_tool;
 mod slides_share_pop_phone;
@@ -468,6 +472,14 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-slides-share-pop-phone-browser [--json]\n",
             "bentoo test-slides-speaker-links-browser [--json]\n",
             "bentoo test-slides-encrypted-open-browser [--json]\n",
+            "bentoo test-slides-lock-browser [--json]\n",
+            "bentoo test-slides-hud-browser [--json]\n",
+            "bentoo test-slides-typewriter-browser [--json]\n",
+            "bentoo test-slides-frame-drop-browser [--json]\n",
+            "bentoo test-slides-doc-layout-browser [--json]\n",
+            "bentoo test-slides-sealed-title-browser [--json]\n",
+            "bentoo test-slides-frames-browser [--json]\n",
+            "bentoo test-slides-render-fixes-browser [--json]\n",
             "bentoo test-type-boot-browser [--json]\n",
             "bentoo test-type-find-browser [--json]\n",
             "bentoo ci-catalog [--check] [--json] [--out PATH]\n",
@@ -717,6 +729,18 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if slides_frame_drop::handles(&args[0]) {
         return slides_frame_drop::run(&args, &default_root()?);
+    }
+    if slides_doc_layout::handles(&args[0]) {
+        return slides_doc_layout::run(&args, &default_root()?);
+    }
+    if slides_sealed_title::handles(&args[0]) {
+        return slides_sealed_title::run(&args, &default_root()?);
+    }
+    if slides_frames::handles(&args[0]) {
+        return slides_frames::run(&args, &default_root()?);
+    }
+    if slides_render_fixes::handles(&args[0]) {
+        return slides_render_fixes::run(&args, &default_root()?);
     }
     if slides_table_radius::handles(&args[0]) {
         return slides_table_radius::run(&args, &default_root()?);

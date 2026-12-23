@@ -3741,3 +3741,56 @@ JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
 declarations and 21 declared-native declarations. `node-audit --strict` still
 exits 1; no release proof was issued. No GitHub workflow, release, signing key
 or publication was touched.
+
+## Reviewed slides doc-layout, sealed-title, frames and render-fixes browser rigs — 2026-12-23
+
+- `bentoo test-slides-doc-layout-browser [--json]`
+  (`scripts/test-slides-doc-layout-browser.mjs`, pin
+  `c5df7b3eae9032b57686ea95b9940517eab206dd25eef22d721f3a5d09c9ce63`):
+  checks the one-line plus `assets`-last save layout, hostile `</script>` and
+  `<!--` escaping in an asset value, reopening an old-layout deck without a
+  phantom Restore banner, and the release conformance gate through native
+  `shell_gate::gate_file`. All 18 assertions passed with a private download
+  directory and explicit `Page.close` on each tab (a tab left open kept the
+  unsaved live title and hid the control's Restore banner).
+- `bentoo test-slides-sealed-title-browser [--json]`
+  (`scripts/test-slides-sealed-title-browser.mjs`, pin
+  `ce49afea4ab640eb35b27ce87e3670c2a1e55d348f4f7c0ad77ae7799cb3d9e3`):
+  real password dialog, MutationObserver title capture at the "Encrypted —
+  remember" toast, speaker popup attachment and encrypted-deck reopen. All 15
+  assertions passed: the unencrypted control showed the marker in both titles,
+  adding a password made them neutral before the save and kept them neutral
+  through the save, reopen speaker and rename, removing it brought the marker
+  back, and no page errors occurred. The identity-sealed section is conditional
+  on `build:sealtest`, whose shell is not present in this checkout, matching
+  the original rig's skip.
+- `bentoo test-slides-frames-browser [--json]`
+  (`scripts/test-slides-frames-browser.mjs`, pin
+  `e77830cf53bbd0850c6a30139894aba1b8f1963fcd1eeffb01481d960e0cbc3b`):
+  real Shift-click selection and ⇧A, real mouse marquee and live frame drag,
+  inspector Gap input/Enter and model reads. All 31 assertions passed: the
+  frame was inserted behind the selection with its observed 140 gap and six
+  layout bands, moving and re-gapping carried the children, clip frames clipped
+  overflow, deleting the frame deleted its contents with one undo restoring the
+  slide exactly, and marquee + ⇧A grouped nine loose elements into three
+  column card frames inside one row.
+- `bentoo test-slides-render-fixes-browser [--json]`
+  (`scripts/test-slides-render-fixes-browser.mjs`, pin
+  `e93d2ca16e854106145b0f55a347d5969b3376da296aa5646203d9e738afd30c`):
+  manual animation clock and page-internal show DOM probes for morph paint,
+  mirrored charts and cropped pictures, clipped SVG export and `alt` roles.
+  All 19 assertions passed: marching ants touched the drawn stroke, not the
+  mask rect; polygon fill, stroke width, fill layers and radial centre tweened
+  mid-morph; radial → linear crossfaded from a radial copy that vanished at
+  rest; mirrors survived live show, morph and restored snapshots; clipped
+  children exported clipped; hidden selections could not export; and `alt`
+  applied to shapes, never tables.
+
+No shared CDP driver change was needed for this batch. Strict binary Clippy,
+the release build, new-module rustfmt (edition 2021), `git diff --check`, the
+focused `native_` and `node_audit::tests` suites, and the four real Chrome rigs
+(18/15/31/19) passed. `node-audit --json` lists 408 native equivalents with
+`complete: false`, 831 legacy command lines, 107 JavaScript/unreviewed actions,
+614 historical rigs, zero unreviewed entry declarations and 21 declared-native
+declarations. `node-audit --strict` still exits 1; no release proof was issued.
+No GitHub workflow, release, signing key or publication was touched.
