@@ -190,7 +190,10 @@ by `bentoo test-slides-inspector-tabs-browser`, multi-thumbnail slide copy by
 `bentoo test-slides-minimal-doc-browser`, line-start caret visibility by
 `bentoo test-slides-caret-ring-browser`, shortcuts-dialog search and focus by
 `bentoo test-slides-shortcuts-ui-browser`, topbar stability by
-`bentoo test-slides-topbar-stable-browser`, and code-run end-of-line typing
+`bentoo test-slides-topbar-stable-browser`, table style recovery by
+`bentoo test-slides-table-nostyle-browser`, sidebar click stability by
+`bentoo test-slides-sidebar-click-browser`, saved preview tiers by
+`bentoo test-slides-preview-tiers-browser`, and code-run end-of-line typing
 by `bentoo test-slides-code-run-exit-browser`,
 empty inspector sections by `bentoo test-slides-empty-fold-browser`,
 formatting-bar list indentation by `bentoo test-slides-fmtbar-indent-browser`,

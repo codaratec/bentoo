@@ -3249,3 +3249,65 @@ lists 375 native equivalents with `complete: false`, 831 legacy command lines,
 declarations and 21 declared-native declarations. `node-audit --strict` still
 exits 1; no release proof was issued. No GitHub workflow, release, signing key
 or publication was touched.
+
+## Reviewed slides table-nostyle, sidebar-click and preview-tiers browser rigs — 2026-12-23
+
+Three packaged slides browser rigs were ported together in one batch, with
+their complete originals unchanged and pinned:
+
+- `bentoo test-slides-table-nostyle-browser [--json]`
+  (`scripts/test-slides-table-nostyle-browser.mjs`, pin
+  `4faa3d2cbe7ceedc92baab54bcc33904df3b27b080c618c0faa54ebf7dc6b030`):
+  splices each FULL document into a temporary `.bento.html` via `#bento-doc`
+  and drives file boot, `window.bento.loadDoc` and the File ▸ Replace from JSON
+  dialog. Accepted dialogs (`Page::set_accept_dialogs`), blocked HTTP(S), real
+  table/menu clicks and a page-local textarea `input` event replace Playwright.
+  One detail mattered: the original's `GIVEN` is the style object itself, so it
+  must be passed as `{ style: GIVEN }` when booting the control deck, otherwise
+  the control silently tests the same missing-style path. All 22 assertions
+  passed: missing/null/string style filled on all three load paths, table panel
+  shown and selected, and a given style kept byte-for-byte.
+- `bentoo test-slides-sidebar-click-browser [--json]`
+  (`scripts/test-slides-sidebar-click-browser.mjs`, pin
+  `d1b4014f9c8b523d021ac4794f3dd7b0db93b3ad5fc26b926fcfb4ae2192fb0f`):
+  splices the 18-slide deck with hidden and nested state slides, seeds
+  `bento-slideshow-started`, reads thumb/sidebar geometry and
+  `elementFromPoint`, and sends trusted mouse clicks plus Escape/PageDown.
+  All 9 assertions passed: six fully visible thumb targets (plain, parent,
+  state, hidden, with the current slide off-screen above or below) leave the
+  list's scroll position and thumb top untouched with the clicked slide under
+  the pointer, a partly visible thumb may be revealed and still sits under the
+  pointer, keyboard paging reveals the active thumb, and there are no page
+  errors.
+- `bentoo test-slides-preview-tiers-browser [--json]`
+  (`scripts/test-slides-preview-tiers-browser.mjs`, pin
+  `2a35a2b65d73211ca16abbc53579b0f28138012a38d068107d6e0e16e3252e23`):
+  generates the deterministic base64 PNG data URLs in Rust (including three
+  3 MB images for the fast path), splices six temporary files and reads
+  `window.bento.serialize()`'s `[data-bento-preview]` in a DOMParser. All 6
+  assertions passed: hoisting gives one image-data copy for repeated assets,
+  two copies for two distinct assets, the 62/70 KB budget boundary picks tier
+  1 vs tier 2, and the fast path picks tier 2.
+
+Playwright is not installed in this environment, so no original Node trace was
+available; the originals are admitted as pinned evidence and all assertions
+were reproduced in real Chrome. No Node host or Playwright module is loaded.
+
+The full CLI suite passed with six skips: four known concurrency flakes
+(`native_dev_http_routes_host_and_generation_bytes_are_bounded`,
+`a_link_inside_a_previously_valid_package_is_also_refused`,
+`cache_rederives_trust_from_archive_and_ignores_forged_marker`,
+`site_prepare_complete_local_tree_host_files_and_input_git_are_retained`) all
+passed when rerun individually, plus two Windows symlink-host tests
+(`actual_source_script_and_action_directory_links_stay_rejected` and
+`home_release_containment_follows_real_alias_identity_and_refuses_dangling`)
+confirmed to fail identically on clean baseline `2b403a08` in this environment.
+Main unit suite: 702 passed, 0 failed, 83 ignored, 6 filtered out; all 20 test
+binaries reported `ok`. Strict binary Clippy, the release build, new-module
+rustfmt (edition 2021, matching `Cargo.toml`) and `git diff --check` passed; the
+focused pin tests and all `node_audit` unit tests passed. `node-audit --json`
+lists 378 native equivalents with `complete: false`, 831 legacy command lines,
+107 JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native declarations. `node-audit --strict` still
+exits 1; no release proof was issued. No GitHub workflow, release, signing key
+or publication was touched.
