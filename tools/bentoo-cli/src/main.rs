@@ -54,77 +54,81 @@ mod savequeue_browser;
 mod script_tests;
 mod serve;
 mod shell_gate;
-mod slides_audience_gate;
-mod slides_autolink;
-mod slides_backslash;
-mod slides_bullet_indent;
-mod slides_command_palette;
-mod slides_code_run_exit;
-mod slides_drag_copy;
-mod slides_empty_fold;
-mod slides_fmtbar_indent;
-mod slides_hints;
-mod slides_hover_steady;
-mod slides_paste_spaces;
-mod slides_press_handoff;
-mod slides_scrub_coverage;
-mod slides_segmented;
-mod slides_sidebar_drop_end;
-mod slides_handles;
-mod slides_help_sheet;
-mod slides_copy;
-mod slides_laser_release;
-mod slides_select_tool;
-mod slides_figma_paint;
-mod slides_paste_position;
-mod slides_inspector_tabs;
-mod slides_copy_slides;
-mod slides_shift_select;
-mod slides_minimal_doc;
-mod slides_caret_ring;
-mod slides_shortcuts_ui;
-mod slides_topbar_stable;
-mod slides_table_nostyle;
-mod slides_sidebar_click;
-mod slides_preview_tiers;
-mod slides_font_lifecycle;
-mod slides_scrub;
-mod slides_import_link;
-mod slides_connectors;
-mod slides_recovery_off;
-mod slides_font_weight;
-mod slides_save_recovery;
-mod slides_swatch_egress;
-mod slides_reveal_preview;
-mod slides_code_fence;
-mod slides_ghost_cut;
-mod slides_color_popover;
-mod slides_booleans;
-mod slides_topbar;
-mod slides_math_morph;
-mod slides_measure;
-mod slides_save_copy;
-mod slides_svg_export;
-mod slides_stacks;
-mod slides_steady_chrome;
-mod slides_table_radius;
-mod slides_typed_list;
-mod type_boot;
-mod type_find;
-mod static_serve;
 mod signin_serve;
 pub mod signin_signing;
 mod site_host;
 pub mod site_inventory;
 mod site_prepare;
 mod site_verify;
+mod slides_audience_gate;
+mod slides_autolink;
+mod slides_backslash;
+mod slides_booleans;
+mod slides_bullet_indent;
+mod slides_caret_ring;
+mod slides_code_fence;
+mod slides_code_run_exit;
+mod slides_color_popover;
+mod slides_command_palette;
+mod slides_connectors;
+mod slides_copy;
+mod slides_copy_slides;
+mod slides_drag_copy;
+mod slides_empty_fold;
+mod slides_encrypted_open;
+mod slides_figma_paint;
+mod slides_fmtbar_indent;
+mod slides_font_lifecycle;
+mod slides_font_weight;
+mod slides_ghost_cut;
+mod slides_handles;
+mod slides_help_sheet;
+mod slides_hints;
+mod slides_hover_steady;
+mod slides_import_link;
+mod slides_inspector_tabs;
+mod slides_laser_release;
+mod slides_math_morph;
+mod slides_measure;
+mod slides_minimal_doc;
+mod slides_paste_position;
+mod slides_paste_spaces;
+mod slides_people_keyproof;
+mod slides_press_handoff;
+mod slides_preview_tiers;
+mod slides_recovery_off;
+mod slides_reveal_preview;
+mod slides_save_copy;
+mod slides_save_recovery;
+mod slides_scrub;
+mod slides_scrub_coverage;
+mod slides_segmented;
+mod slides_select_tool;
+mod slides_share_pop_phone;
+mod slides_shift_select;
+mod slides_shortcuts_ui;
+mod slides_sidebar_click;
+mod slides_sidebar_drop_end;
+mod slides_speaker_links;
+mod slides_stacks;
+mod slides_steady_chrome;
+mod slides_svg_export;
+mod slides_swatch_egress;
+mod slides_table_nostyle;
+mod slides_table_radius;
+mod slides_topbar;
+mod slides_topbar_stable;
+mod slides_typed_list;
 mod source_file_tests;
+mod static_serve;
 mod sweep_bisect_plan;
 mod sweep_lock_status;
 mod sweep_result_plan;
 mod sweep_since_green_plan;
 mod sweep_status;
 mod sweep_worktree_plan;
+mod type_boot;
+mod type_find;
 mod webext_id;
 mod webext_pack;
 mod worker_dev;
@@ -456,6 +460,10 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-slides-stacks-browser [--json]\n",
             "bentoo test-slides-steady-chrome-browser [--json]\n",
             "bentoo test-slides-typed-list-browser [--json]\n",
+            "bentoo test-slides-people-keyproof-browser [--json]\n",
+            "bentoo test-slides-share-pop-phone-browser [--json]\n",
+            "bentoo test-slides-speaker-links-browser [--json]\n",
+            "bentoo test-slides-encrypted-open-browser [--json]\n",
             "bentoo test-type-boot-browser [--json]\n",
             "bentoo test-type-find-browser [--json]\n",
             "bentoo ci-catalog [--check] [--json] [--out PATH]\n",
@@ -681,6 +689,18 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if slides_svg_export::handles(&args[0]) {
         return slides_svg_export::run(&args, &default_root()?);
+    }
+    if slides_speaker_links::handles(&args[0]) {
+        return slides_speaker_links::run(&args, &default_root()?);
+    }
+    if slides_people_keyproof::handles(&args[0]) {
+        return slides_people_keyproof::run(&args, &default_root()?);
+    }
+    if slides_share_pop_phone::handles(&args[0]) {
+        return slides_share_pop_phone::run(&args, &default_root()?);
+    }
+    if slides_encrypted_open::handles(&args[0]) {
+        return slides_encrypted_open::run(&args, &default_root()?);
     }
     if slides_table_radius::handles(&args[0]) {
         return slides_table_radius::run(&args, &default_root()?);

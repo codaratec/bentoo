@@ -3631,3 +3631,59 @@ legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
 zero unreviewed entry declarations and 21 declared-native declarations.
 `node-audit --strict` still exits 1; no release proof was issued. No GitHub
 workflow, release, signing key or publication was touched.
+
+## Reviewed slides people-keyproof, share-pop-phone, speaker-links and encrypted-open browser rigs — 2026-12-23
+
+A seventh batch of four packaged slides browser rigs was ported together, with
+their complete originals unchanged and pinned:
+
+- `bentoo test-slides-people-keyproof-browser [--json]`
+  (`scripts/test-slides-people-keyproof-browser.mjs`, pin
+  `c3cd0ddeed6c7c43d1e05f736ba366ae21c8f526bc9c717844bc6238d96414e9`):
+  offline Fetch failures, same-machine `BroadcastChannel` presence frames and
+  WebCrypto P-256 key proofs. All 9 assertions passed: the fresh deck was a v2
+  owner copy, the proven peer read "Key-verified identity" with a remove
+  control, the unproven peer naming the same key read "Claimed key" with no
+  remove control and a "Reset access…" hint, and a legacy room showed no key
+  wording or per-key remove, with no page errors.
+- `bentoo test-slides-share-pop-phone-browser [--json]`
+  (`scripts/test-slides-share-pop-phone-browser.mjs`, pin
+  `a221f392db57904b5534c3690fa587644cf7863d1c15228a9d2715bbc5cdb02c`):
+  device metrics and touch overrides, folded menu activation, a 74-character
+  same-machine collaborator, `getBoundingClientRect`/`elementFromPoint` probes
+  and the native blocking WebSocket check. All 14 assertions passed across
+  390px and 320px: the popover opened as a section of ⋯ wholly inside the
+  viewport and at most `100vw - 16px` wide, the long name was cut by its own
+  ellipsis, every share action was on screen and took the tap, and no page
+  errors occurred while 8 WebSocket constructions were blocked offline.
+- `bentoo test-slides-speaker-links-browser [--json]`
+  (`scripts/test-slides-speaker-links-browser.mjs`, pin
+  `496b7dee13368e0a668acbfd06c924fdf49b879e0058d6c4aec2c653c7c0963c`):
+  attaches to the `about:blank` speaker popup through CDP `/json/list`, drives
+  the present menu with trusted mouse clicks, and audits popup and main-page
+  Fetch egress. All 3 assertions passed: the previews held 4 real anchors,
+  clicking every anchor in the previews and grid navigated nowhere and made 0
+  requests, and no page errors occurred.
+- `bentoo test-slides-encrypted-open-browser [--json]`
+  (`scripts/test-slides-encrypted-open-browser.mjs`, pin
+  `ef7c1eadac63c91c58de1066e75f0a7de91a688cc3cccfba0780f8a63ea5fdbd`):
+  creates an encrypted deck through the real password dialog, uses a private
+  download directory isolated from Chrome's own component-updater CRX files,
+  a CORS-enabled Rust Fetch mock for `https://rig.test/shell.html`, strict
+  init-script refusals for the blob-only policy, real Ctrl+S and
+  `updates.build`. All 17 assertions passed: one gate with no failure card,
+  `window.bento` locked stub, inline/blob loader stop, wrong/right password,
+  and both the ⌘S re-save and the self-update re-splice stayed encrypted and
+  reopened to all 19 slides.
+
+Shared CDP driver additions: `Browser::wait_for_popup` and `Page::target_id`
+for popup attachment, and CORS headers on Rust-owned `Fetch.fulfillRequest`
+routes so `file://` pages can fetch mocked update shells. No Node host or
+Playwright module is loaded. Strict binary Clippy, the release build,
+new-module rustfmt (edition 2021), `git diff --check`, the focused pin tests
+and `node-audit` unit tests passed. `node-audit --json` lists 400 native
+equivalents with `complete: false`, 831 legacy command lines, 107
+JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native declarations. `node-audit --strict` still
+exits 1; no release proof was issued. No GitHub workflow, release, signing key
+or publication was touched.

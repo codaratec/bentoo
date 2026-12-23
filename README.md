@@ -211,7 +211,11 @@ listener/observer leak checks by `bentoo test-slides-topbar-browser`,
 math-morph symbol travel by `bentoo test-slides-math-morph-browser`,
 Alt-hover measuring by `bentoo test-slides-measure-browser`, Save a copy and
 recovery banners by `bentoo test-slides-save-copy-browser`, and native SVG
-export by `bentoo test-slides-svg-export-browser`, and
+export by `bentoo test-slides-svg-export-browser`, people-panel key proof by
+`bentoo test-slides-people-keyproof-browser`, the phone-width Share popover by
+`bentoo test-slides-share-pop-phone-browser`, speaker-view link safety by
+`bentoo test-slides-speaker-links-browser`, encrypted-deck open and round-trip
+by `bentoo test-slides-encrypted-open-browser`, and
 code-run end-of-line typing by `bentoo test-slides-code-run-exit-browser`,
 empty inspector sections by `bentoo test-slides-empty-fold-browser`,
 formatting-bar list indentation by `bentoo test-slides-fmtbar-indent-browser`,

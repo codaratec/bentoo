@@ -155,11 +155,17 @@ impl Browser {
         let url = target["webSocketDebuggerUrl"]
             .as_str()
             .ok_or_else(|| invalid("Chrome returned no target WebSocket"))?;
+        let mut page = Self::connect_page(url)?;
+        page.command("Browser.setDownloadBehavior", json!({"behavior":"deny"}))?;
+        page.command("Page.addScriptToEvaluateOnNewDocument",json!({"source":"window.__nativeBlockedWebSockets=[];window.WebSocket=new Proxy(WebSocket,{construct(_target,args){window.__nativeBlockedWebSockets.push(String(args[0]));throw new DOMException('WebSocket blocked by the offline native check','NetworkError')}});"}))?;
+        Ok(page)
+    }
+    fn connect_page(url: &str) -> io::Result<Page> {
         let (socket, _) = tungstenite::connect(url).map_err(invalid)?;
         if let MaybeTlsStream::Plain(stream) = socket.get_ref() {
             stream.set_read_timeout(Some(Duration::from_secs(20)))?;
         }
-        let mut page = Page {
+        Ok(Page {
             socket,
             next_id: 0,
             exceptions: vec![],
@@ -173,10 +179,56 @@ impl Browser {
             events: EventQueue::default(),
             auto_dismiss_dialogs: false,
             accept_dialogs: false,
-        };
-        page.command("Browser.setDownloadBehavior", json!({"behavior":"deny"}))?;
-        page.command("Page.addScriptToEvaluateOnNewDocument",json!({"source":"window.__nativeBlockedWebSockets=[];window.WebSocket=new Proxy(WebSocket,{construct(_target,args){window.__nativeBlockedWebSockets.push(String(args[0]));throw new DOMException('WebSocket blocked by the offline native check','NetworkError')}});"}))?;
-        Ok(page)
+        })
+    }
+    /// Wait for a newly opened popup page whose URL starts with `url_prefix`,
+    /// excluding the caller's own target id, and attach a native CDP Page.
+    pub fn wait_for_popup(
+        &self,
+        url_prefix: &str,
+        exclude: &str,
+        seconds: u64,
+    ) -> io::Result<Page> {
+        let client = reqwest::blocking::Client::builder()
+            .timeout(Duration::from_secs(5))
+            .build()
+            .map_err(invalid)?;
+        let until = Instant::now() + Duration::from_secs(seconds);
+        loop {
+            let list = client
+                .get(format!("http://127.0.0.1:{}/json/list", self.port))
+                .send()
+                .map_err(invalid)?
+                .error_for_status()
+                .map_err(invalid)?
+                .text()
+                .map_err(invalid)?;
+            let targets: Value = serde_json::from_str(&list).map_err(invalid)?;
+            let found = targets.as_array().and_then(|targets| {
+                targets.iter().find(|target| {
+                    target["type"] == "page"
+                        && target["id"].as_str() != Some(exclude)
+                        && target["url"]
+                            .as_str()
+                            .is_some_and(|url| url.starts_with(url_prefix))
+                        && target["webSocketDebuggerUrl"].is_string()
+                })
+            });
+            if let Some(target) = found {
+                let url = target["webSocketDebuggerUrl"]
+                    .as_str()
+                    .ok_or_else(|| invalid("popup target has no WebSocket URL"))?;
+                let mut page = Self::connect_page(url)?;
+                page.command("Page.enable", json!({}))?;
+                page.command("Runtime.enable", json!({}))?;
+                page.command("Page.bringToFront", json!({}))?;
+                return Ok(page);
+            }
+            if Instant::now() >= until {
+                return Err(invalid("timed out waiting for the speaker popup"));
+            }
+            thread::sleep(Duration::from_millis(100));
+        }
     }
 }
 impl Drop for Browser {
@@ -270,6 +322,13 @@ fn loopback_prefix(prefix: &str) -> io::Result<()> {
     Ok(())
 }
 impl Page {
+    pub fn target_id(&mut self) -> io::Result<String> {
+        let info = self.command("Target.getTargetInfo", json!({}))?;
+        Ok(info["targetInfo"]["targetId"]
+            .as_str()
+            .unwrap_or("")
+            .to_string())
+    }
     pub fn set_auto_dismiss_dialogs(&mut self, enabled: bool) {
         self.auto_dismiss_dialogs = enabled;
     }
@@ -369,7 +428,12 @@ impl Page {
                                 "params":{
                                     "requestId":request_id,
                                     "responseCode":status,
-                                    "responseHeaders":[{"name":"Content-Type","value":content_type}],
+                                    "responseHeaders":[
+                                        {"name":"Content-Type","value":content_type},
+                                        {"name":"Access-Control-Allow-Origin","value":"*"},
+                                        {"name":"Access-Control-Allow-Methods","value":"GET, POST, OPTIONS"},
+                                        {"name":"Access-Control-Allow-Headers","value":"*"}
+                                    ],
                                     "body":STANDARD.encode(body)
                                 }
                             })
