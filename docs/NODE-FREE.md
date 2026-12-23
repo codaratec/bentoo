@@ -3576,3 +3576,58 @@ legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
 zero unreviewed entry declarations and 21 declared-native declarations.
 `node-audit --strict` still exits 1; no release proof was issued. No GitHub
 workflow, release, signing key or publication was touched.
+
+## Reviewed slides math-morph, measure, save-copy and svg-export browser rigs — 2026-12-23
+
+A sixth batch of four packaged slides browser rigs was ported together, with
+their complete originals unchanged and pinned:
+
+- `bentoo test-slides-math-morph-browser [--json]`
+  (`scripts/test-slides-math-morph-browser.mjs`, pin
+  `8a6dc76a227356e35efe42db796c4bbe9482341eb0315c54fa17e75f08e787ee`):
+  splices a two-formula deck into a private `#bento-doc` file, drives the
+  manual animation clock with `anim.tick`, and measures each travelling symbol
+  against the spring ease and the measured box scale. All 14 assertions passed:
+  the box landed on the to frame, two terms traded places, all four mid-morph
+  samples stayed within 2px of box + spring travel, and the early positive
+  controls confirmed the old spring-scale counter-scale would miss by >6× the
+  tolerance.
+- `bentoo test-slides-measure-browser [--json]`
+  (`scripts/test-slides-measure-browser.mjs`, pin
+  `fd0cec8b3f85463675550316f673d3a1feb4e831f1ac7232a2d7eff1d9ba59b9`):
+  real Alt `rawKeyDown`/`keyUp` holds with mouse modifiers, zoom clicks,
+  continuous drags and CDP `Input.dispatchDragEvent` for the layer-row drop.
+  All 31 assertions passed: exact gap numbers for side-by-side, stacked,
+  diagonal and slide-edge targets, screen-sized labels across 66% and 103%
+  zoom, no document or undo-stack mutation, clears on Alt release/leave/Escape/
+  press, full-bleed element targeting, native drag survival and swallowed Alt
+  release over the canvas.
+- `bentoo test-slides-save-copy-browser [--json]`
+  (`scripts/test-slides-save-copy-browser.mjs`, pin
+  `495bc14a31be071a9c1917768e26fe6f03a29d83e934b9a9196fddfa5a9671af`):
+  stubs `showSaveFilePicker` with named file handles, drives Ctrl+S and the
+  Save a copy… menu, splices a deck with a relative `modified` time and plants
+  snapshots in IndexedDB `bento-slides-autosave`. All 14 assertions passed: the
+  copy toast, chip/title/dirty state and picker-less re-save of the original;
+  an older snapshot showed the warning banner with "Keep the file" focused and
+  did not delete the snapshot; a newer one showed the plain banner.
+- `bentoo test-slides-svg-export-browser [--json]`
+  (`scripts/test-slides-svg-export-browser.mjs`, pin
+  `c3f46583ffc9f882c5b0979f697d8e9ecc3cfbbc46e28f8d0ed948b73521aa01`):
+  uses a private download directory, export panel selects and real clicks,
+  then audits the SVG with DOMParser and compares it to the PNG export pixel
+  by pixel in the page. All 20 assertions passed: well-formed native vectors
+  with no `<foreignObject>` or HTML, group transforms, words, bullets and
+  runs, 0.14% pixel difference on a 19.4%-non-blank slide, and identical
+  shadow/stroke spill framing in PNG and SVG.
+
+Playwright is not installed in this environment, so no original Node trace was
+available; the originals are admitted as pinned evidence and all assertions
+were reproduced in real Chrome. No Node host or Playwright module is loaded.
+Strict binary Clippy, the release build, new-module rustfmt (edition 2021),
+`git diff --check`, the focused pin tests and `node-audit` unit tests passed.
+`node-audit --json` lists 396 native equivalents with `complete: false`, 831
+legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
+zero unreviewed entry declarations and 21 declared-native declarations.
+`node-audit --strict` still exits 1; no release proof was issued. No GitHub
+workflow, release, signing key or publication was touched.

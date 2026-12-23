@@ -207,7 +207,11 @@ by `bentoo test-slides-inspector-tabs-browser`, multi-thumbnail slide copy by
 `bentoo test-slides-ghost-cut-browser`, the colour popover by
 `bentoo test-slides-color-popover-browser`, vector booleans by
 `bentoo test-slides-booleans-browser`, the top-bar grid, contrast and
-listener/observer leak checks by `bentoo test-slides-topbar-browser`, and
+listener/observer leak checks by `bentoo test-slides-topbar-browser`,
+math-morph symbol travel by `bentoo test-slides-math-morph-browser`,
+Alt-hover measuring by `bentoo test-slides-measure-browser`, Save a copy and
+recovery banners by `bentoo test-slides-save-copy-browser`, and native SVG
+export by `bentoo test-slides-svg-export-browser`, and
 code-run end-of-line typing by `bentoo test-slides-code-run-exit-browser`,
 empty inspector sections by `bentoo test-slides-empty-fold-browser`,
 formatting-bar list indentation by `bentoo test-slides-fmtbar-indent-browser`,

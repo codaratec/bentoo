@@ -101,6 +101,10 @@ mod slides_ghost_cut;
 mod slides_color_popover;
 mod slides_booleans;
 mod slides_topbar;
+mod slides_math_morph;
+mod slides_measure;
+mod slides_save_copy;
+mod slides_svg_export;
 mod slides_stacks;
 mod slides_steady_chrome;
 mod slides_table_radius;
@@ -665,6 +669,18 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if slides_topbar::handles(&args[0]) {
         return slides_topbar::run(&args, &default_root()?);
+    }
+    if slides_math_morph::handles(&args[0]) {
+        return slides_math_morph::run(&args, &default_root()?);
+    }
+    if slides_measure::handles(&args[0]) {
+        return slides_measure::run(&args, &default_root()?);
+    }
+    if slides_save_copy::handles(&args[0]) {
+        return slides_save_copy::run(&args, &default_root()?);
+    }
+    if slides_svg_export::handles(&args[0]) {
+        return slides_svg_export::run(&args, &default_root()?);
     }
     if slides_table_radius::handles(&args[0]) {
         return slides_table_radius::run(&args, &default_root()?);
