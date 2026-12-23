@@ -97,6 +97,10 @@ mod slides_save_recovery;
 mod slides_swatch_egress;
 mod slides_reveal_preview;
 mod slides_code_fence;
+mod slides_ghost_cut;
+mod slides_color_popover;
+mod slides_booleans;
+mod slides_topbar;
 mod slides_stacks;
 mod slides_steady_chrome;
 mod slides_table_radius;
@@ -439,6 +443,10 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-slides-swatch-egress-browser [--json]\n",
             "bentoo test-slides-reveal-preview-browser [--json]\n",
             "bentoo test-slides-code-fence-browser [--json]\n",
+            "bentoo test-slides-ghost-cut-browser [--json]\n",
+            "bentoo test-slides-color-popover-browser [--json]\n",
+            "bentoo test-slides-booleans-browser [--json]\n",
+            "bentoo test-slides-topbar-browser [--json]\n",
             "bentoo test-slides-table-radius-browser [--json]\n",
             "bentoo test-slides-sidebar-drop-end-browser [--json]\n",
             "bentoo test-slides-stacks-browser [--json]\n",
@@ -645,6 +653,18 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if slides_code_fence::handles(&args[0]) {
         return slides_code_fence::run(&args, &default_root()?);
+    }
+    if slides_ghost_cut::handles(&args[0]) {
+        return slides_ghost_cut::run(&args, &default_root()?);
+    }
+    if slides_color_popover::handles(&args[0]) {
+        return slides_color_popover::run(&args, &default_root()?);
+    }
+    if slides_booleans::handles(&args[0]) {
+        return slides_booleans::run(&args, &default_root()?);
+    }
+    if slides_topbar::handles(&args[0]) {
+        return slides_topbar::run(&args, &default_root()?);
     }
     if slides_table_radius::handles(&args[0]) {
         return slides_table_radius::run(&args, &default_root()?);

@@ -203,8 +203,12 @@ by `bentoo test-slides-inspector-tabs-browser`, multi-thumbnail slide copy by
 `bentoo test-slides-save-recovery-browser`, colour-swatch egress gating by
 `bentoo test-slides-swatch-egress-browser`, Reveal preview-overlay isolation by
 `bentoo test-slides-reveal-preview-browser`, markdown code fences by
-`bentoo test-slides-code-fence-browser`, and code-run end-of-line typing
-by `bentoo test-slides-code-run-exit-browser`,
+`bentoo test-slides-code-fence-browser`, Ghost Cut by
+`bentoo test-slides-ghost-cut-browser`, the colour popover by
+`bentoo test-slides-color-popover-browser`, vector booleans by
+`bentoo test-slides-booleans-browser`, the top-bar grid, contrast and
+listener/observer leak checks by `bentoo test-slides-topbar-browser`, and
+code-run end-of-line typing by `bentoo test-slides-code-run-exit-browser`,
 empty inspector sections by `bentoo test-slides-empty-fold-browser`,
 formatting-bar list indentation by `bentoo test-slides-fmtbar-indent-browser`,
 hover stability by `bentoo test-slides-hover-steady-browser`, rounded-table

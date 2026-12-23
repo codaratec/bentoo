@@ -3518,3 +3518,61 @@ legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
 zero unreviewed entry declarations and 21 declared-native declarations.
 `node-audit --strict` still exits 1; no release proof was issued. No GitHub
 workflow, release, signing key or publication was touched.
+
+## Reviewed slides ghost-cut, color-popover, booleans and topbar browser rigs — 2026-12-23
+
+A fifth batch of four packaged slides browser rigs was ported together, with
+their complete originals unchanged and pinned:
+
+- `bentoo test-slides-ghost-cut-browser [--json]`
+  (`scripts/test-slides-ghost-cut-browser.mjs`, pin
+  `c0822524f96c505358b2e9b7c6a27d9a4743ae06d7baa3b18aca7e0bd3c46858`):
+  uses real Shift `rawKeyDown`/`keyUp` around Shift-click mouse modifiers,
+  marquee drags, `navigator.clipboard.writeText` capture and trusted paste.
+  All 17 assertions passed: both selected shapes became faded ghosts with a
+  Bento clipboard payload without changing the deck, ghosts could not be
+  selected by click or marquee, Esc restored them, and paste moved both with
+  one undo step, including cross-slide id conflicts.
+- `bentoo test-slides-color-popover-browser [--json]`
+  (`scripts/test-slides-color-popover-browser.mjs`, pin
+  `e926b55e3b241745c5d7d473a70abcea1c1c8b55d1881392f7ff99519fa6c508`):
+  real swatch clicks, square/hue drags, typed hex/RGB/CSS names, theme swatch
+  clicks, Esc and canvas gradient-handle drags. All 26 assertions passed: the
+  native picker click was cancelled, the popover was 248px wide, drags and
+  slider changes previewed live and committed as one undo step, Accent 1
+  linked with 50% opacity kept, Esc restored focus, translucent fills marked
+  their swatch see-through, and dragging a canvas handle kept the popover open.
+- `bentoo test-slides-booleans-browser [--json]`
+  (`scripts/test-slides-booleans-browser.mjs`, pin
+  `e3bcd1960122e3eb1394641da14b0d315322dbe09f0b03bd59315279ebc8ee2e`):
+  real Shift-click selection, Moveable resize/body drag/double-click,
+  `rawKeyDown` shortcuts and inspector clicks. All 27 assertions passed: the
+  contextual bar appeared only for two closed shapes, subtract produced one
+  path with a real hole in the bottom operand's slot and one undo step,
+  compound paths resisted anchor editors, undo/redo and the union switch
+  recomputed, Release restored moved operands, Flatten kept the outline,
+  ⌥⇧I/⌥⇧U behaved correctly, `bool` survived reload and a shape+line bar
+  was greyed with an explanation.
+- `bentoo test-slides-topbar-browser [--json]`
+  (`scripts/test-slides-topbar-browser.mjs`, pin
+  `b4e05837157f07375ffdcefd49c7f23c4bc0b08930ae9dd3ef211a1aab0fb1f3`):
+  device metrics overrides, computed WCAG contrast, real mouse hovers,
+  keyboard activation, `DOMDebugger.getEventListeners` and a pinned
+  `ResizeObserver` wrapper. All 34 assertions passed: 20 buttons at 30px on
+  desktop and 7 controls ≥44×44 on a phone, the wordmark was a named
+  keyboard-reachable `<button>` whose Enter opened File/About, Save and its
+  caret used `--ink` with ≥4.5:1 text and ≥3:1 unsaved-dot ring contrast in
+  both themes, hovered Save-as rows stayed readable, and after seven extra
+  language rebuilds the resize/pointerdown listener counts and the two
+  top-bar `ResizeObserver`s did not grow.
+
+Playwright is not installed in this environment, so no original Node trace was
+available; the originals are admitted as pinned evidence and all assertions
+were reproduced in real Chrome. No Node host or Playwright module is loaded.
+Strict binary Clippy, the release build, new-module rustfmt (edition 2021),
+`git diff --check`, the focused pin tests and `node-audit` unit tests passed.
+`node-audit --json` lists 392 native equivalents with `complete: false`, 831
+legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
+zero unreviewed entry declarations and 21 declared-native declarations.
+`node-audit --strict` still exits 1; no release proof was issued. No GitHub
+workflow, release, signing key or publication was touched.
