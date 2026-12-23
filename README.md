@@ -188,7 +188,8 @@ by `bentoo test-slides-inspector-tabs-browser`, multi-thumbnail slide copy by
 `bentoo test-slides-copy-slides-browser`, Shift-selection and touch tap by
 `bentoo test-slides-shift-select-browser`, under-specified document boot by
 `bentoo test-slides-minimal-doc-browser`, line-start caret visibility by
-`bentoo test-slides-caret-ring-browser`, and code-run end-of-line typing
+`bentoo test-slides-caret-ring-browser`, shortcuts-dialog search and focus by
+`bentoo test-slides-shortcuts-ui-browser`, and code-run end-of-line typing
 by `bentoo test-slides-code-run-exit-browser`,
 empty inspector sections by `bentoo test-slides-empty-fold-browser`,
 formatting-bar list indentation by `bentoo test-slides-fmtbar-indent-browser`,

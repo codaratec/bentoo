@@ -82,6 +82,7 @@ mod slides_copy_slides;
 mod slides_shift_select;
 mod slides_minimal_doc;
 mod slides_caret_ring;
+mod slides_shortcuts_ui;
 mod slides_stacks;
 mod slides_steady_chrome;
 mod slides_table_radius;
@@ -409,6 +410,7 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-slides-shift-select-browser [--json]\n",
             "bentoo test-slides-minimal-doc-browser [--json]\n",
             "bentoo test-slides-caret-ring-browser [--json]\n",
+            "bentoo test-slides-shortcuts-ui-browser [--json]\n",
             "bentoo test-slides-table-radius-browser [--json]\n",
             "bentoo test-slides-sidebar-drop-end-browser [--json]\n",
             "bentoo test-slides-stacks-browser [--json]\n",
@@ -570,6 +572,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if slides_caret_ring::handles(&args[0]) {
         return slides_caret_ring::run(&args, &default_root()?);
+    }
+    if slides_shortcuts_ui::handles(&args[0]) {
+        return slides_shortcuts_ui::run(&args, &default_root()?);
     }
     if slides_table_radius::handles(&args[0]) {
         return slides_table_radius::run(&args, &default_root()?);

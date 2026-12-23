@@ -3167,3 +3167,43 @@ lists 373 native equivalents with `complete: false`, 831 legacy command lines,
 declarations and 21 declared-native declarations. `node-audit --strict` still
 exits 1; no release proof was issued. No GitHub workflow, release, signing key
 or publication was touched.
+
+## Reviewed slides shortcuts-ui browser rig — 2026-12-23
+
+`bentoo test-slides-shortcuts-ui-browser [--json]` now drives the packaged
+slides keyboard shortcuts dialog through Rust/CDP in en-US and pt-BR. The
+complete original `scripts/test-slides-shortcuts-ui-browser.mjs` is unchanged and
+pinned at
+`7fdcd84c81f058ff981b1e4ea14206eced02c79dedbebd222fbb6965c47cd443`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+The native driver opens two fresh pages at 1440x900 with `Page.bringToFront`,
+locale override plus `bento-lang` and `bento-slideshow-started` seeds, blocks
+HTTP(S), and sends trusted `?`, Ctrl+/, Escape, ArrowDown and button clicks.
+Search uses a page-local `input` event dispatch (matching the dialog's own
+`search.addEventListener('input', paint)`), so no JS host is needed. All 26
+assertions passed: three openers with search focus, name and key-query search
+including Portuguese labels, empty-result message, category rail, 22 keyed
+commands listed exactly once, Mouse & trackpad group, aria-label, Esc clearing
+then closing with focus restored to the help button, and no page errors.
+
+The full CLI suite passed with six skips: four known concurrency flakes
+(`native_dev_http_routes_host_and_generation_bytes_are_bounded`,
+`a_link_inside_a_previously_valid_package_is_also_refused`,
+`cache_rederives_trust_from_archive_and_ignores_forged_marker`,
+`site_prepare_complete_local_tree_host_files_and_input_git_are_retained`) all
+passed when rerun individually, plus two Windows symlink-host tests
+(`actual_source_script_and_action_directory_links_stay_rejected` and
+`home_release_containment_follows_real_alias_identity_and_refuses_dangling`)
+confirmed to fail identically on clean baseline `2b403a08` in this environment.
+Main unit suite: 698 passed, 0 failed, 83 ignored, 6 filtered out; all 20 test
+binaries reported `ok`. Strict binary Clippy, the release build, new-module
+rustfmt (edition 2021, matching `Cargo.toml`) and `git diff --check` passed; the
+focused pin test and all six `node_audit` unit tests passed. `node-audit --json`
+lists 374 native equivalents with `complete: false`, 831 legacy command lines,
+107 JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native declarations. `node-audit --strict` still
+exits 1; no release proof was issued. No GitHub workflow, release, signing key
+or publication was touched.
