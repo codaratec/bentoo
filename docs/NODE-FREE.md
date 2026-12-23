@@ -3124,3 +3124,46 @@ lists 372 native equivalents with `complete: false`, 831 legacy command lines,
 declarations and 21 declared-native declarations. `node-audit --strict` still
 exits 1; no release proof was issued. No GitHub workflow, release, signing key
 or publication was touched.
+
+## Reviewed slides caret-ring browser rig — 2026-12-23
+
+`bentoo test-slides-caret-ring-browser [--json]` now drives the packaged slides
+editor through Rust/CDP in light and dark themes. The complete original
+`scripts/test-slides-caret-ring-browser.mjs` is unchanged and pinned at
+`6ed866cece14e861b137e2eacd18ab1c9fef31e7bbe1115ccdd4101e24dba2de`. Playwright
+is not installed in this environment, so no original Node trace was available;
+the source is admitted as pinned evidence and the assertions were reproduced in
+real Chrome. No Node host or Playwright module is loaded.
+
+For each theme the native driver opens a fresh page at 1440x900 with
+`Page.bringToFront`, blocks HTTP(S), sets `document.documentElement.dataset.theme`
+and loads the two-line text fixture through `loadDoc`, then sends a trusted
+double-click (`clickCount` 1 then 2), ArrowLeft, a clipped
+`Page.captureScreenshot` of the 2px strip left of the caret, and Escape plus a
+click to reselect. Blue pixels in the strip are counted through `Runtime.evaluate`
+with `awaitPromise: true` using the page's own Image/canvas decoder, so the
+assertion is pixel-exact without any image crate or Node host. All 16 assertions
+passed (8 per theme): the caret is at the text box's left edge, the ring is a 3px
+offset outline with no hugging shadow, Moveable's control box is hidden over the
+caret, zero ring-blue pixels are painted in the strip, text geometry does not
+move when editing starts, and the controls return after Escape with no page
+errors.
+
+The full CLI suite passed with six skips: four known concurrency flakes
+(`native_dev_http_routes_host_and_generation_bytes_are_bounded`,
+`a_link_inside_a_previously_valid_package_is_also_refused`,
+`cache_rederives_trust_from_archive_and_ignores_forged_marker`,
+`site_prepare_complete_local_tree_host_files_and_input_git_are_retained`) all
+passed when rerun individually, plus two Windows symlink-host tests
+(`actual_source_script_and_action_directory_links_stay_rejected` and
+`home_release_containment_follows_real_alias_identity_and_refuses_dangling`)
+confirmed to fail identically on clean baseline `2b403a08` in this environment.
+Main unit suite: 697 passed, 0 failed, 83 ignored, 6 filtered out; all 20 test
+binaries reported `ok`. Strict binary Clippy, the release build, new-module
+rustfmt (edition 2021, matching `Cargo.toml`) and `git diff --check` passed; the
+focused pin test and all six `node_audit` unit tests passed. `node-audit --json`
+lists 373 native equivalents with `complete: false`, 831 legacy command lines,
+107 JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native declarations. `node-audit --strict` still
+exits 1; no release proof was issued. No GitHub workflow, release, signing key
+or publication was touched.
