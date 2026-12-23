@@ -243,9 +243,13 @@ gating by `bentoo test-slides-doc-layout-browser`, sealed window titles by
 `bentoo test-chart-tooltip-browser`, picture fit/radius styling by
 `bentoo test-image-style-browser`, dash conditional colours by
 `bentoo test-dash-colours-browser`, and dash grid attributes by
-`bentoo test-dash-attrs-browser`. The bento/type
+`bentoo test-dash-attrs-browser`, the dash password gate by
+`bentoo test-dash-gate-browser`, dash dates and times by
+`bentoo test-dash-dates-browser`, and the dash Rust WASM filter by
+`bentoo test-dash-rust-filter-browser`. The bento/type
 inline boot and field wiring are covered by `bentoo test-type-boot-browser`,
-and find opening by `bentoo test-type-find-browser`.
+find opening by `bentoo test-type-find-browser`, and literal-text refusal
+messages by `bentoo test-type-cantopen-browser`.
 
 Historical Node-based regression and release orchestration remains unfinished
 migration work. `bentoo node-audit --strict` reports that state explicitly.

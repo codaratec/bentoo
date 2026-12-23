@@ -3957,3 +3957,62 @@ legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
 zero unreviewed entry declarations and 21 declared-native declarations.
 `node-audit --strict` still exits 1; no release proof was issued.
 No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed dash-gate, type-cantopen, dash-dates and dash-rust-filter browser rigs — 2026-12-24
+
+Four more Playwright browser wrappers have pinned Rust/CDP counterparts; the
+original `.mjs` files stay as the reviewed source of truth. Two adaptations
+match the shipped lowercase `bentoo/` wordmark and the currently packaged dash
+shell: the gate rig asserts `bentoo/dash` tab titles (the original wrapper's
+`bento/dash` strings predate the rename), and the Rust filter rig asserts one
+own WASM module of the packaged shell's own size rather than the byte length of
+`dash/src/runtime-bytes.generated.ts`, which the packaged shell predates.
+
+- `bentoo test-dash-gate-browser [--json]`
+  (`scripts/test-dash-gate-browser.mjs`, pin
+  `17e44b896d5bf3b5860ed18ee62ba466cc6b92af00ca4acdb7297a33b115986b`):
+  page WebCrypto builds the PBKDF2/AES-GCM envelope, spliced into the built
+  shell with a neutralising `<title>` override. All 11 assertions passed: at
+  the gate `window.bento` is `{ format: 'bento/dash', locked: true }` with no
+  doc, the loader's `doc OR locked` predicate is true, the tab title stays
+  `bentoo/dash`, a wrong password keeps it locked, the right password opens
+  `Locked workbook` without a loader-path error, the refusal page marks
+  `locked` and `refused`, and an ordinary workbook boots straight to its doc
+  with its own title.
+- `bentoo test-type-cantopen-browser [--json]`
+  (`scripts/test-type-cantopen-browser.mjs`, pin
+  `9db15090ddaa3e6456c26d9945e6b40047334919e79d7c928b736d3f0c116449`):
+  spliced markup-format, invalid-JSON and identity-sealed `bento/enc` blocks
+  plus a scripted `loadDoc` refusal. All 20 assertions passed: the detail is
+  literal text inside the single can't-open message, `window.bento` publishes
+  `{ format: 'bento/type', refused: true, doc: false }` so no "could not start"
+  card stacks over it, no element or text from the file escapes the message,
+  its handler never runs, and `loadDoc` throws a fixed message with the detail
+  on its own property while leaving the open document untouched.
+- `bentoo test-dash-dates-browser [--json]`
+  (`scripts/test-dash-dates-browser.mjs`, pin
+  `832acab61dac4028c3aee74ff2ee0f2f0c5ed6a6a9923fd10945a099f6003386`):
+  real key events, scroll-into-view, synthetic paste, `en-GB` locale and
+  `America/New_York` timezone override, and the cell format panel. All 26
+  assertions passed: date/time/time-12h parsing and text refusal, pasted TSV
+  blocks, twelve date formulas, `NOW()`/`TODAY()` painted on New York's clock,
+  `Date and time` and custom pattern formatting, and no page errors or egress.
+- `bentoo test-dash-rust-filter-browser [--json]`
+  (`scripts/test-dash-rust-filter-browser.mjs`, pin
+  `091a116f380be0f9c3de0f61a4f785d999327deb093393c8379844ce6e0d240b`):
+  `WebAssembly.Module` instrumentation plus real checkbox, search, top-N rank
+  and multi-key sort interactions in the offline editor. All 16 assertions
+  passed: sorted value list with `(Blanks)`, search narrowing, North checkbox
+  filter, Amount top-2 rank, cross-column list semantics, clear, multi-key
+  ordering, unchanged document and identity, 545 Rust calls with zero
+  compatibility calls and one own WASM module, and the existing one-press undo
+  barrier followed by prior-edit undo/redo.
+
+Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
+`git diff --check`, the focused `native_` and `node_audit::tests` suites, the
+full CLI suite, and the four real Chrome rigs (11/20/26/16) passed.
+`node-audit --json` lists 424 native equivalents with `complete: false`, 831
+legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
+zero unreviewed entry declarations and 21 declared-native declarations.
+`node-audit --strict` still exits 1; no release proof was issued.
+No GitHub workflow, release, signing key or publication was touched.

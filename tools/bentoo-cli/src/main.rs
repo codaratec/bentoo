@@ -14,6 +14,9 @@ mod commands;
 mod convert;
 mod dash_attrs;
 mod dash_colours;
+mod dash_dates;
+mod dash_gate;
+mod dash_rust_filter;
 mod deck_assets;
 mod deck_check;
 mod deploy;
@@ -148,6 +151,7 @@ mod sweep_since_green_plan;
 mod sweep_status;
 mod sweep_worktree_plan;
 mod type_boot;
+mod type_cantopen;
 mod type_find;
 mod webext_id;
 mod webext_pack;
@@ -504,6 +508,10 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-image-style-browser [--json]\n",
             "bentoo test-dash-colours-browser [--json]\n",
             "bentoo test-dash-attrs-browser [--json]\n",
+            "bentoo test-dash-gate-browser [--json]\n",
+            "bentoo test-type-cantopen-browser [--json]\n",
+            "bentoo test-dash-dates-browser [--json]\n",
+            "bentoo test-dash-rust-filter-browser [--json]\n",
             "bentoo test-type-boot-browser [--json]\n",
             "bentoo test-type-find-browser [--json]\n",
             "bentoo ci-catalog [--check] [--json] [--out PATH]\n",
@@ -801,6 +809,18 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if dash_attrs::handles(&args[0]) {
         return dash_attrs::run(&args, &default_root()?);
+    }
+    if dash_gate::handles(&args[0]) {
+        return dash_gate::run(&args, &default_root()?);
+    }
+    if type_cantopen::handles(&args[0]) {
+        return type_cantopen::run(&args, &default_root()?);
+    }
+    if dash_dates::handles(&args[0]) {
+        return dash_dates::run(&args, &default_root()?);
+    }
+    if dash_rust_filter::handles(&args[0]) {
+        return dash_rust_filter::run(&args, &default_root()?);
     }
     if slides_table_radius::handles(&args[0]) {
         return slides_table_radius::run(&args, &default_root()?);
