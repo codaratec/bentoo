@@ -79,6 +79,7 @@ mod slides_figma_paint;
 mod slides_paste_position;
 mod slides_inspector_tabs;
 mod slides_copy_slides;
+mod slides_shift_select;
 mod slides_stacks;
 mod slides_steady_chrome;
 mod slides_table_radius;
@@ -403,6 +404,7 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-slides-paste-position-browser [--json]\n",
             "bentoo test-slides-inspector-tabs-browser [--json]\n",
             "bentoo test-slides-copy-slides-browser [--json]\n",
+            "bentoo test-slides-shift-select-browser [--json]\n",
             "bentoo test-slides-table-radius-browser [--json]\n",
             "bentoo test-slides-sidebar-drop-end-browser [--json]\n",
             "bentoo test-slides-stacks-browser [--json]\n",
@@ -555,6 +557,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if slides_copy_slides::handles(&args[0]) {
         return slides_copy_slides::run(&args, &default_root()?);
+    }
+    if slides_shift_select::handles(&args[0]) {
+        return slides_shift_select::run(&args, &default_root()?);
     }
     if slides_table_radius::handles(&args[0]) {
         return slides_table_radius::run(&args, &default_root()?);
