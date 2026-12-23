@@ -4016,3 +4016,45 @@ legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
 zero unreviewed entry declarations and 21 declared-native declarations.
 `node-audit --strict` still exits 1; no release proof was issued.
 No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed spaces-encrypted, dash-entryparse and dash-rust-pivot browser rigs — 2026-12-24
+
+Three more Playwright browser wrappers have pinned Rust/CDP counterparts; the
+original `.mjs` files stay as the reviewed source of truth. The spaces menu row
+carries its description in a visually hidden span, so the encrypted-space rig
+clicks the row by `aria-label` rather than exact `textContent`.
+
+- `bentoo test-spaces-encrypted-browser [--json]`
+  (`scripts/test-spaces-encrypted-browser.mjs`, pin
+  `e49dfe945716c5fbfd985d5a60ae60155333736027cb9ac3c183bde772681474`):
+  real Save ▾ → Encrypt with password… UI flow, `#bento-doc` splice and reopen.
+  All 11 assertions passed: the saved block is a `bento/enc` envelope with no
+  plaintext title, exactly one password gate with focus and no failure card,
+  `window.bento` publishes `locked` without a doc, a wrong password keeps the
+  gate, the right password opens the saved space with no runtime errors, and a
+  refused file shows one explanation card with `window.bento.refused`.
+- `bentoo test-dash-entryparse-browser [--json]`
+  (`scripts/test-dash-entryparse-browser.mjs`, pin
+  `a2c8952c493f7b2c1660f1cf750e781effc143ec417601045b37d812f643c33a`):
+  real key events on cells and the formula bar in the offline editor. All 24
+  assertions passed: `100%`, `$5`, `15%`, date parsing and stored values with
+  formats, formula results `15.15`/`15`/`3`/`1.50`, formula bar showing entered
+  forms rather than stored numbers, refusal and Escape cancellation for
+  `=A11+` and `=SUM(`, a valid formula bar commit, and no page errors or egress.
+- `bentoo test-dash-rust-pivot-browser [--json]`
+  (`scripts/test-dash-rust-pivot-browser.mjs`, pin
+  `fb0268837416814b6eadafca0e4374258919dd2ce447d1f6cf050019ac4ad2ea`):
+  `WebAssembly.Module` instrumentation plus real pivot creation, field
+  aggregation, drill drawer, undo/redo and save/reopen. All 13 assertions
+  passed: default grand total 36, average 4.50, undo/redo, distinct owner count
+  4, read-only 8-row drill dispatching to Rust, unchanged source sheet and
+  identity with one own WASM module and zero compatibility calls, and a saved
+  pivot reopening with its spec and Rust runtime intact.
+
+Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
+`git diff --check`, the full CLI suite, and the three real Chrome rigs
+(11/24/13) passed. `node-audit --json` lists 427 native equivalents with
+`complete: false`, 831 legacy command lines, 107 JavaScript/unreviewed actions,
+614 historical rigs, zero unreviewed entry declarations and 21 declared-native
+declarations. `node-audit --strict` still exits 1; no release proof was issued.
+No GitHub workflow, release, signing key or publication was touched.

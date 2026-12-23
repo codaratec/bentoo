@@ -15,8 +15,10 @@ mod convert;
 mod dash_attrs;
 mod dash_colours;
 mod dash_dates;
+mod dash_entryparse;
 mod dash_gate;
 mod dash_rust_filter;
+mod dash_rust_pivot;
 mod deck_assets;
 mod deck_check;
 mod deploy;
@@ -143,6 +145,7 @@ mod slides_typed_list;
 mod slides_typewriter;
 mod slides_ui_fixes;
 mod source_file_tests;
+mod spaces_encrypted;
 mod static_serve;
 mod sweep_bisect_plan;
 mod sweep_lock_status;
@@ -512,6 +515,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-type-cantopen-browser [--json]\n",
             "bentoo test-dash-dates-browser [--json]\n",
             "bentoo test-dash-rust-filter-browser [--json]\n",
+            "bentoo test-spaces-encrypted-browser [--json]\n",
+            "bentoo test-dash-entryparse-browser [--json]\n",
+            "bentoo test-dash-rust-pivot-browser [--json]\n",
             "bentoo test-type-boot-browser [--json]\n",
             "bentoo test-type-find-browser [--json]\n",
             "bentoo ci-catalog [--check] [--json] [--out PATH]\n",
@@ -821,6 +827,15 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if dash_rust_filter::handles(&args[0]) {
         return dash_rust_filter::run(&args, &default_root()?);
+    }
+    if spaces_encrypted::handles(&args[0]) {
+        return spaces_encrypted::run(&args, &default_root()?);
+    }
+    if dash_entryparse::handles(&args[0]) {
+        return dash_entryparse::run(&args, &default_root()?);
+    }
+    if dash_rust_pivot::handles(&args[0]) {
+        return dash_rust_pivot::run(&args, &default_root()?);
     }
     if slides_table_radius::handles(&args[0]) {
         return slides_table_radius::run(&args, &default_root()?);

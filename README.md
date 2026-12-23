@@ -245,8 +245,11 @@ gating by `bentoo test-slides-doc-layout-browser`, sealed window titles by
 `bentoo test-dash-colours-browser`, and dash grid attributes by
 `bentoo test-dash-attrs-browser`, the dash password gate by
 `bentoo test-dash-gate-browser`, dash dates and times by
-`bentoo test-dash-dates-browser`, and the dash Rust WASM filter by
-`bentoo test-dash-rust-filter-browser`. The bento/type
+`bentoo test-dash-dates-browser`, the dash Rust WASM filter by
+`bentoo test-dash-rust-filter-browser`, spaces password encryption by
+`bentoo test-spaces-encrypted-browser`, dash entry parsing by
+`bentoo test-dash-entryparse-browser`, and the dash Rust WASM pivot by
+`bentoo test-dash-rust-pivot-browser`. The bento/type
 inline boot and field wiring are covered by `bentoo test-type-boot-browser`,
 find opening by `bentoo test-type-find-browser`, and literal-text refusal
 messages by `bentoo test-type-cantopen-browser`.
