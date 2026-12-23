@@ -239,7 +239,11 @@ gating by `bentoo test-slides-doc-layout-browser`, sealed window titles by
 `bentoo test-slides-chrome-rulings-browser`, field styling by
 `bentoo test-slides-fields-browser`, inspector finish features by
 `bentoo test-slides-finish-browser`, and editor-UI fixes by
-`bentoo test-slides-ui-fixes-browser`. The bento/type
+`bentoo test-slides-ui-fixes-browser`, chart tooltip swatch sanitization by
+`bentoo test-chart-tooltip-browser`, picture fit/radius styling by
+`bentoo test-image-style-browser`, dash conditional colours by
+`bentoo test-dash-colours-browser`, and dash grid attributes by
+`bentoo test-dash-attrs-browser`. The bento/type
 inline boot and field wiring are covered by `bentoo test-type-boot-browser`,
 and find opening by `bentoo test-type-find-browser`.
 

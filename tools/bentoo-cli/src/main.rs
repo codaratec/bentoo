@@ -12,6 +12,8 @@ mod ci_tier_parity;
 mod codegen;
 mod commands;
 mod convert;
+mod dash_attrs;
+mod dash_colours;
 mod deck_assets;
 mod deck_check;
 mod deploy;
@@ -66,6 +68,7 @@ mod slides_backslash;
 mod slides_booleans;
 mod slides_bullet_indent;
 mod slides_caret_ring;
+mod slides_chart_tooltip;
 mod slides_chrome_rulings;
 mod slides_code_fence;
 mod slides_code_run_exit;
@@ -93,6 +96,7 @@ mod slides_help_sheet;
 mod slides_hints;
 mod slides_hover_steady;
 mod slides_hud;
+mod slides_image_style;
 mod slides_import_link;
 mod slides_inspector_tabs;
 mod slides_laser_release;
@@ -496,6 +500,10 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-slides-fields-browser [--json]\n",
             "bentoo test-slides-finish-browser [--json]\n",
             "bentoo test-slides-ui-fixes-browser [--json]\n",
+            "bentoo test-chart-tooltip-browser [--json]\n",
+            "bentoo test-image-style-browser [--json]\n",
+            "bentoo test-dash-colours-browser [--json]\n",
+            "bentoo test-dash-attrs-browser [--json]\n",
             "bentoo test-type-boot-browser [--json]\n",
             "bentoo test-type-find-browser [--json]\n",
             "bentoo ci-catalog [--check] [--json] [--out PATH]\n",
@@ -781,6 +789,18 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if slides_ui_fixes::handles(&args[0]) {
         return slides_ui_fixes::run(&args, &default_root()?);
+    }
+    if slides_chart_tooltip::handles(&args[0]) {
+        return slides_chart_tooltip::run(&args, &default_root()?);
+    }
+    if slides_image_style::handles(&args[0]) {
+        return slides_image_style::run(&args, &default_root()?);
+    }
+    if dash_colours::handles(&args[0]) {
+        return dash_colours::run(&args, &default_root()?);
+    }
+    if dash_attrs::handles(&args[0]) {
+        return dash_attrs::run(&args, &default_root()?);
     }
     if slides_table_radius::handles(&args[0]) {
         return slides_table_radius::run(&args, &default_root()?);

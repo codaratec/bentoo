@@ -3903,3 +3903,57 @@ JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
 declarations and 21 declared-native declarations. `node-audit --strict` still
 exits 1; no release proof was issued.
 No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed chart-tooltip, image-style, dash-colours and dash-attrs browser rigs — 2026-12-24
+
+Four more Playwright browser wrappers have pinned Rust/CDP counterparts; the
+original `.mjs` files stay as the reviewed source of truth. This batch also
+hardened the shared CDP Fetch mock: `set_mock_routes` now enables interception
+for every URL pattern (`*`) and continues `file:`, `data:` and `blob:` requests,
+so Rust-owned routes record egress from document-origin pages the same way the
+original `ctx.route('**/*')` recorder does.
+
+- `bentoo test-chart-tooltip-browser [--json]`
+  (`scripts/test-chart-tooltip-browser.mjs`, pin
+  `80193dafb7c72299cc5f0389907502d5eff83e0cce03d28a7fdecb086ff984f1`):
+  real pointer hover over a spliced chart in a mocked HTTPS deck, checking the
+  tooltip structure, swatch background and egress for five colour values. All
+  25 assertions passed: `#ff0000` paints a red swatch, quote/markup, extra
+  attribute, extra declaration and `url(r.png)` payloads paint a transparent
+  swatch, the tooltip holds only `B: BR: SPAN:style B:`, nothing else runs, and
+  nothing is fetched for the swatch.
+- `bentoo test-image-style-browser [--json]`
+  (`scripts/test-image-style-browser.mjs`, pin
+  `a3b8a2367e112ebcebf6ec0c32b266240a148a45ac9b48ff8ded0846815f38aa`):
+  real show rendering of a spliced picture with `fit`/`radius` values, plus a
+  page-made `fetch` control proving the recorder sees egress. All 25 assertions
+  passed: `cover`/`12px`, `contain`/`0px`, default `fill`/`0px`, no inline
+  background for declaration-injection values, the control request logged, and
+  no other request from the payload.
+- `bentoo test-dash-colours-browser [--json]`
+  (`scripts/test-dash-colours-browser.mjs`, pin
+  `42fd68b360d9fa6614aeb7266068afec79cd9eb8a7193c2aa79635d707f48fa2`):
+  real dash grid with conditional `colorScale`, `cellValue` and `dataBar`
+  rules, hovering every formatted cell. All 41 assertions passed: the
+  `#ff0000` control paints background, text and data bars; five hostile colour
+  values leave no handler attribute, run nothing on hover, fetch nothing, still
+  draw default-colour bars and the good `#00ff00` stop, and produce no page
+  errors.
+- `bentoo test-dash-attrs-browser [--json]`
+  (`scripts/test-dash-attrs-browser.mjs`, pin
+  `3725b4c666ab9f86fba2174c3324da688f00ae12dd443d097589eb28b585af2c`):
+  hostile column id, width and row-id values arriving live via commit, from a
+  spliced file, and from a file under an unknown frozen policy, with every
+  grid target hovered. All 28 assertions passed: ordinary values draw at
+  180px with their values on screen; hostile values draw at the 130px default,
+  leave no event-handler attribute, run nothing, reach no network, keep values
+  on screen for the repaired file case, and produce no page errors.
+
+Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
+`git diff --check`, the focused `native_` and `node_audit::tests` suites, the
+full CLI suite, and the four real Chrome rigs (25/25/41/28) passed.
+`node-audit --json` lists 420 native equivalents with `complete: false`, 831
+legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
+zero unreviewed entry declarations and 21 declared-native declarations.
+`node-audit --strict` still exits 1; no release proof was issued.
+No GitHub workflow, release, signing key or publication was touched.

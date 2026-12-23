@@ -372,10 +372,7 @@ impl Page {
         self.allowed_http_prefix = None;
         self.command(
             "Fetch.enable",
-            json!({"patterns":[
-                {"urlPattern":"http://*","requestStage":"Request"},
-                {"urlPattern":"https://*","requestStage":"Request"}
-            ]}),
+            json!({"patterns":[{"urlPattern":"*","requestStage":"Request"}]}),
         )?;
         Ok(())
     }
@@ -413,7 +410,17 @@ impl Page {
             if value["method"] == "Fetch.requestPaused" {
                 let url = value["params"]["request"]["url"].as_str().unwrap_or("");
                 let request_id = value["params"]["requestId"].clone();
-                if let Some((_, status, content_type, body)) = self
+                if url.starts_with("file:") || url.starts_with("data:") || url.starts_with("blob:")
+                {
+                    self.next_id += 1;
+                    self.socket
+                        .send(Message::Text(
+                            json!({"id":self.next_id,"method":"Fetch.continueRequest","params":{"requestId":request_id}})
+                                .to_string()
+                                .into(),
+                        ))
+                        .map_err(invalid)?;
+                } else if let Some((_, status, content_type, body)) = self
                     .mock_routes
                     .iter()
                     .find(|(prefix, _, _, _)| url.starts_with(prefix))
