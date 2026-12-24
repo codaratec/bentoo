@@ -13,6 +13,7 @@ pub mod check_runner;
 pub mod ci_catalog;
 #[cfg(test)]
 mod ci_tier_parity;
+mod code_palette;
 mod codegen;
 mod commands;
 mod convert;
@@ -189,6 +190,7 @@ mod spaces_rust_calc;
 mod spaces_rust_query;
 mod spaces_size;
 mod static_serve;
+mod store_backstop;
 mod svgsafe_policy;
 mod sweep_bisect_plan;
 mod sweep_lock_status;
@@ -213,6 +215,7 @@ mod webext_pack;
 mod worker_dev;
 mod worker_tools;
 mod workflow_commands;
+mod zip_bomb;
 
 use std::{env, io, path::PathBuf, process::ExitCode};
 
@@ -509,6 +512,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-enc-title [--json]\n",
             "bentoo test-maths-coverage [--json]\n",
             "bentoo test-webext-i18n-runtime [--json]\n",
+            "bentoo test-store-backstop [--json]\n",
+            "bentoo test-zip-bomb [--json]\n",
+            "bentoo test-code-palette [--json]\n",
             "bentoo test-slides-hover-steady-browser [--json]\n",
             "bentoo test-slides-paste-spaces-browser [--json]\n",
             "bentoo test-slides-press-handoff-browser [--json]\n",
@@ -974,6 +980,15 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if webext_i18n_runtime::handles(&args[0]) {
         return webext_i18n_runtime::run(&args, &default_root()?);
+    }
+    if store_backstop::handles(&args[0]) {
+        return store_backstop::run(&args, &default_root()?);
+    }
+    if zip_bomb::handles(&args[0]) {
+        return zip_bomb::run(&args, &default_root()?);
+    }
+    if code_palette::handles(&args[0]) {
+        return code_palette::run(&args, &default_root()?);
     }
     if dash_dates::handles(&args[0]) {
         return dash_dates::run(&args, &default_root()?);

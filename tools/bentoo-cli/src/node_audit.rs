@@ -272,6 +272,9 @@ fn operational_tools(mut report: Value) -> Value {
         json!("test-enc-title"),
         json!("test-maths-coverage"),
         json!("test-webext-i18n-runtime"),
+        json!("test-store-backstop"),
+        json!("test-zip-bomb"),
+        json!("test-code-palette"),
     ]);
     report["native_tooling_boundaries"]["directory-lever"] = json!({
         "original":"server/directory/lever.mjs",
@@ -1624,6 +1627,36 @@ fn operational_tools(mut report: Value) -> Value {
         "execution_status":"not executed by the static inventory",
         "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
+    report["native_tooling_boundaries"]["test-store-backstop"] = json!({
+        "original":"scripts/test-store-backstop.ts",
+        "original_engine":"Node TS rig bundling fake-indexeddb and erased kernel autosave/save modules",
+        "production_engine":"Real Chrome IndexedDB running the SWC-erased kernel autosave/save/app/docstore modules over a clean loopback origin",
+        "source_pin":"e6d1cf8ff04f8fa78cadd6e1dff575cf87393792968692c5775403ee6e46438a",
+        "oracle_pins":{"kernel/src/autosave.ts":"1d44be21c6a25e81e1d77d51c2a24c84348504a19eebb3c1b2ae884b443d34c7","kernel/src/docstore.ts":"ec77d566ae551c8831164a5296446a74d33f6aa6870f3f3bf58e319d3e33137b","kernel/src/save.ts":"e091df8c5df49ad7ecfd1029a7f39a33ae4f41079f9c8720b060f92feb2659ba"},
+        "scope":"sealed-body recover/version refusal, refusal counter and sealed purge of current and legacy IndexedDB databases",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-zip-bomb"] = json!({
+        "original":"scripts/test-zip-bomb.ts",
+        "original_engine":"Node TS rig imports kernel/src/convert/zip.ts and uses Node CompressionStream",
+        "production_engine":"Real Chrome CompressionStream running the SWC-erased kernel zip module against crafted small archives",
+        "source_pin":"11d669bd8dd81d9dae264f685643e0217926b0ddbc826c180f912c1af5b498f1",
+        "oracle_pins":{"kernel/src/convert/zip.ts":"bf4b8023c29752a7a72f54c620d94939ac5512c0eeedb4f4ede153774ad121b9"},
+        "scope":"declared-size and hard-ceiling bomb refusals, intact legitimate entry and stored-size lie",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-code-palette"] = json!({
+        "original":"scripts/test-code-palette.ts",
+        "original_engine":"Node TS rig imports slides/src/code.ts and slides/src/palette.ts with source text checks",
+        "production_engine":"Real Chrome running the SWC-erased code/diff/tokenize/palette modules with pinned loopback source routes",
+        "source_pin":"8023592297bba2278df4db4874b9d159fbc788bc2e3c5dc70f159276102de461",
+        "oracle_pins":{"slides/src/code.ts":"e3b416aabb519d8d422b6474bd14a4d7e36131d285a61b15ff716ab2ccc91bfb","slides/src/editor/inspector/slide.ts":"c6d10e60efa73fc173d04a9c1f5882a428971c353c6161ad1db6649cfb149a9f"},
+        "scope":"CODE_SCOPES, built-in and starter-deck palette, panel/renderer source contracts and empty accent slots",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
     let areas = report["remaining_areas"].as_array_mut().unwrap();
     *areas.last_mut().unwrap() = json!("remaining host/server development, other Worker profiles and options, directory drill, complete guestbook daemon regression and publication orchestration");
     report
@@ -1799,6 +1832,9 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.push("scripts/test-enc-title.ts".into());
     native.push("scripts/test-maths-coverage.ts".into());
     native.push("scripts/test-webext-i18n-runtime.mjs".into());
+    native.push("scripts/test-store-backstop.ts".into());
+    native.push("scripts/test-zip-bomb.ts".into());
+    native.push("scripts/test-code-palette.ts".into());
     let entrypoints = entrypoints::inventory(root)?;
     Ok(operational_tools(
         json!({"format":1,"goal":"no Node in build, test, CI or release workflows","complete":false,"ci_scan_clear":remaining==0&&actions.is_empty(),"scope":"static CI inventory, not a transitive execution proof; full historical runner and release orchestration are still pending","workflow_files":paths.len(),"legacy_command_lines":remaining,"javascript_or_unreviewed_actions":actions.len(),"registered_legacy_test_rigs":rigs.len(),"native_equivalent_count":native.len(),"native_equivalents_available":native,"entrypoints":entrypoints,"native_tooling":["dev","rust-gates","display-table","rust-tests","site-prepare","model-keys","home-web-release-plan","deck-check","signin-serve","home-hosting-check","id-hosting-check","affected-plan","native-check","native-sweep","schema","site-assets","site-host","serve-dir","site-inventory","site-verify","webext-id","sign-signin-served","history-backfill","home-web-build","home-web-serve","sign-home-status","sign-home-web-served","webext-pack","id-pages","qr-page","guestbook-build","deck-assets-build","test-source-files","build-checked","shell-gate","directory-devvars","guestbook-archive-pull"],"native_tooling_boundaries":{"display-table":{"originals":["scripts/gen-display-table.ts","home/desktop/agent/gen-display-table.mjs"],"unicode":"17.0","default_mode":"read-only check","production_engine":"Rust with pinned complete official Unicode data","original_browser_oracle":"requires actual native category agreement for every Unicode code point"},"rust-tests":{"admitted_scope":"exact individual CLI-package Cargo test command contracts","workspace_test_credit":false,"doctest_credit":false,"composite_step_credit":false,"release_eligible":false},"rust-gates":rust_gate_scope(),"directory-devvars":directory_devvars_scope(),"guestbook-archive-pull":guestbook_archive_scope()},"commands":commands,"actions":actions,"legacy_test_rigs":rigs,"remaining_areas":["unported historical regression steps and strict/environment variants, nested-mutant lease propagation and complete sweep/release orchestration","other unadmitted Cargo, workspace, doctest and compound-step variants","complete site publication orchestration","remaining host/server and Worker development, directory operations beyond local devvars, guestbook daemon and other operational workflows"]}),
@@ -1900,7 +1936,7 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 140;
+            + 143;
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(
             report["native_equivalents_available"]
@@ -2061,8 +2097,8 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 140;
-        assert_eq!(expected, 477);
+            + 143;
+        assert_eq!(expected, 480);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));

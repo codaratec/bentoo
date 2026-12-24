@@ -4712,3 +4712,40 @@ Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
 614 historical rigs, zero unreviewed entry declarations and 21 declared-native
 entry declarations. `node-audit --strict` still exits 1; no release proof was
 issued. No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed store-backstop, zip-bomb and code-palette rigs — 2026-12-24
+
+- `bentoo test-store-backstop [--json]`
+  (`scripts/test-store-backstop.ts`, pin
+  `e6d1cf8ff04f8fa78cadd6e1dff575cf87393792968692c5775403ee6e46438a`;
+  pinned oracles `kernel/src/autosave.ts`, `kernel/src/docstore.ts` and
+  `kernel/src/save.ts`): the SWC-erased kernel autosave/save/app/docstore
+  modules run in real Chrome against real IndexedDB (no fake-indexeddb shim) on
+  a cleaned loopback origin. All 31 checks passed: sealed-body refusal of
+  recovery/version writes and reads, refusal counter, sealed purge of current
+  and legacy `bento-autosave` databases without creating a missing legacy
+  database, and zero egress outside the lab origin.
+- `bentoo test-zip-bomb [--json]`
+  (`scripts/test-zip-bomb.ts`, pin
+  `11d669bd8dd81d9dae264f685643e0217926b0ddbc826c180f912c1af5b498f1`;
+  pinned oracle `kernel/src/convert/zip.ts`): the real erased zip module runs
+  on Chrome's `CompressionStream` against small archives with a forged
+  central-directory size. All 8 checks passed: declared-size and hard-ceiling
+  bomb refusals, intact legitimate entry, stored-size lie, exported ceiling
+  sanity and `ZipBombError` subclassing.
+- `bentoo test-code-palette [--json]`
+  (`scripts/test-code-palette.ts`, pin
+  `8023592297bba2278df4db4874b9d159fbc788bc2e3c5dc70f159276102de461`;
+  pinned oracles `slides/src/code.ts` and
+  `slides/src/editor/inspector/slide.ts`): the SWC-erased code/diff/tokenize
+  and palette modules run in Chrome alongside pinned source routes. All 20
+  checks passed: eight `CODE_SCOPES`, built-in and starter-deck palettes,
+  panel/renderer source contracts and empty accent slots.
+
+Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
+`git diff --check`, the full CLI suite, and all three rigs (8/8, 31/31 and
+20/20) passed. `node-audit --json` lists 480 native equivalents with
+`complete: false`, 831 legacy command lines, 107 JavaScript/unreviewed actions,
+614 historical rigs, zero unreviewed entry declarations and 21 declared-native
+entry declarations. `node-audit --strict` still exits 1; no release proof was
+issued. No GitHub workflow, release, signing key or publication was touched.
