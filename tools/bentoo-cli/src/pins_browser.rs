@@ -480,6 +480,21 @@ fn classify(
 /// Each phase owns a fresh Chrome profile. The real response header is served
 /// by a loopback-only Rust HTTP listener; every other network request is denied.
 pub fn boot_under_pins(shell: &Path, pins: &Pins) -> io::Result<BootReport> {
+    boot_under_pins_inner(shell, pins, true, 1500)
+}
+
+/// Boot under the pinned CSP without driving controls; used by the pinned-CSP
+/// boot refusal check, which compares exact violation positions of doctored shells.
+pub fn boot_under_pins_wait(shell: &Path, pins: &Pins, wait_ms: u64) -> io::Result<BootReport> {
+    boot_under_pins_inner(shell, pins, false, wait_ms)
+}
+
+fn boot_under_pins_inner(
+    shell: &Path,
+    pins: &Pins,
+    drive: bool,
+    wait_ms: u64,
+) -> io::Result<BootReport> {
     let html = read(shell)?;
     let policy = pinned_policy(pins)?;
     let server = http::Server::new(html.clone(), policy)?;
@@ -490,8 +505,12 @@ pub fn boot_under_pins(shell: &Path, pins: &Pins) -> io::Result<BootReport> {
     page.command("Page.navigate", json!({"url":server.url}))?;
     wait_doc(&mut page, "pinned CSP shell")
         .map_err(|e| invalid(format!("{e}; proxy denied: {:?}", server.denied())))?;
-    pause(1500);
-    let clicked = click_everything(&mut page)?;
+    pause(wait_ms);
+    let clicked = if drive {
+        click_everything(&mut page)?
+    } else {
+        0
+    };
     pause(500);
     page.evaluate("true")?;
     let mut report = classify(&html, pins, &server.url, page.take_events(), clicked)?;

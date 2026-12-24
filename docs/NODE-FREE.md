@@ -4268,3 +4268,48 @@ Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
 614 historical rigs, zero unreviewed entry declarations and 21 declared-native
 entry declarations. `node-audit --strict` still exits 1; no release proof was
 issued. No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed dash-rust-formula, rust-runtime and csp-boot browser rigs — 2026-12-24
+
+Three more Playwright browser wrappers have pinned Rust/CDP counterparts; the
+original `.mjs` (and the dash formula TypeScript oracle) remain the reviewed
+source of truth.
+
+- `bentoo test-dash-rust-formula-browser [--json]`
+  (`scripts/test-dash-rust-formula-browser.mjs`, pin
+  `62245341b3aedfef6d12adc20d300ab9dddeeb69258f21b67bda40d5c098f775`;
+  `scripts/test-dash-rust-formula.ts`, pin
+  `3bc520a24f8645bb878aaffb7ff9a4ecb39f50aee05c7f7a62036c5d44a20891`):
+  trusted per-character cell entry, currency/percent parsing, aggregates,
+  undo/redo, `WebAssembly.Module` instrumentation and offline save/reopen.
+  All 17 assertions passed against a dash shell whose embedded runtime matches
+  `dash/src/runtime-bytes.generated.ts`. The pre-existing stale dash shell in
+  this worktree (built before the committed runtime constants) fails the same
+  own-WASM identity assertion as the original rig until rebuilt; no generated
+  runtime constants were changed by this migration.
+- `bentoo test-rust-runtime-browser [--json]`
+  (`scripts/test-rust-runtime-browser.mjs`, pin
+  `f17e9a364fc1de7a104464528dfc9c5444ec25bd3a7b869cc07f7e5c8c18d03a`):
+  real slides Rust history, Unicode title commit, JSON import, offline
+  save/reopen, English first run and persisted Chinese. All 21 assertions
+  passed: one plaintext `bento-doc` block, compressed runtime carrier,
+  document identity preserved, `rust-wasm` history after reopen, persisted
+  locale translated in the rendered controls, no page errors and no WASM
+  downloads.
+- `bentoo test-csp-boot-browser [--json]`
+  (`scripts/test-csp-boot-browser.mjs`, pin
+  `07a4f6b2ed79fc4a635d7d241e53cb53246b5f7cda099f12de9a8cc4b2c36dd6`):
+  loopback CSP header serving, `securitypolicyviolation` event binding and
+  browser security-log cross-check. All 5 assertions passed: the genuine
+  shell excuses only the pinned loader's two designed fallbacks, each of the
+  three injected-`<script>` positions (head, loader opening line, loader
+  closing line) is reported as unexpected, and a wrong loader pin refuses to
+  boot.
+
+Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
+`git diff --check`, the full CLI suite, and the three real Chrome rigs
+(17/21/5) passed. `node-audit --json` lists 445 native equivalents with
+`complete: false`, 831 legacy command lines, 107 JavaScript/unreviewed actions,
+614 historical rigs, zero unreviewed entry declarations and 21 declared-native
+entry declarations. `node-audit --strict` still exits 1; no release proof was
+issued. No GitHub workflow, release, signing key or publication was touched.

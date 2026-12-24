@@ -12,6 +12,7 @@ mod ci_tier_parity;
 mod codegen;
 mod commands;
 mod convert;
+mod csp_boot;
 mod dash_attrs;
 mod dash_colours;
 mod dash_dates;
@@ -20,6 +21,7 @@ mod dash_fields;
 mod dash_gate;
 mod dash_panel_context;
 mod dash_rust_filter;
+mod dash_rust_formula;
 mod dash_rust_pivot;
 mod deck_assets;
 mod deck_check;
@@ -59,6 +61,7 @@ mod release_commands;
 mod release_orchestrator;
 pub mod release_pins;
 mod runtime;
+mod rust_runtime;
 mod savequeue_browser;
 mod script_tests;
 mod serve;
@@ -548,6 +551,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-spaces-fields-browser [--json]\n",
             "bentoo test-slides-inspector-fixes-browser [--json]\n",
             "bentoo test-slides-morph-render-browser [--json]\n",
+            "bentoo test-dash-rust-formula-browser [--json]\n",
+            "bentoo test-rust-runtime-browser [--json]\n",
+            "bentoo test-csp-boot-browser [--json]\n",
             "bentoo test-type-boot-browser [--json]\n",
             "bentoo test-type-find-browser [--json]\n",
             "bentoo ci-catalog [--check] [--json] [--out PATH]\n",
@@ -911,6 +917,15 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if slides_morph_render::handles(&args[0]) {
         return slides_morph_render::run(&args, &default_root()?);
+    }
+    if dash_rust_formula::handles(&args[0]) {
+        return dash_rust_formula::run(&args, &default_root()?);
+    }
+    if rust_runtime::handles(&args[0]) {
+        return rust_runtime::run(&args, &default_root()?);
+    }
+    if csp_boot::handles(&args[0]) {
+        return csp_boot::run(&args, &default_root()?);
     }
     if slides_table_radius::handles(&args[0]) {
         return slides_table_radius::run(&args, &default_root()?);
