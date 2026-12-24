@@ -4338,3 +4338,34 @@ passed. `node-audit --json` lists 447 native equivalents with
 614 historical rigs, zero unreviewed entry declarations and 21 declared-native
 entry declarations. `node-audit --strict` still exits 1; no release proof was
 issued. No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed talk-boot, rust-suite and mail-i18n browser rigs — 2026-12-24
+
+- `bentoo test-talk-boot-browser [--json]`
+  (`scripts/test-talk-boot-browser.mjs`, pin
+  `aea1b3fb75b02745068954fabc549b4f5da9b273afbd471a13200d0848540ce0`):
+  file:// startup, posting a message, and reopening a memory-served saved copy
+  with zero blocked requests or WebSocket attempts. All 6 assertions passed.
+- `bentoo test-rust-suite-browser [--json]`
+  (`scripts/test-rust-suite-browser.mjs`, pin
+  `16b137b076cd77c7da533f4c873c4e720b2b3f7fa5ab9db3f1ec5b1206845686`):
+  `WebAssembly.Module` proxy instrumentation, generated-runtime constant checks
+  and splash/locale/egress/exception assertions across all eight packaged apps.
+  All 80 assertions passed with all eight shells freshly rebuilt by
+  `bentoo build --app <app>` so each shell's WASM matches its
+  `runtime-bytes.generated.ts` constants; no generated constants were changed
+  by this migration.
+- `bentoo test-mail-i18n-browser [--json]`
+  (`scripts/test-mail-i18n-browser.mjs`, pin
+  `bc9337ddeeaecf346ab943778bbc1e366e7768aad7c9b90916ce1474b0d3b2a6`):
+  zh-CN browser override, English default, Chinese live switching, document and
+  undo/redo preservation, pending search, unfinished-modal protection and
+  language persistence across reload. All 53 assertions passed.
+
+Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
+`git diff --check`, the full CLI suite, and the three real Chrome rigs
+(6/80/53) passed. `node-audit --json` lists 450 native equivalents with
+`complete: false`, 831 legacy command lines, 107 JavaScript/unreviewed actions,
+614 historical rigs, zero unreviewed entry declarations and 21 declared-native
+entry declarations. `node-audit --strict` still exits 1; no release proof was
+issued. No GitHub workflow, release, signing key or publication was touched.

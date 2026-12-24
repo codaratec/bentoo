@@ -45,6 +45,7 @@ mod home_web_build;
 pub mod home_web_serve;
 mod i18n;
 mod id_pages;
+mod mail_i18n;
 mod model_keys;
 pub mod native_file_ops;
 mod native_gates;
@@ -62,6 +63,7 @@ mod release_orchestrator;
 pub mod release_pins;
 mod runtime;
 mod rust_runtime;
+mod rust_suite;
 mod savequeue_browser;
 mod script_tests;
 mod serve;
@@ -168,6 +170,7 @@ mod sweep_result_plan;
 mod sweep_since_green_plan;
 mod sweep_status;
 mod sweep_worktree_plan;
+mod talk_boot;
 mod type_boot;
 mod type_cantopen;
 mod type_fields;
@@ -558,6 +561,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-csp-boot-browser [--json]\n",
             "bentoo test-svgsafe-policy-browser [--json]\n",
             "bentoo test-spaces-recovery-browser [--json]\n",
+            "bentoo test-talk-boot-browser [--json]\n",
+            "bentoo test-rust-suite-browser [--json]\n",
+            "bentoo test-mail-i18n-browser [--json]\n",
             "bentoo test-type-boot-browser [--json]\n",
             "bentoo test-type-find-browser [--json]\n",
             "bentoo ci-catalog [--check] [--json] [--out PATH]\n",
@@ -936,6 +942,15 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if spaces_recovery::handles(&args[0]) {
         return spaces_recovery::run(&args, &default_root()?);
+    }
+    if talk_boot::handles(&args[0]) {
+        return talk_boot::run(&args, &default_root()?);
+    }
+    if rust_suite::handles(&args[0]) {
+        return rust_suite::run(&args, &default_root()?);
+    }
+    if mail_i18n::handles(&args[0]) {
+        return mail_i18n::run(&args, &default_root()?);
     }
     if slides_table_radius::handles(&args[0]) {
         return slides_table_radius::run(&args, &default_root()?);

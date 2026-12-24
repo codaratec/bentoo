@@ -270,7 +270,10 @@ history and locale persistence by `bentoo test-rust-runtime-browser`, and the
 pinned-CSP boot refusal backstop by `bentoo test-csp-boot-browser`, SVG
 sanitizer policy by `bentoo test-svgsafe-policy-browser`, and spaces
 crash-recovery banners and recovery-off notices by
-`bentoo test-spaces-recovery-browser`. The bento/type
+`bentoo test-spaces-recovery-browser`, packaged talk offline boot and saved
+reopen by `bentoo test-talk-boot-browser`, all eight packaged apps' offline
+startup by `bentoo test-rust-suite-browser`, and mail live language switching
+by `bentoo test-mail-i18n-browser`. The bento/type
 inline boot and field wiring are covered by `bentoo test-type-boot-browser`,
 find opening by `bentoo test-type-find-browser`, and literal-text refusal
 messages by `bentoo test-type-cantopen-browser`.
