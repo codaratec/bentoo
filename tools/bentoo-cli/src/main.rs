@@ -51,6 +51,7 @@ mod mail_boot;
 mod mail_i18n;
 mod mail_oracle;
 mod mail_reader_local;
+mod mail_rust_mime;
 mod mail_rust_search;
 mod model_keys;
 pub mod native_file_ops;
@@ -579,6 +580,7 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-draw-rust-routing-browser [--json]\n",
             "bentoo test-disk-change-browser [--json]\n",
             "bentoo test-talk-rust-text-browser [--json]\n",
+            "bentoo test-mail-rust-mime-browser [--json]\n",
             "bentoo test-type-boot-browser [--json]\n",
             "bentoo test-type-find-browser [--json]\n",
             "bentoo ci-catalog [--check] [--json] [--out PATH]\n",
@@ -987,6 +989,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if talk_rust_text::handles(&args[0]) {
         return talk_rust_text::run(&args, &default_root()?);
+    }
+    if mail_rust_mime::handles(&args[0]) {
+        return mail_rust_mime::run(&args, &default_root()?);
     }
     if slides_table_radius::handles(&args[0]) {
         return slides_table_radius::run(&args, &default_root()?);

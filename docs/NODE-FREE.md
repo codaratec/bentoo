@@ -4475,3 +4475,24 @@ passed. `node-audit --json` lists 457 native equivalents with `complete: false`,
 rigs, zero unreviewed entry declarations and 21 declared-native entry
 declarations. `node-audit --strict` still exits 1; no release proof was issued.
 No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed mail-rust-mime browser rig — 2026-12-24
+
+- `bentoo test-mail-rust-mime-browser [--json]`
+  (`scripts/test-mail-rust-mime-browser.mjs`, pin
+  `739efff4dd2277b35278404a66ee36422d3f8103eddf3490707dc8821fd03ca9`;
+  pinned oracle `mail/src/mime-reference.ts`): native MIME reference oracle,
+  `Page.setInterceptFileChooserDialog` + `DOM.setFileInputFiles`, CDP-managed
+  downloads, WebAssembly dispatch proxy and OOPIF target attachment. All 27
+  assertions passed: exact mbox import and Unicode summaries, undo/redo,
+  opaque reader with zero script execution, byte-exact binary attachment and
+  `.eml` source export, authored `.eml` composer, draft, save-reopen, all eight
+  `mail.mime.*` call paths, single own WASM and zero egress or errors.
+
+Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
+`git diff --check`, the full CLI suite, and the real Chrome rig (27/27) passed.
+`node-audit --json` lists 458 native equivalents with `complete: false`, 831
+legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
+zero unreviewed entry declarations and 21 declared-native entry declarations.
+`node-audit --strict` still exits 1; no release proof was issued. No GitHub
+workflow, release, signing key or publication was touched.
