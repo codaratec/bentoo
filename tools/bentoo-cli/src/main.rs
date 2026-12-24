@@ -46,6 +46,7 @@ pub mod home_web_serve;
 mod i18n;
 mod id_pages;
 mod mail_i18n;
+mod mail_rust_search;
 mod model_keys;
 pub mod native_file_ops;
 mod native_gates;
@@ -55,6 +56,7 @@ mod pack;
 pub mod pins_browser;
 mod private_file;
 mod qr_page;
+mod qr_page_browser;
 #[path = "../recipe_hash.rs"]
 mod recipe_hash;
 mod release_artifacts;
@@ -564,6 +566,8 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-talk-boot-browser [--json]\n",
             "bentoo test-rust-suite-browser [--json]\n",
             "bentoo test-mail-i18n-browser [--json]\n",
+            "bentoo test-qr-page-browser [--json]\n",
+            "bentoo test-mail-rust-search-browser [--json]\n",
             "bentoo test-type-boot-browser [--json]\n",
             "bentoo test-type-find-browser [--json]\n",
             "bentoo ci-catalog [--check] [--json] [--out PATH]\n",
@@ -951,6 +955,12 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if mail_i18n::handles(&args[0]) {
         return mail_i18n::run(&args, &default_root()?);
+    }
+    if qr_page_browser::handles(&args[0]) {
+        return qr_page_browser::run(&args, &default_root()?);
+    }
+    if mail_rust_search::handles(&args[0]) {
+        return mail_rust_search::run(&args, &default_root()?);
     }
     if slides_table_radius::handles(&args[0]) {
         return slides_table_radius::run(&args, &default_root()?);

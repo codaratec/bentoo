@@ -273,7 +273,9 @@ crash-recovery banners and recovery-off notices by
 `bentoo test-spaces-recovery-browser`, packaged talk offline boot and saved
 reopen by `bentoo test-talk-boot-browser`, all eight packaged apps' offline
 startup by `bentoo test-rust-suite-browser`, and mail live language switching
-by `bentoo test-mail-i18n-browser`. The bento/type
+by `bentoo test-mail-i18n-browser`, QR page hostile-deck isolation by
+`bentoo test-qr-page-browser`, and mail Rust search by
+`bentoo test-mail-rust-search-browser`. The bento/type
 inline boot and field wiring are covered by `bentoo test-type-boot-browser`,
 find opening by `bentoo test-type-find-browser`, and literal-text refusal
 messages by `bentoo test-type-cantopen-browser`.

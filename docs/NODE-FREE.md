@@ -4369,3 +4369,31 @@ Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
 614 historical rigs, zero unreviewed entry declarations and 21 declared-native
 entry declarations. `node-audit --strict` still exits 1; no release proof was
 issued. No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed qr-page and mail-rust-search browser rigs — 2026-12-24
+
+- `bentoo test-qr-page-browser [--json]`
+  (`scripts/test-qr-page-browser.mjs`, pin
+  `e49390041dd2de1c7f7bd0ea87a163dd70e18649ff9d6d0dcc03cbdc1abcd049`):
+  native QR page builder, Rust loopback HTTP server, url-safe raw-deflate
+  fragments, CSP violation log and egress audit. All 31 assertions passed:
+  built-in playback, formatting control, and seven hostile decks (error
+  handlers, SVG load, frame, handler attribute, script element, CSS position
+  injection, slide background) drawn without executing or fetching anything.
+- `bentoo test-mail-rust-search-browser [--json]`
+  (`scripts/test-mail-rust-search-browser.mjs`, pin
+  `9acd671492e8fc5c686838dbce307b83685f8eca85251a244b4af6d3e3dc0568`;
+  pinned TypeScript oracles `mail/src/mime-reference.ts`,
+  `mail/src/search-reference.ts`, `mail/src/thread.ts`): native TypeScript
+  erasure computes expected thread IDs while the packaged mail shell's Rust
+  WASM search is driven with real query input. All 18 assertions passed: seven
+  scoped/date/Unicode queries, opaque reader, single own WASM, bounded
+  metadata projection, no persisted search cache, no network or page errors.
+
+Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
+`git diff --check`, the full CLI suite, and both real Chrome rigs (31/18)
+passed. `node-audit --json` lists 452 native equivalents with `complete: false`,
+831 legacy command lines, 107 JavaScript/unreviewed actions, 614 historical
+rigs, zero unreviewed entry declarations and 21 declared-native entry
+declarations. `node-audit --strict` still exits 1; no release proof was issued.
+No GitHub workflow, release, signing key or publication was touched.
