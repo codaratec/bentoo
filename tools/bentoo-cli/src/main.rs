@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The bentoo authors
 pub mod affected_plan;
+mod anim_inline;
 mod app_hash;
 pub mod artifact_output;
+mod blobs;
 mod branding;
 mod browser;
 mod build_receipt;
@@ -78,6 +80,7 @@ mod release_artifacts;
 mod release_commands;
 mod release_orchestrator;
 pub mod release_pins;
+mod return_gate;
 mod runtime;
 mod rust_runtime;
 mod rust_suite;
@@ -497,6 +500,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-doc-index [--json]\n",
             "bentoo test-origin-overrides [--json]\n",
             "bentoo test-branding [--json]\n",
+            "bentoo test-anim-inline [--json]\n",
+            "bentoo test-return-gate [--json]\n",
+            "bentoo test-blobs [--json]\n",
             "bentoo test-slides-hover-steady-browser [--json]\n",
             "bentoo test-slides-paste-spaces-browser [--json]\n",
             "bentoo test-slides-press-handoff-browser [--json]\n",
@@ -944,6 +950,15 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if branding::handles(&args[0]) {
         return branding::run(&args, &default_root()?);
+    }
+    if anim_inline::handles(&args[0]) {
+        return anim_inline::run(&args, &default_root()?);
+    }
+    if return_gate::handles(&args[0]) {
+        return return_gate::run(&args, &default_root()?);
+    }
+    if blobs::handles(&args[0]) {
+        return blobs::run(&args, &default_root()?);
     }
     if dash_dates::handles(&args[0]) {
         return dash_dates::run(&args, &default_root()?);

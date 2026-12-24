@@ -4639,3 +4639,35 @@ JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
 declarations and 21 declared-native entry declarations. `node-audit --strict`
 still exits 1; no release proof was issued. No GitHub workflow, release,
 signing key or publication was touched.
+
+## Reviewed anim-inline, return-gate and blobs rigs — 2026-12-24
+
+- `bentoo test-anim-inline [--json]`
+  (`scripts/test-anim-inline.ts`, pin
+  `fe49df844f5a91a41f7f5475c39290740d0226e6477d6b8cd8767794379b395f`;
+  pinned oracle `kernel/src/anim.ts`): Rust reimplementation of the pinned
+  `warnIfUntransformable` decision plus the four source-identity checks.
+  14/14 assertions passed.
+- `bentoo test-return-gate [--json]`
+  (`scripts/test-return-gate.ts`, pin
+  `be06600dadd2e45fa62ae60d66e3e08ac650fe31865b3e2499056d610f78325a`;
+  pinned oracles `kernel/src/returngate.ts` and `kernel/src/storage.ts`): Rust
+  reimplementation of the remembered-filename state and offer/gate policy over
+  all 21 cases. 21/21 checks passed.
+- `bentoo test-blobs [--json]`
+  (`scripts/test-blobs.ts`, pin
+  `4e1eaa79c072c70a200441d64a83ff5f5611adf1cd8ffb029adbc9a7bbdb7b30`;
+  pinned oracles `kernel/src/sync/blobs.ts` and `slides/src/sync/blobs.ts`):
+  the SWC-erased kernel blob module runs in real Chrome with WebCrypto against a
+  Rust-owned mock relay fetch route and absent IndexedDB. All 8 assertions
+  passed: distinct addresses, honest round-trip, refusal of a valid blob served
+  under another address, foreign-key and flipped-bit GCM refusal, 404 handling,
+  and zero egress outside the lab origin.
+
+Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
+`git diff --check`, the full CLI suite, and all three rigs (14/14, 21/21 and
+8/8) passed. `node-audit --json` lists 474 native equivalents with
+`complete: false`, 831 legacy command lines, 107 JavaScript/unreviewed actions,
+614 historical rigs, zero unreviewed entry declarations and 21 declared-native
+entry declarations. `node-audit --strict` still exits 1; no release proof was
+issued. No GitHub workflow, release, signing key or publication was touched.

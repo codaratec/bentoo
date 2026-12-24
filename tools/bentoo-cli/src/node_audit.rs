@@ -266,6 +266,9 @@ fn operational_tools(mut report: Value) -> Value {
         json!("test-doc-index"),
         json!("test-origin-overrides"),
         json!("test-branding"),
+        json!("test-anim-inline"),
+        json!("test-return-gate"),
+        json!("test-blobs"),
     ]);
     report["native_tooling_boundaries"]["directory-lever"] = json!({
         "original":"server/directory/lever.mjs",
@@ -1558,6 +1561,36 @@ fn operational_tools(mut report: Value) -> Value {
         "execution_status":"not executed by the static inventory",
         "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
+    report["native_tooling_boundaries"]["test-anim-inline"] = json!({
+        "original":"scripts/test-anim-inline.ts",
+        "original_engine":"Node TS rig drives a fake DOM through warnIfUntransformable and checks the kernel source",
+        "production_engine":"Rust reimplementation of the guard decision with pinned kernel/src/anim.ts source identity checks",
+        "source_pin":"fe49df844f5a91a41f7f5475c39290740d0226e6477d6b8cd8767794379b395f",
+        "oracle_pins":{"kernel/src/anim.ts":"07ee321f5a4d48c48ffa9b766625f40bf187f6aa46525b248d60826f283afd33"},
+        "scope":"inline-transform tripwire unit decision and source wiring only; not a layout runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-return-gate"] = json!({
+        "original":"scripts/test-return-gate.ts",
+        "original_engine":"Node TS rig imports kernel/src/returngate.ts against a fake localStorage and location",
+        "production_engine":"Rust reimplementation of the remembered-name state and offer/gate policy with pinned kernel oracles",
+        "source_pin":"be06600dadd2e45fa62ae60d66e3e08ac650fe31865b3e2499056d610f78325a",
+        "oracle_pins":{"kernel/src/returngate.ts":"6df1bd316d1ba09f6a6d34441a348f2c4c76759bc2bd50bef51fcfbff42e2653","kernel/src/storage.ts":"a9032f01240ee24ca2ba968d8373def1dfe30978cd76e5f57c1f0f7de50a0a77"},
+        "scope":"returning-visitor state and offer matrix only; not a DOM/viewer runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-blobs"] = json!({
+        "original":"scripts/test-blobs.ts",
+        "original_engine":"Node TS rig imports the kernel blob facade with a stubbed global fetch and Node WebCrypto",
+        "production_engine":"Real Chrome WebCrypto running the SWC-erased kernel blob module with a Rust-owned mock relay fetch route",
+        "source_pin":"4e1eaa79c072c70a200441d64a83ff5f5611adf1cd8ffb029adbc9a7bbdb7b30",
+        "oracle_pins":{"kernel/src/sync/blobs.ts":"814f041dda20ac386f3f8b5973c8502dd835f2ec4c5e5535c7744317a8b7a41b","slides/src/sync/blobs.ts":"5e8a06d192ca4d58832c2baf1185241302d719e210c0016df549f70d6a7eebb9"},
+        "scope":"blob content-address substitution, GCM corruption and 404 handling only; IndexedDB cache is pinned absent as in the original",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
     let areas = report["remaining_areas"].as_array_mut().unwrap();
     *areas.last_mut().unwrap() = json!("remaining host/server development, other Worker profiles and options, directory drill, complete guestbook daemon regression and publication orchestration");
     report
@@ -1727,6 +1760,9 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.push("scripts/test-doc-index.mjs".into());
     native.push("scripts/test-origin-overrides.ts".into());
     native.push("scripts/test-branding.mjs".into());
+    native.push("scripts/test-anim-inline.ts".into());
+    native.push("scripts/test-return-gate.ts".into());
+    native.push("scripts/test-blobs.ts".into());
     let entrypoints = entrypoints::inventory(root)?;
     Ok(operational_tools(
         json!({"format":1,"goal":"no Node in build, test, CI or release workflows","complete":false,"ci_scan_clear":remaining==0&&actions.is_empty(),"scope":"static CI inventory, not a transitive execution proof; full historical runner and release orchestration are still pending","workflow_files":paths.len(),"legacy_command_lines":remaining,"javascript_or_unreviewed_actions":actions.len(),"registered_legacy_test_rigs":rigs.len(),"native_equivalent_count":native.len(),"native_equivalents_available":native,"entrypoints":entrypoints,"native_tooling":["dev","rust-gates","display-table","rust-tests","site-prepare","model-keys","home-web-release-plan","deck-check","signin-serve","home-hosting-check","id-hosting-check","affected-plan","native-check","native-sweep","schema","site-assets","site-host","serve-dir","site-inventory","site-verify","webext-id","sign-signin-served","history-backfill","home-web-build","home-web-serve","sign-home-status","sign-home-web-served","webext-pack","id-pages","qr-page","guestbook-build","deck-assets-build","test-source-files","build-checked","shell-gate","directory-devvars","guestbook-archive-pull"],"native_tooling_boundaries":{"display-table":{"originals":["scripts/gen-display-table.ts","home/desktop/agent/gen-display-table.mjs"],"unicode":"17.0","default_mode":"read-only check","production_engine":"Rust with pinned complete official Unicode data","original_browser_oracle":"requires actual native category agreement for every Unicode code point"},"rust-tests":{"admitted_scope":"exact individual CLI-package Cargo test command contracts","workspace_test_credit":false,"doctest_credit":false,"composite_step_credit":false,"release_eligible":false},"rust-gates":rust_gate_scope(),"directory-devvars":directory_devvars_scope(),"guestbook-archive-pull":guestbook_archive_scope()},"commands":commands,"actions":actions,"legacy_test_rigs":rigs,"remaining_areas":["unported historical regression steps and strict/environment variants, nested-mutant lease propagation and complete sweep/release orchestration","other unadmitted Cargo, workspace, doctest and compound-step variants","complete site publication orchestration","remaining host/server and Worker development, directory operations beyond local devvars, guestbook daemon and other operational workflows"]}),
@@ -1828,7 +1864,7 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 134;
+            + 137;
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(
             report["native_equivalents_available"]
@@ -1989,8 +2025,8 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 134;
-        assert_eq!(expected, 471);
+            + 137;
+        assert_eq!(expected, 474);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));
