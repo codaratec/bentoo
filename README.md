@@ -289,7 +289,9 @@ by `bentoo test-mail-i18n-browser`, QR page hostile-deck isolation by
 `bentoo test-slides-hint-keys`, shell payload fingerprints by `bentoo test-apphash`,
 size budgets by `bentoo test-spaces-size`, and slides translation coverage and
 literal/dead-key gates by `bentoo test-i18n-coverage`, `bentoo test-i18n-dead-keys`
-and `bentoo test-slides-i18n-literals`. The bento/type
+and `bentoo test-slides-i18n-literals`, document-index corpus conformance by
+`bentoo test-doc-index`, boot-read origin trust by `bentoo test-origin-overrides`,
+and lowercase presentation/legacy compatibility by `bentoo test-branding`. The bento/type
 inline boot and field wiring are covered by `bentoo test-type-boot-browser`,
 find opening by `bentoo test-type-find-browser`, and literal-text refusal
 messages by `bentoo test-type-cantopen-browser`.

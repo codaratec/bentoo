@@ -263,6 +263,9 @@ fn operational_tools(mut report: Value) -> Value {
         json!("test-i18n-coverage"),
         json!("test-i18n-dead-keys"),
         json!("test-slides-i18n-literals"),
+        json!("test-doc-index"),
+        json!("test-origin-overrides"),
+        json!("test-branding"),
     ]);
     report["native_tooling_boundaries"]["directory-lever"] = json!({
         "original":"server/directory/lever.mjs",
@@ -1526,6 +1529,35 @@ fn operational_tools(mut report: Value) -> Value {
         "execution_status":"not executed by the static inventory",
         "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
+    report["native_tooling_boundaries"]["test-doc-index"] = json!({
+        "original":"scripts/test-doc-index.mjs",
+        "original_engine":"Node script imports home/doc-index.mjs describe() and checks the frozen fixture corpus",
+        "production_engine":"Rust UTF-16-exact reimplementation of describe(), SHA-256 text digests and the same corpus",
+        "source_pin":"cfffa4272dec186e2e07aacb38ec8c3a5f716bf8223d9ad46a776797c3bdac3b",
+        "oracle_pins":{"home/doc-index.mjs":"ca7e992c8059e1e7a69205cc1950dc89759e9bd55e440464a33347cbf8b3ae70","home/fixtures/expected.json":"4c0015b28b6e653ab11e5b8ab47ea7808f332ee55f1dfeff1e9e89d271343b8d"},
+        "scope":"document indexer corpus conformance only; not a host search index",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-origin-overrides"] = json!({
+        "original":"scripts/test-origin-overrides.ts",
+        "original_engine":"Node TS rig imports sharedStorageOrigin from kernel/src/net.ts and pins kernel read sites",
+        "production_engine":"Rust reimplementation of sharedStorageOrigin against the same origin states and pinned read-site regexes",
+        "source_pin":"8d70f84a0536747f79ab94db83c7b11e8d9177be691c8aff77b6dcb6850fa205",
+        "oracle_pins":{"kernel/src/net.ts":"7bd2d3121623730f4d2d2284757f365db637219df1d61a41b8fb53e09bb0b22a","kernel/src/update.ts":"07807a7d15fc0cedf67c87fcbe22ec1260cbef01a7b1c27c557f1aa50a7fb48b","kernel/src/sync/online.ts":"92c0e5afcda2145dacaf5f1deacdd6e54f3a60c808279edf5dfcf18a4c5eddaf"},
+        "scope":"origin-trust gate and its two boot-read sites only; not a DOM/network runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-branding"] = json!({
+        "original":"scripts/test-branding.mjs",
+        "original_engine":"Node script parses catalogs and UI sources with the TypeScript compiler to enforce lowercase bentoo presentation",
+        "production_engine":"Rust SWC AST string/property scanner with the equivalent presentation/oldBrand rules and pinned exemptions",
+        "source_pin":"6c7f088ab127c5149b40125f1b43016ab427cd2509e1efa96b64c6053a112672",
+        "scope":"presented branding and concrete legacy compatibility contracts only; not a full TypeScript linter",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
     let areas = report["remaining_areas"].as_array_mut().unwrap();
     *areas.last_mut().unwrap() = json!("remaining host/server development, other Worker profiles and options, directory drill, complete guestbook daemon regression and publication orchestration");
     report
@@ -1692,6 +1724,9 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.push("scripts/test-i18n-coverage.mjs".into());
     native.push("scripts/test-i18n-dead-keys.mjs".into());
     native.push("scripts/test-slides-i18n-literals.mjs".into());
+    native.push("scripts/test-doc-index.mjs".into());
+    native.push("scripts/test-origin-overrides.ts".into());
+    native.push("scripts/test-branding.mjs".into());
     let entrypoints = entrypoints::inventory(root)?;
     Ok(operational_tools(
         json!({"format":1,"goal":"no Node in build, test, CI or release workflows","complete":false,"ci_scan_clear":remaining==0&&actions.is_empty(),"scope":"static CI inventory, not a transitive execution proof; full historical runner and release orchestration are still pending","workflow_files":paths.len(),"legacy_command_lines":remaining,"javascript_or_unreviewed_actions":actions.len(),"registered_legacy_test_rigs":rigs.len(),"native_equivalent_count":native.len(),"native_equivalents_available":native,"entrypoints":entrypoints,"native_tooling":["dev","rust-gates","display-table","rust-tests","site-prepare","model-keys","home-web-release-plan","deck-check","signin-serve","home-hosting-check","id-hosting-check","affected-plan","native-check","native-sweep","schema","site-assets","site-host","serve-dir","site-inventory","site-verify","webext-id","sign-signin-served","history-backfill","home-web-build","home-web-serve","sign-home-status","sign-home-web-served","webext-pack","id-pages","qr-page","guestbook-build","deck-assets-build","test-source-files","build-checked","shell-gate","directory-devvars","guestbook-archive-pull"],"native_tooling_boundaries":{"display-table":{"originals":["scripts/gen-display-table.ts","home/desktop/agent/gen-display-table.mjs"],"unicode":"17.0","default_mode":"read-only check","production_engine":"Rust with pinned complete official Unicode data","original_browser_oracle":"requires actual native category agreement for every Unicode code point"},"rust-tests":{"admitted_scope":"exact individual CLI-package Cargo test command contracts","workspace_test_credit":false,"doctest_credit":false,"composite_step_credit":false,"release_eligible":false},"rust-gates":rust_gate_scope(),"directory-devvars":directory_devvars_scope(),"guestbook-archive-pull":guestbook_archive_scope()},"commands":commands,"actions":actions,"legacy_test_rigs":rigs,"remaining_areas":["unported historical regression steps and strict/environment variants, nested-mutant lease propagation and complete sweep/release orchestration","other unadmitted Cargo, workspace, doctest and compound-step variants","complete site publication orchestration","remaining host/server and Worker development, directory operations beyond local devvars, guestbook daemon and other operational workflows"]}),
@@ -1793,7 +1828,7 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 131;
+            + 134;
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(
             report["native_equivalents_available"]
@@ -1954,8 +1989,8 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 131;
-        assert_eq!(expected, 468);
+            + 134;
+        assert_eq!(expected, 471);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));

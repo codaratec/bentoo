@@ -3,6 +3,7 @@
 pub mod affected_plan;
 mod app_hash;
 pub mod artifact_output;
+mod branding;
 mod browser;
 mod build_receipt;
 pub mod cancel;
@@ -35,6 +36,7 @@ mod directory_lever;
 mod directory_logkeys;
 mod disk_change;
 mod display_table;
+mod doc_index;
 mod draw_rust_routing;
 mod frontend;
 mod guestbook;
@@ -64,6 +66,7 @@ pub mod native_file_ops;
 mod native_gates;
 mod native_tests;
 mod node_audit;
+mod origin_overrides;
 mod pack;
 pub mod pins_browser;
 mod private_file;
@@ -491,6 +494,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-slides-hints-browser [--json]\n",
             "bentoo test-slides-hint-keys [--json]\n",
             "bentoo test-slides-i18n-literals [--json]\n",
+            "bentoo test-doc-index [--json]\n",
+            "bentoo test-origin-overrides [--json]\n",
+            "bentoo test-branding [--json]\n",
             "bentoo test-slides-hover-steady-browser [--json]\n",
             "bentoo test-slides-paste-spaces-browser [--json]\n",
             "bentoo test-slides-press-handoff-browser [--json]\n",
@@ -929,6 +935,15 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if i18n_dead_keys::handles(&args[0]) {
         return i18n_dead_keys::run(&args, &default_root()?);
+    }
+    if doc_index::handles(&args[0]) {
+        return doc_index::run(&args, &default_root()?);
+    }
+    if origin_overrides::handles(&args[0]) {
+        return origin_overrides::run(&args, &default_root()?);
+    }
+    if branding::handles(&args[0]) {
+        return branding::run(&args, &default_root()?);
     }
     if dash_dates::handles(&args[0]) {
         return dash_dates::run(&args, &default_root()?);

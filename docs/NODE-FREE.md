@@ -4607,3 +4607,35 @@ JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
 declarations and 21 declared-native entry declarations. `node-audit --strict`
 still exits 1; no release proof was issued. No GitHub workflow, release,
 signing key or publication was touched.
+
+## Reviewed doc-index, origin-overrides and branding gates — 2026-12-24
+
+- `bentoo test-doc-index [--json]`
+  (`scripts/test-doc-index.mjs`, pin
+  `cfffa4272dec186e2e07aacb38ec8c3a5f716bf8223d9ad46a776797c3bdac3b`;
+  pinned oracles `home/doc-index.mjs` and `home/fixtures/expected.json`): Rust
+  UTF-16-exact reimplementation of `describe()` covering head/sniff/text budgets,
+  title/app/format detection, preview extraction and SHA-256 text digests over
+  all 11 frozen corpus cases. All 89 assertions passed, including the JS `\s`
+  U+FEFF (BOM) whitespace case.
+- `bentoo test-origin-overrides [--json]`
+  (`scripts/test-origin-overrides.ts`, pin
+  `8d70f84a0536747f79ab94db83c7b11e8d9177be691c8aff77b6dcb6850fa205`;
+  pinned oracles `kernel/src/net.ts`, `kernel/src/update.ts` and
+  `kernel/src/sync/online.ts`): Rust equivalent of `sharedStorageOrigin()` over
+  all six origin states plus the two boot-read site pins. 8/8 checks passed.
+- `bentoo test-branding [--json]`
+  (`scripts/test-branding.mjs`, pin
+  `6c7f088ab127c5149b40125f1b43016ab427cd2509e1efa96b64c6053a112672`):
+  Rust SWC AST string/property scanner with equivalent presentation/oldBrand
+  rules, pinned technical exemptions and explicit legacy compatibility
+  contracts. 118109/118109 checks passed (78 catalogs, 66300 translations).
+
+Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
+`git diff --check`, the full CLI suite, and all three pure-logic rigs (89/89,
+8/8 and 118109/118109) passed. `node-audit --json` lists 471 native
+equivalents with `complete: false`, 831 legacy command lines, 107
+JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native entry declarations. `node-audit --strict`
+still exits 1; no release proof was issued. No GitHub workflow, release,
+signing key or publication was touched.
