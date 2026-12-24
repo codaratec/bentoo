@@ -4440,3 +4440,38 @@ actions, 614 historical rigs, zero unreviewed entry declarations and 21
 declared-native entry declarations. `node-audit --strict` still exits 1; no
 release proof was issued. No GitHub workflow, release, signing key or
 publication was touched.
+
+## Reviewed disk-change and talk-rust-text browser rigs — 2026-12-24
+
+- `bentoo test-disk-change-browser [--json]`
+  (`scripts/test-disk-change-browser.mjs`, pin
+  `02de380cb7b60e5f2a43275c28a5adb16067c89e577dcfb7f85ecfaca0de7d0f`;
+  pinned kernel oracles `kernel/src/brand.ts`, `kernel/src/storage.ts`,
+  `kernel/src/app.ts`, `kernel/src/net.ts`, `kernel/src/save.ts`): native
+  TypeScript erasure injected as a CDP new-document script on a fulfilled
+  `https://disk-change.test/` origin, exercising real FileSystemFileHandles.
+  All 12 assertions passed: sequential and concurrent own writes, zero false
+  events, outside edit detection and refusal, keep-mine overwrite, same-size
+  mtime detection and load-from-disk accept.
+- `bentoo test-talk-rust-text-browser [--json]`
+  (`scripts/test-talk-rust-text-browser.mjs`, pin
+  `5ecd064de0508815ac37be10b40603cb3c8962131d94f4ed50897f049082e094`):
+  `zh-CN` locale override, trusted keyboard input, WebAssembly dispatch
+  corruption probe and saved-file reopen. All 34 assertions passed: default
+  English and live date locales, native formatting and URL punctuation, hostile
+  text isolation, attachment/all-word search, lost-reply recovery and Rust
+  resumption, mention selection, editing projection, single own WASM, file-pool
+  exclusion and offline reopen.
+
+`disk_change` injects its erased kernel bundle via
+`Page.addScriptToEvaluateOnNewDocument` rather than an inline `<script>` tag:
+the frozen kernel source contains a `</script>` literal inside a comment, which
+is safe for CDP injection but would terminate an HTML script block.
+
+Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
+`git diff --check`, the full CLI suite, and both real Chrome rigs (12/34)
+passed. `node-audit --json` lists 457 native equivalents with `complete: false`,
+831 legacy command lines, 107 JavaScript/unreviewed actions, 614 historical
+rigs, zero unreviewed entry declarations and 21 declared-native entry
+declarations. `node-audit --strict` still exits 1; no release proof was issued.
+No GitHub workflow, release, signing key or publication was touched.

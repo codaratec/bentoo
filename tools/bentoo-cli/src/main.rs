@@ -31,6 +31,7 @@ mod dev;
 mod directory_devvars;
 mod directory_lever;
 mod directory_logkeys;
+mod disk_change;
 mod display_table;
 mod draw_rust_routing;
 mod frontend;
@@ -177,6 +178,7 @@ mod sweep_since_green_plan;
 mod sweep_status;
 mod sweep_worktree_plan;
 mod talk_boot;
+mod talk_rust_text;
 mod type_boot;
 mod type_cantopen;
 mod type_fields;
@@ -575,6 +577,8 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-mail-boot-browser [--json]\n",
             "bentoo test-mail-reader-local-browser [--json]\n",
             "bentoo test-draw-rust-routing-browser [--json]\n",
+            "bentoo test-disk-change-browser [--json]\n",
+            "bentoo test-talk-rust-text-browser [--json]\n",
             "bentoo test-type-boot-browser [--json]\n",
             "bentoo test-type-find-browser [--json]\n",
             "bentoo ci-catalog [--check] [--json] [--out PATH]\n",
@@ -977,6 +981,12 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if draw_rust_routing::handles(&args[0]) {
         return draw_rust_routing::run(&args, &default_root()?);
+    }
+    if disk_change::handles(&args[0]) {
+        return disk_change::run(&args, &default_root()?);
+    }
+    if talk_rust_text::handles(&args[0]) {
+        return talk_rust_text::run(&args, &default_root()?);
     }
     if slides_table_radius::handles(&args[0]) {
         return slides_table_radius::run(&args, &default_root()?);

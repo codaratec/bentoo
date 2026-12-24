@@ -250,6 +250,8 @@ fn operational_tools(mut report: Value) -> Value {
         json!("test-mail-boot-browser"),
         json!("test-mail-reader-local-browser"),
         json!("test-draw-rust-routing-browser"),
+        json!("test-disk-change-browser"),
+        json!("test-talk-rust-text-browser"),
     ]);
     report["native_tooling_boundaries"]["directory-lever"] = json!({
         "original":"server/directory/lever.mjs",
@@ -1373,6 +1375,31 @@ fn operational_tools(mut report: Value) -> Value {
         "execution_status":"not executed by the static inventory",
         "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
+    report["native_tooling_boundaries"]["test-disk-change-browser"] = json!({
+        "original":"scripts/test-disk-change-browser.mjs",
+        "original_engine":"esbuild bundles kernel/src/save.ts and Playwright exercises real FileSystemFileHandles on a fulfilled secure origin",
+        "production_engine":"Rust CDP driver with a pinned five-module TypeScript-erased kernel save oracle, CDP new-document injection and a fulfilled secure origin",
+        "source_pin":"02de380cb7b60e5f2a43275c28a5adb16067c89e577dcfb7f85ecfaca0de7d0f",
+        "oracle_pins":{
+            "kernel/src/brand.ts":"d42745b86a08c07ef8848945f504d62884b3d8a1d6a166902e57528f2a8f0d86",
+            "kernel/src/storage.ts":"a9032f01240ee24ca2ba968d8373def1dfe30978cd76e5f57c1f0f7de50a0a77",
+            "kernel/src/app.ts":"6f6afb2172a963200d9eaa7bbf7f81e0d56245f3730f9ea9134d557a6ebdb75d",
+            "kernel/src/net.ts":"7bd2d3121623730f4d2d2284757f365db637219df1d61a41b8fb53e09bb0b22a",
+            "kernel/src/save.ts":"e091df8c5df49ad7ecfd1029a7f39a33ae4f41079f9c8720b060f92feb2659ba"
+        },
+        "scope":"real FileSystemFileHandle outside-edit guard, keep-mine and load-from-disk only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-talk-rust-text-browser"] = json!({
+        "original":"scripts/test-talk-rust-text-browser.mjs",
+        "original_engine":"Playwright drives the standalone talk UI with formatting, mentions, search, lost-reply recovery and saved-file reopen",
+        "production_engine":"Rust CDP driver with locale override, trusted keyboard input, WebAssembly dispatch corruption probe and saved-file reopen",
+        "source_pin":"5ecd064de0508815ac37be10b40603cb3c8962131d94f4ed50897f049082e094",
+        "scope":"talk Rust message text, date locales, mentions, search fault recovery and offline reopen only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
     let areas = report["remaining_areas"].as_array_mut().unwrap();
     *areas.last_mut().unwrap() = json!("remaining host/server development, other Worker profiles and options, directory drill, complete guestbook daemon regression and publication orchestration");
     report
@@ -1526,6 +1553,8 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.push("scripts/test-mail-boot-browser.mjs".into());
     native.push("scripts/test-mail-reader-local-browser.mjs".into());
     native.push("scripts/test-draw-rust-routing-browser.mjs".into());
+    native.push("scripts/test-disk-change-browser.mjs".into());
+    native.push("scripts/test-talk-rust-text-browser.mjs".into());
     let entrypoints = entrypoints::inventory(root)?;
     Ok(operational_tools(
         json!({"format":1,"goal":"no Node in build, test, CI or release workflows","complete":false,"ci_scan_clear":remaining==0&&actions.is_empty(),"scope":"static CI inventory, not a transitive execution proof; full historical runner and release orchestration are still pending","workflow_files":paths.len(),"legacy_command_lines":remaining,"javascript_or_unreviewed_actions":actions.len(),"registered_legacy_test_rigs":rigs.len(),"native_equivalent_count":native.len(),"native_equivalents_available":native,"entrypoints":entrypoints,"native_tooling":["dev","rust-gates","display-table","rust-tests","site-prepare","model-keys","home-web-release-plan","deck-check","signin-serve","home-hosting-check","id-hosting-check","affected-plan","native-check","native-sweep","schema","site-assets","site-host","serve-dir","site-inventory","site-verify","webext-id","sign-signin-served","history-backfill","home-web-build","home-web-serve","sign-home-status","sign-home-web-served","webext-pack","id-pages","qr-page","guestbook-build","deck-assets-build","test-source-files","build-checked","shell-gate","directory-devvars","guestbook-archive-pull"],"native_tooling_boundaries":{"display-table":{"originals":["scripts/gen-display-table.ts","home/desktop/agent/gen-display-table.mjs"],"unicode":"17.0","default_mode":"read-only check","production_engine":"Rust with pinned complete official Unicode data","original_browser_oracle":"requires actual native category agreement for every Unicode code point"},"rust-tests":{"admitted_scope":"exact individual CLI-package Cargo test command contracts","workspace_test_credit":false,"doctest_credit":false,"composite_step_credit":false,"release_eligible":false},"rust-gates":rust_gate_scope(),"directory-devvars":directory_devvars_scope(),"guestbook-archive-pull":guestbook_archive_scope()},"commands":commands,"actions":actions,"legacy_test_rigs":rigs,"remaining_areas":["unported historical regression steps and strict/environment variants, nested-mutant lease propagation and complete sweep/release orchestration","other unadmitted Cargo, workspace, doctest and compound-step variants","complete site publication orchestration","remaining host/server and Worker development, directory operations beyond local devvars, guestbook daemon and other operational workflows"]}),
@@ -1627,7 +1656,7 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 118;
+            + 120;
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(
             report["native_equivalents_available"]
@@ -1788,8 +1817,8 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 118;
-        assert_eq!(expected, 455);
+            + 120;
+        assert_eq!(expected, 457);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));
