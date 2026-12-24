@@ -40,6 +40,7 @@ mod disk_change;
 mod display_table;
 mod doc_index;
 mod draw_rust_routing;
+mod enc_title;
 mod frontend;
 mod guestbook;
 mod guestbook_ops;
@@ -63,6 +64,7 @@ mod mail_reader_local;
 mod mail_rust_mime;
 mod mail_rust_search;
 mod mail_sanitize;
+mod maths_coverage;
 mod model_keys;
 pub mod native_file_ops;
 mod native_gates;
@@ -205,6 +207,7 @@ mod type_reopen;
 mod type_rust_math;
 mod type_rust_pagination;
 mod type_sinks;
+mod webext_i18n_runtime;
 mod webext_id;
 mod webext_pack;
 mod worker_dev;
@@ -503,6 +506,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-anim-inline [--json]\n",
             "bentoo test-return-gate [--json]\n",
             "bentoo test-blobs [--json]\n",
+            "bentoo test-enc-title [--json]\n",
+            "bentoo test-maths-coverage [--json]\n",
+            "bentoo test-webext-i18n-runtime [--json]\n",
             "bentoo test-slides-hover-steady-browser [--json]\n",
             "bentoo test-slides-paste-spaces-browser [--json]\n",
             "bentoo test-slides-press-handoff-browser [--json]\n",
@@ -959,6 +965,15 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if blobs::handles(&args[0]) {
         return blobs::run(&args, &default_root()?);
+    }
+    if enc_title::handles(&args[0]) {
+        return enc_title::run(&args, &default_root()?);
+    }
+    if maths_coverage::handles(&args[0]) {
+        return maths_coverage::run(&args, &default_root()?);
+    }
+    if webext_i18n_runtime::handles(&args[0]) {
+        return webext_i18n_runtime::run(&args, &default_root()?);
     }
     if dash_dates::handles(&args[0]) {
         return dash_dates::run(&args, &default_root()?);

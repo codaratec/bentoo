@@ -269,6 +269,9 @@ fn operational_tools(mut report: Value) -> Value {
         json!("test-anim-inline"),
         json!("test-return-gate"),
         json!("test-blobs"),
+        json!("test-enc-title"),
+        json!("test-maths-coverage"),
+        json!("test-webext-i18n-runtime"),
     ]);
     report["native_tooling_boundaries"]["directory-lever"] = json!({
         "original":"server/directory/lever.mjs",
@@ -1591,6 +1594,36 @@ fn operational_tools(mut report: Value) -> Value {
         "execution_status":"not executed by the static inventory",
         "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
+    report["native_tooling_boundaries"]["test-enc-title"] = json!({
+        "original":"scripts/test-enc-title.ts",
+        "original_engine":"Node TS rig source gate plus optional jsdom whole-file scan",
+        "production_engine":"Real Chrome running the SWC-erased kernel save/app/brand/net/storage modules with Rust-owned loopback mock routes and real WebCrypto",
+        "source_pin":"b39ba396f0db505f0946263a8d699ddfd599ddb21358ffb0297998b2843e9b13",
+        "oracle_pins":{"kernel/src/save.ts":"e091df8c5df49ad7ecfd1029a7f39a33ae4f41079f9c8720b060f92feb2659ba","kernel/src/app.ts":"6f6afb2172a963200d9eaa7bbf7f81e0d56245f3730f9ea9134d557a6ebdb75d","kernel/src/brand.ts":"d42745b86a08c07ef8848945f504d62884b3d8a1d6a166902e57528f2a8f0d86","kernel/src/net.ts":"7bd2d3121623730f4d2d2284757f365db637219df1d61a41b8fb53e09bb0b22a","kernel/src/storage.ts":"a9032f01240ee24ca2ba968d8373def1dfe30978cd76e5f57c1f0f7de50a0a77"},
+        "scope":"encrypted title, preview veto, suggested filename and bento/enc envelope across all four apps; neutral <title> matches configured appName",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-maths-coverage"] = json!({
+        "original":"scripts/test-maths-coverage.ts",
+        "original_engine":"Node TS rig imports the maths-lite TS modules and treeKey to compare 1237 frozen Temml forms",
+        "production_engine":"Real Chrome running the SWC-erased maths-lite and mathml-tree modules with Rust-owned loopback fixture routes",
+        "source_pin":"8c29f46520441a93c608071d5976f619a505a4e3d43cf392a4eddf37ad160a18",
+        "oracle_pins":{"scripts/fixtures/maths-coverage.json":"c743dcf2ddd23ab26ca3b3e90ec6e5f633b76911496d3bf7db15f7e9e5e45e01","scripts/fixtures/maths-common.json":"95c07be8f157b3828f9ace8f894cf79e9b74c688672c952aad7164a8562dc1a9","scripts/lib/mathml-tree.ts":"2741bc70de2ae0e8e0253d0f663263bb1b19b4acdea16eed1dc3e2e9a095d088","slides/src/maths/index.ts":"3881f9ea1bddd162c11c69501f960e2fb8e3e7f68032a283bf19e62957f9dee9"},
+        "scope":"covered-command, render floor, tree-identical floor and common-tier gates only; --update fixture rewriting is refused",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-webext-i18n-runtime"] = json!({
+        "original":"scripts/test-webext-i18n-runtime.mjs",
+        "original_engine":"Node ESM rig imports home/webext/src/i18n.js with mocked storage, chrome and fetch",
+        "production_engine":"Real Chrome loading the real i18n.js from loopback routes with only preference storage replaced and real locale catalogs",
+        "source_pin":"a5444ec07f793e2e60980e65f5e046d720e75587cf9b675a0a5188d5b6d60024",
+        "oracle_pins":{"home/webext/src/i18n.js":"9c9feaa0b6177a5a4de0f029d91f17b6f450f929ccebb3496362e8a415bbdec3","home/webext/_locales/en/messages.json":"df3c10512d29ee1dbf001f207a6ae9b2c22bef42c046c24f120b69928c74032e"},
+        "scope":"first-run English, saved choices, fallback, substitutions, direction and explicit automatic mode only",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
     let areas = report["remaining_areas"].as_array_mut().unwrap();
     *areas.last_mut().unwrap() = json!("remaining host/server development, other Worker profiles and options, directory drill, complete guestbook daemon regression and publication orchestration");
     report
@@ -1763,6 +1796,9 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.push("scripts/test-anim-inline.ts".into());
     native.push("scripts/test-return-gate.ts".into());
     native.push("scripts/test-blobs.ts".into());
+    native.push("scripts/test-enc-title.ts".into());
+    native.push("scripts/test-maths-coverage.ts".into());
+    native.push("scripts/test-webext-i18n-runtime.mjs".into());
     let entrypoints = entrypoints::inventory(root)?;
     Ok(operational_tools(
         json!({"format":1,"goal":"no Node in build, test, CI or release workflows","complete":false,"ci_scan_clear":remaining==0&&actions.is_empty(),"scope":"static CI inventory, not a transitive execution proof; full historical runner and release orchestration are still pending","workflow_files":paths.len(),"legacy_command_lines":remaining,"javascript_or_unreviewed_actions":actions.len(),"registered_legacy_test_rigs":rigs.len(),"native_equivalent_count":native.len(),"native_equivalents_available":native,"entrypoints":entrypoints,"native_tooling":["dev","rust-gates","display-table","rust-tests","site-prepare","model-keys","home-web-release-plan","deck-check","signin-serve","home-hosting-check","id-hosting-check","affected-plan","native-check","native-sweep","schema","site-assets","site-host","serve-dir","site-inventory","site-verify","webext-id","sign-signin-served","history-backfill","home-web-build","home-web-serve","sign-home-status","sign-home-web-served","webext-pack","id-pages","qr-page","guestbook-build","deck-assets-build","test-source-files","build-checked","shell-gate","directory-devvars","guestbook-archive-pull"],"native_tooling_boundaries":{"display-table":{"originals":["scripts/gen-display-table.ts","home/desktop/agent/gen-display-table.mjs"],"unicode":"17.0","default_mode":"read-only check","production_engine":"Rust with pinned complete official Unicode data","original_browser_oracle":"requires actual native category agreement for every Unicode code point"},"rust-tests":{"admitted_scope":"exact individual CLI-package Cargo test command contracts","workspace_test_credit":false,"doctest_credit":false,"composite_step_credit":false,"release_eligible":false},"rust-gates":rust_gate_scope(),"directory-devvars":directory_devvars_scope(),"guestbook-archive-pull":guestbook_archive_scope()},"commands":commands,"actions":actions,"legacy_test_rigs":rigs,"remaining_areas":["unported historical regression steps and strict/environment variants, nested-mutant lease propagation and complete sweep/release orchestration","other unadmitted Cargo, workspace, doctest and compound-step variants","complete site publication orchestration","remaining host/server and Worker development, directory operations beyond local devvars, guestbook daemon and other operational workflows"]}),
@@ -1864,7 +1900,7 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 137;
+            + 140;
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(
             report["native_equivalents_available"]
@@ -2025,8 +2061,8 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 137;
-        assert_eq!(expected, 474);
+            + 140;
+        assert_eq!(expected, 477);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));

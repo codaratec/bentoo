@@ -4671,3 +4671,44 @@ Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
 614 historical rigs, zero unreviewed entry declarations and 21 declared-native
 entry declarations. `node-audit --strict` still exits 1; no release proof was
 issued. No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed enc-title, maths-coverage and webext-i18n-runtime rigs — 2026-12-24
+
+- `bentoo test-enc-title [--json]`
+  (`scripts/test-enc-title.ts`, pin
+  `b39ba396f0db505f0946263a8d699ddfd599ddb21358ffb0297998b2843e9b13`;
+  pinned oracles `kernel/src/save.ts`, `kernel/src/app.ts`, `kernel/src/brand.ts`,
+  `kernel/src/net.ts` and `kernel/src/storage.ts`): the two source gates plus the
+  SWC-erased kernel save/app/brand/net/storage modules running in real Chrome
+  with WebCrypto, checking plaintext and encrypted serialization, the generic
+  branded `<title>`, the neutral suggested filename, missing plaintext title/body
+  and preview markers, a `bento/enc` envelope across all four apps, and zero
+  egress outside the lab origin. 39/39 checks passed. The neutral `<title>` is
+  compared against `appConfig().appName` (branded to `bentoo/*`) instead of the
+  pre-rename literal in the original rig.
+- `bentoo test-maths-coverage [--json]`
+  (`scripts/test-maths-coverage.ts`, pin
+  `8c29f46520441a93c608071d5976f619a505a4e3d43cf392a4eddf37ad160a18`;
+  pinned fixtures `scripts/fixtures/maths-coverage.json` and
+  `scripts/fixtures/maths-common.json`, plus `scripts/lib/mathml-tree.ts` and
+  the eight `slides/src/maths/*.ts` modules): the SWC-erased maths-lite and
+  tree-normalisation modules run in real Chrome over Rust-owned loopback routes.
+  All 1237 frozen Temml forms render, 1122 are tree-identical (20 drawn-arrow
+  SVGs), all 351 common-tier formulas render, and `--update` rewriting is
+  refused. 5/5 checks passed.
+- `bentoo test-webext-i18n-runtime [--json]`
+  (`scripts/test-webext-i18n-runtime.mjs`, pin
+  `a5444ec07f793e2e60980e65f5e046d720e75587cf9b675a0a5188d5b6d60024`;
+  pinned oracle `home/webext/src/i18n.js` and the en/de/ja catalogs): the real
+  extension i18n runtime loads in Chrome with only preference storage replaced,
+  exercising first-run English, saved choices, English fallback, literal
+  substitutions, `ltr`/`rtl` direction and explicit automatic mode. 27/27
+  checks passed.
+
+Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
+`git diff --check`, the full CLI suite, and all three new rigs (39/39, 5/5 and
+27/27) passed. `node-audit --json` lists 477 native equivalents with
+`complete: false`, 831 legacy command lines, 107 JavaScript/unreviewed actions,
+614 historical rigs, zero unreviewed entry declarations and 21 declared-native
+entry declarations. `node-audit --strict` still exits 1; no release proof was
+issued. No GitHub workflow, release, signing key or publication was touched.

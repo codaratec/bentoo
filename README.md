@@ -293,8 +293,11 @@ and `bentoo test-slides-i18n-literals`, document-index corpus conformance by
 `bentoo test-doc-index`, boot-read origin trust by `bentoo test-origin-overrides`,
 and lowercase presentation/legacy compatibility by `bentoo test-branding`,
 inline-transform tripwire by `bentoo test-anim-inline`, returning-visitor gate
-by `bentoo test-return-gate`, and encrypted blob substitution guards by
-`bentoo test-blobs`. The bento/type
+by `bentoo test-return-gate`, encrypted blob substitution guards by
+`bentoo test-blobs`, encrypted-title and plaintext-preview veto by
+`bentoo test-enc-title`, Temml vocabulary coverage by
+`bentoo test-maths-coverage`, and WebExtension i18n runtime by
+`bentoo test-webext-i18n-runtime`. The bento/type
 inline boot and field wiring are covered by `bentoo test-type-boot-browser`,
 find opening by `bentoo test-type-find-browser`, and literal-text refusal
 messages by `bentoo test-type-cantopen-browser`.
