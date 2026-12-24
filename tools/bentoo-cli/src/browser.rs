@@ -83,6 +83,9 @@ impl Browser {
             "--no-default-browser-check",
             "--remote-debugging-port=0",
             "--allow-file-access-from-files",
+            "--disable-background-timer-throttling",
+            "--disable-backgrounding-occluded-windows",
+            "--disable-renderer-backgrounding",
         ]);
         if extension_checks {
             command.arg("--enable-unsafe-extension-debugging");

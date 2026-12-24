@@ -157,9 +157,11 @@ mod slides_ui_fixes;
 mod source_file_tests;
 mod spaces_encrypted;
 mod spaces_fields;
+mod spaces_recovery;
 mod spaces_rust_calc;
 mod spaces_rust_query;
 mod static_serve;
+mod svgsafe_policy;
 mod sweep_bisect_plan;
 mod sweep_lock_status;
 mod sweep_result_plan;
@@ -554,6 +556,8 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-dash-rust-formula-browser [--json]\n",
             "bentoo test-rust-runtime-browser [--json]\n",
             "bentoo test-csp-boot-browser [--json]\n",
+            "bentoo test-svgsafe-policy-browser [--json]\n",
+            "bentoo test-spaces-recovery-browser [--json]\n",
             "bentoo test-type-boot-browser [--json]\n",
             "bentoo test-type-find-browser [--json]\n",
             "bentoo ci-catalog [--check] [--json] [--out PATH]\n",
@@ -926,6 +930,12 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if csp_boot::handles(&args[0]) {
         return csp_boot::run(&args, &default_root()?);
+    }
+    if svgsafe_policy::handles(&args[0]) {
+        return svgsafe_policy::run(&args, &default_root()?);
+    }
+    if spaces_recovery::handles(&args[0]) {
+        return spaces_recovery::run(&args, &default_root()?);
     }
     if slides_table_radius::handles(&args[0]) {
         return slides_table_radius::run(&args, &default_root()?);

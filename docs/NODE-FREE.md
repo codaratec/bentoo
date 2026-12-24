@@ -4306,9 +4306,34 @@ source of truth.
   closing line) is reported as unexpected, and a wrong loader pin refuses to
   boot.
 
+## Reviewed svgsafe-policy and spaces-recovery browser rigs — 2026-12-24
+
+- `bentoo test-svgsafe-policy-browser [--json]`
+  (`scripts/test-svgsafe-policy-browser.mjs`, pin
+  `23220d219d07d91ff210d58c63160bae8336a5289c48d9bb551eea31d3e51c22`;
+  `kernel/src/svgsafe.ts`, pin
+  `b2211b3f1e1aa175611c44f1d01ec27f6cf4a252f9979af6acab5a8c87d0470f`):
+  native TypeScript erasure injects the pinned `cleanSvgChildren` oracle and
+  checks sanitizer policies, `@bento-refused` sanitized sheets and `scopeStyle`.
+  All 15 assertions passed.
+- `bentoo test-spaces-recovery-browser [--json]`
+  (`scripts/test-spaces-recovery-browser.mjs`, pin
+  `0b3e9179aed65cfe60ffcb657922ed942de5e63cc29c7395058a986017f8e486`):
+  Rust-owned loopback HTTP server with absolute-form proxy request handling,
+  per-case origin storage isolation, real IndexedDB recovery planting,
+  event-pumped waits and a host `store` message stub. All 30 assertions passed:
+  older-copy warning banner, keep/restore actions, plain banner, Portuguese and
+  German catalog strings, and the host-recovery-off notice said once and held
+  long enough to read.
+
+The shared CDP browser now also launches with Playwright-equivalent
+anti-throttling flags and brings each page to the front; without an active CDP
+event pump, Chrome defers the app's 2.5s autosave timer in this headless
+multi-tab setup.
+
 Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
-`git diff --check`, the full CLI suite, and the three real Chrome rigs
-(17/21/5) passed. `node-audit --json` lists 445 native equivalents with
+`git diff --check`, the full CLI suite, and both real Chrome rigs (15/30)
+passed. `node-audit --json` lists 447 native equivalents with
 `complete: false`, 831 legacy command lines, 107 JavaScript/unreviewed actions,
 614 historical rigs, zero unreviewed entry declarations and 21 declared-native
 entry declarations. `node-audit --strict` still exits 1; no release proof was
