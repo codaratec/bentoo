@@ -163,6 +163,43 @@ impl Browser {
         page.command("Page.addScriptToEvaluateOnNewDocument",json!({"source":"window.__nativeBlockedWebSockets=[];window.WebSocket=new Proxy(WebSocket,{construct(_target,args){window.__nativeBlockedWebSockets.push(String(args[0]));throw new DOMException('WebSocket blocked by the offline native check','NetworkError')}});"}))?;
         Ok(page)
     }
+    /// Connect to an out-of-process sandboxed child frame (an OOPIF target with
+    /// an opaque `about:srcdoc` origin the parent page cannot script).
+    pub fn attach_frame(&self, url_prefix: &str) -> io::Result<Page> {
+        let list = reqwest::blocking::get(format!("http://127.0.0.1:{}/json/list", self.port))
+            .map_err(invalid)?
+            .error_for_status()
+            .map_err(invalid)?
+            .text()
+            .map_err(invalid)?;
+        let targets: Value = serde_json::from_str(&list).map_err(invalid)?;
+        let target = targets
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|target| {
+                target["type"] == "iframe"
+                    && target["url"]
+                        .as_str()
+                        .is_some_and(|url| url.starts_with(url_prefix))
+            })
+            .ok_or_else(|| {
+                let urls = targets
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter(|target| target["type"] == "iframe")
+                    .filter_map(|target| target["url"].as_str())
+                    .collect::<Vec<_>>();
+                invalid(format!(
+                    "expected sandboxed iframe target {url_prefix}, got {urls:?}"
+                ))
+            })?;
+        let url = target["webSocketDebuggerUrl"]
+            .as_str()
+            .ok_or_else(|| invalid("sandboxed iframe target has no debugger URL"))?;
+        Self::connect_page(url)
+    }
     fn connect_page(url: &str) -> io::Result<Page> {
         let (socket, _) = tungstenite::connect(url).map_err(invalid)?;
         if let MaybeTlsStream::Plain(stream) = socket.get_ref() {

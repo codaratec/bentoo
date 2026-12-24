@@ -32,6 +32,7 @@ mod directory_devvars;
 mod directory_lever;
 mod directory_logkeys;
 mod display_table;
+mod draw_rust_routing;
 mod frontend;
 mod guestbook;
 mod guestbook_ops;
@@ -45,7 +46,10 @@ mod home_web_build;
 pub mod home_web_serve;
 mod i18n;
 mod id_pages;
+mod mail_boot;
 mod mail_i18n;
+mod mail_oracle;
+mod mail_reader_local;
 mod mail_rust_search;
 mod model_keys;
 pub mod native_file_ops;
@@ -568,6 +572,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-mail-i18n-browser [--json]\n",
             "bentoo test-qr-page-browser [--json]\n",
             "bentoo test-mail-rust-search-browser [--json]\n",
+            "bentoo test-mail-boot-browser [--json]\n",
+            "bentoo test-mail-reader-local-browser [--json]\n",
+            "bentoo test-draw-rust-routing-browser [--json]\n",
             "bentoo test-type-boot-browser [--json]\n",
             "bentoo test-type-find-browser [--json]\n",
             "bentoo ci-catalog [--check] [--json] [--out PATH]\n",
@@ -961,6 +968,15 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if mail_rust_search::handles(&args[0]) {
         return mail_rust_search::run(&args, &default_root()?);
+    }
+    if mail_boot::handles(&args[0]) {
+        return mail_boot::run(&args, &default_root()?);
+    }
+    if mail_reader_local::handles(&args[0]) {
+        return mail_reader_local::run(&args, &default_root()?);
+    }
+    if draw_rust_routing::handles(&args[0]) {
+        return draw_rust_routing::run(&args, &default_root()?);
     }
     if slides_table_radius::handles(&args[0]) {
         return slides_table_radius::run(&args, &default_root()?);

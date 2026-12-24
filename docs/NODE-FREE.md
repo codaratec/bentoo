@@ -4397,3 +4397,46 @@ passed. `node-audit --json` lists 452 native equivalents with `complete: false`,
 rigs, zero unreviewed entry declarations and 21 declared-native entry
 declarations. `node-audit --strict` still exits 1; no release proof was issued.
 No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed mail-boot, mail-reader-local and draw-rust-routing browser rigs — 2026-12-24
+
+- `bentoo test-mail-boot-browser [--json]`
+  (`scripts/test-mail-boot-browser.mjs`, pin
+  `789c50456bcae242164568d27189605c5c91f898f636224040c844d13358fd11`;
+  pinned oracles `mail/src/mime-reference.ts`, `scripts/lib/mail-hostile.mjs`):
+  native MIME/hostile oracles, CDP clip screenshot pixel counting and direct
+  attachment to the sandboxed `about:srcdoc` out-of-process iframe target. All 6
+  assertions passed: message listed, empty sandbox, zero `href` with two
+  numbered links, 12000 green pixels on screen, zero HTTP/WebSocket egress and
+  no page error or `window.PWNED`.
+- `bentoo test-mail-reader-local-browser [--json]`
+  (`scripts/test-mail-reader-local-browser.mjs`, pin
+  `472f2e7ccf6ac1eb9ff51bc98ed84c2a07be6472303340f102713eb2c43c933e`;
+  pinned oracle `mail/src/mime-reference.ts`): bounded Rust loopback PNG server
+  and OOPIF target attachment with real Tab/PageDown/mouse input. All 6
+  assertions passed: zero requests before consent, Tab enters the opaque frame,
+  Page Down scrolls the actual message, consent allows only `/one.png` and
+  `/two.png`, reopening does not remember consent, no page errors.
+- `bentoo test-draw-rust-routing-browser [--json]`
+  (`scripts/test-draw-rust-routing-browser.mjs`, pin
+  `2252470eadce98d2b2037c53fd740a741f6655afe9c65df2d5ab3c918203759d`;
+  pinned router oracles `kernel/src/geom.ts`, `draw/src/msg.ts`,
+  `draw/src/kinds.ts`, `draw/src/router-compat.ts`,
+  `draw/src/router2-compat.ts` and `scripts/lib/draw-golden.mjs`): native
+  TypeScript erasure of the full router dependency chain plus WebAssembly
+  dispatch proxy. All 272 assertions passed: both rule sets over all golden
+  drawings match Canvas routes, SVG export and saved first-page Scene, single
+  own draw WASM, bounded Near callback projection, no HTTP egress or errors.
+
+`Browser::attach_frame` connects to sandboxed `about:srcdoc` OOPIF targets via
+the Chrome `/json/list` debugger URL because `Page.getFrameTree` does not list
+out-of-process child frames.
+
+Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
+`git diff --check`, the full CLI suite, and all three real Chrome rigs
+(6/6, 6/6, 272/272) passed. `node-audit --json` lists 455 native equivalents
+with `complete: false`, 831 legacy command lines, 107 JavaScript/unreviewed
+actions, 614 historical rigs, zero unreviewed entry declarations and 21
+declared-native entry declarations. `node-audit --strict` still exits 1; no
+release proof was issued. No GitHub workflow, release, signing key or
+publication was touched.

@@ -247,6 +247,9 @@ fn operational_tools(mut report: Value) -> Value {
         json!("test-mail-i18n-browser"),
         json!("test-qr-page-browser"),
         json!("test-mail-rust-search-browser"),
+        json!("test-mail-boot-browser"),
+        json!("test-mail-reader-local-browser"),
+        json!("test-draw-rust-routing-browser"),
     ]);
     report["native_tooling_boundaries"]["directory-lever"] = json!({
         "original":"server/directory/lever.mjs",
@@ -1328,6 +1331,48 @@ fn operational_tools(mut report: Value) -> Value {
         "execution_status":"not executed by the static inventory",
         "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
+    report["native_tooling_boundaries"]["test-mail-boot-browser"] = json!({
+        "original":"scripts/test-mail-boot-browser.mjs",
+        "original_engine":"Playwright aborts all HTTP/WebSocket, injects a hostile RFC822 message and inspects its opaque srcdoc frame and screenshot",
+        "production_engine":"Rust CDP driver with pinned MIME/hostile oracles, out-of-process iframe target attachment, clip screenshot pixel count and egress/WebSocket blocking",
+        "source_pin":"789c50456bcae242164568d27189605c5c91f898f636224040c844d13358fd11",
+        "oracle_pins":{
+            "mail/src/mime-reference.ts":"ced6f05c86571c6bae55aed01878c93cb88e923601adb3ac7a896d882f030441",
+            "scripts/lib/mail-hostile.mjs":"db3cac223b26510ad0e430ddd893cf03f5ba7353f3689f535fd9ab7a5d24b041"
+        },
+        "scope":"hostile mail boot, sandbox isolation and zero egress only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-mail-reader-local-browser"] = json!({
+        "original":"scripts/test-mail-reader-local-browser.mjs",
+        "original_engine":"Playwright and a loopback HTTP server count real image requests before/after reader consent and check opaque-frame keyboard scrolling",
+        "production_engine":"Rust CDP driver with a bounded loopback PNG server, out-of-process iframe target attachment and trusted Tab/PageDown/mouse input",
+        "source_pin":"472f2e7ccf6ac1eb9ff51bc98ed84c2a07be6472303340f102713eb2c43c933e",
+        "oracle_pins":{
+            "mail/src/mime-reference.ts":"ced6f05c86571c6bae55aed01878c93cb88e923601adb3ac7a896d882f030441"
+        },
+        "scope":"mail reader loopback image consent, tracker/CSS isolation and opaque-frame keyboard scrolling only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-draw-rust-routing-browser"] = json!({
+        "original":"scripts/test-draw-rust-routing-browser.mjs",
+        "original_engine":"Playwright checks built draw Canvas, Scene SVG and saved file against pinned TypeScript routing rules and golden drawings",
+        "production_engine":"Rust CDP driver with a pinned five-module TypeScript router oracle, golden fixture and WebAssembly dispatch proxy",
+        "source_pin":"2252470eadce98d2b2037c53fd740a741f6655afe9c65df2d5ab3c918203759d",
+        "oracle_pins":{
+            "kernel/src/geom.ts":"f200a11b82cf23f9d3cdb3982356063ba44dfd6f612b040da9e1076d26f13b36",
+            "draw/src/msg.ts":"5ca4dd15d93fe212f9f9338c8d75b25f88e55f5b5eefe4412ce8cd162f104ac5",
+            "draw/src/kinds.ts":"6d1f96a4c570dcc037109484fd2976667d8609d46bda42332cef3ff9c9be6dd3",
+            "draw/src/router-compat.ts":"55ada1a61c661475d6d45a108cb4e3ec917d4372353c6c791540fe30f104973d",
+            "draw/src/router2-compat.ts":"5cbdab620bc647443bd5be0d54a114b16c4a2391a97070fcd7a50fbb4a7642db",
+            "scripts/lib/draw-golden.mjs":"40855e2468c0b2a802f5bcc2766c56e50a7bef8420ff8a98b14a6a8e0d5b5bd9"
+        },
+        "scope":"draw Rust connector routing, Canvas/SVG/saved Scene golden routes and single own WASM identity only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
     let areas = report["remaining_areas"].as_array_mut().unwrap();
     *areas.last_mut().unwrap() = json!("remaining host/server development, other Worker profiles and options, directory drill, complete guestbook daemon regression and publication orchestration");
     report
@@ -1478,6 +1523,9 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.push("scripts/test-mail-i18n-browser.mjs".into());
     native.push("scripts/test-qr-page-browser.mjs".into());
     native.push("scripts/test-mail-rust-search-browser.mjs".into());
+    native.push("scripts/test-mail-boot-browser.mjs".into());
+    native.push("scripts/test-mail-reader-local-browser.mjs".into());
+    native.push("scripts/test-draw-rust-routing-browser.mjs".into());
     let entrypoints = entrypoints::inventory(root)?;
     Ok(operational_tools(
         json!({"format":1,"goal":"no Node in build, test, CI or release workflows","complete":false,"ci_scan_clear":remaining==0&&actions.is_empty(),"scope":"static CI inventory, not a transitive execution proof; full historical runner and release orchestration are still pending","workflow_files":paths.len(),"legacy_command_lines":remaining,"javascript_or_unreviewed_actions":actions.len(),"registered_legacy_test_rigs":rigs.len(),"native_equivalent_count":native.len(),"native_equivalents_available":native,"entrypoints":entrypoints,"native_tooling":["dev","rust-gates","display-table","rust-tests","site-prepare","model-keys","home-web-release-plan","deck-check","signin-serve","home-hosting-check","id-hosting-check","affected-plan","native-check","native-sweep","schema","site-assets","site-host","serve-dir","site-inventory","site-verify","webext-id","sign-signin-served","history-backfill","home-web-build","home-web-serve","sign-home-status","sign-home-web-served","webext-pack","id-pages","qr-page","guestbook-build","deck-assets-build","test-source-files","build-checked","shell-gate","directory-devvars","guestbook-archive-pull"],"native_tooling_boundaries":{"display-table":{"originals":["scripts/gen-display-table.ts","home/desktop/agent/gen-display-table.mjs"],"unicode":"17.0","default_mode":"read-only check","production_engine":"Rust with pinned complete official Unicode data","original_browser_oracle":"requires actual native category agreement for every Unicode code point"},"rust-tests":{"admitted_scope":"exact individual CLI-package Cargo test command contracts","workspace_test_credit":false,"doctest_credit":false,"composite_step_credit":false,"release_eligible":false},"rust-gates":rust_gate_scope(),"directory-devvars":directory_devvars_scope(),"guestbook-archive-pull":guestbook_archive_scope()},"commands":commands,"actions":actions,"legacy_test_rigs":rigs,"remaining_areas":["unported historical regression steps and strict/environment variants, nested-mutant lease propagation and complete sweep/release orchestration","other unadmitted Cargo, workspace, doctest and compound-step variants","complete site publication orchestration","remaining host/server and Worker development, directory operations beyond local devvars, guestbook daemon and other operational workflows"]}),
@@ -1579,7 +1627,7 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 115;
+            + 118;
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(
             report["native_equivalents_available"]
@@ -1740,8 +1788,8 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 115;
-        assert_eq!(expected, 452);
+            + 118;
+        assert_eq!(expected, 455);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));
