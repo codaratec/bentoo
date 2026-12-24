@@ -275,6 +275,8 @@ fn operational_tools(mut report: Value) -> Value {
         json!("test-store-backstop"),
         json!("test-zip-bomb"),
         json!("test-code-palette"),
+        json!("test-type-i18n"),
+        json!("test-check-ios-release-history"),
     ]);
     report["native_tooling_boundaries"]["directory-lever"] = json!({
         "original":"server/directory/lever.mjs",
@@ -1657,6 +1659,26 @@ fn operational_tools(mut report: Value) -> Value {
         "execution_status":"not executed by the static inventory",
         "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
+    report["native_tooling_boundaries"]["test-type-i18n"] = json!({
+        "original":"scripts/test-type-i18n.ts",
+        "original_engine":"Node TS rig sweeps t() keys with a char-by-char walk and evaluates generated catalog modules",
+        "production_engine":"Rust char-index key sweep with SWC AST catalog parsing and pinned directory/fixture hashes",
+        "source_pin":"0d70e1a4c5492968953e855f0155c4feacdea9ef493077fcf00550f72cc7918d",
+        "oracle_pins":{"scripts/build-type-i18n.mjs":"ba7b46eadbc626ee6dbdcf8ab1b07be16e2ddb0e595fd8623c283f7e239339ee","type/src/i18n/packed.ts":"bf34cc078995afca73035b2a62b2c4b1c501c949eb491a58e976668f161caa4a","type/src":"7743bcc0420d118e0c7d087137e49e843a47c8f125d451d7b27e288ab4392ea0"},
+        "scope":"locale key parity, source coverage, placeholders, stale keys and packed-table agreement across 8 locales",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-check-ios-release-history"] = json!({
+        "original":"scripts/test-check-ios-release-history.mjs",
+        "original_engine":"Node ESM rig spawns check-ios-release-history.mjs against throwaway P-256 keys and in-memory site/bundle fixtures",
+        "production_engine":"Rust reimplementation of the fail-closed history gate with pinned P-256 ECDSA P1363 signatures and throwaway OsRng keys",
+        "source_pin":"21b629b393fc6a3c0b19727dd1b4f3752752ad284a1b68270243a4271dbb4a33",
+        "oracle_pins":{"scripts/check-ios-release-history.mjs":"0384453d83cd5bc6cee877f5b4339c6dc5c606f61a24f1dd8dc02008e60e204a","scripts/apps.mjs":"9b9463db5460482f2a8b3458b4694d3d1ab0c1d36846f037b6587e7d551bce52"},
+        "scope":"missing/older/tampered/foreign-key/wrong-app refusal, current and successor pass, and --warn behavior only; no release key is read",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
     let areas = report["remaining_areas"].as_array_mut().unwrap();
     *areas.last_mut().unwrap() = json!("remaining host/server development, other Worker profiles and options, directory drill, complete guestbook daemon regression and publication orchestration");
     report
@@ -1835,6 +1857,8 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.push("scripts/test-store-backstop.ts".into());
     native.push("scripts/test-zip-bomb.ts".into());
     native.push("scripts/test-code-palette.ts".into());
+    native.push("scripts/test-type-i18n.ts".into());
+    native.push("scripts/test-check-ios-release-history.mjs".into());
     let entrypoints = entrypoints::inventory(root)?;
     Ok(operational_tools(
         json!({"format":1,"goal":"no Node in build, test, CI or release workflows","complete":false,"ci_scan_clear":remaining==0&&actions.is_empty(),"scope":"static CI inventory, not a transitive execution proof; full historical runner and release orchestration are still pending","workflow_files":paths.len(),"legacy_command_lines":remaining,"javascript_or_unreviewed_actions":actions.len(),"registered_legacy_test_rigs":rigs.len(),"native_equivalent_count":native.len(),"native_equivalents_available":native,"entrypoints":entrypoints,"native_tooling":["dev","rust-gates","display-table","rust-tests","site-prepare","model-keys","home-web-release-plan","deck-check","signin-serve","home-hosting-check","id-hosting-check","affected-plan","native-check","native-sweep","schema","site-assets","site-host","serve-dir","site-inventory","site-verify","webext-id","sign-signin-served","history-backfill","home-web-build","home-web-serve","sign-home-status","sign-home-web-served","webext-pack","id-pages","qr-page","guestbook-build","deck-assets-build","test-source-files","build-checked","shell-gate","directory-devvars","guestbook-archive-pull"],"native_tooling_boundaries":{"display-table":{"originals":["scripts/gen-display-table.ts","home/desktop/agent/gen-display-table.mjs"],"unicode":"17.0","default_mode":"read-only check","production_engine":"Rust with pinned complete official Unicode data","original_browser_oracle":"requires actual native category agreement for every Unicode code point"},"rust-tests":{"admitted_scope":"exact individual CLI-package Cargo test command contracts","workspace_test_credit":false,"doctest_credit":false,"composite_step_credit":false,"release_eligible":false},"rust-gates":rust_gate_scope(),"directory-devvars":directory_devvars_scope(),"guestbook-archive-pull":guestbook_archive_scope()},"commands":commands,"actions":actions,"legacy_test_rigs":rigs,"remaining_areas":["unported historical regression steps and strict/environment variants, nested-mutant lease propagation and complete sweep/release orchestration","other unadmitted Cargo, workspace, doctest and compound-step variants","complete site publication orchestration","remaining host/server and Worker development, directory operations beyond local devvars, guestbook daemon and other operational workflows"]}),
@@ -1936,7 +1960,7 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 143;
+            + 145;
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(
             report["native_equivalents_available"]
@@ -2097,8 +2121,8 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 143;
-        assert_eq!(expected, 480);
+            + 145;
+        assert_eq!(expected, 482);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));

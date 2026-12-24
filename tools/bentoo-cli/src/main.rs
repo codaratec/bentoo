@@ -58,6 +58,7 @@ mod i18n_catalog;
 mod i18n_coverage;
 mod i18n_dead_keys;
 mod id_pages;
+mod ios_release_history;
 mod mail_boot;
 mod mail_i18n;
 mod mail_oracle;
@@ -205,6 +206,7 @@ mod type_cantopen;
 mod type_docx;
 mod type_fields;
 mod type_find;
+mod type_i18n;
 mod type_reopen;
 mod type_rust_math;
 mod type_rust_pagination;
@@ -515,6 +517,8 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-store-backstop [--json]\n",
             "bentoo test-zip-bomb [--json]\n",
             "bentoo test-code-palette [--json]\n",
+            "bentoo test-type-i18n [--json]\n",
+            "bentoo test-check-ios-release-history [--json]\n",
             "bentoo test-slides-hover-steady-browser [--json]\n",
             "bentoo test-slides-paste-spaces-browser [--json]\n",
             "bentoo test-slides-press-handoff-browser [--json]\n",
@@ -989,6 +993,12 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if code_palette::handles(&args[0]) {
         return code_palette::run(&args, &default_root()?);
+    }
+    if type_i18n::handles(&args[0]) {
+        return type_i18n::run(&args, &default_root()?);
+    }
+    if ios_release_history::handles(&args[0]) {
+        return ios_release_history::run(&args, &default_root()?);
     }
     if dash_dates::handles(&args[0]) {
         return dash_dates::run(&args, &default_root()?);

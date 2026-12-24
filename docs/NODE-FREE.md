@@ -4749,3 +4749,31 @@ Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
 614 historical rigs, zero unreviewed entry declarations and 21 declared-native
 entry declarations. `node-audit --strict` still exits 1; no release proof was
 issued. No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed type-i18n and check-ios-release-history rigs — 2026-12-24
+
+- `bentoo test-type-i18n [--json]`
+  (`scripts/test-type-i18n.ts`, pin
+  `0d70e1a4c5492968953e855f0155c4feacdea9ef493077fcf00550f72cc7918d`;
+  pinned oracle `scripts/build-type-i18n.mjs`, `type/src/i18n/packed.ts` and a
+  73-file `type/src` directory hash): Rust char-index `t()` key sweep with SWC
+  AST catalog parsing, checking 520 source keys across 8 locales for key drift,
+  source coverage, placeholder preservation, stale keys and packed-table
+  agreement. 77/77 checks passed.
+- `bentoo test-check-ios-release-history [--json]`
+  (`scripts/test-check-ios-release-history.mjs`, pin
+  `21b629b393fc6a3c0b19727dd1b4f3752752ad284a1b68270243a4271dbb4a33`;
+  pinned oracles `scripts/check-ios-release-history.mjs` and `scripts/apps.mjs`):
+  Rust reimplementation of the fail-closed release-history gate using `p256`
+  ECDSA P1363 verification over throwaway `OsRng` keys and in-memory fixtures.
+  All 10 cases passed: missing, unbundled, older, modified, foreign-key and
+  wrong-app refusals, matching and newer-successor passes, and `--warn`. No
+  release key file is read.
+
+Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
+`git diff --check`, the full CLI suite, and both rigs (77/77 and 10/10) passed.
+`node-audit --json` lists 482 native equivalents with `complete: false`, 831
+legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
+zero unreviewed entry declarations and 21 declared-native entry declarations.
+`node-audit --strict` still exits 1; no release proof was issued. No GitHub
+workflow, release, signing key or publication was touched.
