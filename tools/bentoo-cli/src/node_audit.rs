@@ -277,6 +277,8 @@ fn operational_tools(mut report: Value) -> Value {
         json!("test-code-palette"),
         json!("test-type-i18n"),
         json!("test-check-ios-release-history"),
+        json!("test-form-i18n"),
+        json!("test-home-android-probe-excluded"),
     ]);
     report["native_tooling_boundaries"]["directory-lever"] = json!({
         "original":"server/directory/lever.mjs",
@@ -1679,6 +1681,26 @@ fn operational_tools(mut report: Value) -> Value {
         "execution_status":"not executed by the static inventory",
         "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
+    report["native_tooling_boundaries"]["test-form-i18n"] = json!({
+        "original":"scripts/test-form-i18n.ts",
+        "original_engine":"Node TS rig sweeps t() keys, evaluates catalogs and spawns the generator with --check",
+        "production_engine":"Rust shared key sweep/SWC catalog parser with byte-for-byte reproduction of the generated packed.ts body",
+        "source_pin":"d660d2f7ce1e9ad108c0b7c8073b06f16bdb8598cef0e3bac4b7dafb0cb2d746",
+        "oracle_pins":{"scripts/build-form-i18n.mjs":"17f5a1818a44ef979e6ca679bb807393466fda7a11ad512a394bacb02426ffd6","form/src/i18n/packed.ts":"880237a67cec060be6ad694413043075715cf0725dc9b15d4f748ca56a1d3d32","form/src":"58955ab7b914297837cc57e258135e200744dbd8070b2cc42e3d871720896961"},
+        "scope":"generator-derived locale list, picker parity, key drift, source coverage, placeholders, ellipses, empty translations, packed table and byte-for-byte --check",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-home-android-probe-excluded"] = json!({
+        "original":"scripts/test-home-android-probe-excluded.mjs",
+        "original_engine":"Node ESM rig checks gradle classpath listings and dex bytes from external paths",
+        "production_engine":"Rust reimplementation of the pinned checkDeps/checkDex rules over deterministic synthetic classpath and dex fixtures with fail-closed controls",
+        "source_pin":"4433fd6daed1c211006470188755e556f172d57688884db91c78638d57b509fa",
+        "oracle_pins":{},
+        "scope":"release classpath and dex exclusion rules, four probe marks, known-dependency/class positive controls and four refusal controls",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
     let areas = report["remaining_areas"].as_array_mut().unwrap();
     *areas.last_mut().unwrap() = json!("remaining host/server development, other Worker profiles and options, directory drill, complete guestbook daemon regression and publication orchestration");
     report
@@ -1859,6 +1881,8 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.push("scripts/test-code-palette.ts".into());
     native.push("scripts/test-type-i18n.ts".into());
     native.push("scripts/test-check-ios-release-history.mjs".into());
+    native.push("scripts/test-form-i18n.ts".into());
+    native.push("scripts/test-home-android-probe-excluded.mjs".into());
     let entrypoints = entrypoints::inventory(root)?;
     Ok(operational_tools(
         json!({"format":1,"goal":"no Node in build, test, CI or release workflows","complete":false,"ci_scan_clear":remaining==0&&actions.is_empty(),"scope":"static CI inventory, not a transitive execution proof; full historical runner and release orchestration are still pending","workflow_files":paths.len(),"legacy_command_lines":remaining,"javascript_or_unreviewed_actions":actions.len(),"registered_legacy_test_rigs":rigs.len(),"native_equivalent_count":native.len(),"native_equivalents_available":native,"entrypoints":entrypoints,"native_tooling":["dev","rust-gates","display-table","rust-tests","site-prepare","model-keys","home-web-release-plan","deck-check","signin-serve","home-hosting-check","id-hosting-check","affected-plan","native-check","native-sweep","schema","site-assets","site-host","serve-dir","site-inventory","site-verify","webext-id","sign-signin-served","history-backfill","home-web-build","home-web-serve","sign-home-status","sign-home-web-served","webext-pack","id-pages","qr-page","guestbook-build","deck-assets-build","test-source-files","build-checked","shell-gate","directory-devvars","guestbook-archive-pull"],"native_tooling_boundaries":{"display-table":{"originals":["scripts/gen-display-table.ts","home/desktop/agent/gen-display-table.mjs"],"unicode":"17.0","default_mode":"read-only check","production_engine":"Rust with pinned complete official Unicode data","original_browser_oracle":"requires actual native category agreement for every Unicode code point"},"rust-tests":{"admitted_scope":"exact individual CLI-package Cargo test command contracts","workspace_test_credit":false,"doctest_credit":false,"composite_step_credit":false,"release_eligible":false},"rust-gates":rust_gate_scope(),"directory-devvars":directory_devvars_scope(),"guestbook-archive-pull":guestbook_archive_scope()},"commands":commands,"actions":actions,"legacy_test_rigs":rigs,"remaining_areas":["unported historical regression steps and strict/environment variants, nested-mutant lease propagation and complete sweep/release orchestration","other unadmitted Cargo, workspace, doctest and compound-step variants","complete site publication orchestration","remaining host/server and Worker development, directory operations beyond local devvars, guestbook daemon and other operational workflows"]}),
@@ -1960,7 +1984,7 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 145;
+            + 147;
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(
             report["native_equivalents_available"]
@@ -2121,8 +2145,8 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 145;
-        assert_eq!(expected, 482);
+            + 147;
+        assert_eq!(expected, 484);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));

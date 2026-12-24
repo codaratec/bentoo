@@ -42,12 +42,14 @@ mod display_table;
 mod doc_index;
 mod draw_rust_routing;
 mod enc_title;
+mod form_i18n;
 mod frontend;
 mod guestbook;
 mod guestbook_ops;
 mod guestbook_reseed;
 mod history;
 mod history_backfill;
+mod home_android_probe;
 pub mod home_hosting;
 pub mod home_release;
 pub mod home_signing;
@@ -519,6 +521,7 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-code-palette [--json]\n",
             "bentoo test-type-i18n [--json]\n",
             "bentoo test-check-ios-release-history [--json]\n",
+            "bentoo test-form-i18n [--json]\n",
             "bentoo test-slides-hover-steady-browser [--json]\n",
             "bentoo test-slides-paste-spaces-browser [--json]\n",
             "bentoo test-slides-press-handoff-browser [--json]\n",
@@ -999,6 +1002,12 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if ios_release_history::handles(&args[0]) {
         return ios_release_history::run(&args, &default_root()?);
+    }
+    if form_i18n::handles(&args[0]) {
+        return form_i18n::run(&args, &default_root()?);
+    }
+    if home_android_probe::handles(&args[0]) {
+        return home_android_probe::run(&args, &default_root()?);
     }
     if dash_dates::handles(&args[0]) {
         return dash_dates::run(&args, &default_root()?);

@@ -301,7 +301,9 @@ by `bentoo test-return-gate`, encrypted blob substitution guards by
 `bentoo test-store-backstop`, ZIP decompression-bomb caps by `bentoo test-zip-bomb`,
 Theme panel code colours by `bentoo test-code-palette`, bento/type localization
 coverage by `bentoo test-type-i18n`, and the fail-closed iOS release-history
-gate by `bentoo test-check-ios-release-history`. The bento/type
+gate by `bentoo test-check-ios-release-history`, bento/form localization
+coverage by `bentoo test-form-i18n`, and Android passkey-probe exclusion by
+`bentoo test-home-android-probe-excluded`. The bento/type
 inline boot and field wiring are covered by `bentoo test-type-boot-browser`,
 find opening by `bentoo test-type-find-browser`, and literal-text refusal
 messages by `bentoo test-type-cantopen-browser`.

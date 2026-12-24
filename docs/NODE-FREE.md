@@ -4777,3 +4777,29 @@ legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
 zero unreviewed entry declarations and 21 declared-native entry declarations.
 `node-audit --strict` still exits 1; no release proof was issued. No GitHub
 workflow, release, signing key or publication was touched.
+
+## Reviewed form-i18n and home-android-probe-excluded rigs — 2026-12-24
+
+- `bentoo test-form-i18n [--json]`
+  (`scripts/test-form-i18n.ts`, pin
+  `d660d2f7ce1e9ad108c0b7c8073b06f16bdb8598cef0e3bac4b7dafb0cb2d746`;
+  pinned oracle `scripts/build-form-i18n.mjs`, `form/src/i18n/packed.ts`,
+  `form/src/i18n.ts` and a 21-file `form/src` directory hash): shares the Rust
+  `t()` key sweep and SWC catalog parser from `type_i18n`, adding the
+  generator-derived locale list, picker parity, empty-translation and ellipsis
+  checks, plus byte-for-byte reproduction of the generated `packed.ts` body.
+  97/97 checks passed.
+- `bentoo test-home-android-probe-excluded [--json]`
+  (`scripts/test-home-android-probe-excluded.mjs`, pin
+  `4433fd6daed1c211006470188755e556f172d57688884db91c78638d57b509fa`):
+  Rust reimplementation of the pinned `checkDeps`/`checkDex` rules over
+  deterministic synthetic classpath and dex fixtures, with the four
+  fail-closed controls. 7/7 checks passed.
+
+Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
+`git diff --check`, the full CLI suite, and both rigs (97/97 and 7/7) passed.
+`node-audit --json` lists 484 native equivalents with `complete: false`, 831
+legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
+zero unreviewed entry declarations and 21 declared-native entry declarations.
+`node-audit --strict` still exits 1; no release proof was issued. No GitHub
+workflow, release, signing key or publication was touched.

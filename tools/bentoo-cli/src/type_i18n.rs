@@ -28,16 +28,16 @@ const LOCAL_PINS: [&str; 8] = [
     "c8d7213bc0bf3b08d020efc06a659850bcd1f2c0c277ebcda9e899ce6989b135",
 ];
 
-fn invalid(message: impl std::fmt::Display) -> io::Error {
+pub(crate) fn invalid(message: impl std::fmt::Display) -> io::Error {
     io::Error::other(message.to_string())
 }
-fn pin(source: &str) -> String {
+pub(crate) fn pin(source: &str) -> String {
     format!(
         "{:x}",
         Sha256::digest(source.replace("\r\n", "\n").as_bytes())
     )
 }
-fn check(
+pub(crate) fn check(
     results: &mut Vec<(bool, String)>,
     condition: bool,
     message: impl Into<String>,
@@ -53,7 +53,7 @@ fn check(
     results.push((condition, message));
 }
 
-fn sources(root: &Path) -> io::Result<Vec<String>> {
+fn sources(root: &Path, subdir: &str) -> io::Result<Vec<String>> {
     fn walk(base: &Path, dir: &Path, out: &mut Vec<String>) -> io::Result<()> {
         let mut entries: Vec<_> = fs::read_dir(dir)?.collect::<io::Result<_>>()?;
         entries.sort_by_key(|e| e.file_name());
@@ -75,7 +75,7 @@ fn sources(root: &Path) -> io::Result<Vec<String>> {
         Ok(())
     }
     let mut out = vec![];
-    walk(root, &root.join("type/src"), &mut out)?;
+    walk(root, &root.join(subdir), &mut out)?;
     Ok(out)
 }
 
@@ -83,7 +83,11 @@ fn is_js_space(c: char) -> bool {
     c.is_whitespace() || c == '\u{feff}'
 }
 
-fn collect_from_file(src: &str, keys: &mut std::collections::BTreeSet<String>, call: &Regex) {
+pub(crate) fn collect_from_file(
+    src: &str,
+    keys: &mut std::collections::BTreeSet<String>,
+    call: &Regex,
+) {
     let chars: Vec<char> = src.chars().collect();
     for m in call.find_iter(src) {
         let mut i = src[..m.start() + 2].chars().count();
@@ -149,8 +153,12 @@ fn collect_from_file(src: &str, keys: &mut std::collections::BTreeSet<String>, c
     }
 }
 
-fn catalog_entries(root: &Path, locale: &str) -> io::Result<BTreeMap<String, String>> {
-    let file = format!("type/src/i18n/{locale}.ts");
+pub(crate) fn catalog_entries_in(
+    root: &Path,
+    subdir: &str,
+    locale: &str,
+) -> io::Result<BTreeMap<String, String>> {
+    let file = format!("{subdir}/{locale}.ts");
     let src = fs::read_to_string(root.join(&file))?;
     let module = parse(&src, &file)?;
     let export_name = match locale {
@@ -181,12 +189,50 @@ fn catalog_entries(root: &Path, locale: &str) -> io::Result<BTreeMap<String, Str
     Ok(map)
 }
 
-fn placeholders(s: &str) -> std::collections::BTreeSet<String> {
+pub(crate) fn placeholders(s: &str) -> std::collections::BTreeSet<String> {
     Regex::new(r"\{[a-zA-Z]+\}")
         .expect("static placeholder regex")
         .find_iter(s)
         .map(|m| m.as_str().to_string())
         .collect()
+}
+
+pub(crate) fn sweep_keys(
+    root: &Path,
+    subdir: &str,
+    dir_pin: &str,
+) -> io::Result<std::collections::BTreeSet<String>> {
+    let src_files = sources(root, subdir)?;
+    let mut lines: Vec<String> = src_files
+        .iter()
+        .map(|path| {
+            let src = fs::read_to_string(root.join(path))?;
+            Ok(format!("{}  {}", pin(&src), path))
+        })
+        .collect::<io::Result<_>>()?;
+    lines.sort();
+    if format!(
+        "{:x}",
+        Sha256::digest(
+            lines
+                .join(
+                    "
+"
+                )
+                .as_bytes()
+        )
+    ) != dir_pin
+    {
+        return Err(invalid(format!(
+            "{subdir} changed; review its body before updating the directory pin"
+        )));
+    }
+    let call = Regex::new(r"(?-u:\b)t\(").map_err(invalid)?;
+    let mut keys = std::collections::BTreeSet::new();
+    for path in &src_files {
+        collect_from_file(&fs::read_to_string(root.join(path))?, &mut keys, &call);
+    }
+    Ok(keys)
 }
 
 pub fn handles(command: &str) -> bool {
@@ -218,31 +264,8 @@ pub fn run(args: &[String], root: &Path) -> io::Result<()> {
             )));
         }
     }
-    let src_files = sources(root)?;
-    let mut lines: Vec<String> = src_files
-        .iter()
-        .map(|path| {
-            let src = fs::read_to_string(root.join(path))?;
-            Ok(format!("{}  {}", pin(&src), path))
-        })
-        .collect::<io::Result<_>>()?;
-    lines.sort();
-    if format!("{:x}", Sha256::digest(lines.join("\n").as_bytes())) != DIR_PIN {
-        return Err(invalid(
-            "type/src changed; review its body before updating the directory pin",
-        ));
-    }
+    let source_keys = sweep_keys(root, "type/src", DIR_PIN)?;
 
-    println!("bento/type i18n coverage\n");
-    let call = Regex::new(r"(?-u:\b)t\(").map_err(invalid)?;
-    let mut source_keys = std::collections::BTreeSet::new();
-    for path in &src_files {
-        collect_from_file(
-            &fs::read_to_string(root.join(path))?,
-            &mut source_keys,
-            &call,
-        );
-    }
     let mut results = vec![];
     check(
         &mut results,
@@ -253,7 +276,7 @@ pub fn run(args: &[String], root: &Path) -> io::Result<()> {
 
     let catalogs: BTreeMap<&str, BTreeMap<String, String>> = LOCALES
         .iter()
-        .map(|loc| Ok((*loc, catalog_entries(root, loc)?)))
+        .map(|loc| Ok((*loc, catalog_entries_in(root, "type/src/i18n", loc)?)))
         .collect::<io::Result<_>>()?;
 
     for loc in LOCALES {
