@@ -281,7 +281,9 @@ by `bentoo test-mail-i18n-browser`, QR page hostile-deck isolation by
 `bentoo test-draw-rust-routing-browser`, real outside-edit file-handle guards by
 `bentoo test-disk-change-browser`, and talk Rust message text by
 `bentoo test-talk-rust-text-browser`, and mail real chooser/MIME/composer flow by
-`bentoo test-mail-rust-mime-browser`. The bento/type
+`bentoo test-mail-rust-mime-browser`, mail standalone HTML sanitizer by
+`bentoo test-mail-sanitize-browser`, and slides agent-safe reads by
+`bentoo test-slides-agent-reads-browser`. The bento/type
 inline boot and field wiring are covered by `bentoo test-type-boot-browser`,
 find opening by `bentoo test-type-find-browser`, and literal-text refusal
 messages by `bentoo test-type-cantopen-browser`.

@@ -53,6 +53,7 @@ mod mail_oracle;
 mod mail_reader_local;
 mod mail_rust_mime;
 mod mail_rust_search;
+mod mail_sanitize;
 mod model_keys;
 pub mod native_file_ops;
 mod native_gates;
@@ -82,6 +83,7 @@ mod site_host;
 pub mod site_inventory;
 mod site_prepare;
 mod site_verify;
+mod slides_agent_reads;
 mod slides_audience_gate;
 mod slides_autolink;
 mod slides_backslash;
@@ -581,6 +583,8 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-disk-change-browser [--json]\n",
             "bentoo test-talk-rust-text-browser [--json]\n",
             "bentoo test-mail-rust-mime-browser [--json]\n",
+            "bentoo test-mail-sanitize-browser [--json]\n",
+            "bentoo test-slides-agent-reads-browser [--json]\n",
             "bentoo test-type-boot-browser [--json]\n",
             "bentoo test-type-find-browser [--json]\n",
             "bentoo ci-catalog [--check] [--json] [--out PATH]\n",
@@ -992,6 +996,12 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if mail_rust_mime::handles(&args[0]) {
         return mail_rust_mime::run(&args, &default_root()?);
+    }
+    if mail_sanitize::handles(&args[0]) {
+        return mail_sanitize::run(&args, &default_root()?);
+    }
+    if slides_agent_reads::handles(&args[0]) {
+        return slides_agent_reads::run(&args, &default_root()?);
     }
     if slides_table_radius::handles(&args[0]) {
         return slides_table_radius::run(&args, &default_root()?);

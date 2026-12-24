@@ -4496,3 +4496,35 @@ legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
 zero unreviewed entry declarations and 21 declared-native entry declarations.
 `node-audit --strict` still exits 1; no release proof was issued. No GitHub
 workflow, release, signing key or publication was touched.
+
+## Reviewed mail-sanitize and slides-agent-reads browser rigs — 2026-12-24
+
+- `bentoo test-mail-sanitize-browser [--json]`
+  (`scripts/test-mail-sanitize-browser.mjs`, pin
+  `afefde1d10eb2a283872115f719685f95b5f15d86950aa3dfdb655d3420dd780`;
+  pinned oracle `mail/src/sanitize.ts`): Rust SWC TS erasure injects the
+  sanitizer as the only layer on unsandboxed pages served by a dynamic loopback
+  Rust lab server; each document carries a unique sequence marker so CDP reads
+  cannot race navigation, and attempted external loads are observed as paused
+  Fetch requests. All 138 assertions passed: unsanitized controls, active
+  content, 33 stylesheet tricks with remote images off/on, ordinary rule
+  survival, ordinary vs tracker images, untrusted `cid:` callbacks and link
+  inspection.
+- `bentoo test-slides-agent-reads-browser [--json]`
+  (`scripts/test-slides-agent-reads-browser.mjs`, pin
+  `d2f3707d0f7b30cfaff45402db019e183f786e2950b106e60580980a792402b7`):
+  Chrome WebCrypto mints all P-256/room/audience keys for the pinned shared-deck
+  fixture spliced into a temporary copy of the real slides shell; CDP drives
+  clipboard copies, File-menu actions and Replace from JSON while offline Fetch
+  blocks egress. All 51 assertions passed: positive key control, `read()` /
+  `compact()` / menu copies carry no sharing key, raw `doc` / `serialize()`
+  keep them, `validate()` findings never leak keys, and `loadDoc` / Replace /
+  six undos keep the deck's own `collab` and `docId`.
+
+Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
+`git diff --check`, the full CLI suite, and the real Chrome rigs (138/138 and
+51/51) passed. `node-audit --json` lists 460 native equivalents with
+`complete: false`, 831 legacy command lines, 107 JavaScript/unreviewed actions,
+614 historical rigs, zero unreviewed entry declarations and 21 declared-native
+entry declarations. `node-audit --strict` still exits 1; no release proof was
+issued. No GitHub workflow, release, signing key or publication was touched.
