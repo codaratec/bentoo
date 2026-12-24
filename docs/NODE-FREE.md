@@ -4528,3 +4528,82 @@ Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
 614 historical rigs, zero unreviewed entry declarations and 21 declared-native
 entry declarations. `node-audit --strict` still exits 1; no release proof was
 issued. No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed type-docx, css-balance and slides-hint-keys rigs — 2026-12-24
+
+- `bentoo test-type-docx-browser [--json]`
+  (`scripts/test-type-docx-browser.mjs`, pin
+  `0d09b89a899b39a7c4a2c551c865d24c1e240e45955386b54688a3f101fb2785`;
+  pinned fixture oracles `scripts/fixtures/type-docx.mjs` and
+  `kernel/src/convert/zip.ts`): a Rust stored-ZIP WordprocessingML generator
+  builds independent DOCX specimens fed through Chrome's real file chooser
+  (`Page.setInterceptFileChooserDialog` + `DOM.setFileInputFiles`), with a
+  mocked save picker and offline Fetch blocking. All 46 assertions passed:
+  review findings, one-step undo/redo, semantic heading/table/footnote/image
+  parsing, UTF-16 inline color, plain and encrypted saves, neutral gate and
+  reopen, malformed/encrypted/oversize/unsupported refusals, cancel, concurrent
+  change, python-docx and blank imports, and read-only/receive-only gates.
+- `bentoo test-css-balance [--json]`
+  (`scripts/test-css-balance.ts`, pin
+  `740b322ab74a1530c86b1be64cf26adb6166603c00c2af321b170af4054bf1da`):
+  Rust char-index brace tokenizer with the same comment/string/`url()` rules
+  over `git ls-files '*.css'`; all 52 assertions passed, including the three
+  negative controls and every tracked stylesheet.
+- `bentoo test-slides-hint-keys [--json]`
+  (`scripts/test-slides-hint-keys.ts`, pin
+  `826bcf34b69f8ed6673eadb849b2563a3c31f54c9df60d6cfd25e0f8c3454d83`;
+  pinned oracle `slides/src/editor/hints.ts`): the Rust matcher is verified
+  against the pinned `KEY` and `SHORTCUT` source strings; all 10 tooltip cases
+  passed.
+
+Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
+`git diff --check`, the full CLI suite, and the real Chrome rig (46/46) plus
+both pure-logic rigs (52/52 and 10/10) passed. `node-audit --json` lists 463
+native equivalents with `complete: false`, 831 legacy command lines, 107
+JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native entry declarations. `node-audit --strict`
+still exits 1; no release proof was issued. No GitHub workflow, release,
+signing key or publication was touched.
+
+## Reviewed apphash, spaces-size and slides i18n gates — 2026-12-24
+
+- `bentoo test-apphash [--json]`
+  (`scripts/test-apphash.ts`, pin
+  `91864cdbfdf2e14d55e709b5ec2de2b26a67b5860cdc42d33ae571d99af06d23`;
+  pinned oracles `scripts/lib/apphash.mjs`, `scripts/lib/payload.mjs` and
+  `kernel/src/gate1.ts`): Rust payload-block regex + SHA-256 reimplementation of
+  `appHash`/`sameApp`, plus the shared-helper and payload-less-shell refusal
+  checks on `publish-site.mjs` and `reseed-guestbook.mjs`. All 20 assertions
+  passed.
+- `bentoo test-spaces-size [--json]`
+  (`scripts/test-spaces-size.mjs`, pin
+  `f1b67d8d6e665eb726d3ebca5a3236a4247838033973bc5b7294a5f9eb7b85ea`; pinned
+  oracle `scripts/size-budgets.json`): Rust shell size ceiling and tracked
+  watermark reader; `--update` rewriting is refused. All 3 tracked shells passed.
+- `bentoo test-i18n-coverage [--json]`
+  (`scripts/test-i18n-coverage.mjs`, pin
+  `5991b893b6cb54ebb15997e684e556af480ebd1b71058d302796463a4fc6e8e1`):
+  Rust SWC AST decoder of the generated column-major `packed.ts` and the 22
+  language packs. Core 100% completeness (8 locales) and the 90% pack floor
+  passed: 31/31 checks. Locales are derived from `packed.ts`, never prose.
+- `bentoo test-i18n-dead-keys [--json]`
+  (`scripts/test-i18n-dead-keys.mjs`, pin
+  `c868e8e9a076e67e9154a7a1ab7ba4ddabf018ce5a56bf87c768a70d728e02db`):
+  Rust SWC AST literal/property-name collection over `slides/src` and
+  `kernel/src`, compared against the decoded 1284-key universe. 3/3 checks
+  passed (0 dead keys, `DYNAMIC` pinned empty by the source pin).
+- `bentoo test-slides-i18n-literals [--json]`
+  (`scripts/test-slides-i18n-literals.mjs`, pin
+  `612cd23b84416945b9ebbef8644cd54f7b515a1b3563cd4020c39e1ca827979e`; pinned
+  oracle `scripts/build-i18n.mjs`): Rust SWC call/property scanner finding 931
+  literal `t()` keys and verifying all against the eight core catalogs. 5/5
+  checks passed.
+
+Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
+`git diff --check`, the full CLI suite, and all five pure-logic rigs (20/20,
+3/3, 31/31, 3/3 and 5/5) passed. `node-audit --json` lists 468 native
+equivalents with `complete: false`, 831 legacy command lines, 107
+JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native entry declarations. `node-audit --strict`
+still exits 1; no release proof was issued. No GitHub workflow, release,
+signing key or publication was touched.

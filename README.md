@@ -283,7 +283,13 @@ by `bentoo test-mail-i18n-browser`, QR page hostile-deck isolation by
 `bentoo test-talk-rust-text-browser`, and mail real chooser/MIME/composer flow by
 `bentoo test-mail-rust-mime-browser`, mail standalone HTML sanitizer by
 `bentoo test-mail-sanitize-browser`, and slides agent-safe reads by
-`bentoo test-slides-agent-reads-browser`. The bento/type
+`bentoo test-slides-agent-reads-browser`, Word DOCX import by
+`bentoo test-type-docx-browser`, tracked stylesheet brace balance by
+`bentoo test-css-balance`, and tooltip key-chip classification by
+`bentoo test-slides-hint-keys`, shell payload fingerprints by `bentoo test-apphash`,
+size budgets by `bentoo test-spaces-size`, and slides translation coverage and
+literal/dead-key gates by `bentoo test-i18n-coverage`, `bentoo test-i18n-dead-keys`
+and `bentoo test-slides-i18n-literals`. The bento/type
 inline boot and field wiring are covered by `bentoo test-type-boot-browser`,
 find opening by `bentoo test-type-find-browser`, and literal-text refusal
 messages by `bentoo test-type-cantopen-browser`.

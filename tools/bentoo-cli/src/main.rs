@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The bentoo authors
 pub mod affected_plan;
+mod app_hash;
 pub mod artifact_output;
 mod browser;
 mod build_receipt;
@@ -13,6 +14,7 @@ mod codegen;
 mod commands;
 mod convert;
 mod csp_boot;
+mod css_balance;
 mod dash_attrs;
 mod dash_colours;
 mod dash_dates;
@@ -46,6 +48,9 @@ pub mod home_signing;
 mod home_web_build;
 pub mod home_web_serve;
 mod i18n;
+mod i18n_catalog;
+mod i18n_coverage;
+mod i18n_dead_keys;
 mod id_pages;
 mod mail_boot;
 mod mail_i18n;
@@ -115,9 +120,11 @@ mod slides_frames;
 mod slides_ghost_cut;
 mod slides_handles;
 mod slides_help_sheet;
+mod slides_hint_keys;
 mod slides_hints;
 mod slides_hover_steady;
 mod slides_hud;
+mod slides_i18n_literals;
 mod slides_image_style;
 mod slides_import_link;
 mod slides_inspector_fixes;
@@ -172,6 +179,7 @@ mod spaces_fields;
 mod spaces_recovery;
 mod spaces_rust_calc;
 mod spaces_rust_query;
+mod spaces_size;
 mod static_serve;
 mod svgsafe_policy;
 mod sweep_bisect_plan;
@@ -184,6 +192,7 @@ mod talk_boot;
 mod talk_rust_text;
 mod type_boot;
 mod type_cantopen;
+mod type_docx;
 mod type_fields;
 mod type_find;
 mod type_reopen;
@@ -480,6 +489,8 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-slides-empty-fold-browser [--json]\n",
             "bentoo test-slides-fmtbar-indent-browser [--json]\n",
             "bentoo test-slides-hints-browser [--json]\n",
+            "bentoo test-slides-hint-keys [--json]\n",
+            "bentoo test-slides-i18n-literals [--json]\n",
             "bentoo test-slides-hover-steady-browser [--json]\n",
             "bentoo test-slides-paste-spaces-browser [--json]\n",
             "bentoo test-slides-press-handoff-browser [--json]\n",
@@ -547,6 +558,12 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-dash-attrs-browser [--json]\n",
             "bentoo test-dash-gate-browser [--json]\n",
             "bentoo test-type-cantopen-browser [--json]\n",
+            "bentoo test-type-docx-browser [--json]\n",
+            "bentoo test-css-balance [--json]\n",
+            "bentoo test-apphash [--json]\n",
+            "bentoo test-spaces-size [--json]\n",
+            "bentoo test-i18n-coverage [--json]\n",
+            "bentoo test-i18n-dead-keys [--json]\n",
             "bentoo test-dash-dates-browser [--json]\n",
             "bentoo test-dash-rust-filter-browser [--json]\n",
             "bentoo test-spaces-encrypted-browser [--json]\n",
@@ -690,6 +707,12 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if slides_hints::handles(&args[0]) {
         return slides_hints::run(&args, &default_root()?);
+    }
+    if slides_hint_keys::handles(&args[0]) {
+        return slides_hint_keys::run(&args, &default_root()?);
+    }
+    if slides_i18n_literals::handles(&args[0]) {
+        return slides_i18n_literals::run(&args, &default_root()?);
     }
     if slides_hover_steady::handles(&args[0]) {
         return slides_hover_steady::run(&args, &default_root()?);
@@ -888,6 +911,24 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if type_cantopen::handles(&args[0]) {
         return type_cantopen::run(&args, &default_root()?);
+    }
+    if type_docx::handles(&args[0]) {
+        return type_docx::run(&args, &default_root()?);
+    }
+    if css_balance::handles(&args[0]) {
+        return css_balance::run(&args, &default_root()?);
+    }
+    if app_hash::handles(&args[0]) {
+        return app_hash::run(&args, &default_root()?);
+    }
+    if spaces_size::handles(&args[0]) {
+        return spaces_size::run(&args, &default_root()?);
+    }
+    if i18n_coverage::handles(&args[0]) {
+        return i18n_coverage::run(&args, &default_root()?);
+    }
+    if i18n_dead_keys::handles(&args[0]) {
+        return i18n_dead_keys::run(&args, &default_root()?);
     }
     if dash_dates::handles(&args[0]) {
         return dash_dates::run(&args, &default_root()?);

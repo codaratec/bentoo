@@ -255,6 +255,14 @@ fn operational_tools(mut report: Value) -> Value {
         json!("test-mail-rust-mime-browser"),
         json!("test-mail-sanitize-browser"),
         json!("test-slides-agent-reads-browser"),
+        json!("test-type-docx-browser"),
+        json!("test-css-balance"),
+        json!("test-slides-hint-keys"),
+        json!("test-apphash"),
+        json!("test-spaces-size"),
+        json!("test-i18n-coverage"),
+        json!("test-i18n-dead-keys"),
+        json!("test-slides-i18n-literals"),
     ]);
     report["native_tooling_boundaries"]["directory-lever"] = json!({
         "original":"server/directory/lever.mjs",
@@ -1434,6 +1442,90 @@ fn operational_tools(mut report: Value) -> Value {
         "execution_status":"not executed by the static inventory",
         "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
+    report["native_tooling_boundaries"]["test-type-docx-browser"] = json!({
+        "original":"scripts/test-type-docx-browser.mjs",
+        "original_engine":"Playwright uses a Node-built WordprocessingML fixture, real file chooser and mocked save picker",
+        "production_engine":"Rust stored-ZIP DOCX fixture generator, real CDP file chooser (Page.setInterceptFileChooserDialog + DOM.setFileInputFiles), password init script and offline Fetch blocking",
+        "source_pin":"0d09b89a899b39a7c4a2c551c865d24c1e240e45955386b54688a3f101fb2785",
+        "oracle_pins":{
+            "scripts/fixtures/type-docx.mjs":"56f50a5843711803c1e5f932326bc1311c527ca7a5a39a0bc0822e10e8add83d",
+            "kernel/src/convert/zip.ts":"bf4b8023c29752a7a72f54c620d94939ac5512c0eeedb4f4ede153774ad121b9"
+        },
+        "scope":"type DOCX import review, encrypted/plain saves, undo/redo, refusal cases and capability gates only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-css-balance"] = json!({
+        "original":"scripts/test-css-balance.ts",
+        "original_engine":"Node TS rig scans git ls-files '*.css' with a hand-written brace tokenizer",
+        "production_engine":"Rust char-index brace tokenizer with the same comment/string/url() rules and git ls-files discovery",
+        "source_pin":"740b322ab74a1530c86b1be64cf26adb6166603c00c2af321b170af4054bf1da",
+        "scope":"negative controls and brace balance of every tracked stylesheet only; not a general CSS validator",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-hint-keys"] = json!({
+        "original":"scripts/test-slides-hint-keys.ts",
+        "original_engine":"Node TS rig executes the exported SHORTCUT RegExp from slides/src/editor/hints.ts",
+        "production_engine":"Rust matcher verified against the pinned KEY and SHORTCUT source definitions",
+        "source_pin":"826bcf34b69f8ed6673eadb849b2563a3c31f54c9df60d6cfd25e0f8c3454d83",
+        "oracle_pins":{"slides/src/editor/hints.ts":"fa0ba3eda84c91136602e3a5c432f1c091c2ddad104be2b0caeb148f5fcbed3e"},
+        "scope":"trailing-parentheses tooltip key-chip classification only; not a general tooltip runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-apphash"] = json!({
+        "original":"scripts/test-apphash.ts",
+        "original_engine":"Node TS rig hashes shell runtime payload blocks and checks the publish scripts share the helper",
+        "production_engine":"Rust regex payload matcher and SHA-256 with pinned helper, payload-type and gate oracle sources",
+        "source_pin":"91864cdbfdf2e14d55e709b5ec2de2b26a67b5860cdc42d33ae571d99af06d23",
+        "oracle_pins":{
+            "scripts/lib/apphash.mjs":"fb856dfb2b996a409b0ab87ca70f09dd753162b37f93754dddf65afd80b41e4e",
+            "scripts/lib/payload.mjs":"7976763ffbcee58272d1711d65b062dabbe8d6f1e85abbf1e59b6c972c1cb897",
+            "kernel/src/gate1.ts":"c4433f6787235d0c4b0debe28a81aebc19372e891b5bd09b233c9506b4d35c0c"
+        },
+        "scope":"app payload fingerprint and shared-helper refusal checks only; not a publish orchestrator",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-spaces-size"] = json!({
+        "original":"scripts/test-spaces-size.mjs",
+        "original_engine":"Node script checks built shell file sizes against scripts/size-budgets.json",
+        "production_engine":"Rust size-budget reader with pinned budget oracle",
+        "source_pin":"f1b67d8d6e665eb726d3ebca5a3236a4247838033973bc5b7294a5f9eb7b85ea",
+        "oracle_pins":{"scripts/size-budgets.json":"402c77915ef52cd2bf289ee1abde1d61c82c45710f7a17dce3d199ad19101a29"},
+        "scope":"shell size ceilings and tracked watermarks only; --update rewriting is refused",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-i18n-coverage"] = json!({
+        "original":"scripts/test-i18n-coverage.mjs",
+        "original_engine":"Node script imports packed.ts and every language pack to check core completeness and pack coverage floors",
+        "production_engine":"Rust SWC AST decoder of the generated packed column-major table and pack objects",
+        "source_pin":"5991b893b6cb54ebb15997e684e556af480ebd1b71058d302796463a4fc6e8e1",
+        "scope":"core 100% completeness and pack coverage floors only; locales are derived from packed.ts, never prose",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-i18n-dead-keys"] = json!({
+        "original":"scripts/test-i18n-dead-keys.mjs",
+        "original_engine":"Node TS rig scans parsed string literals in slides/src and kernel/src for dead catalog keys",
+        "production_engine":"Rust SWC AST literal collection over the same source roots compared to the decoded packed key universe",
+        "source_pin":"c868e8e9a076e67e9154a7a1ab7ba4ddabf018ce5a56bf87c768a70d728e02db",
+        "scope":"dead catalog key detection for slides core catalogs only; DYNAMIC is pinned empty by the source pin",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-i18n-literals"] = json!({
+        "original":"scripts/test-slides-i18n-literals.mjs",
+        "original_engine":"Node TS rig parses t('literal') calls and core catalog keys with the TypeScript compiler",
+        "production_engine":"Rust SWC AST call/property scanner with LOCALES derived from the pinned build-i18n.mjs",
+        "source_pin":"612cd23b84416945b9ebbef8644cd54f7b515a1b3563cd4020c39e1ca827979e",
+        "oracle_pins":{"scripts/build-i18n.mjs":"28e0cb5ec2b07071d5583532af2c915d18d94cb767c386dde6f8c9a4bfcabb96"},
+        "scope":"literal t() keys present in all eight core catalogs only; dynamic keys remain out of reach",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
     let areas = report["remaining_areas"].as_array_mut().unwrap();
     *areas.last_mut().unwrap() = json!("remaining host/server development, other Worker profiles and options, directory drill, complete guestbook daemon regression and publication orchestration");
     report
@@ -1592,6 +1684,14 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.push("scripts/test-mail-rust-mime-browser.mjs".into());
     native.push("scripts/test-mail-sanitize-browser.mjs".into());
     native.push("scripts/test-slides-agent-reads-browser.mjs".into());
+    native.push("scripts/test-type-docx-browser.mjs".into());
+    native.push("scripts/test-css-balance.ts".into());
+    native.push("scripts/test-slides-hint-keys.ts".into());
+    native.push("scripts/test-apphash.ts".into());
+    native.push("scripts/test-spaces-size.mjs".into());
+    native.push("scripts/test-i18n-coverage.mjs".into());
+    native.push("scripts/test-i18n-dead-keys.mjs".into());
+    native.push("scripts/test-slides-i18n-literals.mjs".into());
     let entrypoints = entrypoints::inventory(root)?;
     Ok(operational_tools(
         json!({"format":1,"goal":"no Node in build, test, CI or release workflows","complete":false,"ci_scan_clear":remaining==0&&actions.is_empty(),"scope":"static CI inventory, not a transitive execution proof; full historical runner and release orchestration are still pending","workflow_files":paths.len(),"legacy_command_lines":remaining,"javascript_or_unreviewed_actions":actions.len(),"registered_legacy_test_rigs":rigs.len(),"native_equivalent_count":native.len(),"native_equivalents_available":native,"entrypoints":entrypoints,"native_tooling":["dev","rust-gates","display-table","rust-tests","site-prepare","model-keys","home-web-release-plan","deck-check","signin-serve","home-hosting-check","id-hosting-check","affected-plan","native-check","native-sweep","schema","site-assets","site-host","serve-dir","site-inventory","site-verify","webext-id","sign-signin-served","history-backfill","home-web-build","home-web-serve","sign-home-status","sign-home-web-served","webext-pack","id-pages","qr-page","guestbook-build","deck-assets-build","test-source-files","build-checked","shell-gate","directory-devvars","guestbook-archive-pull"],"native_tooling_boundaries":{"display-table":{"originals":["scripts/gen-display-table.ts","home/desktop/agent/gen-display-table.mjs"],"unicode":"17.0","default_mode":"read-only check","production_engine":"Rust with pinned complete official Unicode data","original_browser_oracle":"requires actual native category agreement for every Unicode code point"},"rust-tests":{"admitted_scope":"exact individual CLI-package Cargo test command contracts","workspace_test_credit":false,"doctest_credit":false,"composite_step_credit":false,"release_eligible":false},"rust-gates":rust_gate_scope(),"directory-devvars":directory_devvars_scope(),"guestbook-archive-pull":guestbook_archive_scope()},"commands":commands,"actions":actions,"legacy_test_rigs":rigs,"remaining_areas":["unported historical regression steps and strict/environment variants, nested-mutant lease propagation and complete sweep/release orchestration","other unadmitted Cargo, workspace, doctest and compound-step variants","complete site publication orchestration","remaining host/server and Worker development, directory operations beyond local devvars, guestbook daemon and other operational workflows"]}),
@@ -1693,7 +1793,7 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 123;
+            + 131;
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(
             report["native_equivalents_available"]
@@ -1854,8 +1954,8 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 123;
-        assert_eq!(expected, 460);
+            + 131;
+        assert_eq!(expected, 468);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));
