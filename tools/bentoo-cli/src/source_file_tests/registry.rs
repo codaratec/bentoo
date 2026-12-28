@@ -199,6 +199,8 @@ mod migration50;
 mod migration51;
 #[path = "migration52.rs"]
 mod migration52;
+#[path = "migration53.rs"]
+mod migration53;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -245,6 +247,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration50::MIGRATION50.iter())
         .chain(migration51::MIGRATION51.iter())
         .chain(migration52::MIGRATION52.iter())
+        .chain(migration53::MIGRATION53.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -267,6 +270,7 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "dash-xlsx-roundtrip" => "if (failures) process.exitCode = 1",
         "spaces-mentions" => "process.exit(failed ? 1 : 0)",
         "dash-recovery" => "process.exit(failures ? 1 : 0)",
+        "directory" => "process.exit(fails)",
         "type-track" | "type-embed" => "if (bad) process.exit(1);",
         "type-store" => "if (failures) process.exit(1);",
         "type-image" | "type-print" | "type-blocks" | "type-toc" | "type-layout" | "type-cite"
@@ -352,12 +356,14 @@ pub(super) fn named_counter_profile(rig: &Rig) -> Option<crate::script_tests::Na
 pub(super) fn counter_names(rig: &Rig) -> Option<(&'static str, &'static str)> {
     match rig.name {
         "type-fields" | "type-move" | "type-track" | "type-embed" => Some(("checks", "bad")),
+        "directory" => Some(("passes", "fails")),
         _ => None,
     }
 }
 pub(super) fn counter_contract(rig: &Rig) -> &'static str {
     match rig.name {
         "type-fields" | "type-move" | "type-track" | "type-embed" => "checks/bad",
+        "directory" => "passes/fails",
         "relay-auth" | "relay-broadcast" | "relay-blob-errors" => "observed exported ok/tally",
         "doc-layout" => "observed ok/FAILS.length",
         "dash-xlsx-independent" | "spaces-save-revisions" => "observed node assertions",
@@ -528,6 +534,18 @@ pub(super) fn assert_module(rig: &Rig) -> bool {
 /// shape, with a manual completion that waits for the timer queue to idle.
 /// Exact-pin audit transport ceiling for rigs whose complete byte evidence
 /// exceeds the default 1 MiB budget. All events remain fully Rust-verified.
+/// Exact-pin capability: the original rig calls `path.resolve` only on an
+/// absolute base from `fileURLToPath(import.meta.url)`, where it equals the
+/// reviewed `join` normalization. No CWD-relative resolution is admitted.
+pub(super) fn path_resolve(rig: &Rig) -> bool {
+    rig.pin == "ad5850a28e69dfa07a774c561d5840571a93cbb1587d179d1d0cc73b7b291da4"
+}
+/// Exact-pin capability: the original statement rig branches on
+/// `process.versions.unicode` against its own frozen Unicode 17.0 table.
+pub(super) fn versions_unicode(rig: &Rig) -> Option<&'static str> {
+    (rig.pin == "4ac54474e8658b05cdcb425784c29457ba16e5c5b6f189fa2049f31e20edc6ce")
+        .then_some("17.0")
+}
 pub(super) fn audit_bytes_limit(rig: &Rig) -> usize {
     match rig.pin {
         "f2527b0f04529f866744da3944fce38030c7c46ff74e2b2dad7efcbf7598a363" => 4 * 1024 * 1024,
@@ -565,7 +583,8 @@ pub(super) fn event_loop(rig: &Rig) -> Option<u64> {
         | "dash-save-revisions"
         | "spaces-save-revisions"
         | "dash-surfaces"
-        | "dash-xlsx-edits" => Some(15_000),
+        | "dash-xlsx-edits"
+        | "file-handle" => Some(15_000),
         "sync-keyproof" | "sync-session" => Some(60_000),
         _ => None,
     }
@@ -598,6 +617,7 @@ pub(super) fn ts_hooks(rig: &Rig) -> bool {
             | "type-rust-math"
             | "type-rust-pagination"
             | "spaces-save-revisions"
+            | "type-share"
     )
 }
 pub(super) fn css_hooks(rig: &Rig) -> bool {
@@ -636,6 +656,7 @@ pub(super) fn css_hooks(rig: &Rig) -> bool {
             | "dash-recovery"
             | "dash-surfaces"
             | "dash-xlsx-edits"
+            | "dash-spill"
     )
 }
 pub(super) fn ambient_keys(rig: &Rig) -> &'static [&'static str] {
@@ -700,10 +721,15 @@ pub(super) fn directory_rules(rig: &Rig) -> &'static [super::directories::Rule] 
             recursive: true,
             extensions: &["ts"],
         }],
-        "type-chrome" => &[Rule {
+        "type-chrome" | "type-share" => &[Rule {
             path: "type/src",
             recursive: false,
             extensions: &["ts"],
+        }],
+        "directory" => &[Rule {
+            path: "server/directory/src",
+            recursive: false,
+            extensions: &["js"],
         }],
         "spaces-model" => &[Rule {
             path: "spaces/src",

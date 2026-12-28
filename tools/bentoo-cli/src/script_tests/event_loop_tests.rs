@@ -27,6 +27,7 @@ fn event_loop(
             },
             idle_ms,
             audit_bytes_limit: 1024 * 1024,
+            versions_unicode: None,
         },
     )
 }
@@ -54,6 +55,7 @@ fn terminal_event_loop(
             },
             idle_ms,
             audit_bytes_limit: 1024 * 1024,
+            versions_unicode: None,
         },
     )
 }
@@ -111,6 +113,7 @@ fn only_the_reviewed_rigs_declare_the_event_loop_profile() {
             ("spaces-save-revisions", Some(15_000)),
             ("dash-surfaces", Some(15_000)),
             ("dash-xlsx-edits", Some(15_000)),
+            ("file-handle", Some(15_000)),
         ]
     );
 }

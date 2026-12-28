@@ -103,7 +103,7 @@ const __bentooLog = (...args) => {
 // bootstrap continues to see the real global object by default.
 if (__bentooEventLoopEnabled) Object.defineProperty(self, 'self', { value: self, writable: true, configurable: true });
 Object.defineProperty(self, 'console', { value: Object.freeze({ log: __bentooLog, warn: __bentooLog, error: __bentooLog, info: __bentooLog }) });
-Object.defineProperty(self, 'process', { value: Object.freeze({
+const __bentooProcessShape = {
   argv: Object.freeze([]),
   env: Object.freeze({ ...__bentooSourceEnvironment, TZ: __bentooTimezone }),
   exit(code) {
@@ -120,7 +120,9 @@ Object.defineProperty(self, 'process', { value: Object.freeze({
     if (!__bentooEventLoopEnabled || (event !== 'uncaughtException' && event !== 'unhandledRejection') || typeof handler !== 'function')
       throw new Error('unapproved process.off registration');
   }
-}) });
+};
+if (__bentooVersionsUnicode) __bentooProcessShape.versions = Object.freeze({ unicode: __bentooVersionsUnicode });
+Object.defineProperty(self, 'process', { value: Object.freeze(__bentooProcessShape) });
 // Native scheduling is captured before anything is replaced.
 const __bentooNativeTimers = __bentooEventLoopEnabled ? Object.freeze({
   setTimeout: self.setTimeout.bind(self), clearTimeout: self.clearTimeout.bind(self),

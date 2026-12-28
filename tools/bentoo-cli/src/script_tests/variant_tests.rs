@@ -309,6 +309,7 @@ fn control(
             variant: Some(runtime),
             event_loop: None,
             audit_bytes_limit: DEFAULT_AUDIT_BYTES_LIMIT,
+            versions_unicode: None,
         },
     )
     .unwrap();

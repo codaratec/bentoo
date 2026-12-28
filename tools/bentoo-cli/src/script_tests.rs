@@ -701,6 +701,7 @@ pub fn run(args: &[String]) -> io::Result<()> {
                     variant: variant_runtime.as_ref(),
                     event_loop,
                     audit_bytes_limit: DEFAULT_AUDIT_BYTES_LIMIT,
+                    versions_unicode: None,
                 },
             )?;
             if let Some(runtime) = &variant_runtime {
@@ -836,15 +837,33 @@ pub(crate) struct WorkerAudit<'a> {
 
 const DEFAULT_AUDIT_BYTES_LIMIT: usize = 1024 * 1024;
 
-struct WorkerExecution<'a> {
-    audit: WorkerAudit<'a>,
+pub(crate) struct WorkerExecution<'a> {
+    pub(crate) audit: WorkerAudit<'a>,
     variant: Option<&'a environment::Runtime>,
-    event_loop: Option<u64>,
-    audit_bytes_limit: usize,
+    pub(crate) event_loop: Option<u64>,
+    pub(crate) audit_bytes_limit: usize,
+    pub(crate) versions_unicode: Option<&'static str>,
+}
+impl<'a> WorkerExecution<'a> {
+    pub(crate) fn source(
+        audit: WorkerAudit<'a>,
+        event_loop: Option<u64>,
+        audit_bytes_limit: usize,
+        versions_unicode: Option<&'static str>,
+    ) -> Self {
+        Self {
+            audit,
+            variant: None,
+            event_loop,
+            audit_bytes_limit,
+            versions_unicode,
+        }
+    }
 }
 
 /// A compiled source-file driver can install one authenticated evidence sink.
 /// The original bundled module never sees bootstrap lexical state or emit.
+#[cfg(test)]
 pub(crate) fn execute_worker_with_terminal_audit(
     browser: &Browser,
     stage: &Path,
@@ -866,20 +885,24 @@ pub(crate) fn execute_worker_with_terminal_audit(
             variant: None,
             event_loop: None,
             audit_bytes_limit: DEFAULT_AUDIT_BYTES_LIMIT,
+            versions_unicode: None,
         },
     )
 }
 
 /// The Node event-loop profile of one reviewed rig: its authenticated audit
 /// channel and the idle deadline of its manual completion.
+#[cfg(test)]
 pub(crate) struct EventLoopProfile<'a> {
     pub(crate) audit: WorkerAudit<'a>,
     pub(crate) idle_ms: u64,
     pub(crate) audit_bytes_limit: usize,
+    pub(crate) versions_unicode: Option<&'static str>,
 }
 /// One reviewed rig may run with the original Node event loop: real timers,
 /// the Node global shape, and a manual completion that waits for the timer
 /// queue to become idle. Network and workers stay refused.
+#[cfg(test)]
 pub(crate) fn execute_worker_with_event_loop(
     browser: &Browser,
     stage: &Path,
@@ -901,7 +924,30 @@ pub(crate) fn execute_worker_with_event_loop(
             variant: None,
             event_loop: Some(profile.idle_ms),
             audit_bytes_limit: profile.audit_bytes_limit,
+            versions_unicode: profile.versions_unicode,
         },
+    )
+}
+
+/// One reviewed source-file rig: optional Node event-loop profile, exact audit
+/// transport ceiling, and the exact-pin `process.versions.unicode` acknowledgement.
+pub(crate) fn execute_worker_with_source_profile(
+    browser: &Browser,
+    stage: &Path,
+    bundle: &str,
+    minimum: usize,
+    utf8_buffer: bool,
+    timezone: &str,
+    execution: WorkerExecution<'_>,
+) -> io::Result<(Value, io::Result<()>)> {
+    execute_worker_configured(
+        browser,
+        stage,
+        bundle,
+        minimum,
+        utf8_buffer,
+        timezone,
+        execution,
     )
 }
 
@@ -919,6 +965,7 @@ fn execute_worker_configured(
         variant,
         event_loop,
         audit_bytes_limit,
+        versions_unicode,
     } = execution;
     if !(DEFAULT_AUDIT_BYTES_LIMIT..=8 * 1024 * 1024).contains(&audit_bytes_limit) {
         return Err(invalid("reviewed audit byte budget outside admitted range"));
@@ -972,6 +1019,7 @@ fn execute_worker_configured(
     }
     let terminal_success_exit = terminal_token.is_some();
     let registration = serde_json::to_string(&terminal_token).map_err(invalid)?;
+    let versions_unicode = serde_json::to_string(&versions_unicode).map_err(invalid)?;
     let variant_enabled = variant.is_some();
     let variant_environment =
         serde_json::to_string(&variant.map_or_else(|| json!({}), environment::Runtime::values))
@@ -990,7 +1038,7 @@ fn execute_worker_configured(
     let event_loop_enabled = event_loop.is_some();
     let event_loop_idle_ms = event_loop.unwrap_or(0);
     let worker = format!(
-        "const __bentooTimezone={zone};const __bentooSourceEnvironment={variant_environment};const __bentooTerminalEnabled={terminal_success_exit};const __bentooEntryRegistrationToken={registration};const __bentooEventLoopEnabled={event_loop_enabled};const __bentooEventLoopIdleMs={event_loop_idle_ms};\n{}\n{}\n{trusted_bootstrap}\n{variant_bootstrap}\nconst __bentooBundleURL=URL.createObjectURL(new Blob([{bundle_literal}],{{type:'text/javascript'}}));try {{ await import(__bentooBundleURL); }} catch(error) {{ if(!__bentooTerminalProtocol.unwind(error)) __bentooEmit({{kind:'failure', error:String(error?.stack || error),logs:__bentooLogs}}); }} finally {{ URL.revokeObjectURL(__bentooBundleURL); }}",
+        "const __bentooTimezone={zone};const __bentooSourceEnvironment={variant_environment};const __bentooTerminalEnabled={terminal_success_exit};const __bentooEntryRegistrationToken={registration};const __bentooEventLoopEnabled={event_loop_enabled};const __bentooEventLoopIdleMs={event_loop_idle_ms};const __bentooVersionsUnicode={versions_unicode};\n{}\n{}\n{trusted_bootstrap}\n{variant_bootstrap}\nconst __bentooBundleURL=URL.createObjectURL(new Blob([{bundle_literal}],{{type:'text/javascript'}}));try {{ await import(__bentooBundleURL); }} catch(error) {{ if(!__bentooTerminalProtocol.unwind(error)) __bentooEmit({{kind:'failure', error:String(error?.stack || error),logs:__bentooLogs}}); }} finally {{ URL.revokeObjectURL(__bentooBundleURL); }}",
         include_str!("script_tests/worker.js"),
         if utf8_buffer {
             include_str!("script_tests/buffer.js")

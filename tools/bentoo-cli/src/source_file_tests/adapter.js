@@ -2,6 +2,7 @@
 // Finite reviewed read-only capabilities; this is not a general Node filesystem.
 const windows = __WINDOWS__;
 const binaryFs = __BINARY_FS__;
+const pathResolve = __PATH_RESOLVE__;
 let auditKey = JSON.parse(__KEY_JSON__);
 let sourceCwd = __CWD__;
 let table = new Map();
@@ -67,6 +68,15 @@ export function join(...parts) {
   for (const part of parts) string(part);
   return normalized(parts.filter(Boolean).join(windows ? '\\' : '/'));
 }
+export function resolve(...parts) {
+  if (!pathResolve || !parts.length) return deny();
+  const first = string(parts[0]);
+  const absolute = windows
+    ? /^[A-Za-z]:[\\/]/.test(first) || first.startsWith('\\\\')
+    : first.startsWith('/');
+  if (!absolute) return deny();
+  return normalized(parts.join(windows ? '\\' : '/'));
+}
 export function dirname(path) {
   path = string(path);
   const separator = windows ? /[\\/]/ : /\//;
@@ -105,7 +115,10 @@ function entry(path) {
   // resulting absolute path is still audited on every read.
   if (sourceCwd && !path.startsWith('/') && !(windows && /^[A-Za-z]:/.test(path)) && !path.startsWith('\\'))
     path = join(sourceCwd.root, path);
-  const value = table.get(key(path));
+  // Directories have a canonical key without a trailing separator; Node's
+  // readdirSync treats "dir/" and "dir" as the same directory.
+  const value = table.get(key(path)) ?? (path.endsWith('/') || path.endsWith('\\')
+    ? table.get(key(path.slice(0, -1))) : undefined);
   if (!value) return deny();
   return value;
 }

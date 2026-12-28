@@ -5248,3 +5248,49 @@ legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
 zero unreviewed entry declarations and 21 declared-native entry declarations.
 `node-audit --strict` still exits 1; no release proof was issued. No GitHub
 workflow, release, signing key or publication was touched.
+
+## Reviewed statements, dash-spill, type-share, file-handle and directory rigs — 2026-12-28
+
+Five more complete original rigs join the reviewed Chrome worker registry
+(`migration53`), each over the authenticated read-only snapshot:
+
+- `bentoo test-source-files --test statements`
+  (`scripts/test-statements.ts`, pin
+  `4ac54474e8658b05cdcb425784c29457ba16e5c5b6f189fa2049f31e20edc6ce`):
+  582/582 original assertions over `kernel/fixtures/identity-v1.json`; the
+  exact pin admits a reviewed `process.versions.unicode` value of `"17.0"`
+  (matching the frozen table and Chrome's own category tables), with all
+  original fixture and signature checks unchanged.
+- `bentoo test-source-files --test dash-spill`
+  (`scripts/test-dash-spill.ts`, pin
+  `ad5850a28e69dfa07a774c561d5840571a93cbb1587d179d1d0cc73b7b291da4`):
+  57/57 original assertions with the CSS-only hook, reviewed binary fixture
+  read `dash/src/grid.ts` and an exact-pin `path.resolve` restricted to the
+  absolute base derived from `import.meta.url`.
+- `bentoo test-source-files --test type-share`
+  (`scripts/test-type-share.ts`, pin
+  `91912085a7243497d399949605920fe1a3f78dc79d6177a4d5385a82577ab640`):
+  120/120 original assertions with the reviewed TypeScript resolve hook and
+  `type/src` directory audit; directory lookups with a trailing separator are
+  canonicalized to the same audited directory entry as Node does.
+- `bentoo test-source-files --test file-handle`
+  (`scripts/test-file-handle.ts`, pin
+  `0ec4aec9f7ad13ef6522e8425d3f809aca32e888f9e2da7245213f8e5744dce0`):
+  58/58 original assertions with the reviewed event-loop profile, real timers
+  and reviewed reads of `kernel/src/save.ts` and
+  `slides/src/editor/editor.ts`.
+- `bentoo test-source-files --test directory`
+  (`scripts/test-directory.ts`, pin
+  `071a5aa2920e74f2756d9cd07cf8e316e36aebd68a03c2abe064ef470c241c31`):
+  114/114 original assertions over 29 pinned `server/directory/src` modules,
+  its `passes/fails` counters, reviewed `server/directory/wrangler.toml` and
+  `kernel/fixtures/identity-v1.json` reads and the `server/directory/src`
+  directory audit.
+
+Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
+`git diff --check`, the full CLI suite and all five rigs passed.
+`node-audit --json` lists 537 native equivalents with `complete: false`, 831
+legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
+zero unreviewed entry declarations and 21 declared-native entry declarations.
+`node-audit --strict` still exits 1; no release proof was issued. No GitHub
+workflow, release, signing key or publication was touched.

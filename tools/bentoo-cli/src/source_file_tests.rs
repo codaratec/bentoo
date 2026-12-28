@@ -85,6 +85,8 @@ struct Capability {
     bootstrap: String,
     table: Value,
     context: Option<Value>,
+    path_resolve: bool,
+    versions_unicode: Option<&'static str>,
 }
 impl Capability {
     fn new(table: Value) -> io::Result<Self> {
@@ -96,6 +98,8 @@ impl Capability {
             bootstrap,
             table,
             context: None,
+            path_resolve: false,
+            versions_unicode: None,
         })
     }
     fn adapter(&self, windows: bool, binary_fs: bool) -> io::Result<String> {
@@ -106,14 +110,23 @@ impl Capability {
         let context = serde_json::to_string(&self.context).map_err(invalid)?;
         // One pass over the authored template. Inserted source bytes and root
         // names may themselves contain marker text and must never be rescanned.
-        let markers = regex::Regex::new("__WINDOWS__|__BINARY_FS__|__KEY_JSON__|__TABLE__|__CWD__")
-            .map_err(invalid)?;
+        let markers = regex::Regex::new(
+            "__WINDOWS__|__BINARY_FS__|__PATH_RESOLVE__|__KEY_JSON__|__TABLE__|__CWD__",
+        )
+        .map_err(invalid)?;
         Ok(markers
             .replace_all(
                 include_str!("source_file_tests/adapter.js"),
                 |capture: &regex::Captures<'_>| match &capture[0] {
                     "__WINDOWS__" => {
                         if windows {
+                            "true".into()
+                        } else {
+                            "false".into()
+                        }
+                    }
+                    "__PATH_RESOLVE__" => {
+                        if self.path_resolve {
                             "true".into()
                         } else {
                             "false".into()
@@ -719,6 +732,8 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         rules,
         binary_reads,
     )?)?;
+    capability.path_resolve = registry::path_resolve(rig);
+    capability.versions_unicode = registry::versions_unicode(rig);
     let assertions = migration16_assertions::Contract::capture(rig, source, &capability.key)?;
     let signature_bytes = migration17_bytes::Contract::capture(rig, snapshot, &capability.key)?;
     let byte_contract = migration43_buffer::Contract::capture(rig, snapshot, &capability.key)?;
@@ -771,7 +786,14 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
     }
     for (name, exports) in [
         ("fs", migration14_caps::fs_exports(default_namespace)),
-        ("path", "join, dirname"),
+        (
+            "path",
+            if capability.path_resolve {
+                "join, dirname, resolve"
+            } else {
+                "join, dirname"
+            },
+        ),
         ("url", "fileURLToPath"),
     ] {
         write(
@@ -948,30 +970,20 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         trusted_bootstrap: &capability.bootstrap,
         audit_token: Some(&capability.key),
     };
-    let (result, verdict) = match registry::event_loop(rig) {
-        Some(idle_ms) => script_tests::execute_worker_with_event_loop(
-            browser,
-            &stage.path,
-            &bundled,
-            rig.minimum,
-            utf8_buffer,
-            "UTC",
-            script_tests::EventLoopProfile {
-                audit,
-                idle_ms,
-                audit_bytes_limit: registry::audit_bytes_limit(rig),
-            },
-        )?,
-        None => script_tests::execute_worker_with_terminal_audit(
-            browser,
-            &stage.path,
-            &bundled,
-            rig.minimum,
-            utf8_buffer,
-            "UTC",
+    let (result, verdict) = script_tests::execute_worker_with_source_profile(
+        browser,
+        &stage.path,
+        &bundled,
+        rig.minimum,
+        utf8_buffer,
+        "UTC",
+        script_tests::WorkerExecution::source(
             audit,
-        )?,
-    };
+            registry::event_loop(rig),
+            registry::audit_bytes_limit(rig),
+            capability.versions_unicode,
+        ),
+    )?;
     let error = verdict
         .and_then(|_| {
             let reads_only;
