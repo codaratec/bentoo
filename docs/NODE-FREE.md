@@ -5359,3 +5359,22 @@ legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
 zero unreviewed entry declarations and 21 declared-native entry declarations.
 `node-audit --strict` still exits 1; no release proof was issued. No GitHub
 workflow, release, signing key or publication was touched.
+
+## Reviewed type-canon rig — 2026-12-28
+
+`bentoo test-source-files --test type-canon`
+(`scripts/test-type-canon.ts`, pin
+`ff28ee0465e8e81857e056065d388111cc132416a9be01b63edb4eef6cf4c78a`) runs
+180/180 original assertions over 37 pinned modules and its reviewed
+`type/src/main.ts` read. The closed Buffer capability (`migration43_buffer`)
+gains an exact-pin `base64url` profile for this entry alone: unpadded URL-safe
+base64 encoding/decoding is AST-checked in the source and every runtime
+input/output is independently re-checked by Rust alongside the existing
+`utf8`, `base64` and `hex` encodings. WebCrypto stays the browser-native
+implementation; no Node crypto, write or eval capability was added.
+
+`node-audit --json` lists 543 native equivalents with `complete: false`, 831
+legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
+zero unreviewed entry declarations and 21 declared-native entry declarations.
+`node-audit --strict` still exits 1; no release proof was issued. No GitHub
+workflow, release, signing key or publication was touched.

@@ -524,6 +524,7 @@ pub(super) fn byte_buffer(rig: &Rig) -> bool {
             | "dash-xlsx-roundtrip"
             | "dash-xlsx-edits"
             | "link"
+            | "type-canon"
     )
 }
 /// Reviewed default-import assertion bridge. These five complete original mail

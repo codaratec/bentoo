@@ -20,6 +20,9 @@
   const table=new Int16Array(128).fill(-1);
   const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
   for(let at=0;at<64;at++)table[alphabet.charCodeAt(at)]=at;
+  const urlAlphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  const urlTable=new Int16Array(128).fill(-1);
+  for(let at=0;at<64;at++)urlTable[urlAlphabet.charCodeAt(at)]=at;
   const deny=()=>refuse('closed base64/hex Buffer capability refuses unknown operations');
   const hexDecode=(text)=>{
     if(text.length%2!==0||!/^[0-9a-fA-F]*$/.test(text))return null;
@@ -54,6 +57,31 @@
     if(bits>0&&(buffer&((1<<bits)-1))!==0)return null; // canonical trailing bits only
     return out;
   };
+  const encodeUrl=(bytes)=>{
+    let text='';
+    for(let at=0;at<bytes.length;at+=3){
+      const remaining=bytes.length-at;
+      const word=(bytes[at]<<16)|((remaining>1?bytes[at+1]:0)<<8)|(remaining>2?bytes[at+2]:0);
+      text+=urlAlphabet[(word>>>18)&63]+urlAlphabet[(word>>>12)&63];
+      if(remaining>1)text+=urlAlphabet[(word>>>6)&63];
+      if(remaining>2)text+=urlAlphabet[word&63];
+    }
+    return text;
+  };
+  const decodeUrl=(text)=>{
+    if(text.length%4===1)return null;
+    const out=new Bytes(Math.floor(text.length*3/4));
+    let buffer=0,bits=0,at=0;
+    for(let i=0;i<text.length;i++){
+      const code=text.charCodeAt(i);
+      const value=code<128?urlTable[code]:-1;
+      if(value<0)return null;
+      buffer=(buffer<<6)|value;bits+=6;
+      if(bits>=8){bits-=8;out[at++]=(buffer>>>bits)&0xff;}
+    }
+    if(bits>0&&(buffer&((1<<bits)-1))!==0)return null;
+    return out;
+  };
   const created=new Map();
   const ID=Symbol('bentooBufferId');
   let identity=0;
@@ -64,6 +92,10 @@
       bytes=decode(value);
       if(!bytes||bytes.length>limit)return deny();
       source='base64-text';input=value;
+    }else if(arguments.length===2&&encoding==='base64url'){
+      bytes=decodeUrl(value);
+      if(!bytes||bytes.length>limit)return deny();
+      source='base64url-text';input=value;
     }else if(arguments.length===2&&encoding==='hex'){
       bytes=hexDecode(value);
       if(!bytes||bytes.length>limit)return deny();
@@ -88,6 +120,8 @@
         output=decoder.decode(frozen);name='utf8';
       }else if(encoding==='base64'){
         output=encode(frozen);name='base64';
+      }else if(encoding==='base64url'){
+        output=encodeUrl(frozen);name='base64url';
       }else if(encoding==='hex'){
         output=hex(frozen);name='hex';
       }else return deny();

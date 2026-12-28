@@ -21,12 +21,16 @@ struct Profile {
     from_single: usize,
     /// `Buffer.from(value,'base64')` decodes in the entry.
     from_base64: usize,
+    /// `Buffer.from(value,'base64url')` decodes in the entry.
+    from_base64url: usize,
     /// `Buffer.from(value,'hex')` decodes in the entry.
     from_hex: usize,
     /// `toString()` (UTF-8 default) calls on those buffers in the entry.
     to_plain: usize,
     /// `toString('base64')` calls on those buffers in the entry.
     to_base64: usize,
+    /// `toString('base64url')` calls on those buffers in the entry.
+    to_base64url: usize,
     /// `toString('hex')` calls on those buffers in the entry.
     to_hex: usize,
     /// `Buffer.from(x).equals(Buffer.from(y))` byte comparisons in the entry.
@@ -41,9 +45,11 @@ impl Profile {
                 terminal: false,
                 from_single: 16,
                 from_base64: 0,
+                from_base64url: 0,
                 from_hex: 0,
                 to_plain: 0,
                 to_base64: 0,
+                to_base64url: 0,
                 to_hex: 0,
                 equals: 8,
             },
@@ -53,9 +59,11 @@ impl Profile {
                 terminal: false,
                 from_single: 2,
                 from_base64: 0,
+                from_base64url: 0,
                 from_hex: 0,
                 to_plain: 0,
                 to_base64: 0,
+                to_base64url: 0,
                 to_hex: 0,
                 equals: 1,
             },
@@ -65,9 +73,11 @@ impl Profile {
                 terminal: false,
                 from_single: 13,
                 from_base64: 1,
+                from_base64url: 0,
                 from_hex: 0,
                 to_plain: 0,
                 to_base64: 1,
+                to_base64url: 0,
                 to_hex: 0,
                 equals: 6,
             },
@@ -77,9 +87,11 @@ impl Profile {
                 terminal: false,
                 from_single: 2,
                 from_base64: 0,
+                from_base64url: 0,
                 from_hex: 0,
                 to_plain: 0,
                 to_base64: 0,
+                to_base64url: 0,
                 to_hex: 0,
                 equals: 1,
             },
@@ -89,9 +101,11 @@ impl Profile {
                 terminal: false,
                 from_single: 4,
                 from_base64: 1,
+                from_base64url: 0,
                 from_hex: 0,
                 to_plain: 2,
                 to_base64: 3,
+                to_base64url: 0,
                 to_hex: 0,
                 equals: 0,
             },
@@ -101,9 +115,11 @@ impl Profile {
                 terminal: false,
                 from_single: 0,
                 from_base64: 1,
+                from_base64url: 0,
                 from_hex: 0,
                 to_plain: 0,
                 to_base64: 0,
+                to_base64url: 0,
                 to_hex: 0,
                 equals: 0,
             },
@@ -113,9 +129,11 @@ impl Profile {
                 terminal: true,
                 from_single: 1,
                 from_base64: 0,
+                from_base64url: 0,
                 from_hex: 0,
                 to_plain: 0,
                 to_base64: 1,
+                to_base64url: 0,
                 to_hex: 0,
                 equals: 0,
             },
@@ -125,9 +143,11 @@ impl Profile {
                 terminal: false,
                 from_single: 1,
                 from_base64: 0,
+                from_base64url: 0,
                 from_hex: 0,
                 to_plain: 0,
                 to_base64: 1,
+                to_base64url: 0,
                 to_hex: 0,
                 equals: 0,
             },
@@ -137,10 +157,26 @@ impl Profile {
                 terminal: true,
                 from_single: 1,
                 from_base64: 0,
+                from_base64url: 0,
                 from_hex: 1,
                 to_plain: 0,
                 to_base64: 0,
+                to_base64url: 0,
                 to_hex: 1,
+                equals: 0,
+            },
+            "type-canon" => Self {
+                name: "type-canon-base64url-buffer",
+                entry_pin: "ff28ee0465e8e81857e056065d388111cc132416a9be01b63edb4eef6cf4c78a",
+                terminal: false,
+                from_single: 3,
+                from_base64: 0,
+                from_base64url: 2,
+                from_hex: 1,
+                to_plain: 0,
+                to_base64: 0,
+                to_base64url: 1,
+                to_hex: 2,
                 equals: 0,
             },
             _ => return None,
@@ -154,9 +190,11 @@ struct Shapes {
     imports: usize,
     from_single: usize,
     from_base64: usize,
+    from_base64url: usize,
     from_hex: usize,
     to_plain: usize,
     to_base64: usize,
+    to_base64url: usize,
     to_hex: usize,
     equals: usize,
     equals_unreviewed: usize,
@@ -213,6 +251,9 @@ impl Visit for Shapes {
                     2 if literal_is(node.args.get(1).map(|arg| arg.expr.as_ref()), "base64") => {
                         self.from_base64 += 1
                     }
+                    2 if literal_is(node.args.get(1).map(|arg| arg.expr.as_ref()), "base64url") => {
+                        self.from_base64url += 1
+                    }
                     2 if literal_is(node.args.get(1).map(|arg| arg.expr.as_ref()), "hex") => {
                         self.from_hex += 1
                     }
@@ -251,6 +292,13 @@ impl Visit for Shapes {
                                 }
                                 1 if literal_is(
                                     node.args.first().map(|arg| arg.expr.as_ref()),
+                                    "base64url",
+                                ) =>
+                                {
+                                    self.to_base64url += 1
+                                }
+                                1 if literal_is(
+                                    node.args.first().map(|arg| arg.expr.as_ref()),
                                     "hex",
                                 ) =>
                                 {
@@ -286,14 +334,17 @@ fn audit_source(source: &str, path: &str, profile: &Profile) -> io::Result<Shape
         module.visit_with(&mut shapes);
         if path == entry_of(profile) {
             let uses = shapes.references - shapes.imports;
-            if uses != shapes.from_single + shapes.from_base64 + shapes.from_hex
+            if uses
+                != shapes.from_single + shapes.from_base64 + shapes.from_base64url + shapes.from_hex
                 || uses == 0
                 || shapes.imports > 1
                 || shapes.from_single != profile.from_single
                 || shapes.from_base64 != profile.from_base64
+                || shapes.from_base64url != profile.from_base64url
                 || shapes.from_hex != profile.from_hex
                 || shapes.to_plain != profile.to_plain
                 || shapes.to_base64 != profile.to_base64
+                || shapes.to_base64url != profile.to_base64url
                 || shapes.to_hex != profile.to_hex
                 || shapes.equals != profile.equals
                 || shapes.equals_unreviewed != 0
@@ -319,6 +370,7 @@ fn entry_of(profile: &Profile) -> &'static str {
         "dash-xlsx-roundtrip-base64-buffer" => "scripts/test-dash-xlsx-roundtrip.ts",
         "dash-xlsx-edits-base64-buffer" => "scripts/test-dash-xlsx-edits.ts",
         "link-hex-buffer" => "scripts/test-link.ts",
+        "type-canon-base64url-buffer" => "scripts/test-type-canon.ts",
         _ => unreachable!(),
     }
 }
@@ -360,7 +412,7 @@ impl Contract {
         Ok(Self { profile, bootstrap })
     }
     pub(super) fn evidence(&self) -> Value {
-        json!({"id":self.profile.name,"from_single":self.profile.from_single,"from_base64":self.profile.from_base64,"from_hex":self.profile.from_hex,"to_plain":self.profile.to_plain,"to_base64":self.profile.to_base64,"to_hex":self.profile.to_hex,"equals":self.profile.equals,"storage":"copied","encodings":["utf8","base64","hex"],"max_input_bytes":LIMIT,"audit":"base64/hex inputs, copied byte inputs, every toString output and every equals operand/result are independently checked by Rust against the canonical padded alphabet and lowercase hex; existing total audit transport limits also apply"})
+        json!({"id":self.profile.name,"from_single":self.profile.from_single,"from_base64":self.profile.from_base64,"from_base64url":self.profile.from_base64url,"from_hex":self.profile.from_hex,"to_plain":self.profile.to_plain,"to_base64":self.profile.to_base64,"to_base64url":self.profile.to_base64url,"to_hex":self.profile.to_hex,"equals":self.profile.equals,"storage":"copied","encodings":["utf8","base64","base64url","hex"],"max_input_bytes":LIMIT,"audit":"base64/base64url/hex inputs, copied byte inputs, every toString output and every equals operand/result are independently checked by Rust against canonical alphabets and lowercase hex; existing total audit transport limits also apply"})
     }
     pub(super) fn validate(&self, result: &Value) -> io::Result<Value> {
         let events = result["fileAudits"]
@@ -370,9 +422,11 @@ impl Contract {
         let mut created: BTreeMap<u64, String> = BTreeMap::new();
         let mut from_single = 0;
         let mut from_base64 = 0;
+        let mut from_base64url = 0;
         let mut from_hex = 0;
         let mut to_plain = 0;
         let mut to_base64 = 0;
+        let mut to_base64url = 0;
         let mut to_hex = 0;
         let mut equals = 0;
         for (at, event) in events.iter().enumerate() {
@@ -391,6 +445,7 @@ impl Contract {
                     match event["source"].as_str() {
                         Some("bytes") => from_single += 1,
                         Some("base64-text") => from_base64 += 1,
+                        Some("base64url-text") => from_base64url += 1,
                         Some("hex-text") => from_hex += 1,
                         _ => return Err(invalid("unadmitted buffer source")),
                     }
@@ -400,6 +455,7 @@ impl Contract {
                     match event["encoding"].as_str() {
                         Some("utf8") => to_plain += 1,
                         Some("base64") => to_base64 += 1,
+                        Some("base64url") => to_base64url += 1,
                         Some("hex") => to_hex += 1,
                         _ => return Err(invalid("unadmitted buffer encoding")),
                     }
@@ -417,10 +473,16 @@ impl Contract {
         }
         // Runtime events may repeat a reviewed call site (loops); the floor
         // below only proves the entry executed each reviewed shape at all.
-        if from_single + from_base64 + from_hex
-            < self.profile.from_single + self.profile.from_base64 + self.profile.from_hex
-            || to_plain + to_base64 + to_hex
-                < self.profile.to_plain + self.profile.to_base64 + self.profile.to_hex
+        if from_single + from_base64 + from_base64url + from_hex
+            < self.profile.from_single
+                + self.profile.from_base64
+                + self.profile.from_base64url
+                + self.profile.from_hex
+            || to_plain + to_base64 + to_base64url + to_hex
+                < self.profile.to_plain
+                    + self.profile.to_base64
+                    + self.profile.to_base64url
+                    + self.profile.to_hex
             || equals < self.profile.equals
         {
             return Err(invalid(
@@ -503,6 +565,21 @@ fn validate_from(event: &Value, id: u64) -> io::Result<String> {
             if decoded.len() != bytes || decoded != output {
                 return Err(invalid(
                     "buffer base64 decode differs from independent Rust implementation",
+                ));
+            }
+        }
+        Some("base64url-text") => {
+            let input = event["input"]
+                .as_str()
+                .ok_or_else(|| invalid("buffer base64url input missing"))?;
+            let decoded = general_purpose::URL_SAFE_NO_PAD
+                .decode(input)
+                .map_err(|_| {
+                    invalid("buffer base64url input is not canonical unpadded URL-safe base64")
+                })?;
+            if decoded.len() != bytes || decoded != output {
+                return Err(invalid(
+                    "buffer base64url decode differs from independent Rust implementation",
                 ));
             }
         }
@@ -596,6 +673,13 @@ fn validate_tostring(event: &Value, created: &BTreeMap<u64, String>) -> io::Resu
             if general_purpose::STANDARD.encode(raw) != output {
                 return Err(invalid(
                     "buffer base64 output differs from independent Rust implementation",
+                ));
+            }
+        }
+        Some("base64url") => {
+            if general_purpose::URL_SAFE_NO_PAD.encode(raw) != output {
+                return Err(invalid(
+                    "buffer base64url output differs from independent Rust implementation",
                 ));
             }
         }
