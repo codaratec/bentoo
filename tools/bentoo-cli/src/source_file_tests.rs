@@ -696,7 +696,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
     let assert_module = registry::assert_module(rig);
     let binary_reads = registry::binary_reads(rig);
     let byte_buffer = registry::byte_buffer(rig);
-    if byte_buffer && (utf8_buffer || assert_module) {
+    if byte_buffer && (utf8_buffer || (assert_module && !registry::combined_buffer_assert(rig))) {
         return Err(invalid(
             "UTF-8 buffer and assertion bridges have no combined buffer profile",
         ));
@@ -805,10 +805,21 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
                 "assertion counting contract and default assertion bridge have no combined profile",
             ));
         }
+        let mut strict_assert = String::from(include_str!("script_tests/assert.ts"));
+        if registry::assert_accessors(rig) {
+            const GUARD: &str = "for (const key of ks) if (!own.call(d[key as keyof typeof d], 'value')) unsupported('enumerable accessors require the native Node comparator')";
+            const READ: &str = "da[key as keyof typeof da].value, db[key as keyof typeof db].value";
+            if !strict_assert.contains(GUARD) || !strict_assert.contains(READ) {
+                return Err(invalid("reviewed assertion accessor capability drift"));
+            }
+            strict_assert = strict_assert
+                .replace(GUARD, "void ks")
+                .replace(READ, "Reflect.get(a, key), Reflect.get(b, key)");
+        }
         write(
             &stage.path,
             "capabilities/assert.ts",
-            include_str!("script_tests/assert.ts"),
+            &strict_assert,
             &mut allowed,
         )?;
         write(
@@ -998,7 +1009,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         .map(|e| e.to_string());
     let canonical_stage = stage.path.canonicalize()?;
     Ok(
-        json!({"test":rig.name,"source":source_name,"source_sha256":snapshot.files[&source_name].sha256,"normalized_approval_sha256":rig.pin,"source_adjustment":registry::source_adjustment(rig),"original_assertions":result["results"][0]["checks"],"timezone":"UTC","terminal_success_exit":rig.terminal,"counter_contract":registry::counter_contract(rig),"assertion_profile":assertions.as_ref().map(|c|json!({"id":c.name(),"source_call_sites":c.call_sites})),"assert_module":assert_module,"signature_bytes":signature_bytes.as_ref().map(migration17_bytes::Contract::evidence),"byte_buffer":byte_contract.as_ref().map(migration43_buffer::Contract::evidence),"source_helper_observer":const_helper.as_ref().map(migration18_observer::Contract::evidence),"relay_helper_observer":relay.as_ref().map(migration19_relay::Contract::evidence),"utf8_buffer":utf8_buffer,"inputs":snapshot.files,"directory_inputs":snapshot.directories,"declared_missing_inputs":missing,"transformed_inputs":allowed.iter().map(|(p,h)|(p.strip_prefix(&canonical_stage).unwrap_or(p).to_string_lossy().into_owned(),h)).collect::<BTreeMap<_,_>>(),"result":result,"error":error}),
+        json!({"test":rig.name,"source":source_name,"source_sha256":snapshot.files[&source_name].sha256,"normalized_approval_sha256":rig.pin,"source_adjustment":registry::source_adjustment(rig),"original_assertions":result["results"][0]["checks"],"timezone":"UTC","terminal_success_exit":rig.terminal,"counter_contract":registry::counter_contract(rig),"assertion_profile":assertions.as_ref().map(|c|json!({"id":c.name(),"source_call_sites":c.call_sites})),"assert_module":assert_module,"enumerable_accessor_assertions":registry::assert_accessors(rig),"signature_bytes":signature_bytes.as_ref().map(migration17_bytes::Contract::evidence),"byte_buffer":byte_contract.as_ref().map(migration43_buffer::Contract::evidence),"source_helper_observer":const_helper.as_ref().map(migration18_observer::Contract::evidence),"relay_helper_observer":relay.as_ref().map(migration19_relay::Contract::evidence),"utf8_buffer":utf8_buffer,"inputs":snapshot.files,"directory_inputs":snapshot.directories,"declared_missing_inputs":missing,"transformed_inputs":allowed.iter().map(|(p,h)|(p.strip_prefix(&canonical_stage).unwrap_or(p).to_string_lossy().into_owned(),h)).collect::<BTreeMap<_,_>>(),"result":result,"error":error}),
     )
 }
 pub fn run(args: &[String], default_root: &Path) -> io::Result<()> {

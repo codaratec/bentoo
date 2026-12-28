@@ -324,8 +324,10 @@ dash-xlsx-drawings, type-embed, dash-snapshot-collab and dash-sync-inbound
 source-file rigs by the same command, plus the audience-embed,
 dash-xlsx-style-overlay, webext-saveas, blobs, return-gate,
 dash-excel-functions, anim-inline, dash-share, origin-overrides,
-dash-xlsx-independent, dash-placed-refs, form-rust-runtime and
-dash-session-replace source-file rigs.
+dash-xlsx-independent, dash-placed-refs, form-rust-runtime,
+dash-session-replace, dash-xlsx-package, dash-xlsx-metadata,
+dash-xlsx-roundtrip, type-rust-math and type-rust-pagination
+source-file rigs.
 The bento/type
 inline boot and field wiring are covered by `bentoo test-type-boot-browser`,
 find opening by `bentoo test-type-find-browser`, and literal-text refusal

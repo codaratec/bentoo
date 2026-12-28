@@ -24,10 +24,42 @@ struct Profile {
     to_plain: usize,
     /// `toString('base64')` calls on those buffers in the entry.
     to_base64: usize,
+    /// `Buffer.from(x).equals(Buffer.from(y))` byte comparisons in the entry.
+    equals: usize,
 }
 impl Profile {
     fn for_name(name: &str) -> Option<Self> {
         Some(match name {
+            "dash-xlsx-package" => Self {
+                name: "dash-xlsx-package-base64-buffer",
+                entry_pin: "95fff81daffebaf3ce929ddee5a8c74865af372ec30a791fd3910ce099702060",
+                terminal: false,
+                from_single: 16,
+                from_base64: 0,
+                to_plain: 0,
+                to_base64: 0,
+                equals: 8,
+            },
+            "dash-xlsx-metadata" => Self {
+                name: "dash-xlsx-metadata-base64-buffer",
+                entry_pin: "d9555ee05eb92bdff738d8d428fb05e2498f01381ba41a26c529b0563596f73d",
+                terminal: false,
+                from_single: 2,
+                from_base64: 0,
+                to_plain: 0,
+                to_base64: 0,
+                equals: 1,
+            },
+            "dash-xlsx-roundtrip" => Self {
+                name: "dash-xlsx-roundtrip-base64-buffer",
+                entry_pin: "7e2c19fa93cb88154b04b905dce583706556f4363ab33366fce77d303c2d64b9",
+                terminal: false,
+                from_single: 13,
+                from_base64: 1,
+                to_plain: 0,
+                to_base64: 1,
+                equals: 6,
+            },
             "convert/media" => Self {
                 name: "convert-media-base64-buffer",
                 entry_pin: "9ea9994cda3f89ed9b25d43ca6a02ab4bc90993d3dde94812e1a457895fc4f37",
@@ -36,6 +68,7 @@ impl Profile {
                 from_base64: 1,
                 to_plain: 2,
                 to_base64: 3,
+                equals: 0,
             },
             "slides-font-weight" => Self {
                 name: "slides-font-weight-base64-buffer",
@@ -45,6 +78,7 @@ impl Profile {
                 from_base64: 1,
                 to_plain: 0,
                 to_base64: 0,
+                equals: 0,
             },
             "sync-session" => Self {
                 name: "sync-session-base64-buffer",
@@ -54,6 +88,7 @@ impl Profile {
                 from_base64: 0,
                 to_plain: 0,
                 to_base64: 1,
+                equals: 0,
             },
             "dash-xlsx-drawings" => Self {
                 name: "dash-xlsx-drawings-base64-buffer",
@@ -63,6 +98,7 @@ impl Profile {
                 from_base64: 0,
                 to_plain: 0,
                 to_base64: 1,
+                equals: 0,
             },
             _ => return None,
         })
@@ -77,6 +113,8 @@ struct Shapes {
     from_base64: usize,
     to_plain: usize,
     to_base64: usize,
+    equals: usize,
+    equals_unreviewed: usize,
 }
 fn literal_is(node: Option<&Expr>, text: &str) -> bool {
     matches!(node, Some(expr) if matches!(expr, Expr::Lit(Lit::Str(s)) if s.value.to_string_lossy()==text))
@@ -92,6 +130,18 @@ fn member_callee(node: &CallExpr) -> Option<(&Expr, &IdentName)> {
         return None;
     };
     Some((&member.obj, name))
+}
+fn is_buffer_from(node: &Expr) -> bool {
+    let Expr::Call(call) = node else {
+        return false;
+    };
+    let Some((object, name)) = member_callee(call) else {
+        return false;
+    };
+    name.sym == "from"
+        && matches!(object, Expr::Ident(ident) if ident.sym == "Buffer")
+        && call.args.iter().all(|arg| arg.spread.is_none())
+        && call.type_args.is_none()
 }
 impl Visit for Shapes {
     fn visit_ident(&mut self, node: &Ident) {
@@ -119,6 +169,18 @@ impl Visit for Shapes {
                         self.from_base64 += 1
                     }
                     _ => {}
+                }
+            }
+            // An equals on a Buffer.from result: both operands must be
+            // Buffer.from results created inside the closed capability.
+            if name.sym == "equals" && is_buffer_from(object) {
+                if node.args.len() == 1
+                    && node.args[0].spread.is_none()
+                    && is_buffer_from(&node.args[0].expr)
+                {
+                    self.equals += 1;
+                } else {
+                    self.equals_unreviewed += 1;
                 }
             }
             // A toString on a Buffer.from result: the only reviewed consumer.
@@ -176,6 +238,8 @@ fn audit_source(source: &str, path: &str, profile: &Profile) -> io::Result<Shape
                 || shapes.from_base64 != profile.from_base64
                 || shapes.to_plain != profile.to_plain
                 || shapes.to_base64 != profile.to_base64
+                || shapes.equals != profile.equals
+                || shapes.equals_unreviewed != 0
             {
                 return Err(invalid("unreviewed Buffer reference/call shape"));
             }
@@ -193,6 +257,9 @@ fn entry_of(profile: &Profile) -> &'static str {
         "slides-font-weight-base64-buffer" => "scripts/test-slides-font-weight.ts",
         "sync-session-base64-buffer" => "scripts/test-sync-session.ts",
         "dash-xlsx-drawings-base64-buffer" => "scripts/test-dash-xlsx-drawings.ts",
+        "dash-xlsx-package-base64-buffer" => "scripts/test-dash-xlsx-package.ts",
+        "dash-xlsx-metadata-base64-buffer" => "scripts/test-dash-xlsx-metadata.ts",
+        "dash-xlsx-roundtrip-base64-buffer" => "scripts/test-dash-xlsx-roundtrip.ts",
         _ => unreachable!(),
     }
 }
@@ -234,7 +301,7 @@ impl Contract {
         Ok(Self { profile, bootstrap })
     }
     pub(super) fn evidence(&self) -> Value {
-        json!({"id":self.profile.name,"from_single":self.profile.from_single,"from_base64":self.profile.from_base64,"to_plain":self.profile.to_plain,"to_base64":self.profile.to_base64,"storage":"copied","encodings":["utf8","base64"],"max_input_bytes":LIMIT,"audit":"base64 inputs, copied byte inputs and every toString output are independently checked by Rust against the canonical padded alphabet; existing total audit transport limits also apply"})
+        json!({"id":self.profile.name,"from_single":self.profile.from_single,"from_base64":self.profile.from_base64,"to_plain":self.profile.to_plain,"to_base64":self.profile.to_base64,"equals":self.profile.equals,"storage":"copied","encodings":["utf8","base64"],"max_input_bytes":LIMIT,"audit":"base64 inputs, copied byte inputs, every toString output and every equals operand/result are independently checked by Rust against the canonical padded alphabet; existing total audit transport limits also apply"})
     }
     pub(super) fn validate(&self, result: &Value) -> io::Result<Value> {
         let events = result["fileAudits"]
@@ -246,6 +313,7 @@ impl Contract {
         let mut from_base64 = 0;
         let mut to_plain = 0;
         let mut to_base64 = 0;
+        let mut equals = 0;
         for (at, event) in events.iter().enumerate() {
             if event["kind"] != "source-file-audit" || event["seq"].as_u64() != Some(at as u64 + 1)
             {
@@ -273,6 +341,10 @@ impl Contract {
                         _ => return Err(invalid("unadmitted buffer encoding")),
                     }
                 }
+                Some("buffer-equals") => {
+                    validate_equals(event, &created)?;
+                    equals += 1;
+                }
                 _ => {
                     let mut read = event.clone();
                     read["seq"] = json!(reads.len() + 1);
@@ -284,6 +356,7 @@ impl Contract {
         // below only proves the entry executed each reviewed shape at all.
         if from_single + from_base64 < self.profile.from_single + self.profile.from_base64
             || to_plain + to_base64 < self.profile.to_plain + self.profile.to_base64
+            || equals < self.profile.equals
         {
             return Err(invalid(
                 "buffer profile did not exercise every reviewed call shape",
@@ -371,6 +444,36 @@ fn validate_from(event: &Value, id: u64) -> io::Result<String> {
         _ => return Err(invalid("unadmitted buffer source")),
     }
     Ok(hex.to_owned())
+}
+fn validate_equals(event: &Value, created: &BTreeMap<u64, String>) -> io::Result<()> {
+    event_fields(
+        event,
+        &["op", "id", "other_id", "left_hex", "right_hex", "result"],
+    )?;
+    if event["op"] != "buffer-equals" {
+        return Err(invalid("unreviewed buffer-equals event"));
+    }
+    let id = event["id"]
+        .as_u64()
+        .ok_or_else(|| invalid("buffer-equals left identity missing"))?;
+    let other_id = event["other_id"]
+        .as_u64()
+        .ok_or_else(|| invalid("buffer-equals right identity missing"))?;
+    let left = created
+        .get(&id)
+        .ok_or_else(|| invalid("buffer-equals references an uncreated left buffer"))?;
+    let right = created
+        .get(&other_id)
+        .ok_or_else(|| invalid("buffer-equals references an uncreated right buffer"))?;
+    if event["left_hex"].as_str() != Some(left.as_str())
+        || event["right_hex"].as_str() != Some(right.as_str())
+        || event["result"].as_bool() != Some(left == right)
+    {
+        return Err(invalid(
+            "buffer-equals result differs from Rust byte comparison",
+        ));
+    }
+    Ok(())
 }
 fn validate_tostring(event: &Value, created: &BTreeMap<u64, String>) -> io::Result<()> {
     event_fields(

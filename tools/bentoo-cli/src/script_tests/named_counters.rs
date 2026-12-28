@@ -8,6 +8,10 @@ pub(crate) enum NamedSourceCounters {
     DashXlsxIndependent,
     FormRustRuntime,
     DashSessionReplace,
+    DashXlsxPackage,
+    DashXlsxMetadata,
+    TypeRustMath,
+    TypeRustPagination,
     SpacesMentions,
     StarterDeck,
 }
@@ -111,6 +115,33 @@ pub(crate) fn source_entry_with_named_counters(
             "0",
             false,
         ),
+        // These four complete assert-importing rigs increment their own `checks`
+        // counter once per assertion; the assertion shim also counts each
+        // `node:assert` call, so the rig's own counter is the exact tally.
+        NamedSourceCounters::DashXlsxPackage => (
+            "95fff81daffebaf3ce929ddee5a8c74865af372ec30a791fd3910ce099702060",
+            "checks",
+            "0",
+            false,
+        ),
+        NamedSourceCounters::DashXlsxMetadata => (
+            "d9555ee05eb92bdff738d8d428fb05e2498f01381ba41a26c529b0563596f73d",
+            "checks",
+            "0",
+            false,
+        ),
+        NamedSourceCounters::TypeRustMath => (
+            "cad922852d0a08caf6797aff74b1841ef69cc97fcf2ffa9c5493e8a3f825a66f",
+            "checks",
+            "0",
+            false,
+        ),
+        NamedSourceCounters::TypeRustPagination => (
+            "b3cc6e48738e75ceb62503ce2356ab7fde411bf514ff01e5ce6fa79cb31a9c07",
+            "checks",
+            "0",
+            false,
+        ),
         NamedSourceCounters::SpacesMentions => (
             "1488cd30dcfb9eca8e9e76ae30b173efe098feae97fabe6eda06b7e1320841f9",
             "ran",
@@ -180,6 +211,26 @@ mod tests {
             (
                 "scripts/test-dash-session-replace.ts",
                 NamedSourceCounters::DashSessionReplace,
+                None,
+            ),
+            (
+                "scripts/test-dash-xlsx-package.ts",
+                NamedSourceCounters::DashXlsxPackage,
+                None,
+            ),
+            (
+                "scripts/test-dash-xlsx-metadata.ts",
+                NamedSourceCounters::DashXlsxMetadata,
+                None,
+            ),
+            (
+                "scripts/test-type-rust-math.ts",
+                NamedSourceCounters::TypeRustMath,
+                None,
+            ),
+            (
+                "scripts/test-type-rust-pagination.ts",
+                NamedSourceCounters::TypeRustPagination,
                 None,
             ),
             (

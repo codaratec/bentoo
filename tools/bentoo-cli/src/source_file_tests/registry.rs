@@ -195,6 +195,8 @@ mod migration48;
 mod migration49;
 #[path = "migration50.rs"]
 mod migration50;
+#[path = "migration51.rs"]
+mod migration51;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -239,6 +241,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration48::MIGRATION48.iter())
         .chain(migration49::MIGRATION49.iter())
         .chain(migration50::MIGRATION50.iter())
+        .chain(migration51::MIGRATION51.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -255,9 +258,10 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "sync-session"
         | "sync-show"
         | "sync-snapshot-collab" => "process.exit(failures ? 1 : 0);",
-        "dash-xlsx-drawings" | "dash-xlsx-style-overlay" | "dash-excel-functions" => {
-            "if (failures) process.exitCode = 1"
-        }
+        "dash-xlsx-drawings"
+        | "dash-xlsx-style-overlay"
+        | "dash-excel-functions"
+        | "dash-xlsx-roundtrip" => "if (failures) process.exitCode = 1",
         "spaces-mentions" => "process.exit(failed ? 1 : 0)",
         "type-track" | "type-embed" => "if (bad) process.exit(1);",
         "type-store" => "if (failures) process.exit(1);",
@@ -330,6 +334,10 @@ pub(super) fn named_counter_profile(rig: &Rig) -> Option<crate::script_tests::Na
         "dash-xlsx-independent" => Some(NamedSourceCounters::DashXlsxIndependent),
         "form-rust-runtime" => Some(NamedSourceCounters::FormRustRuntime),
         "dash-session-replace" => Some(NamedSourceCounters::DashSessionReplace),
+        "dash-xlsx-package" => Some(NamedSourceCounters::DashXlsxPackage),
+        "dash-xlsx-metadata" => Some(NamedSourceCounters::DashXlsxMetadata),
+        "type-rust-math" => Some(NamedSourceCounters::TypeRustMath),
+        "type-rust-pagination" => Some(NamedSourceCounters::TypeRustPagination),
         _ => None,
     }
 }
@@ -347,6 +355,9 @@ pub(super) fn counter_contract(rig: &Rig) -> &'static str {
         "doc-layout" => "observed ok/FAILS.length",
         "dash-xlsx-independent" => "observed node assertions",
         "form-rust-runtime" | "dash-session-replace" => "observed checks and node assertions",
+        "dash-xlsx-package" | "dash-xlsx-metadata" | "type-rust-math" | "type-rust-pagination" => {
+            "observed checks"
+        }
         "anim-elements" | "anim-inline" | "tokenize" | "codediff" => "observed check/FAILS.length",
         "locale-resolve" => "observed ok/failed",
         "bentoo-brand" | "rust-runtime" => "nodeAssertions",
@@ -443,9 +454,11 @@ pub(super) fn binary_reads(rig: &Rig) -> &'static [&'static str] {
             "scripts/fixtures/fonts/BentoWeightVar.woff",
             "scripts/fixtures/fonts/BentoWeightVar.woff2",
         ],
-        "dash-xlsx-style-overlay" | "dash-xlsx-independent" | "dash-session-replace" => {
-            &["scripts/fixtures/dash-excel-independent.xlsx"]
-        }
+        "dash-xlsx-style-overlay"
+        | "dash-xlsx-independent"
+        | "dash-session-replace"
+        | "dash-xlsx-package"
+        | "dash-xlsx-roundtrip" => &["scripts/fixtures/dash-excel-independent.xlsx"],
         _ => &[],
     }
 }
@@ -455,10 +468,27 @@ pub(super) fn binary_fs(rig: &Rig) -> bool {
 /// Reviewed closed base64 Buffer bridge: all migration-43 rigs reach only
 /// `Buffer.from(bytes)` and `Buffer.from(text,'base64')` with
 /// `toString()`/`toString('base64')`, audited and re-checked by Rust.
+/// Reviewed combination of the closed base64/equals Buffer profile and the
+/// default `node:assert` shim: these two complete rigs use only `Buffer.from`
+/// / `toString('base64')` / `equals` and standard strict assertions.
+pub(super) fn combined_buffer_assert(rig: &Rig) -> bool {
+    matches!(rig.name, "dash-xlsx-package" | "dash-xlsx-metadata")
+}
+/// Reviewed Node-compatible comparison of enumerable own accessors in the
+/// default assertion shim, needed by type-rust-math's accessor-count checks.
+pub(super) fn assert_accessors(rig: &Rig) -> bool {
+    rig.name == "type-rust-math"
+}
 pub(super) fn byte_buffer(rig: &Rig) -> bool {
     matches!(
         rig.name,
-        "convert/media" | "slides-font-weight" | "sync-session" | "dash-xlsx-drawings"
+        "convert/media"
+            | "slides-font-weight"
+            | "sync-session"
+            | "dash-xlsx-drawings"
+            | "dash-xlsx-package"
+            | "dash-xlsx-metadata"
+            | "dash-xlsx-roundtrip"
     )
 }
 /// Reviewed default-import assertion bridge. These five complete original mail
@@ -478,6 +508,10 @@ pub(super) fn assert_module(rig: &Rig) -> bool {
             | "dash-xlsx-independent"
             | "form-rust-runtime"
             | "dash-session-replace"
+            | "dash-xlsx-package"
+            | "dash-xlsx-metadata"
+            | "type-rust-math"
+            | "type-rust-pagination"
     )
 }
 /// Reviewed Node event-loop profile: real timers and the original Node global
@@ -508,7 +542,8 @@ pub(super) fn event_loop(rig: &Rig) -> Option<u64> {
         | "dash-share"
         | "origin-overrides"
         | "dash-xlsx-independent"
-        | "dash-session-replace" => Some(15_000),
+        | "dash-session-replace"
+        | "dash-xlsx-roundtrip" => Some(15_000),
         "sync-keyproof" | "sync-session" => Some(60_000),
         _ => None,
     }
@@ -538,6 +573,8 @@ pub(super) fn ts_hooks(rig: &Rig) -> bool {
             | "sync-snapshot-collab"
             | "sync-spaces-session"
             | "type-embed"
+            | "type-rust-math"
+            | "type-rust-pagination"
     )
 }
 pub(super) fn css_hooks(rig: &Rig) -> bool {

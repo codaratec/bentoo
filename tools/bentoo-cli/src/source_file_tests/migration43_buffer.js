@@ -49,6 +49,7 @@
     return out;
   };
   const created=new Map();
+  const ID=Symbol('bentooBufferId');
   let identity=0;
   const from=function(value,encoding){
     if(this!==capability)return deny();
@@ -81,9 +82,21 @@
       audit(key,{op:'buffer-tostring',id,encoding:name,bytes:frozen.length,input_hex:hex(frozen),output});
       return output;
     };
+    const equals=function(other){
+      if(arguments.length!==1||this!==frozen)return deny();
+      const otherId=other&&typeof other==='object'?other[ID]:undefined;
+      const right=created.get(otherId);
+      if(right===undefined)return deny();
+      const left=created.get(id);
+      const result=left===right;
+      audit(key,{op:'buffer-equals',id,other_id:otherId,left_hex:left,right_hex:right,result});
+      return result;
+    };
     const frozen=new Bytes(bytes.length);
     if(frozen.length)apply(copy,frozen,[bytes]);
     Object.defineProperty(frozen,'toString',{value:toString,writable:false,enumerable:false,configurable:false});
+    Object.defineProperty(frozen,'equals',{value:equals,writable:false,enumerable:false,configurable:false});
+    Object.defineProperty(frozen,ID,{value:id,writable:false,enumerable:false,configurable:false});
     created.set(id,hex(frozen));
     audit(key,{op:'buffer-from',id,source,input,bytes:frozen.length,output_hex:hex(frozen)});
     return frozen;

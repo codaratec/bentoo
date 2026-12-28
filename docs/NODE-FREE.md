@@ -5164,3 +5164,45 @@ legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
 zero unreviewed entry declarations and 21 declared-native entry declarations.
 `node-audit --strict` still exits 1; no release proof was issued. No GitHub
 workflow, release, signing key or publication was touched.
+
+## Reviewed dash-xlsx-package, dash-xlsx-metadata, dash-xlsx-roundtrip, type-rust-math and type-rust-pagination rigs — 2026-12-28
+
+Five more complete original rigs join the reviewed Chrome worker registry
+(`migration51`), each over the authenticated read-only snapshot:
+
+- `bentoo test-source-files --test dash-xlsx-package`
+  (`scripts/test-dash-xlsx-package.ts`, pin
+  `95fff81daffebaf3ce929ddee5a8c74865af372ec30a791fd3910ce099702060`):
+  53/53 original assertions. The closed base64/equals Buffer contract now
+  audits each `Buffer.from(x).equals(Buffer.from(y))` operand and boolean
+  result in Rust; the reviewed binary fixture read admits
+  `scripts/fixtures/dash-excel-independent.xlsx`.
+- `bentoo test-source-files --test dash-xlsx-metadata`
+  (`scripts/test-dash-xlsx-metadata.ts`, pin
+  `d9555ee05eb92bdff738d8d428fb05e2498f01381ba41a26c529b0563596f73d`):
+  69/69 original assertions over the same closed Buffer and assertion bridges.
+- `bentoo test-source-files --test dash-xlsx-roundtrip`
+  (`scripts/test-dash-xlsx-roundtrip.ts`, pin
+  `7e2c19fa93cb88154b04b905dce583706556f4363ab33366fce77d303c2d64b9`):
+  33/33 original assertions with the reviewed event-loop profile (the rig
+  replaces `globalThis.fetch` to prove offline operation), 41 pinned modules
+  and the closed Buffer contract.
+- `bentoo test-source-files --test type-rust-math`
+  (`scripts/test-type-rust-math.ts`, pin
+  `cad922852d0a08caf6797aff74b1841ef69cc97fcf2ffa9c5493e8a3f825a66f`):
+  11141/11141 original assertions against the real type WASM runtime, with
+  the reviewed TypeScript resolve hook, UTF-8 fixture reads and a narrow
+  reviewed Node-compatible enumerable-accessor comparison in the assertion
+  shim (recorded as `enumerable_accessor_assertions` in the evidence).
+- `bentoo test-source-files --test type-rust-pagination`
+  (`scripts/test-type-rust-pagination.ts`, pin
+  `b3cc6e48738e75ceb62503ce2356ab7fde411bf514ff01e5ce6fa79cb31a9c07`):
+  4854/4854 original assertions over 40 pinned type/kernel modules.
+
+Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
+`git diff --check`, the full CLI suite and all five rigs passed.
+`node-audit --json` lists 527 native equivalents with `complete: false`, 831
+legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
+zero unreviewed entry declarations and 21 declared-native entry declarations.
+`node-audit --strict` still exits 1; no release proof was issued. No GitHub
+workflow, release, signing key or publication was touched.

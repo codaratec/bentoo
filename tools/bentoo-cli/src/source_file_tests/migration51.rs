@@ -1,0 +1,464 @@
+// SPDX-License-Identifier: MIT
+//! Reviewed source-file rigs admitted in migration 51.
+use super::*;
+
+pub(super) const MIGRATION51: &[Rig] = &[
+    Rig {
+        name: "dash-xlsx-package",
+        extension: "ts",
+        pin: "95fff81daffebaf3ce929ddee5a8c74865af372ec30a791fd3910ce099702060",
+        terminal: false,
+        minimum: 53,
+        reads: &["scripts/fixtures/dash-excel-independent.xlsx"],
+        modules: &[
+            (
+                "dash/src/xlsx-package.ts",
+                "1a84102499f8ec595b27368efb8f846316ff04fdb02ed21ad232fa527d2f9276",
+            ),
+            (
+                "dash/src/zip.ts",
+                "8664b4dbe55b5af788faa068903e9c54a54d6a52d4bcc9c56b9c7cd9f1be7527",
+            ),
+            (
+                "kernel/src/convert/zip.ts",
+                "bf4b8023c29752a7a72f54c620d94939ac5512c0eeedb4f4ede153774ad121b9",
+            ),
+        ],
+    },
+    Rig {
+        name: "dash-xlsx-metadata",
+        extension: "ts",
+        pin: "d9555ee05eb92bdff738d8d428fb05e2498f01381ba41a26c529b0563596f73d",
+        terminal: false,
+        minimum: 69,
+        reads: &[],
+        modules: &[
+            (
+                "dash/src/a1.ts",
+                "08c7c49162654d4dde7b5f33d42400b9997da9432f8d9f046930fd27d4e14ea4",
+            ),
+            (
+                "dash/src/xlsx-metadata.ts",
+                "c334ed37fa092231172d60075b9b55955f147d79920dd063ae1a8dd27ff163b4",
+            ),
+            (
+                "dash/src/xlsx-package.ts",
+                "1a84102499f8ec595b27368efb8f846316ff04fdb02ed21ad232fa527d2f9276",
+            ),
+            (
+                "dash/src/zip.ts",
+                "8664b4dbe55b5af788faa068903e9c54a54d6a52d4bcc9c56b9c7cd9f1be7527",
+            ),
+            (
+                "kernel/src/convert/zip.ts",
+                "bf4b8023c29752a7a72f54c620d94939ac5512c0eeedb4f4ede153774ad121b9",
+            ),
+        ],
+    },
+    Rig {
+        name: "dash-xlsx-roundtrip",
+        extension: "ts",
+        pin: "7e2c19fa93cb88154b04b905dce583706556f4363ab33366fce77d303c2d64b9",
+        terminal: false,
+        minimum: 33,
+        reads: &["scripts/fixtures/dash-excel-independent.xlsx"],
+        modules: &[
+            (
+                "convert/src/xml.ts",
+                "4e80c894c7d37595ac629d34d111c966386be046ac578ae87cc67b77111b6ace",
+            ),
+            (
+                "dash/src/a1.ts",
+                "08c7c49162654d4dde7b5f33d42400b9997da9432f8d9f046930fd27d4e14ea4",
+            ),
+            (
+                "dash/src/cellformula.ts",
+                "a6f07805b8a0b253a1bc0b13b517a0f71f81bde4bcef59d7f12bd665ba0bff6c",
+            ),
+            (
+                "dash/src/chart.ts",
+                "12401f3c54beb96c143081efd7d206543bbdc92f15af693235b3ecc03894a8b2",
+            ),
+            (
+                "dash/src/color.ts",
+                "24ab93480f063454fc089a7805c35a2e1fc0d26a4dc7ae0ae9c514b44e82a732",
+            ),
+            (
+                "dash/src/datavalid.ts",
+                "fe851d39c99556c681c70c72700d590726a264af9e375bc10549b5e9cf726841",
+            ),
+            (
+                "dash/src/datetime.ts",
+                "94fac4aff76f058b0a56a8e88d84e73b080d558c8bb8060766a61171efedef7c",
+            ),
+            (
+                "dash/src/filter-recovery.ts",
+                "c75eaa4be0ad164b69d9a86148fa8519a444525ed70ad7a95fa30b46bbd39654",
+            ),
+            (
+                "dash/src/filter-reference.ts",
+                "36b0162819defd1aaf3c9fffa045faba5fb1f193b21f418a0a753158a10897c7",
+            ),
+            (
+                "dash/src/filter.ts",
+                "ae9b054b35c0882ed0be0050419409e3c600b27fb1fc2d1948563388b26496c3",
+            ),
+            (
+                "dash/src/format.ts",
+                "18f5dc8420c430c7ad0eb3f6557279fdb9b1510d044aaffc3fe339ae105bf7fa",
+            ),
+            (
+                "dash/src/formula-reference.ts",
+                "7c013fee5c34ebb719ed3cdb00cb1837fdfa324dc37d208c97d1479827875d1b",
+            ),
+            (
+                "dash/src/formula.ts",
+                "09b0bbc1d441441582019d9240da31ec0c9daede856563d9f350cfe1bc19e442",
+            ),
+            (
+                "dash/src/i18n.ts",
+                "68c3b61ad1e02e14a5162bc383d5cef2fe3eb9a333f486bf3bc7d902afa9d397",
+            ),
+            (
+                "dash/src/i18n/packed.ts",
+                "52bab4a1ca026241e0aeaabc629100c5aafdaa3b0eb8a5423dfaa411af17707c",
+            ),
+            (
+                "dash/src/import.ts",
+                "1964ebb0db5bc9a9d75421f7347fb16770b4fb00c59171d30fa24df36071e40d",
+            ),
+            (
+                "dash/src/model.ts",
+                "a448ca26e05c725b30f96b1b0fa69969cd2d1a6bf6851b54539b37019f1f92a1",
+            ),
+            (
+                "dash/src/placedsource.ts",
+                "68b4f7ca0f86163166b1e2dbbbe370b327d0fe7c8ce4b29f72ddd5043fa5c6dd",
+            ),
+            (
+                "dash/src/placement.ts",
+                "9d61aa1f9b1f303aa7300150aa6123445caa9811ad0614f15ce65d0a03b819af",
+            ),
+            (
+                "dash/src/rowcol.ts",
+                "bfea522ba31bf4504479a1aa4dea20d0d96802d73d9c76728278933b6442c524",
+            ),
+            (
+                "dash/src/runtime-bytes.generated.ts",
+                "a0dd3c026cc85fe9504932454680c7f3d0f082c1b389e20b0548c5d828fb5be1",
+            ),
+            (
+                "dash/src/runtime.ts",
+                "d24e34f6d23bf16014293830328137273af493086fdb90c31f7cc3a5c14c20e6",
+            ),
+            (
+                "dash/src/steps.ts",
+                "b15765b4e927f09dc84f58bb272542b4b2cb977631fb4aa625d88538c7cf3373",
+            ),
+            (
+                "dash/src/store.ts",
+                "6c797bd418e060b7a5d5b8bc7770f647a349daca70d52ff936676a6033497bc1",
+            ),
+            (
+                "dash/src/structured.ts",
+                "da6643319204124190d61cebd3b6ef19724aac3b33fd72de5d978220ab0f5356",
+            ),
+            (
+                "dash/src/tocolumns.ts",
+                "753d9a85c73daab039446257b7ec86c35757c622502ff2f50bd873a1ffea2887",
+            ),
+            (
+                "dash/src/xlsx-drawing.ts",
+                "6fdba0ce6df84320396a75ce270ab34d535294efb9bb02f86e25392b9721086d",
+            ),
+            (
+                "dash/src/xlsx-error.ts",
+                "ec0dfb3533d7cd3a334c7c536b36446e339f3da4fff7b26a809e15db52e49dce",
+            ),
+            (
+                "dash/src/xlsx-metadata.ts",
+                "c334ed37fa092231172d60075b9b55955f147d79920dd063ae1a8dd27ff163b4",
+            ),
+            (
+                "dash/src/xlsx-package.ts",
+                "1a84102499f8ec595b27368efb8f846316ff04fdb02ed21ad232fa527d2f9276",
+            ),
+            (
+                "dash/src/xlsx-roundtrip.ts",
+                "bf03b589e2d9ce3af7d9819a41f1f2a233317961a1e960a537510923202b19fd",
+            ),
+            (
+                "dash/src/xlsx.ts",
+                "2dec768290b91bf92b352b5b6686a77c08caf1c2f93556fb8f765a2c177d7b29",
+            ),
+            (
+                "dash/src/zip.ts",
+                "8664b4dbe55b5af788faa068903e9c54a54d6a52d4bcc9c56b9c7cd9f1be7527",
+            ),
+            (
+                "kernel/src/anim.ts",
+                "07ee321f5a4d48c48ffa9b766625f40bf187f6aa46525b248d60826f283afd33",
+            ),
+            (
+                "kernel/src/brand.ts",
+                "d42745b86a08c07ef8848945f504d62884b3d8a1d6a166902e57528f2a8f0d86",
+            ),
+            (
+                "kernel/src/charts.ts",
+                "f9fcf639bba40d01c22b0797d570216e69277a6880ace0dad70cf4bf71956e24",
+            ),
+            (
+                "kernel/src/convert/zip.ts",
+                "bf4b8023c29752a7a72f54c620d94939ac5512c0eeedb4f4ede153774ad121b9",
+            ),
+            (
+                "kernel/src/docfields.ts",
+                "76cda4a200fd2b35305d7b4d0b4d31df6fb954c537768d5760794bc41cc53c69",
+            ),
+            (
+                "kernel/src/i18n.ts",
+                "f0aeb00813a48d11036de43b03ace84efd4e705ccd3529dd25b123d75c636423",
+            ),
+            (
+                "kernel/src/runtime.ts",
+                "1d0893a8dd49acf30db6270d9b0c68aa90b70b06986005da9dd6259d3148dbd2",
+            ),
+            (
+                "kernel/src/storage.ts",
+                "a9032f01240ee24ca2ba968d8373def1dfe30978cd76e5f57c1f0f7de50a0a77",
+            ),
+            (
+                "scripts/fixtures/dash-excel-package.mjs",
+                "2316089de128305550f34484f6cf65a24acc13268dcf9faebd81faccf0a17b8f",
+            ),
+        ],
+    },
+    Rig {
+        name: "type-rust-math",
+        extension: "ts",
+        pin: "cad922852d0a08caf6797aff74b1841ef69cc97fcf2ffa9c5493e8a3f825a66f",
+        terminal: false,
+        minimum: 11141,
+        reads: &[
+            "type/src/styles.css",
+            "scripts/fixtures/maths-common.json",
+            "scripts/fixtures/maths-540.json",
+        ],
+        modules: &[
+            (
+                "kernel/src/docfields.ts",
+                "76cda4a200fd2b35305d7b4d0b4d31df6fb954c537768d5760794bc41cc53c69",
+            ),
+            (
+                "kernel/src/runtime.ts",
+                "1d0893a8dd49acf30db6270d9b0c68aa90b70b06986005da9dd6259d3148dbd2",
+            ),
+            (
+                "type/src/math/layout-compat.ts",
+                "1fbca4d549bcefef3665702742d28b5b3d1e7974f5954a45722a37372a3691d8",
+            ),
+            (
+                "type/src/math/layout.ts",
+                "9d9508d60e1dac186225e3d370247021de63ef17ccc58200b9c87b946a86d39b",
+            ),
+            (
+                "type/src/math/parse-compat.ts",
+                "be86ac5f662c06024e831ddb288f1173e6466334c64144c23680bfa988559e33",
+            ),
+            (
+                "type/src/math/parse.ts",
+                "b3f34d3a61237d5fb108cfec2d28eeb49fc0c94f102a24393c9dadbb6e87c2e8",
+            ),
+            (
+                "type/src/math/print-css.ts",
+                "82340f88001b3a502b9d63114be224214c8acad120df5abe9f55bf07e3a4545f",
+            ),
+            (
+                "type/src/math/runtime.ts",
+                "571b6b087edc93f0fb8864705d657844a7d26f34b013ed7ea706afbe28f1be5d",
+            ),
+            (
+                "type/src/math/symbols-compat.ts",
+                "a302b4a75eb7b3eab3489cab764be173a3b7f0f539cd735de1c5dc93f1a5e3d3",
+            ),
+            (
+                "type/src/math/symbols.ts",
+                "27d5e8ce0bf800a0342db9a15332b362d0fa0482aaff739ce10287ecd6ab4690",
+            ),
+            (
+                "type/src/runtime-bytes.generated.ts",
+                "334827f63cbbbb91add0f54f8accd76184a0c4a7f3fc657ebf80ff5078bec3eb",
+            ),
+            (
+                "type/src/runtime.ts",
+                "d24e34f6d23bf16014293830328137273af493086fdb90c31f7cc3a5c14c20e6",
+            ),
+        ],
+    },
+    Rig {
+        name: "type-rust-pagination",
+        extension: "ts",
+        pin: "b3cc6e48738e75ceb62503ce2356ab7fde411bf514ff01e5ce6fa79cb31a9c07",
+        terminal: false,
+        minimum: 4854,
+        reads: &[],
+        modules: &[
+            (
+                "kernel/src/brand.ts",
+                "d42745b86a08c07ef8848945f504d62884b3d8a1d6a166902e57528f2a8f0d86",
+            ),
+            (
+                "kernel/src/docfields.ts",
+                "76cda4a200fd2b35305d7b4d0b4d31df6fb954c537768d5760794bc41cc53c69",
+            ),
+            (
+                "kernel/src/i18n.ts",
+                "f0aeb00813a48d11036de43b03ace84efd4e705ccd3529dd25b123d75c636423",
+            ),
+            (
+                "kernel/src/runtime.ts",
+                "1d0893a8dd49acf30db6270d9b0c68aa90b70b06986005da9dd6259d3148dbd2",
+            ),
+            (
+                "kernel/src/storage.ts",
+                "a9032f01240ee24ca2ba968d8373def1dfe30978cd76e5f57c1f0f7de50a0a77",
+            ),
+            (
+                "kernel/src/svgsafe.ts",
+                "b2211b3f1e1aa175611c44f1d01ec27f6cf4a252f9979af6acab5a8c87d0470f",
+            ),
+            (
+                "type/src/canon.ts",
+                "4cb21daac74193050cea741b831646d7aaf2fef9e5c3728ff3d91cff5bd0b3e9",
+            ),
+            (
+                "type/src/cite.ts",
+                "63eb617204f0c5234e88b7bcd578213e3abddc576fa9db29fd9efaa7e209938f",
+            ),
+            (
+                "type/src/cite/bibtex.ts",
+                "a17b5310353850f5cd21944183d8662db12fa2734b9d2e325227f5d22e3bce36",
+            ),
+            (
+                "type/src/cite/format.ts",
+                "8b084ecb09408a326af9ce57166f899352fa92dd2d4faf67b089b02b6f17a244",
+            ),
+            (
+                "type/src/cite/types.ts",
+                "63101da7749e3806dce000f0e7299a03193a5eae59cfd186ef3bf7a54b1177c1",
+            ),
+            (
+                "type/src/comments.ts",
+                "cbcb46411c19640668a80307cfe58bd7302056bb34b37302ae4341f04126535d",
+            ),
+            (
+                "type/src/docclass.ts",
+                "ccecf7818375adaae98981cfa140702172cb3f7aca82f14bdaa1bd878e7adfd6",
+            ),
+            (
+                "type/src/docstyles.ts",
+                "dc65ec57dea6d4bbe474cb2d190baa62cc2bdb606547b5dac0170247921c6237",
+            ),
+            (
+                "type/src/embed.ts",
+                "53cd1d31335458bb9cc72a3dcbc66f2a5b6a5eb74405bb806544af50114afafe",
+            ),
+            (
+                "type/src/features.ts",
+                "a3487804bbbbd424771f0934644e58c616ed168572d15e3ca7e254ae7a11d5cb",
+            ),
+            (
+                "type/src/fields.ts",
+                "0a099a5ee7f6d7135a937630b6fcac66c5190ca07b58442ca2ac48399c218716",
+            ),
+            (
+                "type/src/i18n.ts",
+                "5717ffe80c9a4e4781c1290834c789d67bb1d5f8c83a90fbda40396f9520a2ff",
+            ),
+            (
+                "type/src/i18n/packed.ts",
+                "bf34cc078995afca73035b2a62b2c4b1c501c949eb491a58e976668f161caa4a",
+            ),
+            (
+                "type/src/inline.ts",
+                "ddf86ebbee34b430304af4ad2e2335d713f56749e8f5ef42d156f6433d8652e6",
+            ),
+            (
+                "type/src/layout-compat.ts",
+                "3916b28e0266e25b3ec134de70cd8ec0eafb34113cc3b80bc52f8f1e8b7162ba",
+            ),
+            (
+                "type/src/layout-core.ts",
+                "2075b2be3abdaff4eaf072b21f96c694dafbbbaddf5d0b415f5f2294759755cd",
+            ),
+            (
+                "type/src/layout.ts",
+                "c2bc18ffcc7cec96c6d6ae038589b53e25523958e6f2fc42f6dccce78385a57f",
+            ),
+            (
+                "type/src/math.ts",
+                "77808dd457370c7464e8e97c3c4d1f0db1df7e751c3d8172eb9677499b2bc8b9",
+            ),
+            (
+                "type/src/math/layout-compat.ts",
+                "1fbca4d549bcefef3665702742d28b5b3d1e7974f5954a45722a37372a3691d8",
+            ),
+            (
+                "type/src/math/layout.ts",
+                "9d9508d60e1dac186225e3d370247021de63ef17ccc58200b9c87b946a86d39b",
+            ),
+            (
+                "type/src/math/parse-compat.ts",
+                "be86ac5f662c06024e831ddb288f1173e6466334c64144c23680bfa988559e33",
+            ),
+            (
+                "type/src/math/parse.ts",
+                "b3f34d3a61237d5fb108cfec2d28eeb49fc0c94f102a24393c9dadbb6e87c2e8",
+            ),
+            (
+                "type/src/math/runtime.ts",
+                "571b6b087edc93f0fb8864705d657844a7d26f34b013ed7ea706afbe28f1be5d",
+            ),
+            (
+                "type/src/math/symbols-compat.ts",
+                "a302b4a75eb7b3eab3489cab764be173a3b7f0f539cd735de1c5dc93f1a5e3d3",
+            ),
+            (
+                "type/src/model.ts",
+                "607a2c2fab3060678f4ef341d9c19ecdc9d2558db5e160425ea3a505e0284c32",
+            ),
+            (
+                "type/src/paginate-compat.ts",
+                "227ebb14fb58fdc69dff6b5410caace61cb0c530d277e695f679728ca4e99875",
+            ),
+            (
+                "type/src/paginate-runtime.ts",
+                "db1b799085bc4da5c56a3b65ab9aa47afe9c5eb77359eaeac86ed532a7abc169",
+            ),
+            (
+                "type/src/render.ts",
+                "43152751dc021848e5b053f0f5abebf9a9e94c15af78e88aa755e08811494668",
+            ),
+            (
+                "type/src/runtime-bytes.generated.ts",
+                "334827f63cbbbb91add0f54f8accd76184a0c4a7f3fc657ebf80ff5078bec3eb",
+            ),
+            (
+                "type/src/runtime.ts",
+                "d24e34f6d23bf16014293830328137273af493086fdb90c31f7cc3a5c14c20e6",
+            ),
+            (
+                "type/src/sha256.ts",
+                "73e524a83adf6571dba508cd53234095d77bcf52686ab71e00afc29df6aae3d4",
+            ),
+            (
+                "type/src/svgsafe.ts",
+                "899e6064d185bd49756bde05fc2cb2b0d298c4b9df270494456e6f683ce0a0c3",
+            ),
+            (
+                "type/src/xref.ts",
+                "f777f7df219c00f764b8fab3ce7e9a07ba736dc2ca734d908ea8fc56f783fb0f",
+            ),
+        ],
+    },
+];

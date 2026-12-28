@@ -104,6 +104,7 @@ fn only_the_reviewed_rigs_declare_the_event_loop_profile() {
             ("origin-overrides", Some(15_000)),
             ("dash-xlsx-independent", Some(15_000)),
             ("dash-session-replace", Some(15_000)),
+            ("dash-xlsx-roundtrip", Some(15_000)),
         ]
     );
 }
