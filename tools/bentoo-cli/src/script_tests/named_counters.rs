@@ -12,6 +12,7 @@ pub(crate) enum NamedSourceCounters {
     DashXlsxMetadata,
     TypeRustMath,
     TypeRustPagination,
+    SpacesSaveRevisions,
     SpacesMentions,
     StarterDeck,
 }
@@ -142,6 +143,12 @@ pub(crate) fn source_entry_with_named_counters(
             "0",
             false,
         ),
+        NamedSourceCounters::SpacesSaveRevisions => (
+            "93bded50737f8f16ecaf2214369671d48569a02be5f6ce96ffcd1fa20d12c195",
+            "globalThis.__bentooNodeAssertions",
+            "0",
+            false,
+        ),
         NamedSourceCounters::SpacesMentions => (
             "1488cd30dcfb9eca8e9e76ae30b173efe098feae97fabe6eda06b7e1320841f9",
             "ran",
@@ -231,6 +238,11 @@ mod tests {
             (
                 "scripts/test-type-rust-pagination.ts",
                 NamedSourceCounters::TypeRustPagination,
+                None,
+            ),
+            (
+                "scripts/test-spaces-save-revisions.ts",
+                NamedSourceCounters::SpacesSaveRevisions,
                 None,
             ),
             (

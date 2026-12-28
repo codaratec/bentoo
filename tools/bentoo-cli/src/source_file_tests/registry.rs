@@ -197,6 +197,8 @@ mod migration49;
 mod migration50;
 #[path = "migration51.rs"]
 mod migration51;
+#[path = "migration52.rs"]
+mod migration52;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -242,6 +244,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration49::MIGRATION49.iter())
         .chain(migration50::MIGRATION50.iter())
         .chain(migration51::MIGRATION51.iter())
+        .chain(migration52::MIGRATION52.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -263,6 +266,7 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "dash-excel-functions"
         | "dash-xlsx-roundtrip" => "if (failures) process.exitCode = 1",
         "spaces-mentions" => "process.exit(failed ? 1 : 0)",
+        "dash-recovery" => "process.exit(failures ? 1 : 0)",
         "type-track" | "type-embed" => "if (bad) process.exit(1);",
         "type-store" => "if (failures) process.exit(1);",
         "type-image" | "type-print" | "type-blocks" | "type-toc" | "type-layout" | "type-cite"
@@ -316,7 +320,9 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "slides-font-weight"
         | "blobs"
         | "return-gate"
-        | "dash-share" => "if (failures) process.exit(1)",
+        | "dash-share"
+        | "dash-save-revisions"
+        | "dash-surfaces" => "if (failures) process.exit(1)",
         "convert/pptx-charts"
         | "convert/pptx-parts"
         | "convert/pptx-media"
@@ -338,6 +344,7 @@ pub(super) fn named_counter_profile(rig: &Rig) -> Option<crate::script_tests::Na
         "dash-xlsx-metadata" => Some(NamedSourceCounters::DashXlsxMetadata),
         "type-rust-math" => Some(NamedSourceCounters::TypeRustMath),
         "type-rust-pagination" => Some(NamedSourceCounters::TypeRustPagination),
+        "spaces-save-revisions" => Some(NamedSourceCounters::SpacesSaveRevisions),
         _ => None,
     }
 }
@@ -353,7 +360,7 @@ pub(super) fn counter_contract(rig: &Rig) -> &'static str {
         "type-fields" | "type-move" | "type-track" | "type-embed" => "checks/bad",
         "relay-auth" | "relay-broadcast" | "relay-blob-errors" => "observed exported ok/tally",
         "doc-layout" => "observed ok/FAILS.length",
-        "dash-xlsx-independent" => "observed node assertions",
+        "dash-xlsx-independent" | "spaces-save-revisions" => "observed node assertions",
         "form-rust-runtime" | "dash-session-replace" => "observed checks and node assertions",
         "dash-xlsx-package" | "dash-xlsx-metadata" | "type-rust-math" | "type-rust-pagination" => {
             "observed checks"
@@ -458,7 +465,8 @@ pub(super) fn binary_reads(rig: &Rig) -> &'static [&'static str] {
         | "dash-xlsx-independent"
         | "dash-session-replace"
         | "dash-xlsx-package"
-        | "dash-xlsx-roundtrip" => &["scripts/fixtures/dash-excel-independent.xlsx"],
+        | "dash-xlsx-roundtrip"
+        | "dash-xlsx-edits" => &["scripts/fixtures/dash-excel-independent.xlsx"],
         _ => &[],
     }
 }
@@ -489,6 +497,7 @@ pub(super) fn byte_buffer(rig: &Rig) -> bool {
             | "dash-xlsx-package"
             | "dash-xlsx-metadata"
             | "dash-xlsx-roundtrip"
+            | "dash-xlsx-edits"
     )
 }
 /// Reviewed default-import assertion bridge. These five complete original mail
@@ -508,6 +517,7 @@ pub(super) fn assert_module(rig: &Rig) -> bool {
             | "dash-xlsx-independent"
             | "form-rust-runtime"
             | "dash-session-replace"
+            | "spaces-save-revisions"
             | "dash-xlsx-package"
             | "dash-xlsx-metadata"
             | "type-rust-math"
@@ -516,6 +526,14 @@ pub(super) fn assert_module(rig: &Rig) -> bool {
 }
 /// Reviewed Node event-loop profile: real timers and the original Node global
 /// shape, with a manual completion that waits for the timer queue to idle.
+/// Exact-pin audit transport ceiling for rigs whose complete byte evidence
+/// exceeds the default 1 MiB budget. All events remain fully Rust-verified.
+pub(super) fn audit_bytes_limit(rig: &Rig) -> usize {
+    match rig.pin {
+        "f2527b0f04529f866744da3944fce38030c7c46ff74e2b2dad7efcbf7598a363" => 4 * 1024 * 1024,
+        _ => 1024 * 1024,
+    }
+}
 pub(super) fn event_loop(rig: &Rig) -> Option<u64> {
     match rig.name {
         "anim-elements"
@@ -543,7 +561,11 @@ pub(super) fn event_loop(rig: &Rig) -> Option<u64> {
         | "origin-overrides"
         | "dash-xlsx-independent"
         | "dash-session-replace"
-        | "dash-xlsx-roundtrip" => Some(15_000),
+        | "dash-xlsx-roundtrip"
+        | "dash-save-revisions"
+        | "spaces-save-revisions"
+        | "dash-surfaces"
+        | "dash-xlsx-edits" => Some(15_000),
         "sync-keyproof" | "sync-session" => Some(60_000),
         _ => None,
     }
@@ -575,6 +597,7 @@ pub(super) fn ts_hooks(rig: &Rig) -> bool {
             | "type-embed"
             | "type-rust-math"
             | "type-rust-pagination"
+            | "spaces-save-revisions"
     )
 }
 pub(super) fn css_hooks(rig: &Rig) -> bool {
@@ -609,6 +632,10 @@ pub(super) fn css_hooks(rig: &Rig) -> bool {
             | "dash-colours"
             | "dash-a11y"
             | "dash-share"
+            | "dash-save-revisions"
+            | "dash-recovery"
+            | "dash-surfaces"
+            | "dash-xlsx-edits"
     )
 }
 pub(super) fn ambient_keys(rig: &Rig) -> &'static [&'static str] {

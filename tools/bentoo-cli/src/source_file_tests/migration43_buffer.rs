@@ -60,6 +60,16 @@ impl Profile {
                 to_base64: 1,
                 equals: 6,
             },
+            "dash-xlsx-edits" => Self {
+                name: "dash-xlsx-edits-base64-buffer",
+                entry_pin: "f2527b0f04529f866744da3944fce38030c7c46ff74e2b2dad7efcbf7598a363",
+                terminal: false,
+                from_single: 2,
+                from_base64: 0,
+                to_plain: 0,
+                to_base64: 0,
+                equals: 1,
+            },
             "convert/media" => Self {
                 name: "convert-media-base64-buffer",
                 entry_pin: "9ea9994cda3f89ed9b25d43ca6a02ab4bc90993d3dde94812e1a457895fc4f37",
@@ -260,6 +270,7 @@ fn entry_of(profile: &Profile) -> &'static str {
         "dash-xlsx-package-base64-buffer" => "scripts/test-dash-xlsx-package.ts",
         "dash-xlsx-metadata-base64-buffer" => "scripts/test-dash-xlsx-metadata.ts",
         "dash-xlsx-roundtrip-base64-buffer" => "scripts/test-dash-xlsx-roundtrip.ts",
+        "dash-xlsx-edits-base64-buffer" => "scripts/test-dash-xlsx-edits.ts",
         _ => unreachable!(),
     }
 }

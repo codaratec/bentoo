@@ -5206,3 +5206,45 @@ legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
 zero unreviewed entry declarations and 21 declared-native entry declarations.
 `node-audit --strict` still exits 1; no release proof was issued. No GitHub
 workflow, release, signing key or publication was touched.
+
+## Reviewed dash-save-revisions, spaces-save-revisions, dash-recovery, dash-surfaces and dash-xlsx-edits rigs — 2026-12-28
+
+Five more complete original rigs join the reviewed Chrome worker registry
+(`migration52`), each over the authenticated read-only snapshot:
+
+- `bentoo test-source-files --test dash-save-revisions`
+  (`scripts/test-dash-save-revisions.ts`, pin
+  `315fd53cb020a0661cb07c576808f8e9d7f6d9c3febb0c31a0123c022d47c3e4`):
+  41/41 original assertions with the reviewed event-loop profile and CSS-only
+  resolve-hook registration.
+- `bentoo test-source-files --test spaces-save-revisions`
+  (`scripts/test-spaces-save-revisions.ts`, pin
+  `93bded50737f8f16ecaf2214369671d48569a02be5f6ce96ffcd1fa20d12c195`):
+  14/14 original assertions counted by the rig's own
+  `__bentooNodeAssertions` bridge, with the reviewed TypeScript resolve hook
+  and `node:assert` shim.
+- `bentoo test-source-files --test dash-recovery`
+  (`scripts/test-dash-recovery.ts`, pin
+  `bbc64009e9f66665535b49c5d457ca5a59337b86384e3ebb42856a27bee6deb8`):
+  93/93 original assertions over 62 pinned modules and the CSS-only hook.
+- `bentoo test-source-files --test dash-surfaces`
+  (`scripts/test-dash-surfaces.ts`, pin
+  `aafb3a05068d54190bcd2e06bbc5b0502f58bb44a412eb262195ee804a61ce68`):
+  39/39 original assertions with the reviewed event-loop profile.
+- `bentoo test-source-files --test dash-xlsx-edits`
+  (`scripts/test-dash-xlsx-edits.ts`, pin
+  `f2527b0f04529f866744da3944fce38030c7c46ff74e2b2dad7efcbf7598a363`):
+  317/317 original assertions with the reviewed event-loop profile, closed
+  Buffer/equals contract, reviewed binary fixture read
+  `scripts/fixtures/dash-excel-independent.xlsx` and the third acknowledged
+  CSS-only `registerHooks` form. Its full per-byte audit evidence exceeds the
+  default 1 MiB evidence transport budget, so that exact pin admits a 4 MiB
+  ceiling; every audit event still passes Rust-side verification.
+
+Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
+`git diff --check`, the full CLI suite and all five rigs passed.
+`node-audit --json` lists 532 native equivalents with `complete: false`, 831
+legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
+zero unreviewed entry declarations and 21 declared-native entry declarations.
+`node-audit --strict` still exits 1; no release proof was issued. No GitHub
+workflow, release, signing key or publication was touched.

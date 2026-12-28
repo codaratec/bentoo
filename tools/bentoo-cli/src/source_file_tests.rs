@@ -956,7 +956,11 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             rig.minimum,
             utf8_buffer,
             "UTC",
-            script_tests::EventLoopProfile { audit, idle_ms },
+            script_tests::EventLoopProfile {
+                audit,
+                idle_ms,
+                audit_bytes_limit: registry::audit_bytes_limit(rig),
+            },
         )?,
         None => script_tests::execute_worker_with_terminal_audit(
             browser,

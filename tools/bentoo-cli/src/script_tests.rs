@@ -700,6 +700,7 @@ pub fn run(args: &[String]) -> io::Result<()> {
                     },
                     variant: variant_runtime.as_ref(),
                     event_loop,
+                    audit_bytes_limit: DEFAULT_AUDIT_BYTES_LIMIT,
                 },
             )?;
             if let Some(runtime) = &variant_runtime {
@@ -833,10 +834,13 @@ pub(crate) struct WorkerAudit<'a> {
     pub audit_token: Option<&'a str>,
 }
 
+const DEFAULT_AUDIT_BYTES_LIMIT: usize = 1024 * 1024;
+
 struct WorkerExecution<'a> {
     audit: WorkerAudit<'a>,
     variant: Option<&'a environment::Runtime>,
     event_loop: Option<u64>,
+    audit_bytes_limit: usize,
 }
 
 /// A compiled source-file driver can install one authenticated evidence sink.
@@ -861,6 +865,7 @@ pub(crate) fn execute_worker_with_terminal_audit(
             audit,
             variant: None,
             event_loop: None,
+            audit_bytes_limit: DEFAULT_AUDIT_BYTES_LIMIT,
         },
     )
 }
@@ -870,6 +875,7 @@ pub(crate) fn execute_worker_with_terminal_audit(
 pub(crate) struct EventLoopProfile<'a> {
     pub(crate) audit: WorkerAudit<'a>,
     pub(crate) idle_ms: u64,
+    pub(crate) audit_bytes_limit: usize,
 }
 /// One reviewed rig may run with the original Node event loop: real timers,
 /// the Node global shape, and a manual completion that waits for the timer
@@ -894,6 +900,7 @@ pub(crate) fn execute_worker_with_event_loop(
             audit: profile.audit,
             variant: None,
             event_loop: Some(profile.idle_ms),
+            audit_bytes_limit: profile.audit_bytes_limit,
         },
     )
 }
@@ -911,7 +918,11 @@ fn execute_worker_configured(
         audit,
         variant,
         event_loop,
+        audit_bytes_limit,
     } = execution;
+    if !(DEFAULT_AUDIT_BYTES_LIMIT..=8 * 1024 * 1024).contains(&audit_bytes_limit) {
+        return Err(invalid("reviewed audit byte budget outside admitted range"));
+    }
     if event_loop.is_some() && variant.is_some() {
         return Err(invalid(
             "reviewed seed variant has no combined event-loop profile",
@@ -1004,7 +1015,7 @@ fn execute_worker_configured(
         json!({"timezoneId":timezone}),
     )?;
     let js = serde_json::to_string(&worker).map_err(invalid)?;
-    page.evaluate(&format!("window.__rigResults=[];window.__rigErrors=[];window.__rigTerminalExits=[];window.__rigFileAudits=[];window.__rigAuditBytes=0;window.__rigAuditOverflow=false;window.__rigAuditAuthFailure=false;window.__rigSeedAudits=[];window.__rigSeedAuditFailure=false;window.__rigWorker=new Worker(URL.createObjectURL(new Blob([{js}],{{type:'text/javascript'}})),{{type:'module'}});__rigWorker.onmessage=e=>{{if(e.data?.kind==='terminal-exit-observed')__rigTerminalExits.push(e.data);else if({variant_enabled}&&e.data?.kind==='source-seed-audit'){{if(typeof e.data.capability!=='string'||e.data.capability!=={variant_registration}||__rigSeedAudits.length>=1000){{if(!__rigSeedAuditFailure)__rigErrors.push('source seed audit authentication or budget failed');__rigSeedAuditFailure=true;return}}const frame={{...e.data}};delete frame.capability;__rigSeedAudits.push(frame)}}else if({audit_enabled}&&e.data?.kind==='source-file-audit'){{if(typeof e.data.capability!=='string'||e.data.capability!=={audit_registration}){{if(!__rigAuditAuthFailure)__rigErrors.push('source-file audit authentication failed');__rigAuditAuthFailure=true;return}}const frame={{...e.data}};delete frame.capability;__rigAuditBytes+=JSON.stringify(frame).length;if(__rigFileAudits.length>=10000||__rigAuditBytes>1024*1024){{if(!__rigAuditOverflow)__rigErrors.push('source-file audit budget exceeded');__rigAuditOverflow=true}}else __rigFileAudits.push(frame)}}else __rigResults.push(e.data)}};__rigWorker.onerror=e=>__rigErrors.push(String(e.message));true"))?;
+    page.evaluate(&format!("window.__rigResults=[];window.__rigErrors=[];window.__rigTerminalExits=[];window.__rigFileAudits=[];window.__rigAuditBytes=0;window.__rigAuditOverflow=false;window.__rigAuditAuthFailure=false;window.__rigSeedAudits=[];window.__rigSeedAuditFailure=false;window.__rigWorker=new Worker(URL.createObjectURL(new Blob([{js}],{{type:'text/javascript'}})),{{type:'module'}});__rigWorker.onmessage=e=>{{if(e.data?.kind==='terminal-exit-observed')__rigTerminalExits.push(e.data);else if({variant_enabled}&&e.data?.kind==='source-seed-audit'){{if(typeof e.data.capability!=='string'||e.data.capability!=={variant_registration}||__rigSeedAudits.length>=1000){{if(!__rigSeedAuditFailure)__rigErrors.push('source seed audit authentication or budget failed');__rigSeedAuditFailure=true;return}}const frame={{...e.data}};delete frame.capability;__rigSeedAudits.push(frame)}}else if({audit_enabled}&&e.data?.kind==='source-file-audit'){{if(typeof e.data.capability!=='string'||e.data.capability!=={audit_registration}){{if(!__rigAuditAuthFailure)__rigErrors.push('source-file audit authentication failed');__rigAuditAuthFailure=true;return}}const frame={{...e.data}};delete frame.capability;__rigAuditBytes+=JSON.stringify(frame).length;if(__rigFileAudits.length>=10000||__rigAuditBytes>{audit_bytes_limit}){{if(!__rigAuditOverflow)__rigErrors.push('source-file audit budget exceeded');__rigAuditOverflow=true}}else __rigFileAudits.push(frame)}}else __rigResults.push(e.data)}};__rigWorker.onerror=e=>__rigErrors.push(String(e.message));true"))?;
     let condition = "__rigResults.length>0 || __rigErrors.length>0";
     let waited = if variant_enabled {
         let until = std::time::Instant::now() + std::time::Duration::from_secs(120);
