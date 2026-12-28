@@ -305,8 +305,11 @@ gate by `bentoo test-check-ios-release-history`, bento/form localization
 coverage by `bentoo test-form-i18n`, Android passkey-probe exclusion by
 `bentoo test-home-android-probe-excluded`, the sealed-test key-handoff gate by
 `bentoo test-seal-gate`, the eight-build local preview suite by
-`bentoo test-suite-preview`, and rendered media autoplay attributes by
-`bentoo test-media-autoplay`. The bento/type
+`bentoo test-suite-preview`, rendered media autoplay attributes by
+`bentoo test-media-autoplay`, the home launch handle by `bentoo test-home-launch`,
+the shell loader's published-app cascade by
+`bentoo test-shell-loader-published-browser`, and standalone-shell offline
+boot/address rules by `bentoo test-shell-standalone`. The bento/type
 inline boot and field wiring are covered by `bentoo test-type-boot-browser`,
 find opening by `bentoo test-type-find-browser`, and literal-text refusal
 messages by `bentoo test-type-cantopen-browser`.

@@ -282,6 +282,9 @@ fn operational_tools(mut report: Value) -> Value {
         json!("test-seal-gate"),
         json!("test-suite-preview"),
         json!("test-media-autoplay"),
+        json!("test-home-launch"),
+        json!("test-shell-loader-published-browser"),
+        json!("test-shell-standalone"),
     ]);
     report["native_tooling_boundaries"]["directory-lever"] = json!({
         "original":"server/directory/lever.mjs",
@@ -1734,6 +1737,36 @@ fn operational_tools(mut report: Value) -> Value {
         "execution_status":"not executed by the static inventory",
         "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
+    report["native_tooling_boundaries"]["test-home-launch"] = json!({
+        "original":"scripts/test-home-launch.mjs",
+        "original_engine":"Node vm runs home/bridge.js against a fake native host with first-begin rules",
+        "production_engine":"Real Chrome realm via CDP with the pinned bridge.js and the same fake host rule",
+        "source_pin":"6c40b6a5eec2d0706833753a2a3c40828ce5172871e3e931eadd98eb6e3412dd",
+        "oracle_pins":{"home/bridge.js":"a007bb96f2917804784049f18f6e6e5a8404a7881795ab290077eb262f05d789"},
+        "scope":"lazy launchQueue adoption, write-back, refused first begin, plain browser, native accessor, read-only grant and junk consumers",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-shell-loader-published-browser"] = json!({
+        "original":"scripts/test-shell-loader-published-browser.mjs",
+        "original_engine":"Node builds synthetic shells with postbuild-compress.mjs and drives Chromium via Playwright",
+        "production_engine":"Native pack_html cascade loader + real Chrome over CDP with the pinned loader asset",
+        "source_pin":"39690ac622620c0f49aac274ea388c414825a7f9d01b1baf0d57bfc5f948dbb6",
+        "oracle_pins":{"tools/bento-cli/src/pack/assets/loader.js":"8e73cb3ddf60197d966218c22e6648a9a59d0e7462b9d76a2c7d2922060c9abf","scripts/postbuild-compress.mjs":"f3815234aab76c1a26270d18693c60f2119379ca1d5492a21b258e2e463718f2"},
+        "scope":"mounted/locked/refused/nothing/markup published contract across every-path, blob-only and import.meta variants",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-shell-standalone"] = json!({
+        "original":"scripts/test-shell-standalone.mjs",
+        "original_engine":"Node scans plaintext and inflated payloads with gate1/payload libs and boots shells in Playwright with network blocked",
+        "production_engine":"Rust native shell payload/address scan plus re-deflate positive controls and file:// Chrome boot with HTTP(S) and WebSocket refused",
+        "source_pin":"83e601e5b5b047a94c9f244a8f2f3e55a0c34da1f0ca23de36e1d364b92e792f",
+        "oracle_pins":{"kernel/src/gate1.ts":"c4433f6787235d0c4b0debe28a81aebc19372e891b5bd09b233c9506b4d35c0c","scripts/lib/payload.mjs":"7976763ffbcee58272d1711d65b062dabbe8d6f1e85abbf1e59b6c972c1cb897"},
+        "scope":"allowed bento.page addresses, navigation sinks, hostname tests, planted compressed runtime controls and network-free file:// boot of every built and frozen shell",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
     let areas = report["remaining_areas"].as_array_mut().unwrap();
     *areas.last_mut().unwrap() = json!("remaining host/server development, other Worker profiles and options, directory drill, complete guestbook daemon regression and publication orchestration");
     report
@@ -1919,6 +1952,9 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.push("scripts/test-seal-gate.mjs".into());
     native.push("scripts/test-suite-preview.mjs".into());
     native.push("scripts/test-media-autoplay.ts".into());
+    native.push("scripts/test-home-launch.mjs".into());
+    native.push("scripts/test-shell-loader-published-browser.mjs".into());
+    native.push("scripts/test-shell-standalone.mjs".into());
     let entrypoints = entrypoints::inventory(root)?;
     Ok(operational_tools(
         json!({"format":1,"goal":"no Node in build, test, CI or release workflows","complete":false,"ci_scan_clear":remaining==0&&actions.is_empty(),"scope":"static CI inventory, not a transitive execution proof; full historical runner and release orchestration are still pending","workflow_files":paths.len(),"legacy_command_lines":remaining,"javascript_or_unreviewed_actions":actions.len(),"registered_legacy_test_rigs":rigs.len(),"native_equivalent_count":native.len(),"native_equivalents_available":native,"entrypoints":entrypoints,"native_tooling":["dev","rust-gates","display-table","rust-tests","site-prepare","model-keys","home-web-release-plan","deck-check","signin-serve","home-hosting-check","id-hosting-check","affected-plan","native-check","native-sweep","schema","site-assets","site-host","serve-dir","site-inventory","site-verify","webext-id","sign-signin-served","history-backfill","home-web-build","home-web-serve","sign-home-status","sign-home-web-served","webext-pack","id-pages","qr-page","guestbook-build","deck-assets-build","test-source-files","build-checked","shell-gate","directory-devvars","guestbook-archive-pull"],"native_tooling_boundaries":{"display-table":{"originals":["scripts/gen-display-table.ts","home/desktop/agent/gen-display-table.mjs"],"unicode":"17.0","default_mode":"read-only check","production_engine":"Rust with pinned complete official Unicode data","original_browser_oracle":"requires actual native category agreement for every Unicode code point"},"rust-tests":{"admitted_scope":"exact individual CLI-package Cargo test command contracts","workspace_test_credit":false,"doctest_credit":false,"composite_step_credit":false,"release_eligible":false},"rust-gates":rust_gate_scope(),"directory-devvars":directory_devvars_scope(),"guestbook-archive-pull":guestbook_archive_scope()},"commands":commands,"actions":actions,"legacy_test_rigs":rigs,"remaining_areas":["unported historical regression steps and strict/environment variants, nested-mutant lease propagation and complete sweep/release orchestration","other unadmitted Cargo, workspace, doctest and compound-step variants","complete site publication orchestration","remaining host/server and Worker development, directory operations beyond local devvars, guestbook daemon and other operational workflows"]}),
@@ -2020,7 +2056,7 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 150;
+            + 153;
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(
             report["native_equivalents_available"]
@@ -2181,8 +2217,8 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 150;
-        assert_eq!(expected, 487);
+            + 153;
+        assert_eq!(expected, 490);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));

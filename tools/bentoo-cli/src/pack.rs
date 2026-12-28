@@ -450,7 +450,7 @@ fn alphabet() -> String {
         .map(char::from)
         .collect()
 }
-fn encode86(bytes: &[u8]) -> String {
+pub(crate) fn encode86(bytes: &[u8]) -> String {
     let alphabet = alphabet();
     let alphabet = alphabet.as_bytes();
     let mut output = String::with_capacity(bytes.len().div_ceil(4) * 5);
@@ -473,7 +473,7 @@ fn encode86(bytes: &[u8]) -> String {
     }
     output
 }
-fn decode86(text: &str) -> Result<Vec<u8>, String> {
+pub(crate) fn decode86(text: &str) -> Result<Vec<u8>, String> {
     if text.len() % 5 == 1 {
         return Err(error("invalid base86 tail"));
     }

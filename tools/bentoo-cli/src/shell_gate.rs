@@ -85,12 +85,12 @@ fn escaped(value: &Value) -> String {
     value.to_string().replace('<', "\\u003c")
 }
 #[derive(Debug)]
-struct Script<'a> {
-    id: &'a str,
-    kind: &'a str,
-    text: &'a str,
+pub struct Script<'a> {
+    pub id: &'a str,
+    pub kind: &'a str,
+    pub text: &'a str,
 }
-fn scan_scripts(html: &str) -> Result<Vec<Script<'_>>, GateError> {
+pub fn scan_scripts(html: &str) -> Result<Vec<Script<'_>>, GateError> {
     let open = rx(r"(?i-u:<script)(?-u:\b)([^>]*)>");
     let close = rx(r"(?i-u:</script)(?:\s|/|>)");
     let id = rx(r#"(?i-u:\bid=")([^"]*)""#);
@@ -476,7 +476,7 @@ fn unpack(kind: &str, text: &str) -> Result<String, GateError> {
     };
     Ok(String::from_utf8_lossy(&output).into_owned())
 }
-fn payloads(html: &str) -> Result<Vec<(String, String)>, GateError> {
+pub fn payloads(html: &str) -> Result<Vec<(String, String)>, GateError> {
     let mut out: Vec<(String, String)> = vec![];
     let mut inflated_bytes = 0usize;
     for script in scan_scripts(html)?

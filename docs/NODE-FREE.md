@@ -4839,3 +4839,37 @@ passed. `node-audit --json` lists 487 native equivalents with `complete: false`,
 rigs, zero unreviewed entry declarations and 21 declared-native entry
 declarations. `node-audit --strict` still exits 1; no release proof was issued.
 No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed home-launch, shell-loader-published and shell-standalone rigs — 2026-12-28
+
+- `bentoo test-home-launch [--json]`
+  (`scripts/test-home-launch.mjs`, pin
+  `6c40b6a5eec2d0706833753a2a3c40828ce5172871e3e931eadd98eb6e3412dd`;
+  pinned oracle `home/bridge.js`): runs the real bridge in a Chrome realm over
+  CDP against a fake native host applying the first-begin rule; covers lazy
+  `launchQueue` adoption, write-back, refused begin, plain browser, native
+  accessor, read-only grant and junk consumers. 16/16 checks passed.
+- `bentoo test-shell-loader-published-browser [--json]`
+  (`scripts/test-shell-loader-published-browser.mjs`, pin
+  `39690ac622620c0f49aac274ea388c414825a7f9d01b1baf0d57bfc5f948dbb6`;
+  pinned oracle `tools/bentoo-cli/src/pack/assets/loader.js` and
+  `scripts/postbuild-compress.mjs`): builds synthetic cascade shells with the
+  native packer and checks mounted / locked / refused / nothing / markup
+  publishing across every-path, blob-only and `import.meta` variants in real
+  Chrome. 15/15 checks passed.
+- `bentoo test-shell-standalone [--json]`
+  (`scripts/test-shell-standalone.mjs`, pin
+  `83e601e5b5b047a94c9f244a8f2f3e55a0c34da1f0ca23de36e1d364b92e792f`;
+  pinned oracle `kernel/src/gate1.ts` and the native `shell-gate` authority
+  pins): scans plaintext plus inflated payloads of all 11 built/frozen shells
+  for unapproved `bento.page` addresses, navigation sinks and hostname tests;
+  re-deflates planted compressed-runtime controls; boots every shell from
+  `file://` with HTTP(S) and WebSocket refused. 47/47 checks passed.
+
+Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
+`git diff --check`, the full CLI suite and all three rigs (16/16, 15/15 and
+47/47) passed. `node-audit --json` lists 490 native equivalents with
+`complete: false`, 831 legacy command lines, 107 JavaScript/unreviewed actions,
+614 historical rigs, zero unreviewed entry declarations and 21 declared-native
+entry declarations. `node-audit --strict` still exits 1; no release proof was
+issued. No GitHub workflow, release, signing key or publication was touched.

@@ -51,6 +51,7 @@ mod history;
 mod history_backfill;
 mod home_android_probe;
 pub mod home_hosting;
+mod home_launch;
 pub mod home_release;
 pub mod home_signing;
 mod home_web_build;
@@ -96,6 +97,8 @@ mod script_tests;
 mod seal_gate;
 mod serve;
 mod shell_gate;
+mod shell_loader_published;
+mod shell_standalone;
 mod signin_serve;
 pub mod signin_signing;
 mod site_host;
@@ -528,6 +531,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-seal-gate [--json]\n",
             "bentoo test-suite-preview [--json]\n",
             "bentoo test-media-autoplay [--json]\n",
+            "bentoo test-home-launch [--json]\n",
+            "bentoo test-shell-loader-published-browser [--json]\n",
+            "bentoo test-shell-standalone [--json]\n",
             "bentoo test-slides-hover-steady-browser [--json]\n",
             "bentoo test-slides-paste-spaces-browser [--json]\n",
             "bentoo test-slides-press-handoff-browser [--json]\n",
@@ -1023,6 +1029,15 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if media_autoplay::handles(&args[0]) {
         return media_autoplay::run(&args, &default_root()?);
+    }
+    if home_launch::handles(&args[0]) {
+        return home_launch::run(&args, &default_root()?);
+    }
+    if shell_loader_published::handles(&args[0]) {
+        return shell_loader_published::run(&args, &default_root()?);
+    }
+    if shell_standalone::handles(&args[0]) {
+        return shell_standalone::run(&args, &default_root()?);
     }
     if dash_dates::handles(&args[0]) {
         return dash_dates::run(&args, &default_root()?);
