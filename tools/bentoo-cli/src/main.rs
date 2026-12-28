@@ -51,10 +51,13 @@ mod history;
 mod history_backfill;
 mod home_android_probe;
 pub mod home_hosting;
+mod home_inspector;
 mod home_launch;
 pub mod home_release;
 pub mod home_signing;
+mod home_web_apex_crawl;
 mod home_web_build;
+mod home_web_out;
 pub mod home_web_serve;
 mod i18n;
 mod i18n_catalog;
@@ -80,6 +83,7 @@ mod origin_overrides;
 mod pack;
 pub mod pins_browser;
 mod private_file;
+mod publish_gate;
 mod qr_page;
 mod qr_page_browser;
 #[path = "../recipe_hash.rs"]
@@ -534,6 +538,10 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-home-launch [--json]\n",
             "bentoo test-shell-loader-published-browser [--json]\n",
             "bentoo test-shell-standalone [--json]\n",
+            "bentoo test-publish-gate [--json]\n",
+            "bentoo test-home-web-out [--json]\n",
+            "bentoo test-home-web-apex-crawl [--json] [--mutants]\n",
+            "bentoo test-home-inspector [--json]\n",
             "bentoo test-slides-hover-steady-browser [--json]\n",
             "bentoo test-slides-paste-spaces-browser [--json]\n",
             "bentoo test-slides-press-handoff-browser [--json]\n",
@@ -1038,6 +1046,18 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if shell_standalone::handles(&args[0]) {
         return shell_standalone::run(&args, &default_root()?);
+    }
+    if publish_gate::handles(&args[0]) {
+        return publish_gate::run(&args, &default_root()?);
+    }
+    if home_web_out::handles(&args[0]) {
+        return home_web_out::run(&args, &default_root()?);
+    }
+    if home_web_apex_crawl::handles(&args[0]) {
+        return home_web_apex_crawl::run(&args, &default_root()?);
+    }
+    if home_inspector::handles(&args[0]) {
+        return home_inspector::run(&args, &default_root()?);
     }
     if dash_dates::handles(&args[0]) {
         return dash_dates::run(&args, &default_root()?);

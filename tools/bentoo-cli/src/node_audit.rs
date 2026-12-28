@@ -285,6 +285,10 @@ fn operational_tools(mut report: Value) -> Value {
         json!("test-home-launch"),
         json!("test-shell-loader-published-browser"),
         json!("test-shell-standalone"),
+        json!("test-publish-gate"),
+        json!("test-home-web-out"),
+        json!("test-home-web-apex-crawl"),
+        json!("test-home-inspector"),
     ]);
     report["native_tooling_boundaries"]["directory-lever"] = json!({
         "original":"server/directory/lever.mjs",
@@ -1767,6 +1771,46 @@ fn operational_tools(mut report: Value) -> Value {
         "execution_status":"not executed by the static inventory",
         "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
+    report["native_tooling_boundaries"]["test-publish-gate"] = json!({
+        "original":"scripts/test-publish-gate.mjs",
+        "original_engine":"Node rig imports site-inventory.mjs and checks deletion grouping, exclusions, superseded packs and walk()",
+        "production_engine":"Rust pinned site-inventory algorithms over synthetic published/staged trees and a disposable temp tree",
+        "source_pin":"42d7c9612ed908070b54c31ded28dd4662e15ab22652d6c6ccea15714a1901f4",
+        "oracle_pins":{"scripts/site-inventory.mjs":"f2ae928ca238503c017ed84727203f2df80d1276ecb0e1ff9cb5f795e2bb801c"},
+        "scope":"fail-closed missing-artifact detection, mirror exclusions, deletion grouping, and superseded language-pack replacement; no publication or deletion is performed",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-home-web-out"] = json!({
+        "original":"scripts/test-home-web-out.mjs",
+        "original_engine":"Node rig calls home-web-release.mjs within/prepareHomeWebOut/holdsEarlierBuild over symlink and case variants",
+        "production_engine":"Rust pinned home_release::paths folder-identity containment and earlier-build decision over the same synthetic variants",
+        "source_pin":"f04e8da17a531c395c0e62d9c80033fa3c59f7d14887f7cc81895453ce5cbdaf",
+        "oracle_pins":{"scripts/home-web-release.mjs":"a85f7afec9973b11f775992759d1008f9e210414a4780e44c7e5e632cec9db22"},
+        "scope":"identity-based site/published-tree containment, symlink/case/..hw/dangling-link/spelling rules and earlier-build admission; read-only plan, never creates or empties folders; macOS firmlink row skipped off Darwin",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-home-web-apex-crawl"] = json!({
+        "original":"scripts/test-home-web-apex-crawl.mjs",
+        "original_engine":"Node crawls site-src/ pages, scripts and header files, then re-runs itself on three mutated copies",
+        "production_engine":"Rust static crawl with the original regexes and three in-memory mutants, including planted positive controls",
+        "source_pin":"5d63a51dba673aaec09aa388c1b00040bdd3fb106964d6dcf4f381b5fa5bc1c3",
+        "oracle_pins":{},
+        "scope":"no unclicked apex navigation into home.bento.page via meta refresh, form, script sinks, Refresh/Location headers or redirect rules; plain links allowed; auto-redirect/meta-refresh/refresh-header mutants killed",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-home-inspector"] = json!({
+        "original":"scripts/test-home-inspector.mjs",
+        "original_engine":"Node extracts the INSPECTOR_HTML script from DocumentOrigin.kt and executes it against a fake IndexedDB/localStorage origin",
+        "production_engine":"Real Chrome realm via CDP running the same pinned shipped script against the cursor-only fake origin harness",
+        "source_pin":"a21f02eecee8f070bc8215a396c6af438215badebd5fde1a6f5427617c56252c",
+        "oracle_pins":{"home/android/app/src/main/java/page/bento/home/DocumentOrigin.kt":"30cf0ddd1f2a535de76ea6d04286010b80e327088e355e818968053c3fe664d2"},
+        "scope":"cursor-only key reads, autosave/handle/member attribution, empty/unknown/unattributable refusal, no indexedDB.databases() fail-closed and list-only database opens",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
     let areas = report["remaining_areas"].as_array_mut().unwrap();
     *areas.last_mut().unwrap() = json!("remaining host/server development, other Worker profiles and options, directory drill, complete guestbook daemon regression and publication orchestration");
     report
@@ -1955,6 +1999,10 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.push("scripts/test-home-launch.mjs".into());
     native.push("scripts/test-shell-loader-published-browser.mjs".into());
     native.push("scripts/test-shell-standalone.mjs".into());
+    native.push("scripts/test-publish-gate.mjs".into());
+    native.push("scripts/test-home-web-out.mjs".into());
+    native.push("scripts/test-home-web-apex-crawl.mjs".into());
+    native.push("scripts/test-home-inspector.mjs".into());
     let entrypoints = entrypoints::inventory(root)?;
     Ok(operational_tools(
         json!({"format":1,"goal":"no Node in build, test, CI or release workflows","complete":false,"ci_scan_clear":remaining==0&&actions.is_empty(),"scope":"static CI inventory, not a transitive execution proof; full historical runner and release orchestration are still pending","workflow_files":paths.len(),"legacy_command_lines":remaining,"javascript_or_unreviewed_actions":actions.len(),"registered_legacy_test_rigs":rigs.len(),"native_equivalent_count":native.len(),"native_equivalents_available":native,"entrypoints":entrypoints,"native_tooling":["dev","rust-gates","display-table","rust-tests","site-prepare","model-keys","home-web-release-plan","deck-check","signin-serve","home-hosting-check","id-hosting-check","affected-plan","native-check","native-sweep","schema","site-assets","site-host","serve-dir","site-inventory","site-verify","webext-id","sign-signin-served","history-backfill","home-web-build","home-web-serve","sign-home-status","sign-home-web-served","webext-pack","id-pages","qr-page","guestbook-build","deck-assets-build","test-source-files","build-checked","shell-gate","directory-devvars","guestbook-archive-pull"],"native_tooling_boundaries":{"display-table":{"originals":["scripts/gen-display-table.ts","home/desktop/agent/gen-display-table.mjs"],"unicode":"17.0","default_mode":"read-only check","production_engine":"Rust with pinned complete official Unicode data","original_browser_oracle":"requires actual native category agreement for every Unicode code point"},"rust-tests":{"admitted_scope":"exact individual CLI-package Cargo test command contracts","workspace_test_credit":false,"doctest_credit":false,"composite_step_credit":false,"release_eligible":false},"rust-gates":rust_gate_scope(),"directory-devvars":directory_devvars_scope(),"guestbook-archive-pull":guestbook_archive_scope()},"commands":commands,"actions":actions,"legacy_test_rigs":rigs,"remaining_areas":["unported historical regression steps and strict/environment variants, nested-mutant lease propagation and complete sweep/release orchestration","other unadmitted Cargo, workspace, doctest and compound-step variants","complete site publication orchestration","remaining host/server and Worker development, directory operations beyond local devvars, guestbook daemon and other operational workflows"]}),
@@ -2056,7 +2104,7 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 153;
+            + 157;
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(
             report["native_equivalents_available"]
@@ -2217,8 +2265,8 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 153;
-        assert_eq!(expected, 490);
+            + 157;
+        assert_eq!(expected, 494);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));

@@ -4873,3 +4873,49 @@ Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
 614 historical rigs, zero unreviewed entry declarations and 21 declared-native
 entry declarations. `node-audit --strict` still exits 1; no release proof was
 issued. No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed publish-gate, home-web-out, home-web-apex-crawl and home-inspector rigs — 2026-12-28
+
+- `bentoo test-publish-gate [--json]`
+  (`scripts/test-publish-gate.mjs`, pin
+  `42d7c9612ed908070b54c31ded28dd4662e15ab22652d6c6ccea15714a1901f4`;
+  pinned oracle `scripts/site-inventory.mjs`): reuses the native
+  `site_inventory` algorithms over synthetic published/staged trees and a
+  disposable temp tree; proves missing artifacts trip the gate, exclusions do
+  not, groups collapse correctly, `walk()` never enters `.git`, and superseded
+  language packs are replacements rather than losses. 19/19 checks passed.
+- `bentoo test-home-web-out [--json]`
+  (`scripts/test-home-web-out.mjs`, pin
+  `f04e8da17a531c395c0e62d9c80033fa3c59f7d14887f7cc81895453ce5cbdaf`;
+  pinned oracle `scripts/home-web-release.mjs`): reuses
+  `home_release::{within, holds_earlier_build, prepare_home_web_out}` to
+  decide folder identity by OS device/inode rather than path text — symlinks,
+  case variants, `..hw`, dangling symlinks and sibling look-alikes. The native
+  preparation is read-only and never creates or empties an output folder; the
+  `/System/Volumes/Data` firmlink mutant row is skipped off macOS as in the
+  original rig. 16/16 checks passed.
+- `bentoo test-home-web-apex-crawl [--json] [--mutants]`
+  (`scripts/test-home-web-apex-crawl.mjs`, pin
+  `5d63a51dba673aaec09aa388c1b00040bdd3fb106964d6dcf4f381b5fa5bc1c3`):
+  statically crawls `site-src/` pages, scripts, `_headers` and `_redirects`
+  for unclicked navigation into `home.bento.page`; includes planted positive
+  controls and kills all three in-memory mutants (`auto-redirect`,
+  `meta-refresh`, `refresh-header`). Plain links remain allowed. 9/9 checks
+  passed.
+- `bentoo test-home-inspector [--json]`
+  (`scripts/test-home-inspector.mjs`, pin
+  `a21f02eecee8f070bc8215a396c6af438215badebd5fde1a6f5427617c56252c`;
+  pinned oracle `home/android/app/src/main/java/page/bento/home/DocumentOrigin.kt`):
+  extracts the shipped `INSPECTOR_HTML` script and runs it in a real Chrome
+  realm via CDP against the cursor-only fake IndexedDB/localStorage origin;
+  covers autosave/handle/member attribution, empty/unknown/unattributable
+  refusal, no `indexedDB.databases()` fail-closed and list-only opens. 18/18
+  checks passed.
+
+Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
+`git diff --check`, the full CLI suite and all four rigs (19/19, 16/16, 9/9
+and 18/18) passed. `node-audit --json` lists 494 native equivalents with
+`complete: false`, 831 legacy command lines, 107 JavaScript/unreviewed actions,
+614 historical rigs, zero unreviewed entry declarations and 21 declared-native
+entry declarations. `node-audit --strict` still exits 1; no release proof was
+issued. No GitHub workflow, release, signing key or publication was touched.

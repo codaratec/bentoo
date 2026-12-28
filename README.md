@@ -308,8 +308,12 @@ coverage by `bentoo test-form-i18n`, Android passkey-probe exclusion by
 `bentoo test-suite-preview`, rendered media autoplay attributes by
 `bentoo test-media-autoplay`, the home launch handle by `bentoo test-home-launch`,
 the shell loader's published-app cascade by
-`bentoo test-shell-loader-published-browser`, and standalone-shell offline
-boot/address rules by `bentoo test-shell-standalone`. The bento/type
+`bentoo test-shell-loader-published-browser`, standalone-shell offline
+boot/address rules by `bentoo test-shell-standalone`, the publish deletion gate
+by `bentoo test-publish-gate`, identity-based home/web output placement by
+`bentoo test-home-web-out`, the apex-site unclicked-redirect crawl by
+`bentoo test-home-web-apex-crawl`, and the Android legacy-origin inspector by
+`bentoo test-home-inspector`. The bento/type
 inline boot and field wiring are covered by `bentoo test-type-boot-browser`,
 find opening by `bentoo test-type-find-browser`, and literal-text refusal
 messages by `bentoo test-type-cantopen-browser`.
