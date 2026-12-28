@@ -55,7 +55,7 @@ fn previous_eighty_six_approval_tuples_order_and_measured_assertions_remain_exac
 #[test]
 fn eighteen_rigs_keep_complete_original_graphs_and_their_reviewed_profiles() {
     let names = all().map(|rig| rig.name).collect::<Vec<_>>();
-    assert_eq!(names.len(), 216);
+    assert_eq!(names.len(), 223);
     assert_eq!(names.len(), names.iter().collect::<BTreeSet<_>>().len());
     assert_eq!(
         migration20::MIGRATION20
@@ -251,7 +251,7 @@ fn the_typescript_resolve_hook_is_pinned_and_only_its_registration_is_acknowledg
     changed["kind"] = serde_json::json!("result");
     assert!(contract.audit(&changed, 0).is_err());
 
-    let module = contract.module("key").unwrap();
+    let module = contract.module("key", false).unwrap();
     assert!(module.contains("export function register(specifier,parentURL)"));
     assert!(module.contains("'./lib/ts-resolve-hooks.mjs'"));
     assert!(module.contains("file:///reviewed/scripts/lib/ts-resolve-hooks.mjs"));
@@ -260,5 +260,13 @@ fn the_typescript_resolve_hook_is_pinned_and_only_its_registration_is_acknowledg
     assert_eq!(module.matches("export ").count(), 1);
     for absent in ["import(", "import ", "eval(", "Function("] {
         assert!(!module.contains(absent), "{absent}");
+    }
+    let with_helper = contract.module("key", true).unwrap();
+    assert_eq!(with_helper.matches("export ").count(), 2);
+    assert!(with_helper.contains("export function createRequire(parent)"));
+    assert!(with_helper.contains("'fake-indexeddb'"));
+    assert!(with_helper.contains("require.resolve"));
+    for absent in ["import(", "eval(", "Function(", "fetch("] {
+        assert!(!with_helper.contains(absent), "{absent}");
     }
 }

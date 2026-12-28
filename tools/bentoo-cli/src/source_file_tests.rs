@@ -106,9 +106,8 @@ impl Capability {
         let context = serde_json::to_string(&self.context).map_err(invalid)?;
         // One pass over the authored template. Inserted source bytes and root
         // names may themselves contain marker text and must never be rescanned.
-        let markers =
-            regex::Regex::new("__WINDOWS__|__BINARY_FS__|__KEY_JSON__|__TABLE__|__CWD__")
-                .map_err(invalid)?;
+        let markers = regex::Regex::new("__WINDOWS__|__BINARY_FS__|__KEY_JSON__|__TABLE__|__CWD__")
+            .map_err(invalid)?;
         Ok(markers
             .replace_all(
                 include_str!("source_file_tests/adapter.js"),
@@ -269,6 +268,7 @@ fn bundle_configured(
             ts: None,
             assert_default: false,
             buffer_module: false,
+            empty_css: false,
         },
     )
 }
@@ -279,6 +279,7 @@ struct BundleHooks<'a> {
     ts: Option<&'a ts_hooks::Contract>,
     assert_default: bool,
     buffer_module: bool,
+    empty_css: bool,
 }
 fn bundle_with_hooks(
     esbuild: &Path,
@@ -293,6 +294,7 @@ fn bundle_with_hooks(
         ts,
         assert_default,
         buffer_module,
+        empty_css,
     } = hooks;
     let output = stage.join("bundle.js");
     let meta = stage.join("bundle-meta.json");
@@ -321,7 +323,7 @@ fn bundle_with_hooks(
             stage.join("capabilities/buffer.mjs").display()
         ));
     }
-    if css.is_some() {
+    if css.is_some() || empty_css {
         command.arg("--loader:.css=empty");
     }
     if css.is_some() || ts.is_some() {
@@ -699,11 +701,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             "UTF-8 buffer and assertion bridges have no combined buffer profile",
         ));
     }
-    if !binary_reads.is_empty()
-        && binary_reads
-            .iter()
-            .any(|path| !rig.reads.contains(path))
-    {
+    if !binary_reads.is_empty() && binary_reads.iter().any(|path| !rig.reads.contains(path)) {
         return Err(invalid("binary read outside the reviewed read set"));
     }
     let css = css_hooks::Contract::capture(snapshot, rig)?;
@@ -713,6 +711,8 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             "CSS-only and TypeScript resolve hooks have no combined contract",
         ));
     }
+    let empty_css = css.is_some() || registry::ts_css_loader(rig);
+    let fake_idb = registry::fake_idb_helper(rig);
     let mut capability = Capability::new(snapshot.table_with_binary(
         &allowed_reads,
         missing,
@@ -781,6 +781,16 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             &mut allowed,
         )?;
     }
+    if fake_idb {
+        // The finite companion to FAKE_IDB_MODULE: only the reviewed marker can
+        // be turned into a blob module exporting the in-memory IndexedDB shape.
+        write(
+            &stage.path,
+            "capabilities/url.mjs",
+            "export { fileURLToPath } from './core.mjs';\nexport function pathToFileURL(value) {\n  if (arguments.length !== 1 || value !== '__bentoo_fake_indexeddb__') throw new Error('unapproved pathToFileURL');\n  return new URL(URL.createObjectURL(new Blob(['export const indexedDB=globalThis.__bentooIndexedDBShim;'], {type:'text/javascript'})));\n}\n",
+            &mut allowed,
+        )?;
+    }
     if byte_buffer {
         write(
             &stage.path,
@@ -819,7 +829,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         write(
             &stage.path,
             "capabilities/module.mjs",
-            &ts.module(&capability.key)?,
+            &ts.module(&capability.key, fake_idb)?,
             &mut allowed,
         )?;
     }
@@ -833,7 +843,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         } else {
             content
         };
-        if css.is_some() && name.ends_with(".css") {
+        if empty_css && name.ends_with(".css") {
             write(&stage.path, name, content, &mut allowed)?;
         } else {
             transform(
@@ -919,6 +929,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             ts: ts.as_ref(),
             assert_default: assert_module,
             buffer_module: byte_buffer,
+            empty_css,
         },
     )?;
     let audit = script_tests::WorkerAudit {

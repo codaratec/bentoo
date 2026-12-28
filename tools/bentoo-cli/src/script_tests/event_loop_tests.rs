@@ -87,6 +87,13 @@ fn only_the_reviewed_rigs_declare_the_event_loop_profile() {
             ("dash-store", Some(15_000)),
             ("anim-elements", Some(15_000)),
             ("ui-tooltip", Some(15_000)),
+            ("docstore", Some(15_000)),
+            ("sync-inbound-docfields", Some(15_000)),
+            ("sync-keyproof", Some(60_000)),
+            ("sync-session", Some(60_000)),
+            ("sync-show", Some(15_000)),
+            ("sync-snapshot-collab", Some(15_000)),
+            ("sync-spaces-session", Some(15_000)),
         ]
     );
 }

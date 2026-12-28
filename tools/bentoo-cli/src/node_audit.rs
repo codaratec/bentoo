@@ -289,6 +289,7 @@ fn operational_tools(mut report: Value) -> Value {
         json!("test-home-web-out"),
         json!("test-home-web-apex-crawl"),
         json!("test-home-inspector"),
+        json!("test-release-history"),
     ]);
     report["native_tooling_boundaries"]["directory-lever"] = json!({
         "original":"server/directory/lever.mjs",
@@ -1811,6 +1812,22 @@ fn operational_tools(mut report: Value) -> Value {
         "execution_status":"not executed by the static inventory",
         "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
+    report["native_tooling_boundaries"]["test-release-history"] = json!({
+        "original":"scripts/test-release-history.ts",
+        "original_engine":"Node drives release-pins/release-history/sign-history with a throwaway P-256 TEST key",
+        "production_engine":"Rust gate-1 pin scanner, release-history append/anti-rollback rules and native sign-history with a throwaway P-256 TEST key; never touches release keys",
+        "source_pin":"f24fac7b56bd7687444968ba4407a65b6019842a720e8f19de5000f2b5c01cf7",
+        "oracle_pins":{
+            "scripts/lib/release-history.mjs":"6405cb5cedd793793241714f9e722a20e5354faf5763fa1824bf0f0fba85c807",
+            "scripts/lib/release-pins.mjs":"86e0aa0029fcfec8bf3b915a7f13a7c6f16f864d37b1b97387f2ec27b2adc0c9",
+            "scripts/sign-history.mjs":"d076ca9302ef513efd43774ee9a2c7d83aad2812135370cd795e841d02d2a109",
+            "scripts/sign-payload.mjs":"6f2c66d694ed87cd5a4864a5acbb0746db31803bc46784b21976d63d01166104",
+            "kernel/src/gate1.ts":"c4433f6787235d0c4b0debe28a81aebc19372e891b5bd09b233c9506b4d35c0c"
+        },
+        "scope":"append-only nextHistory, host acceptHistory anti-rollback, ONE-release matchRelease on EVERY block, the 2026-10-21 grammar and sign-history end to end with a TEST key",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
     let areas = report["remaining_areas"].as_array_mut().unwrap();
     *areas.last_mut().unwrap() = json!("remaining host/server development, other Worker profiles and options, directory drill, complete guestbook daemon regression and publication orchestration");
     report
@@ -2003,6 +2020,7 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.push("scripts/test-home-web-out.mjs".into());
     native.push("scripts/test-home-web-apex-crawl.mjs".into());
     native.push("scripts/test-home-inspector.mjs".into());
+    native.push("scripts/test-release-history.ts".into());
     let entrypoints = entrypoints::inventory(root)?;
     Ok(operational_tools(
         json!({"format":1,"goal":"no Node in build, test, CI or release workflows","complete":false,"ci_scan_clear":remaining==0&&actions.is_empty(),"scope":"static CI inventory, not a transitive execution proof; full historical runner and release orchestration are still pending","workflow_files":paths.len(),"legacy_command_lines":remaining,"javascript_or_unreviewed_actions":actions.len(),"registered_legacy_test_rigs":rigs.len(),"native_equivalent_count":native.len(),"native_equivalents_available":native,"entrypoints":entrypoints,"native_tooling":["dev","rust-gates","display-table","rust-tests","site-prepare","model-keys","home-web-release-plan","deck-check","signin-serve","home-hosting-check","id-hosting-check","affected-plan","native-check","native-sweep","schema","site-assets","site-host","serve-dir","site-inventory","site-verify","webext-id","sign-signin-served","history-backfill","home-web-build","home-web-serve","sign-home-status","sign-home-web-served","webext-pack","id-pages","qr-page","guestbook-build","deck-assets-build","test-source-files","build-checked","shell-gate","directory-devvars","guestbook-archive-pull"],"native_tooling_boundaries":{"display-table":{"originals":["scripts/gen-display-table.ts","home/desktop/agent/gen-display-table.mjs"],"unicode":"17.0","default_mode":"read-only check","production_engine":"Rust with pinned complete official Unicode data","original_browser_oracle":"requires actual native category agreement for every Unicode code point"},"rust-tests":{"admitted_scope":"exact individual CLI-package Cargo test command contracts","workspace_test_credit":false,"doctest_credit":false,"composite_step_credit":false,"release_eligible":false},"rust-gates":rust_gate_scope(),"directory-devvars":directory_devvars_scope(),"guestbook-archive-pull":guestbook_archive_scope()},"commands":commands,"actions":actions,"legacy_test_rigs":rigs,"remaining_areas":["unported historical regression steps and strict/environment variants, nested-mutant lease propagation and complete sweep/release orchestration","other unadmitted Cargo, workspace, doctest and compound-step variants","complete site publication orchestration","remaining host/server and Worker development, directory operations beyond local devvars, guestbook daemon and other operational workflows"]}),
@@ -2104,7 +2122,7 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 157;
+            + 158;
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(
             report["native_equivalents_available"]
@@ -2265,8 +2283,8 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 157;
-        assert_eq!(expected, 496);
+            + 158;
+        assert_eq!(expected, 504);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));

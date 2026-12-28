@@ -185,6 +185,8 @@ mod migration44;
 mod migration44_tests;
 #[path = "migration45.rs"]
 mod migration45;
+#[path = "migration46.rs"]
+mod migration46;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -224,6 +226,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration43::MIGRATION43.iter())
         .chain(migration44::MIGRATION44.iter())
         .chain(migration45::MIGRATION45.iter())
+        .chain(migration46::MIGRATION46.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -233,7 +236,13 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         "anim-elements" | "doc-layout" | "tokenize" | "codediff" => {
             "process.exit(FAILS.length ? 1 : 0)"
         }
-        "type-micro" | "draw-spatial" => "process.exit(failures ? 1 : 0);",
+        "type-micro"
+        | "draw-spatial"
+        | "sync-inbound-docfields"
+        | "sync-keyproof"
+        | "sync-session"
+        | "sync-show"
+        | "sync-snapshot-collab" => "process.exit(failures ? 1 : 0);",
         "spaces-mentions" => "process.exit(failed ? 1 : 0)",
         "type-track" => "if (bad) process.exit(1);",
         "type-store" => "if (failures) process.exit(1);",
@@ -362,9 +371,24 @@ pub(super) fn default_fs_namespace(rig: &Rig) -> bool {
 }
 pub(super) fn utf8_buffer(rig: &Rig) -> bool {
     // The complete pinned model rig calls Buffer.byteLength(svg) exactly once;
-    // mail-ical measures UTF-8 line widths and round-trips text through the
-    // same byte bridge (byteLength/from/toString stay UTF-8 only).
-    rig.name == "spaces-model" || rig.name == "mail-ical"
+    // mail-ical measures UTF-8 line widths; sync-keyproof and
+    // sync-snapshot-collab round-trip key bytes through base64url. All stay
+    // inside the same bounded UTF-8 / base64url byte bridge.
+    matches!(
+        rig.name,
+        "spaces-model" | "mail-ical" | "sync-keyproof" | "sync-snapshot-collab"
+    )
+}
+/// Reviewed rigs whose TypeScript resolve-hook graph also imports inert CSS
+/// modules (pinned in `rig.modules`); the native bundler maps them to empty
+/// modules, matching the CSS-only hook's behaviour without executing Node.
+pub(super) fn ts_css_loader(rig: &Rig) -> bool {
+    rig.name == "sync-session"
+}
+/// Reviewed finite `createRequire`/`pathToFileURL` bridge to the in-memory
+/// fake-indexeddb shape needed by sync-session's blob-cache assertions.
+pub(super) fn fake_idb_helper(rig: &Rig) -> bool {
+    rig.name == "sync-session"
 }
 /// Reviewed binary source-file reads: no-encoding `readFileSync` on exactly
 /// these reviewed paths returns a copied Uint8Array built from the snapshot's
@@ -384,11 +408,14 @@ pub(super) fn binary_reads(rig: &Rig) -> &'static [&'static str] {
 pub(super) fn binary_fs(rig: &Rig) -> bool {
     !binary_reads(rig).is_empty()
 }
-/// Reviewed closed base64 Buffer bridge: both migration-43 rigs reach only
+/// Reviewed closed base64 Buffer bridge: all migration-43 rigs reach only
 /// `Buffer.from(bytes)` and `Buffer.from(text,'base64')` with
 /// `toString()`/`toString('base64')`, audited and re-checked by Rust.
 pub(super) fn byte_buffer(rig: &Rig) -> bool {
-    matches!(rig.name, "convert/media" | "slides-font-weight")
+    matches!(
+        rig.name,
+        "convert/media" | "slides-font-weight" | "sync-session"
+    )
 }
 /// Reviewed default-import assertion bridge. These five complete original mail
 /// rigs import `node:assert` (or `node:assert/strict`) and reach only
@@ -406,9 +433,22 @@ pub(super) fn assert_module(rig: &Rig) -> bool {
 /// shape, with a manual completion that waits for the timer queue to idle.
 pub(super) fn event_loop(rig: &Rig) -> Option<u64> {
     match rig.name {
-        "anim-elements" | "dash-share-dirty" | "dash-entryparse" | "dash-datavalid"
-        | "dash-entry" | "dash-filterui" | "dash-menu" | "savequeue" | "dash-store"
-        | "ui-tooltip" => Some(15_000),
+        "anim-elements"
+        | "dash-share-dirty"
+        | "dash-entryparse"
+        | "dash-datavalid"
+        | "dash-entry"
+        | "dash-filterui"
+        | "dash-menu"
+        | "savequeue"
+        | "dash-store"
+        | "ui-tooltip"
+        | "docstore"
+        | "sync-inbound-docfields"
+        | "sync-show"
+        | "sync-snapshot-collab"
+        | "sync-spaces-session" => Some(15_000),
+        "sync-keyproof" | "sync-session" => Some(60_000),
         _ => None,
     }
 }
@@ -429,6 +469,13 @@ pub(super) fn ts_hooks(rig: &Rig) -> bool {
             | "type-restore-gate"
             | "type-track"
             | "type-store"
+            | "docstore"
+            | "sync-inbound-docfields"
+            | "sync-keyproof"
+            | "sync-session"
+            | "sync-show"
+            | "sync-snapshot-collab"
+            | "sync-spaces-session"
     )
 }
 pub(super) fn css_hooks(rig: &Rig) -> bool {

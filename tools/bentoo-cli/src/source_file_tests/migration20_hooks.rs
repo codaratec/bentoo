@@ -30,12 +30,13 @@ impl Contract {
             url: snapshot.file_url(HOOK)?,
         }))
     }
-    pub(super) fn module(&self, key: &str) -> io::Result<String> {
+    pub(super) fn module(&self, key: &str, fake_idb: bool) -> io::Result<String> {
         let config = json!({"key":key,"hook":self.url,"sha256":self.sha256,"bytes":self.bytes});
         Ok(format!(
-            "const spec={};\n{}",
+            "const spec={};\n{}{}",
             serde_json::to_string(&config).map_err(invalid)?,
-            MODULE
+            MODULE,
+            if fake_idb { FAKE_IDB_MODULE } else { "" }
         ))
     }
     pub(super) fn audit(&self, event: &Value, at: usize) -> io::Result<()> {
@@ -72,5 +73,27 @@ export function register(specifier,parentURL){
     sink(spec.key,{op:'ts-hook-registered',path:'@ts-hook',sha256:spec.sha256,bytes:spec.bytes});
     return undefined;
   }catch{ return deny(); }
+}
+"#;
+/// Only sync-session asks for `fake-indexeddb` through a finite reviewed
+/// `createRequire`/`pathToFileURL` pair; the returned URL is a blob module
+/// exporting the worker's in-memory IndexedDB shape. No arbitrary path or
+/// package name can be resolved, and no audit event is emitted.
+const FAKE_IDB_MODULE: &str = r#"
+const __bentooFakeIdbMarker='__bentoo_fake_indexeddb__';
+export function createRequire(parent) {
+  if (arguments.length !== 1) throw new Error('unapproved createRequire');
+  const text = parent instanceof URL ? parent.href : parent;
+  if (typeof text !== 'string' || !/(?:^|\/)(?:slides|type|spaces|dash)\/package\.json$/.test(text))
+    throw new Error('unapproved createRequire parent');
+  const require = function (name) {
+    if (arguments.length !== 1 || name !== 'fake-indexeddb') throw new Error('unapproved require');
+    return __bentooFakeIdbMarker;
+  };
+  require.resolve = function (name) {
+    if (arguments.length !== 1 || name !== 'fake-indexeddb') throw new Error('unapproved require.resolve');
+    return __bentooFakeIdbMarker;
+  };
+  return require;
 }
 "#;

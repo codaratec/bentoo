@@ -314,8 +314,12 @@ by `bentoo test-publish-gate`, identity-based home/web output placement by
 `bentoo test-home-web-out`, the apex-site unclicked-redirect crawl by
 `bentoo test-home-web-apex-crawl`, the Android legacy-origin inspector by
 `bentoo test-home-inspector`, the shared tooltip primitive by
-`bentoo test-source-files --test ui-tooltip`, and the starter-deck fixed point
-and token bindings by `bentoo test-source-files --test slides-starterdeck`.
+`bentoo test-source-files --test ui-tooltip`, the starter-deck fixed point
+and token bindings by `bentoo test-source-files --test slides-starterdeck`,
+release-history append/anti-rollback and signing by `bentoo test-release-history`,
+and the docstore, sync-inbound-docfields, sync-keyproof, sync-session, sync-show,
+sync-snapshot-collab and sync-spaces-session source-file rigs by
+`bentoo test-source-files --test NAME`.
 The bento/type
 inline boot and field wiring are covered by `bentoo test-type-boot-browser`,
 find opening by `bentoo test-type-find-browser`, and literal-text refusal

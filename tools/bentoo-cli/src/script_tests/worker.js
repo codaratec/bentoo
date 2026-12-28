@@ -102,6 +102,17 @@ Object.defineProperty(self, 'process', { value: Object.freeze({
   env: Object.freeze({ ...__bentooSourceEnvironment, TZ: __bentooTimezone }),
   exit(code) {
     __bentooTerminalProtocol.exit(code);
+  },
+  // The reviewed Node event-loop profile admits the uncaught-exception
+  // observer shape; unhandled errors themselves are still fatal protocol
+  // failures emitted by this worker's own error listeners.
+  on(event, handler) {
+    if (!__bentooEventLoopEnabled || event !== 'uncaughtException' || typeof handler !== 'function')
+      throw new Error('unapproved process.on registration');
+  },
+  off(event, handler) {
+    if (!__bentooEventLoopEnabled || event !== 'uncaughtException' || typeof handler !== 'function')
+      throw new Error('unapproved process.off registration');
   }
 }) });
 // Native scheduling is captured before anything is replaced.
@@ -114,9 +125,9 @@ const __bentooNativeTimers = __bentooEventLoopEnabled ? Object.freeze({
 // web-only constructors are absent there, so feature detection must not find a
 // callable stub that the original environment never had, while the real
 // Node globals (timers, MessageChannel, BroadcastChannel) stay real.
-const __bentooAbsent = __bentooEventLoopEnabled && ['XMLHttpRequest', 'EventSource', 'WebTransport', 'Worker', 'importScripts', 'requestAnimationFrame', 'requestIdleCallback'];
+const __bentooAbsent = __bentooEventLoopEnabled && ['XMLHttpRequest', 'EventSource', 'WebTransport', 'Worker', 'importScripts', 'requestAnimationFrame', 'requestIdleCallback', 'indexedDB', 'fetch'];
 const __bentooKept = __bentooEventLoopEnabled && ['setTimeout', 'setInterval', 'MessageChannel', 'BroadcastChannel'];
-for (const name of ['fetch', 'WebSocket', 'XMLHttpRequest', 'EventSource', 'WebTransport', 'Worker', 'importScripts', 'BroadcastChannel', 'MessageChannel', 'postMessage', 'setTimeout', 'setInterval', 'requestAnimationFrame', 'requestIdleCallback']) {
+for (const name of ['fetch', 'WebSocket', 'XMLHttpRequest', 'EventSource', 'WebTransport', 'Worker', 'importScripts', 'BroadcastChannel', 'MessageChannel', 'postMessage', 'setTimeout', 'setInterval', 'requestAnimationFrame', 'requestIdleCallback', 'indexedDB']) {
   if (__bentooAbsent && __bentooAbsent.includes(name)) {
     delete self[name];
     // A member inherited from the worker prototype cannot be deleted; an own
@@ -154,12 +165,15 @@ for (const name of ['fetch', 'WebSocket', 'XMLHttpRequest', 'EventSource', 'WebT
 if (__bentooEventLoopEnabled) (() => {
   const pendingTimeouts = new Set();
   const liveIntervals = new Set();
+  const pendingImmediates = new Set();
+  const immediateJobs = new Map();
+  let immediateSeq = 0;
   let waiting = null;
   let scheduled = false;
   let watchdog = 0;
   let idleFailureSeen = false;
   const stopWatchdog = () => { if (watchdog) { __bentooNativeTimers.clearTimeout(watchdog); watchdog = 0; } };
-  const idle = () => pendingTimeouts.size === 0 && liveIntervals.size === 0;
+  const idle = () => pendingTimeouts.size === 0 && liveIntervals.size === 0 && pendingImmediates.size === 0;
   const settle = () => {
     if (scheduled) return;
     scheduled = true;
@@ -190,6 +204,27 @@ if (__bentooEventLoopEnabled) (() => {
     return id;
   };
   const clearTimeoutTracked = function (id) { clearTracked(id); };
+  // Node's setImmediate is a check-phase task, not a clamped timer: a MessageChannel
+  // macrotask preserves the ordering that gated identity/verdict rigs depend on.
+  const immediatePort = new MessageChannel();
+  immediatePort.port1.onmessage = (event) => {
+    const id = event.data;
+    if (!pendingImmediates.delete(id)) return;
+    const job = immediateJobs.get(id);
+    immediateJobs.delete(id);
+    if (job) { try { job(); } finally { check(); } }
+  };
+  const setImmediateTracked = function (callback, ...args) {
+    if (typeof callback !== 'function') throw new TypeError('setImmediate: callback must be a function');
+    const id = ++immediateSeq;
+    immediateJobs.set(id, () => callback(...args));
+    pendingImmediates.add(id);
+    immediatePort.port2.postMessage(id);
+    return id;
+  };
+  const clearImmediateTracked = function (id) {
+    if (pendingImmediates.delete(id)) { immediateJobs.delete(id); check(); }
+  };
   const setIntervalTracked = function (callback, delay, ...args) {
     if (typeof callback !== 'function') throw new TypeError('setInterval: callback must be a function');
     const id = __bentooNativeTimers.setInterval(callback, delay, ...args);
@@ -197,8 +232,79 @@ if (__bentooEventLoopEnabled) (() => {
     return id;
   };
   const clearIntervalTracked = function (id) { clearTracked(id); };
-  for (const [name, value] of [['setTimeout', setTimeoutTracked], ['clearTimeout', clearTimeoutTracked], ['setInterval', setIntervalTracked], ['clearInterval', clearIntervalTracked]])
+  for (const [name, value] of [['setTimeout', setTimeoutTracked], ['clearTimeout', clearTimeoutTracked], ['setInterval', setIntervalTracked], ['clearInterval', clearIntervalTracked],
+    ['setImmediate', setImmediateTracked], ['clearImmediate', clearImmediateTracked]])
     Object.defineProperty(self, name, { value, writable: false, configurable: false });
+  // Chrome completes small WebCrypto operations inside the current microtask
+  // checkpoint; Node's WebCrypto goes through the libuv threadpool and always
+  // crosses an event-loop turn. Deliver each subtle result after one tracked
+  // setImmediate so the reviewed event-loop rigs see Node's task ordering for
+  // identity withdrawal and verdict sampling.
+  for (const op of ['digest', 'verify', 'sign', 'importKey', 'exportKey']) {
+    const original = crypto.subtle[op].bind(crypto.subtle);
+    Object.defineProperty(crypto.subtle, op, {
+      value: function (...args) {
+        return new Promise((resolve, reject) => {
+          Promise.resolve().then(() => original(...args)).then(
+            (value) => setImmediateTracked(() => resolve(value)),
+            (error) => setImmediateTracked(() => reject(error))
+          );
+        });
+      },
+      writable: true, configurable: true
+    });
+  }
+  // Reviewed in-memory IndexedDB shape backing the finite fake-indexeddb helper
+  // admitted for sync-session. No network, no disk, and unreachable from any
+  // other rig: only that rig's reviewed capability bridge can obtain it.
+  globalThis.__bentooIndexedDBShim = (() => {
+    const databases = new Map();
+    const request = (run) => {
+      const req = { result: undefined, error: null, onsuccess: null, onerror: null };
+      Promise.resolve().then(() => {
+        try { req.result = run(); if (typeof req.onsuccess === 'function') req.onsuccess({ target: req }); }
+        catch (error) { req.error = error; if (typeof req.onerror === 'function') req.onerror({ target: req }); }
+      });
+      return req;
+    };
+    return {
+      open(name, version) {
+        const req = { result: null, error: null, onupgradeneeded: null, onsuccess: null, onerror: null, onblocked: null };
+        Promise.resolve().then(() => {
+          let db = databases.get(name);
+          const oldVersion = db ? db.version : 0;
+          const nextVersion = version === undefined ? (oldVersion || 1) : version;
+          if (!db) {
+            db = { version: 0, stores: new Map(), onversionchange: null, close() {} };
+            databases.set(name, db);
+          }
+          Object.defineProperty(db, 'objectStoreNames', {
+            value: { contains: (s) => db.stores.has(s) }, configurable: true
+          });
+          db.createObjectStore = (s) => { db.stores.set(s, new Map()); return {}; };
+          db.deleteObjectStore = (s) => { db.stores.delete(s); };
+          db.transaction = (store, mode) => ({
+            objectStore: (s) => {
+              const map = db.stores.get(s);
+              if (!map) throw new Error('unknown object store: ' + String(s));
+              return {
+                get: (key) => request(() => map.get(key)),
+                put: (value, key) => request(() => { map.set(key, value); return key; })
+              };
+            }
+          });
+          if (nextVersion > oldVersion) {
+            db.version = nextVersion;
+            req.result = db;
+            if (typeof req.onupgradeneeded === 'function')
+              req.onupgradeneeded({ target: req, oldVersion, newVersion: nextVersion });
+          } else req.result = db;
+          if (typeof req.onsuccess === 'function') req.onsuccess({ target: req });
+        });
+        return req;
+      }
+    };
+  })();
   __bentooTerminalProtocol.installManualEmitter((result) => {
     if (waiting !== null) {
       // A repeated manual completion is reported, never silently replaced.

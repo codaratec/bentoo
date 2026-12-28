@@ -4947,3 +4947,62 @@ legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
 zero unreviewed entry declarations and 21 declared-native entry declarations.
 `node-audit --strict` still exits 1; no release proof was issued. No GitHub
 workflow, release, signing key or publication was touched.
+
+## Reviewed release-history and seven source-file rigs — 2026-12-28
+
+- `bentoo test-release-history` replaces `scripts/test-release-history.ts`
+  (pin `f24fac7b56bd7687444968ba4407a65b6019842a720e8f19de5000f2b5c01cf7`).
+  Rust reproduces `nextHistory`, `acceptHistory`, `matchRelease`, the
+  2026-10-21 grammar and `sign-history.mjs` end to end with a throwaway P-256
+  TEST key; it never touches `~/.bento/release-key.json`. Oracle pins cover
+  `scripts/lib/release-history.mjs`, `scripts/lib/release-pins.mjs`,
+  `scripts/sign-history.mjs`, `scripts/sign-payload.mjs` and
+  `kernel/src/gate1.ts`. 54/54 checks passed.
+- Seven source-file rigs join the reviewed Chrome worker registry
+  (`migration46`), each over the authenticated read-only snapshot with the
+  reviewed event-loop profile and TypeScript resolve-hook registration:
+  - `bentoo test-source-files --test docstore`
+    (`scripts/test-docstore.ts`, pin
+    `188b8e57cccde2fff44b405b09f43d368212f1782d583eb59b2a8b559b64439d`):
+    43/43 original assertions.
+  - `bentoo test-source-files --test sync-inbound-docfields`
+    (`scripts/test-sync-inbound-docfields.ts`, pin
+    `f4caa0a4f41583b3e2b6a370180e507c8d6daa8ddb7929f78fe38b654534cbb4`):
+    47/47 original assertions.
+  - `bentoo test-source-files --test sync-keyproof`
+    (`scripts/test-sync-keyproof.ts`, pin
+    `2b29d76325e9ad0d4ad2cb28f8caa893fc81dae6282c9e3ac798a41c9d57c0ab`,
+    60s event-loop deadline): 184/184 original assertions.
+  - `bentoo test-source-files --test sync-session`
+    (`scripts/test-sync-session.ts`, pin
+    `b81c6e7077c414e9192de43ddde8e63afde7495ea868c17ef67ef2054bc3f0e7`,
+    60s event-loop deadline, inert CSS loader, UTF-8/base64 Buffer bridge):
+    113/113 original assertions. A finite `createRequire`/`pathToFileURL`
+    bridge resolves only `fake-indexeddb` to an in-memory IndexedDB shape in
+    the worker; no arbitrary path, package or network is reachable.
+  - `bentoo test-source-files --test sync-show`
+    (`scripts/test-sync-show.ts`, pin
+    `dcdd5ed0e391c52307204c0f2a9ece257586763e8a7b63e52b73cb20749d6649`):
+    28/28 original assertions.
+  - `bentoo test-source-files --test sync-snapshot-collab`
+    (`scripts/test-sync-snapshot-collab.ts`, pin
+    `3874e150359777ce52f1e02219b937e5346ae2802d5dcb2bf66a155bae0b305e`):
+    24/24 original assertions.
+  - `bentoo test-source-files --test sync-spaces-session`
+    (`scripts/test-sync-spaces-session.ts`, pin
+    `859f1289f7a3a7b81630cdeb45f644138a6638f7bae98908e8d51317455147aa`):
+    79/79 original assertions.
+
+The reviewed event-loop worker now tracks `setImmediate`, admits
+`process.on/off('uncaughtException')`, lets the rig replace `indexedDB` and
+`fetch`, and delivers `crypto.subtle` results after one tracked `setImmediate`
+so Chrome observes Node's libuv event-loop turn around identity withdrawal and
+verdict sampling. Unhandled errors remain fatal protocol failures.
+
+Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
+`git diff --check`, the full CLI suite and all eight rigs passed.
+`node-audit --json` lists 504 native equivalents with `complete: false`, 831
+legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
+zero unreviewed entry declarations and 21 declared-native entry declarations.
+`node-audit --strict` still exits 1; no release proof was issued. No GitHub
+workflow, release, signing key or publication was touched.

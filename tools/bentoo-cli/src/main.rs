@@ -90,6 +90,7 @@ mod qr_page_browser;
 mod recipe_hash;
 mod release_artifacts;
 mod release_commands;
+mod release_history;
 mod release_orchestrator;
 pub mod release_pins;
 mod return_gate;
@@ -542,6 +543,7 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-home-web-out [--json]\n",
             "bentoo test-home-web-apex-crawl [--json] [--mutants]\n",
             "bentoo test-home-inspector [--json]\n",
+            "bentoo test-release-history [--json]\n",
             "bentoo test-slides-hover-steady-browser [--json]\n",
             "bentoo test-slides-paste-spaces-browser [--json]\n",
             "bentoo test-slides-press-handoff-browser [--json]\n",
@@ -1058,6 +1060,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if home_inspector::handles(&args[0]) {
         return home_inspector::run(&args, &default_root()?);
+    }
+    if release_history::handles(&args[0]) {
+        return release_history::run(&args, &default_root()?);
     }
     if dash_dates::handles(&args[0]) {
         return dash_dates::run(&args, &default_root()?);
