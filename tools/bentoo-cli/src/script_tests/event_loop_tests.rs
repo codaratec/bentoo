@@ -86,6 +86,7 @@ fn only_the_reviewed_rigs_declare_the_event_loop_profile() {
             ("savequeue", Some(15_000)),
             ("dash-store", Some(15_000)),
             ("anim-elements", Some(15_000)),
+            ("ui-tooltip", Some(15_000)),
         ]
     );
 }

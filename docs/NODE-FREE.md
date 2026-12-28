@@ -4919,3 +4919,31 @@ and 18/18) passed. `node-audit --json` lists 494 native equivalents with
 614 historical rigs, zero unreviewed entry declarations and 21 declared-native
 entry declarations. `node-audit --strict` still exits 1; no release proof was
 issued. No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed ui-tooltip and slides-starterdeck source-file rigs — 2026-12-28
+
+- `bentoo test-source-files --test ui-tooltip`
+  (`scripts/test-ui-tooltip.ts`, pin
+  `7d88b4f8999073a24b40a41eb0595de7d2753840250e667f638df2775cea6aa7`;
+  pinned modules `kernel/src/ui/tooltip.ts` and `scripts/lib/ui-theme-guard.ts`):
+  runs the original tooltip behaviour and theming-guard assertions in the
+  bounded Chrome worker with the reviewed Node event-loop profile (real timers)
+  over the authenticated read-only source snapshot. 34/34 original assertions
+  passed.
+- `bentoo test-source-files --test slides-starterdeck`
+  (`scripts/test-slides-starterdeck.ts`, pin
+  `e587836db2f12bdc167b7b9ba4c9c76f20cbbbf91475b86dee97b200b37d67a2`;
+  44 pinned transitive modules and the reviewed TypeScript resolve-hook
+  registration): runs the original derive fixed-point, validation, token
+  binding, component, frame and hit-rect assertions in the bounded Chrome
+  worker; reports the rig's 18 pinned `ok()` call sites against its `failures`
+  counter. 18/18 original assertions passed (45 frames, 3 components, 645
+  token bindings, 321/336 named layers).
+
+Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
+`git diff --check`, the full CLI suite and both rigs (34/34 and 18/18) passed.
+`node-audit --json` lists 496 native equivalents with `complete: false`, 831
+legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
+zero unreviewed entry declarations and 21 declared-native entry declarations.
+`node-audit --strict` still exits 1; no release proof was issued. No GitHub
+workflow, release, signing key or publication was touched.

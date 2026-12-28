@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: MIT
 //! Source-pinned counter names, over the existing completion protocol.
 use super::*;
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum NamedSourceCounters {
     TypeChrome,
     TypeLive,
     SpacesMentions,
+    StarterDeck,
 }
 /// The completion protocol over a reviewed rig's own counter names. The entry
 /// itself is already authenticated by the registry pin; the names must be plain
@@ -49,6 +50,27 @@ pub(crate) fn source_entry_with_named_counters(
     profile: NamedSourceCounters,
     terminal_token: Option<&str>,
 ) -> io::Result<String> {
+    if profile == NamedSourceCounters::StarterDeck {
+        // The original has only a `failures` counter; its 18 `ok()` call sites
+        // are a fixed, pinned property of this complete reviewed body.
+        if format!(
+            "{:x}",
+            Sha256::digest(source.replace("\r\n", "\n").as_bytes())
+        ) != "e587836db2f12bdc167b7b9ba4c9c76f20cbbbf91475b86dee97b200b37d67a2"
+            || terminal_token.is_some()
+        {
+            return Err(invalid(
+                "starter deck named counters require the complete reviewed original body",
+            ));
+        }
+        let body = source
+            .strip_prefix("#!")
+            .and_then(|_| source.split_once('\n').map(|(_, rest)| rest))
+            .unwrap_or(source);
+        return Ok(format!(
+            "{body}\n;__bentooDone({{checks:18, failures:failures}});\n"
+        ));
+    }
     let (pin, checks, failures, terminal) = match profile {
         NamedSourceCounters::TypeChrome => (
             "3cfaf3dd2fd3b49f5dbc589c536f16c6ad518508c82ee434341f980f1c991930",
@@ -71,6 +93,7 @@ pub(crate) fn source_entry_with_named_counters(
             "failed",
             true,
         ),
+        NamedSourceCounters::StarterDeck => unreachable!("handled above"),
     };
     if format!(
         "{:x}",
@@ -124,6 +147,11 @@ mod tests {
                 "scripts/test-spaces-mentions.ts",
                 NamedSourceCounters::SpacesMentions,
                 Some(token.as_str()),
+            ),
+            (
+                "scripts/test-slides-starterdeck.ts",
+                NamedSourceCounters::StarterDeck,
+                None,
             ),
         ] {
             let source = fs::read_to_string(root.join(file)).unwrap();

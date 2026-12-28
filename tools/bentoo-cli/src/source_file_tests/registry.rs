@@ -183,6 +183,8 @@ mod migration44;
 #[cfg(test)]
 #[path = "migration44_tests.rs"]
 mod migration44_tests;
+#[path = "migration45.rs"]
+mod migration45;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -215,12 +217,13 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration36::MIGRATION36.iter())
         .chain(migration37::MIGRATION37.iter())
         .chain(migration38::MIGRATION38.iter())
-.chain(migration39::MIGRATION39.iter())
-.chain(migration40::MIGRATION40.iter())
-.chain(migration41::MIGRATION41.iter())
-.chain(migration42::MIGRATION42.iter())
-.chain(migration43::MIGRATION43.iter())
+        .chain(migration39::MIGRATION39.iter())
+        .chain(migration40::MIGRATION40.iter())
+        .chain(migration41::MIGRATION41.iter())
+        .chain(migration42::MIGRATION42.iter())
+        .chain(migration43::MIGRATION43.iter())
         .chain(migration44::MIGRATION44.iter())
+        .chain(migration45::MIGRATION45.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -238,9 +241,7 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "type-model" | "type-find" | "type-comments" | "type-xref" | "type-math"
         | "type-styles" | "mail-invite" | "type-redline" | "type-link" | "draw-model"
         | "draw-store" | "mail-callayout" | "mail-ical" | "mail-mime" | "mail-model"
-        | "mail-thread" => {
-            "if (failures) process.exit(1);"
-        }
+        | "mail-thread" => "if (failures) process.exit(1);",
         "layouts"
         | "slides-measure-geom"
         | "draw-preview"
@@ -285,7 +286,9 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "dash-viz3d"
         | "convert/media"
         | "slides-font-weight" => "if (failures) process.exit(1)",
-        "convert/pptx-charts" | "convert/pptx-parts" | "convert/pptx-media"
+        "convert/pptx-charts"
+        | "convert/pptx-parts"
+        | "convert/pptx-media"
         | "convert/pptx-tables"
         | "convert/pptx-write" => "if (failures > 0) process.exit(1)",
         _ => "process.exit(failures ? 1 : 0)",
@@ -296,6 +299,7 @@ pub(super) fn named_counter_profile(rig: &Rig) -> Option<crate::script_tests::Na
     match rig.name {
         "type-chrome" => Some(NamedSourceCounters::TypeChrome),
         "spaces-mentions" => Some(NamedSourceCounters::SpacesMentions),
+        "slides-starterdeck" => Some(NamedSourceCounters::StarterDeck),
         _ => None,
     }
 }
@@ -316,6 +320,7 @@ pub(super) fn counter_contract(rig: &Rig) -> &'static str {
         "bentoo-brand" | "rust-runtime" => "nodeAssertions",
         "type-chrome" => "checks/bad",
         "spaces-mentions" => "ran/failed",
+        "slides-starterdeck" => "observed 18 ok call sites / failures",
         _ => "checks/failures",
     }
 }
@@ -401,9 +406,9 @@ pub(super) fn assert_module(rig: &Rig) -> bool {
 /// shape, with a manual completion that waits for the timer queue to idle.
 pub(super) fn event_loop(rig: &Rig) -> Option<u64> {
     match rig.name {
-        "anim-elements"
-        | "dash-share-dirty" | "dash-entryparse" | "dash-datavalid" | "dash-entry"
-        | "dash-filterui" | "dash-menu" | "savequeue" | "dash-store" => Some(15_000),
+        "anim-elements" | "dash-share-dirty" | "dash-entryparse" | "dash-datavalid"
+        | "dash-entry" | "dash-filterui" | "dash-menu" | "savequeue" | "dash-store"
+        | "ui-tooltip" => Some(15_000),
         _ => None,
     }
 }
@@ -418,6 +423,7 @@ pub(super) fn ts_hooks(rig: &Rig) -> bool {
             | "slides-share"
             | "slides-sync-allowlist"
             | "slides-countup-number"
+            | "slides-starterdeck"
             | "type-fields"
             | "type-move"
             | "type-restore-gate"
