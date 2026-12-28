@@ -126,9 +126,9 @@ const __bentooNativeTimers = __bentooEventLoopEnabled ? Object.freeze({
 // web-only constructors are absent there, so feature detection must not find a
 // callable stub that the original environment never had, while the real
 // Node globals (timers, MessageChannel, BroadcastChannel) stay real.
-const __bentooAbsent = __bentooEventLoopEnabled && ['XMLHttpRequest', 'EventSource', 'WebTransport', 'Worker', 'importScripts', 'requestAnimationFrame', 'requestIdleCallback', 'indexedDB', 'fetch'];
+const __bentooAbsent = __bentooEventLoopEnabled && ['XMLHttpRequest', 'EventSource', 'WebTransport', 'Worker', 'importScripts', 'requestAnimationFrame', 'requestIdleCallback', 'indexedDB', 'fetch', 'location'];
 const __bentooKept = __bentooEventLoopEnabled && ['setTimeout', 'setInterval', 'MessageChannel', 'BroadcastChannel'];
-for (const name of ['fetch', 'WebSocket', 'XMLHttpRequest', 'EventSource', 'WebTransport', 'Worker', 'importScripts', 'BroadcastChannel', 'MessageChannel', 'postMessage', 'setTimeout', 'setInterval', 'requestAnimationFrame', 'requestIdleCallback', 'indexedDB']) {
+for (const name of ['fetch', 'WebSocket', 'XMLHttpRequest', 'EventSource', 'WebTransport', 'Worker', 'importScripts', 'BroadcastChannel', 'MessageChannel', 'postMessage', 'setTimeout', 'setInterval', 'requestAnimationFrame', 'requestIdleCallback', 'indexedDB', 'location']) {
   if (__bentooAbsent && __bentooAbsent.includes(name)) {
     delete self[name];
     // A member inherited from the worker prototype cannot be deleted; an own

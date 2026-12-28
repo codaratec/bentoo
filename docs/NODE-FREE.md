@@ -5083,3 +5083,44 @@ legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
 zero unreviewed entry declarations and 21 declared-native entry declarations.
 `node-audit --strict` still exits 1; no release proof was issued. No GitHub
 workflow, release, signing key or publication was touched.
+
+## Reviewed blobs, return-gate, dash-excel-functions, anim-inline and dash-share rigs — 2026-12-28
+
+Five more complete original rigs join the reviewed Chrome worker registry
+(`migration49`), each over the authenticated read-only snapshot:
+
+- `bentoo test-source-files --test blobs`
+  (`scripts/test-blobs.ts`, pin
+  `4e1eaa79c072c70a200441d64a83ff5f5611adf1cd8ffb029adbc9a7bbdb7b30`):
+  7/7 original assertions. The reviewed event-loop profile lets the rig replace
+  `fetch` with its substitution relay; the original WebCrypto turn alignment
+  keeps `blobKey`/`encodeBlob` deterministic.
+- `bentoo test-source-files --test return-gate`
+  (`scripts/test-return-gate.ts`, pin
+  `be06600dadd2e45fa62ae60d66e3e08ac650fe31865b3e2499056d610f78325a`):
+  21/21 original assertions. Under the event-loop profile `location` has the
+  original Node shape (absent, replaceable), so the rig's own `location` and
+  `localStorage` fixtures run unchanged.
+- `bentoo test-source-files --test dash-excel-functions`
+  (`scripts/test-dash-excel-functions.ts`, pin
+  `cb2f76ddce928771a244d7f49e1800224d1da25d44e19e42cbf1dc3911cf2e6c`):
+  71/71 original assertions over the 27 pinned dash/kernel modules.
+- `bentoo test-source-files --test anim-inline`
+  (`scripts/test-anim-inline.ts`, pin
+  `fe49df844f5a91a41f7f5475c39290740d0226e6477d6b8cd8767794379b395f`):
+  14/14 original assertions. The reviewed const-arrow observer wraps the exact
+  original `check` initializer and reconciles its calls with `FAILS.length`;
+  the audited `kernel/src/anim.ts` read stays unchanged.
+- `bentoo test-source-files --test dash-share`
+  (`scripts/test-dash-share.ts`, pin
+  `62668257643be90bb65695b519c89a6e0b0c5124b86e5d87dc17ae2d7c29595b`):
+  23/23 original assertions with the reviewed CSS hook acknowledgement and
+  event-loop profile.
+
+Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
+`git diff --check`, the full CLI suite and all five rigs passed.
+`node-audit --json` lists 517 native equivalents with `complete: false`, 831
+legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
+zero unreviewed entry declarations and 21 declared-native entry declarations.
+`node-audit --strict` still exits 1; no release proof was issued. No GitHub
+workflow, release, signing key or publication was touched.

@@ -13,6 +13,7 @@ fn whole_source_const_helpers_only_wrap_the_exact_initializer_and_preserve_origi
     }
     for name in [
         "anim-elements",
+        "anim-inline",
         "doc-layout",
         "tokenize",
         "codediff",
@@ -28,6 +29,7 @@ fn whole_source_const_helpers_only_wrap_the_exact_initializer_and_preserve_origi
             contract.call_sites,
             match name {
                 "anim-elements" => 9,
+                "anim-inline" => 9,
                 "doc-layout" => 12,
                 "tokenize" => 19,
                 "codediff" => 16,
@@ -238,6 +240,7 @@ fn chrome_source_const_helper_observation_preserves_real_calls_and_refuses_count
     let browser = Browser::launch().unwrap();
     for name in [
         "anim-elements",
+        "anim-inline",
         "doc-layout",
         "tokenize",
         "codediff",

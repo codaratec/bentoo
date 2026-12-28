@@ -37,6 +37,15 @@ impl Profile {
                 failures: "FAILS.length",
                 terminal: true,
             },
+            "anim-inline" => Self {
+                name: "anim-inline",
+                pin: "fe49df844f5a91a41f7f5475c39290740d0226e6477d6b8cd8767794379b395f",
+                helper: "check",
+                params: &["name", "cond"],
+                condition: 1,
+                failures: "FAILS.length",
+                terminal: true,
+            },
             "tokenize" => Self {
                 name: "tokenize",
                 pin: "d6b128885369830767435ec8aaa281ced8ca2c1b74a192ec6c370fccf01ca3fd",

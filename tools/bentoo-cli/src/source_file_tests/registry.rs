@@ -191,6 +191,8 @@ mod migration46;
 mod migration47;
 #[path = "migration48.rs"]
 mod migration48;
+#[path = "migration49.rs"]
+mod migration49;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -233,13 +235,14 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration46::MIGRATION46.iter())
         .chain(migration47::MIGRATION47.iter())
         .chain(migration48::MIGRATION48.iter())
+        .chain(migration49::MIGRATION49.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
         "relay-auth" => "finish('test-relay-auth')",
         "relay-broadcast" => "finish('test-relay-broadcast')",
         "relay-blob-errors" => "finish('relay blob errors')",
-        "anim-elements" | "doc-layout" | "tokenize" | "codediff" => {
+        "anim-elements" | "anim-inline" | "doc-layout" | "tokenize" | "codediff" => {
             "process.exit(FAILS.length ? 1 : 0)"
         }
         "type-micro"
@@ -249,7 +252,9 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "sync-session"
         | "sync-show"
         | "sync-snapshot-collab" => "process.exit(failures ? 1 : 0);",
-        "dash-xlsx-drawings" | "dash-xlsx-style-overlay" => "if (failures) process.exitCode = 1",
+        "dash-xlsx-drawings" | "dash-xlsx-style-overlay" | "dash-excel-functions" => {
+            "if (failures) process.exitCode = 1"
+        }
         "spaces-mentions" => "process.exit(failed ? 1 : 0)",
         "type-track" | "type-embed" => "if (bad) process.exit(1);",
         "type-store" => "if (failures) process.exit(1);",
@@ -301,7 +306,10 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "talk-sync"
         | "dash-viz3d"
         | "convert/media"
-        | "slides-font-weight" => "if (failures) process.exit(1)",
+        | "slides-font-weight"
+        | "blobs"
+        | "return-gate"
+        | "dash-share" => "if (failures) process.exit(1)",
         "convert/pptx-charts"
         | "convert/pptx-parts"
         | "convert/pptx-media"
@@ -331,7 +339,7 @@ pub(super) fn counter_contract(rig: &Rig) -> &'static str {
         "type-fields" | "type-move" | "type-track" | "type-embed" => "checks/bad",
         "relay-auth" | "relay-broadcast" | "relay-blob-errors" => "observed exported ok/tally",
         "doc-layout" => "observed ok/FAILS.length",
-        "anim-elements" | "tokenize" | "codediff" => "observed check/FAILS.length",
+        "anim-elements" | "anim-inline" | "tokenize" | "codediff" => "observed check/FAILS.length",
         "locale-resolve" => "observed ok/failed",
         "bentoo-brand" | "rust-runtime" => "nodeAssertions",
         "type-chrome" => "checks/bad",
@@ -477,7 +485,10 @@ pub(super) fn event_loop(rig: &Rig) -> Option<u64> {
         | "dash-snapshot-collab"
         | "dash-sync-inbound"
         | "dash-xlsx-drawings"
-        | "webext-saveas" => Some(15_000),
+        | "webext-saveas"
+        | "blobs"
+        | "return-gate"
+        | "dash-share" => Some(15_000),
         "sync-keyproof" | "sync-session" => Some(60_000),
         _ => None,
     }
@@ -540,6 +551,7 @@ pub(super) fn css_hooks(rig: &Rig) -> bool {
             | "dash-formula-dialog"
             | "dash-colours"
             | "dash-a11y"
+            | "dash-share"
     )
 }
 pub(super) fn ambient_keys(rig: &Rig) -> &'static [&'static str] {

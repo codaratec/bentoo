@@ -98,6 +98,9 @@ fn only_the_reviewed_rigs_declare_the_event_loop_profile() {
             ("dash-snapshot-collab", Some(15_000)),
             ("dash-sync-inbound", Some(15_000)),
             ("webext-saveas", Some(15_000)),
+            ("blobs", Some(15_000)),
+            ("return-gate", Some(15_000)),
+            ("dash-share", Some(15_000)),
         ]
     );
 }
