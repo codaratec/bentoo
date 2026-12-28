@@ -97,6 +97,7 @@ fn only_the_reviewed_rigs_declare_the_event_loop_profile() {
             ("dash-xlsx-drawings", Some(15_000)),
             ("dash-snapshot-collab", Some(15_000)),
             ("dash-sync-inbound", Some(15_000)),
+            ("webext-saveas", Some(15_000)),
         ]
     );
 }

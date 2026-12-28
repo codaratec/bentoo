@@ -189,6 +189,8 @@ mod migration45;
 mod migration46;
 #[path = "migration47.rs"]
 mod migration47;
+#[path = "migration48.rs"]
+mod migration48;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -230,6 +232,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration45::MIGRATION45.iter())
         .chain(migration46::MIGRATION46.iter())
         .chain(migration47::MIGRATION47.iter())
+        .chain(migration48::MIGRATION48.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -246,7 +249,7 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "sync-session"
         | "sync-show"
         | "sync-snapshot-collab" => "process.exit(failures ? 1 : 0);",
-        "dash-xlsx-drawings" => "if (failures) process.exitCode = 1",
+        "dash-xlsx-drawings" | "dash-xlsx-style-overlay" => "if (failures) process.exitCode = 1",
         "spaces-mentions" => "process.exit(failed ? 1 : 0)",
         "type-track" | "type-embed" => "if (bad) process.exit(1);",
         "type-store" => "if (failures) process.exit(1);",
@@ -398,6 +401,7 @@ pub(super) fn utf8_buffer(rig: &Rig) -> bool {
             | "sync-keyproof"
             | "sync-snapshot-collab"
             | "dash-snapshot-collab"
+            | "dash-xlsx-style-overlay"
     )
 }
 /// Reviewed rigs whose TypeScript resolve-hook graph also imports inert CSS
@@ -423,6 +427,7 @@ pub(super) fn binary_reads(rig: &Rig) -> &'static [&'static str] {
             "scripts/fixtures/fonts/BentoWeightVar.woff",
             "scripts/fixtures/fonts/BentoWeightVar.woff2",
         ],
+        "dash-xlsx-style-overlay" => &["scripts/fixtures/dash-excel-independent.xlsx"],
         _ => &[],
     }
 }
@@ -471,7 +476,8 @@ pub(super) fn event_loop(rig: &Rig) -> Option<u64> {
         | "sync-spaces-session"
         | "dash-snapshot-collab"
         | "dash-sync-inbound"
-        | "dash-xlsx-drawings" => Some(15_000),
+        | "dash-xlsx-drawings"
+        | "webext-saveas" => Some(15_000),
         "sync-keyproof" | "sync-session" => Some(60_000),
         _ => None,
     }
@@ -662,10 +668,11 @@ pub(super) fn cwd_context(rig: &Rig) -> bool {
             | "slides-agent-decks"
             | "slides-connectors"
             | "slides-schema"
+            | "audience-embed"
     )
 }
 pub(super) fn cwd_required(rig: &Rig) -> bool {
-    cwd_context(rig) && rig.name != "slides-connectors"
+    cwd_context(rig) && !matches!(rig.name, "slides-connectors" | "audience-embed")
 }
 const CSS: &[&str] = &["slides/src/styles.css"];
 pub(super) const RIGS: &[Rig] = &[

@@ -5053,3 +5053,33 @@ legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
 zero unreviewed entry declarations and 21 declared-native entry declarations.
 `node-audit --strict` still exits 1; no release proof was issued. No GitHub
 workflow, release, signing key or publication was touched.
+
+## Reviewed audience-embed, dash-xlsx-style-overlay and webext-saveas rigs — 2026-12-28
+
+Three more complete original rigs join the reviewed Chrome worker registry
+(`migration48`), each over the authenticated read-only snapshot:
+
+- `bentoo test-source-files --test audience-embed`
+  (`scripts/test-audience-embed.ts`, pin
+  `4c55055454acf22ef64f15934ff3fcc5075c08e71a1addf0db6ae53c48dfc0bc`):
+  46/46 original assertions. The reviewed canonical CWD context resolves its
+  repo-relative source read; every read is audited against the snapshot.
+- `bentoo test-source-files --test dash-xlsx-style-overlay`
+  (`scripts/test-dash-xlsx-style-overlay.ts`, pin
+  `eb7344fd7dd6449c35e62a04d65da69a4a73c678191dc3c9ab64afe2e455c41c`):
+  49/49 original assertions. The reviewed binary fixture read admits
+  `scripts/fixtures/dash-excel-independent.xlsx` and the UTF-8/base64url byte
+  bridge supplies `Buffer.from(...).equals(...)`.
+- `bentoo test-source-files --test webext-saveas`
+  (`scripts/test-webext-saveas.ts`, pin
+  `0f4deba7d7dfd5deade530474b69dfef90d8368daae1c636afd526e6dcf8cb32`):
+  58/58 original assertions with the reviewed event-loop profile and two
+  pinned source reads.
+
+Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
+`git diff --check`, the full CLI suite and all three rigs passed.
+`node-audit --json` lists 512 native equivalents with `complete: false`, 831
+legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
+zero unreviewed entry declarations and 21 declared-native entry declarations.
+`node-audit --strict` still exits 1; no release proof was issued. No GitHub
+workflow, release, signing key or publication was touched.

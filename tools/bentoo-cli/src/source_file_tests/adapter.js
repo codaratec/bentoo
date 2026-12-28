@@ -100,6 +100,11 @@ export function fileURLToPath(value) {
 function entry(path) {
   try { if (path instanceof URL) path = fileURLToPath(path); } catch { return deny(); }
   path = string(path);
+  // A reviewed rig with an authenticated canonical CWD context may use
+  // repo-relative paths exactly as Node does with the repo as cwd. The
+  // resulting absolute path is still audited on every read.
+  if (sourceCwd && !path.startsWith('/') && !(windows && /^[A-Za-z]:/.test(path)) && !path.startsWith('\\'))
+    path = join(sourceCwd.root, path);
   const value = table.get(key(path));
   if (!value) return deny();
   return value;
