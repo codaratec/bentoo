@@ -430,6 +430,7 @@ fn validate_audits(
             required: reads,
             allowed: reads,
             missing,
+            missing_directories: &[],
             rules: &[],
             context: None,
             context_required: false,
@@ -441,6 +442,7 @@ struct ReadContract<'a> {
     required: &'a [&'a str],
     allowed: &'a [&'a str],
     missing: &'a [&'a str],
+    missing_directories: &'a [&'a str],
     rules: &'a [directories::Rule],
     context: Option<&'a Value>,
     context_required: bool,
@@ -474,6 +476,7 @@ fn validate_audits_all(
         required,
         allowed,
         missing,
+        missing_directories,
         rules,
         context,
         context_required,
@@ -482,6 +485,7 @@ fn validate_audits_all(
     let empty_contract = required.is_empty()
         && allowed.is_empty()
         && missing.is_empty()
+        && missing_directories.is_empty()
         && rules.is_empty()
         && context.is_none()
         && !*context_required
@@ -602,6 +606,19 @@ fn validate_audits_all(
             }
             continue;
         }
+        if missing_directories.contains(&path) {
+            if event["seq"].as_u64() != Some(at as u64 + 1)
+                || event["op"] != "readdir-missing"
+                || event["missing"] != true
+                || event["sha256"] != Value::Null
+                || event["bytes"] != 0
+                || event.get("capability").is_some()
+            {
+                return Err(invalid("invalid declared-missing directory evidence"));
+            }
+            seen.insert(path);
+            continue;
+        }
         if missing.contains(&path) {
             if !snapshot.is_missing(path)
                 || event["seq"].as_u64() != Some(at as u64 + 1)
@@ -682,9 +699,14 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         .terminal
         .then(script_tests::terminal_registration_token)
         .transpose()?;
+    let guarded = registry::guarded_exit_branches(rig);
     if rig.terminal
         && !migration19_relay::is_relay(rig)
-        && (source.matches("process.exit(").count() != 1
+        && (source.matches("process.exit(").count() != 1 + guarded.map_or(0, |(n, _)| n)
+            || guarded.is_some_and(|(n, markers)| {
+                source.matches("process.exit(0)").count() != n
+                    || !markers.iter().all(|marker| source.contains(marker))
+            })
             || !source
                 .trim_end()
                 .ends_with(registry::final_exit_suffix(rig)))
@@ -726,12 +748,24 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
     }
     let empty_css = css.is_some() || registry::ts_css_loader(rig);
     let fake_idb = registry::fake_idb_helper(rig);
-    let mut capability = Capability::new(snapshot.table_with_binary(
-        &allowed_reads,
-        missing,
-        rules,
-        binary_reads,
-    )?)?;
+    let missing_directories = registry::declared_missing_directories(rig);
+    let mut table = snapshot.table_with_binary(&allowed_reads, missing, rules, binary_reads)?;
+    for name in missing_directories {
+        if snapshot.files.contains_key(*name) || snapshot.directories.contains_key(*name) {
+            return Err(invalid(
+                "declared missing directory is present in the snapshot",
+            ));
+        }
+        let path = host_path(&snapshot.root)
+            .join(name)
+            .to_string_lossy()
+            .into_owned();
+        table
+            .as_object_mut()
+            .ok_or_else(|| invalid("source-file table is not a record"))?
+            .insert(path, json!({"path":name,"missing_directory":true}));
+    }
+    let mut capability = Capability::new(table)?;
     capability.path_resolve = registry::path_resolve(rig);
     capability.versions_unicode = registry::versions_unicode(rig);
     let assertions = migration16_assertions::Contract::capture(rig, source, &capability.key)?;
@@ -785,7 +819,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         )?;
     }
     for (name, exports) in [
-        ("fs", migration14_caps::fs_exports(default_namespace)),
+        ("fs", migration14_caps::fs_exports_for(rig)),
         (
             "path",
             if capability.path_resolve {
@@ -1012,6 +1046,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
                     required: rig.reads,
                     allowed: &allowed_reads,
                     missing,
+                    missing_directories,
                     rules,
                     context: capability.context.as_ref(),
                     context_required: registry::cwd_required(rig),
@@ -1025,7 +1060,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         .map(|e| e.to_string());
     let canonical_stage = stage.path.canonicalize()?;
     Ok(
-        json!({"test":rig.name,"source":source_name,"source_sha256":snapshot.files[&source_name].sha256,"normalized_approval_sha256":rig.pin,"source_adjustment":registry::source_adjustment(rig),"original_assertions":result["results"][0]["checks"],"timezone":"UTC","terminal_success_exit":rig.terminal,"counter_contract":registry::counter_contract(rig),"assertion_profile":assertions.as_ref().map(|c|json!({"id":c.name(),"source_call_sites":c.call_sites})),"assert_module":assert_module,"enumerable_accessor_assertions":registry::assert_accessors(rig),"signature_bytes":signature_bytes.as_ref().map(migration17_bytes::Contract::evidence),"byte_buffer":byte_contract.as_ref().map(migration43_buffer::Contract::evidence),"source_helper_observer":const_helper.as_ref().map(migration18_observer::Contract::evidence),"relay_helper_observer":relay.as_ref().map(migration19_relay::Contract::evidence),"utf8_buffer":utf8_buffer,"inputs":snapshot.files,"directory_inputs":snapshot.directories,"declared_missing_inputs":missing,"transformed_inputs":allowed.iter().map(|(p,h)|(p.strip_prefix(&canonical_stage).unwrap_or(p).to_string_lossy().into_owned(),h)).collect::<BTreeMap<_,_>>(),"result":result,"error":error}),
+        json!({"test":rig.name,"source":source_name,"source_sha256":snapshot.files[&source_name].sha256,"normalized_approval_sha256":rig.pin,"source_adjustment":registry::source_adjustment(rig),"original_assertions":result["results"][0]["checks"],"timezone":"UTC","terminal_success_exit":rig.terminal,"counter_contract":registry::counter_contract(rig),"assertion_profile":assertions.as_ref().map(|c|json!({"id":c.name(),"source_call_sites":c.call_sites})),"assert_module":assert_module,"enumerable_accessor_assertions":registry::assert_accessors(rig),"signature_bytes":signature_bytes.as_ref().map(migration17_bytes::Contract::evidence),"byte_buffer":byte_contract.as_ref().map(migration43_buffer::Contract::evidence),"source_helper_observer":const_helper.as_ref().map(migration18_observer::Contract::evidence),"relay_helper_observer":relay.as_ref().map(migration19_relay::Contract::evidence),"utf8_buffer":utf8_buffer,"inputs":snapshot.files,"directory_inputs":snapshot.directories,"declared_missing_inputs":missing,"declared_missing_directories":missing_directories,"transformed_inputs":allowed.iter().map(|(p,h)|(p.strip_prefix(&canonical_stage).unwrap_or(p).to_string_lossy().into_owned(),h)).collect::<BTreeMap<_,_>>(),"result":result,"error":error}),
     )
 }
 pub fn run(args: &[String], default_root: &Path) -> io::Result<()> {

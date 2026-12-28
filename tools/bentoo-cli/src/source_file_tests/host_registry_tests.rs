@@ -362,6 +362,7 @@ fn genuinely_empty_read_contracts_do_not_require_fake_reads_but_still_reject_mis
         required: &[],
         allowed: &[],
         missing: &[],
+        missing_directories: &[],
         rules: &[],
         context: None,
         context_required: false,

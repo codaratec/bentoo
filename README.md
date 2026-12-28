@@ -329,7 +329,8 @@ dash-session-replace, dash-xlsx-package, dash-xlsx-metadata,
 dash-xlsx-roundtrip, type-rust-math, type-rust-pagination,
 dash-save-revisions, spaces-save-revisions, dash-recovery, dash-surfaces,
 dash-xlsx-edits, statements, dash-spill, type-share, file-handle,
-directory, spaces-copytiers, spaces-invite and link source-file rigs.
+directory, spaces-copytiers, spaces-invite, link, maths-coverage and
+type-compare source-file rigs.
 The bento/type
 inline boot and field wiring are covered by `bentoo test-type-boot-browser`,
 find opening by `bentoo test-type-find-browser`, and literal-text refusal

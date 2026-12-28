@@ -5329,3 +5329,33 @@ legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
 zero unreviewed entry declarations and 21 declared-native entry declarations.
 `node-audit --strict` still exits 1; no release proof was issued. No GitHub
 workflow, release, signing key or publication was touched.
+
+## Reviewed maths-coverage and type-compare rigs — 2026-12-28
+
+Two more complete original rigs join the reviewed Chrome worker registry
+(`migration55`), each over the authenticated read-only snapshot:
+
+- `bentoo test-source-files --test maths-coverage`
+  (`scripts/test-maths-coverage.ts`, pin
+  `8c29f46520441a93c608071d5976f619a505a4e3d43cf392a4eddf37ad160a18`):
+  4/4 original assertions over 8 pinned modules and its reviewed
+  `scripts/fixtures/maths-coverage.json` and `scripts/fixtures/maths-common.json`
+  reads. An exact-pin exit-shape acknowledgement admits the two argv-guarded
+  `--list`/`--update` early exits (never reached in the reviewed run), and the
+  imported `writeFileSync` binding is admitted only as a denying stub.
+- `bentoo test-source-files --test type-compare`
+  (`scripts/test-type-compare.ts`, pin
+  `5ca65e58c6354d3963fc8e0377a886fbe83265130c022f73370414c073b7f322`):
+  31/31 original assertions over 39 pinned modules with the reviewed TypeScript
+  resolve hook. An exact-pin declared-missing-directory acknowledgement lets
+  `readdirSync('type/dist-single')` return the audited ENOENT that the original
+  rig already catches when no built shell exists; no directory contents are
+  fabricated and no write or eval capability is added.
+
+Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
+`git diff --check`, the full CLI suite and both rigs passed.
+`node-audit --json` lists 542 native equivalents with `complete: false`, 831
+legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
+zero unreviewed entry declarations and 21 declared-native entry declarations.
+`node-audit --strict` still exits 1; no release proof was issued. No GitHub
+workflow, release, signing key or publication was touched.

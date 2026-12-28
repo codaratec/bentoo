@@ -17,6 +17,16 @@ pub(super) fn fs_exports(default_namespace: bool) -> &'static str {
         "readFileSync, existsSync, readdirSync"
     }
 }
+/// Exact-pin acknowledgement of an imported `writeFileSync` binding that the
+/// reviewed execution never calls (its `--update` branch requires a CLI flag
+/// the reviewed run never supplies). The bound symbol always denies.
+pub(super) fn fs_exports_for(rig: &super::registry::Rig) -> &'static str {
+    if rig.pin == "8c29f46520441a93c608071d5976f619a505a4e3d43cf392a4eddf37ad160a18" {
+        "readFileSync, existsSync, readdirSync, writeFileSyncDenied as writeFileSync"
+    } else {
+        fs_exports(super::registry::default_fs_namespace(rig))
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;

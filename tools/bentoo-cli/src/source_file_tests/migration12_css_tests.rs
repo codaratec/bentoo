@@ -18,6 +18,7 @@ fn reads() -> ReadContract<'static> {
         required: &[],
         allowed: &[],
         missing: &[],
+        missing_directories: &[],
         rules: &[],
         context: None,
         context_required: false,

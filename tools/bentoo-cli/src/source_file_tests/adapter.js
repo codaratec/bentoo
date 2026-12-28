@@ -174,9 +174,16 @@ export function readdirSync(path, options) {
     } catch {return deny()}
   }
   const value=entry(path);
+  if(value.missing_directory) {
+    auditSink(auditKey, {op:'readdir-missing', path:value.path, missing:true, sha256:null, bytes:0});
+    throw Object.assign(new Error('ENOENT: reviewed missing source-file directory'), {code:'ENOENT'});
+  }
   if(!value.directory) return deny();
   auditSink(auditKey, {op:'readdir', path:value.path, sha256:value.sha256, count:value.entries.length, order_mode:value.order_mode, with_file_types:withTypes});
   return withTypes ? value.entries.map(dirent) : value.entries.map(item=>item.name);
+}
+export function writeFileSyncDenied() {
+  return deny();
 }
 export function originalCwd() {
   if(arguments.length!==0 || !sourceCwd) return deny();

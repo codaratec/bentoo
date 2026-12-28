@@ -203,6 +203,8 @@ mod migration52;
 mod migration53;
 #[path = "migration54.rs"]
 mod migration54;
+#[path = "migration55.rs"]
+mod migration55;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -251,6 +253,19 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration52::MIGRATION52.iter())
         .chain(migration53::MIGRATION53.iter())
         .chain(migration54::MIGRATION54.iter())
+        .chain(migration55::MIGRATION55.iter())
+}
+/// Exact-pin acknowledgement of reviewed early `process.exit(0)` branches that
+/// are guarded by CLI flags the reviewed run never supplies. The final exit
+/// still has to match `final_exit_suffix` exactly.
+pub(super) fn guarded_exit_branches(rig: &Rig) -> Option<(usize, &'static [&'static str])> {
+    (rig.pin == "8c29f46520441a93c608071d5976f619a505a4e3d43cf392a4eddf37ad160a18").then_some((
+        2,
+        &[
+            "if (process.argv.includes('--list')) {",
+            "if (process.argv.includes('--update')) {",
+        ],
+    ))
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -266,7 +281,8 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "sync-keyproof"
         | "sync-session"
         | "sync-show"
-        | "sync-snapshot-collab" => "process.exit(failures ? 1 : 0);",
+        | "sync-snapshot-collab"
+        | "type-compare" => "process.exit(failures ? 1 : 0);",
         "dash-xlsx-drawings"
         | "dash-xlsx-style-overlay"
         | "dash-excel-functions"
@@ -629,6 +645,7 @@ pub(super) fn ts_hooks(rig: &Rig) -> bool {
             | "type-rust-pagination"
             | "spaces-save-revisions"
             | "type-share"
+            | "type-compare"
     )
 }
 pub(super) fn css_hooks(rig: &Rig) -> bool {
@@ -685,6 +702,16 @@ pub(super) fn observed_helper(rig: &Rig) -> Option<crate::script_tests::Observed
             Some(crate::script_tests::ObservedHelper::Ok)
         }
         _ => None,
+    }
+}
+/// Exact-pin directories absent from the authenticated tracked-file snapshot
+/// that the original rig probes with `readdirSync` inside a try/catch. The
+/// adapter emits an audited ENOENT marker rather than a general directory call.
+pub(super) fn declared_missing_directories(rig: &Rig) -> &'static [&'static str] {
+    if rig.pin == "5ca65e58c6354d3963fc8e0377a886fbe83265130c022f73370414c073b7f322" {
+        &["type/dist-single"]
+    } else {
+        &[]
     }
 }
 pub(super) fn declared_missing(rig: &Rig) -> &'static [&'static str] {

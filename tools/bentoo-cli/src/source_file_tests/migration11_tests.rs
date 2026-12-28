@@ -140,6 +140,7 @@ fn observed_helper_audits_are_explicit_complete_and_final() {
         required: &[],
         allowed: &[],
         missing: &[],
+        missing_directories: &[],
         rules: &[],
         context: None,
         context_required: false,
