@@ -5378,3 +5378,30 @@ legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
 zero unreviewed entry declarations and 21 declared-native entry declarations.
 `node-audit --strict` still exits 1; no release proof was issued. No GitHub
 workflow, release, signing key or publication was touched.
+
+## Reviewed packs rig — 2026-12-29
+
+`bentoo test-source-files --test packs`
+(`scripts/test-packs.ts`, pin
+`a7dbc89ec842ccd5b4e5fa2af6e13763196068d699123157d647a311f59abfff`) runs
+25/25 original assertions over 9 pinned modules. Three exact-pin capability
+admissions keep every substitution bounded to this entry:
+
+- `node:crypto` resolves to a one-line bridge exporting the browser's own
+  `crypto` as `webcrypto`, captured before the rig swaps its trust root. No
+  Node crypto algorithm or key operation is emulated; ECDSA verification,
+  hashing and every decision in `slides/src/packs.ts` are the shipped code.
+- The closed Buffer capability gains a `packs-base64-buffer` profile plus a
+  strictly checked `ArrayBuffer` single-argument copy (`Buffer.from(await
+  subtle.sign(...))`); `SharedArrayBuffer` is rejected and every copied byte,
+  base64 output and identity is independently re-checked by Rust.
+- The reviewed Node event-loop profile makes `fetch`, `location` and `self`
+  replaceable as the rig requires, with network and workers still refused; an
+  exact-pin `self.origin = 'null'` bootstrap reproduces Node's absent `self`
+  fail-safe for `sharedStorageOrigin()` until the rig installs its own origins.
+
+`node-audit --json` lists 544 native equivalents with `complete: false`, 831
+legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
+zero unreviewed entry declarations and 21 declared-native entry declarations.
+`node-audit --strict` still exits 1; no release proof was issued. No GitHub
+workflow, release, signing key or publication was touched.

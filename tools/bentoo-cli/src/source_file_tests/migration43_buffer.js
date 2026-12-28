@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: MIT
-// Closed base64 Buffer bridge for two whole-source-pinned byte rigs.
-// Buffer.from(bytes) copies into a Uint8Array carrying a reviewed toString;
-// toString; Buffer.from(text,'base64') decodes canonical padded standard
-// base64. This is not the general Node Buffer API, the UTF-8 capability, or
-// the signature-byte profile; every input and output is audited and
-// independently re-checked by Rust.
+// Closed base64 Buffer bridge for whole-source-pinned byte rigs.
+// Buffer.from(bytes|arrayBuffer) copies into a Uint8Array carrying a reviewed
+// toString; Buffer.from(text,'base64'|'base64url'|'hex') decodes canonical
+// base64, unpadded URL-safe base64 or hex. This is not the general Node Buffer
+// API, the UTF-8 capability, or the signature-byte profile; every input and
+// output is audited and independently re-checked by Rust.
 (()=>{
   const audit=__bentooSourceFileAudit,key=__AUDIT_KEY__,limit=__LIMIT__;
   const refuse=__bentooUnsupportedAssert,apply=Reflect.apply;
   const byteLength=Object.getOwnPropertyDescriptor(ArrayBuffer.prototype,'byteLength').get;
+  const arrayTag=Object.getOwnPropertyDescriptor(ArrayBuffer.prototype,Symbol.toStringTag).value;
+  const objectTag=Object.prototype.toString;
   const Bytes=Uint8Array,copy=Bytes.prototype.set;
   const typedPrototype=Object.getPrototypeOf(Bytes.prototype);
   const viewTag=Object.getOwnPropertyDescriptor(typedPrototype,Symbol.toStringTag).get;
@@ -101,16 +103,20 @@
       if(!bytes||bytes.length>limit)return deny();
       source='hex-text';input=value.toLowerCase();
     }else if(arguments.length===1){
-      let length,offset,backing;
+      let length,offset=0,backing;
       try{
-        if(apply(viewTag,value,[])!=='Uint8Array')return deny();
-        length=apply(viewLength,value,[]);offset=apply(viewOffset,value,[]);backing=apply(viewBuffer,value,[]);
-        apply(byteLength,backing,[]); // SharedArrayBuffer backing is outside this profile.
+        if(arrayTag==='ArrayBuffer'&&apply(objectTag,value,[])==='[object ArrayBuffer]'){
+          length=apply(byteLength,value,[]);backing=value;source='arraybuffer';
+        }else if(apply(objectTag,value,[])==='[object Uint8Array]'&&apply(viewTag,value,[])==='Uint8Array'){
+          length=apply(viewLength,value,[]);offset=apply(viewOffset,value,[]);backing=apply(viewBuffer,value,[]);
+          apply(byteLength,backing,[]); // SharedArrayBuffer backing is outside this profile.
+          source='bytes';
+        }else return deny();
       }catch{return deny();}
       if(length>limit)return deny();
       bytes=new Bytes(length);
       apply(copy,bytes,[new Bytes(backing,offset,length)]);
-      source='bytes';input=hex(bytes);
+      input=hex(bytes);
     }else return deny();
     const id=++identity;
     const toString=function(encoding){

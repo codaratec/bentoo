@@ -372,4 +372,50 @@ pub(super) const MIGRATION55: &[Rig] = &[
             ),
         ],
     },
+    Rig {
+        name: "packs",
+        extension: "ts",
+        pin: "a7dbc89ec842ccd5b4e5fa2af6e13763196068d699123157d647a311f59abfff",
+        terminal: false,
+        minimum: 25,
+        reads: &[],
+        modules: &[
+            (
+                "kernel/src/app.ts",
+                "6f6afb2172a963200d9eaa7bbf7f81e0d56245f3730f9ea9134d557a6ebdb75d",
+            ),
+            (
+                "kernel/src/brand.ts",
+                "d42745b86a08c07ef8848945f504d62884b3d8a1d6a166902e57528f2a8f0d86",
+            ),
+            (
+                "kernel/src/i18n.ts",
+                "f0aeb00813a48d11036de43b03ace84efd4e705ccd3529dd25b123d75c636423",
+            ),
+            (
+                "kernel/src/net.ts",
+                "7bd2d3121623730f4d2d2284757f365db637219df1d61a41b8fb53e09bb0b22a",
+            ),
+            (
+                "kernel/src/save.ts",
+                "e091df8c5df49ad7ecfd1029a7f39a33ae4f41079f9c8720b060f92feb2659ba",
+            ),
+            (
+                "kernel/src/storage.ts",
+                "a9032f01240ee24ca2ba968d8373def1dfe30978cd76e5f57c1f0f7de50a0a77",
+            ),
+            (
+                "kernel/src/update.ts",
+                "07807a7d15fc0cedf67c87fcbe22ec1260cbef01a7b1c27c557f1aa50a7fb48b",
+            ),
+            (
+                "slides/src/i18n/packed.ts",
+                "25cd01cac2f6a1ea4c898b659eaff3859f8bbc1ea7366b8ca5e220aeddce1f80",
+            ),
+            (
+                "slides/src/packs.ts",
+                "e9f26fd61accb16e342d2fdac9b6aeb4cc7938a3182cb041d15cc1cfccd7641d",
+            ),
+        ],
+    },
 ];

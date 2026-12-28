@@ -165,6 +165,20 @@ impl Profile {
                 to_hex: 1,
                 equals: 0,
             },
+            "packs" => Self {
+                name: "packs-base64-buffer",
+                entry_pin: "a7dbc89ec842ccd5b4e5fa2af6e13763196068d699123157d647a311f59abfff",
+                terminal: false,
+                from_single: 1,
+                from_base64: 0,
+                from_base64url: 0,
+                from_hex: 0,
+                to_plain: 0,
+                to_base64: 1,
+                to_base64url: 0,
+                to_hex: 0,
+                equals: 0,
+            },
             "type-canon" => Self {
                 name: "type-canon-base64url-buffer",
                 entry_pin: "ff28ee0465e8e81857e056065d388111cc132416a9be01b63edb4eef6cf4c78a",
@@ -370,6 +384,7 @@ fn entry_of(profile: &Profile) -> &'static str {
         "dash-xlsx-roundtrip-base64-buffer" => "scripts/test-dash-xlsx-roundtrip.ts",
         "dash-xlsx-edits-base64-buffer" => "scripts/test-dash-xlsx-edits.ts",
         "link-hex-buffer" => "scripts/test-link.ts",
+        "packs-base64-buffer" => "scripts/test-packs.ts",
         "type-canon-base64url-buffer" => "scripts/test-type-canon.ts",
         _ => unreachable!(),
     }
@@ -412,7 +427,7 @@ impl Contract {
         Ok(Self { profile, bootstrap })
     }
     pub(super) fn evidence(&self) -> Value {
-        json!({"id":self.profile.name,"from_single":self.profile.from_single,"from_base64":self.profile.from_base64,"from_base64url":self.profile.from_base64url,"from_hex":self.profile.from_hex,"to_plain":self.profile.to_plain,"to_base64":self.profile.to_base64,"to_base64url":self.profile.to_base64url,"to_hex":self.profile.to_hex,"equals":self.profile.equals,"storage":"copied","encodings":["utf8","base64","base64url","hex"],"max_input_bytes":LIMIT,"audit":"base64/base64url/hex inputs, copied byte inputs, every toString output and every equals operand/result are independently checked by Rust against canonical alphabets and lowercase hex; existing total audit transport limits also apply"})
+        json!({"id":self.profile.name,"from_single":self.profile.from_single,"from_base64":self.profile.from_base64,"from_base64url":self.profile.from_base64url,"from_hex":self.profile.from_hex,"to_plain":self.profile.to_plain,"to_base64":self.profile.to_base64,"to_base64url":self.profile.to_base64url,"to_hex":self.profile.to_hex,"equals":self.profile.equals,"storage":"copied","encodings":["utf8","base64","base64url","hex"],"max_input_bytes":LIMIT,"audit":"base64/base64url/hex inputs, copied Uint8Array/ArrayBuffer byte inputs, every toString output and every equals operand/result are independently checked by Rust against canonical alphabets and lowercase hex; existing total audit transport limits also apply"})
     }
     pub(super) fn validate(&self, result: &Value) -> io::Result<Value> {
         let events = result["fileAudits"]
@@ -443,7 +458,7 @@ impl Contract {
                     let bytes = validate_from(event, id)?;
                     created.insert(id, bytes);
                     match event["source"].as_str() {
-                        Some("bytes") => from_single += 1,
+                        Some("bytes" | "arraybuffer") => from_single += 1,
                         Some("base64-text") => from_base64 += 1,
                         Some("base64url-text") => from_base64url += 1,
                         Some("hex-text") => from_hex += 1,
@@ -545,7 +560,7 @@ fn validate_from(event: &Value, id: u64) -> io::Result<String> {
         return Err(invalid("buffer output hex/length mismatch"));
     }
     match event["source"].as_str() {
-        Some("bytes") => {
+        Some("bytes" | "arraybuffer") => {
             let input = hex_bytes(
                 event["input"]
                     .as_str()

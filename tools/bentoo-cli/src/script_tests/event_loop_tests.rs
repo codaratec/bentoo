@@ -116,6 +116,7 @@ fn only_the_reviewed_rigs_declare_the_event_loop_profile() {
             ("file-handle", Some(15_000)),
             ("spaces-copytiers", Some(15_000)),
             ("spaces-invite", Some(15_000)),
+            ("packs", Some(15_000)),
         ]
     );
 }

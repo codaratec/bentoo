@@ -281,6 +281,7 @@ fn bundle_configured(
             ts: None,
             assert_default: false,
             buffer_module: false,
+            webcrypto: false,
             empty_css: false,
         },
     )
@@ -292,6 +293,7 @@ struct BundleHooks<'a> {
     ts: Option<&'a ts_hooks::Contract>,
     assert_default: bool,
     buffer_module: bool,
+    webcrypto: bool,
     empty_css: bool,
 }
 fn bundle_with_hooks(
@@ -307,6 +309,7 @@ fn bundle_with_hooks(
         ts,
         assert_default,
         buffer_module,
+        webcrypto,
         empty_css,
     } = hooks;
     let output = stage.join("bundle.js");
@@ -334,6 +337,12 @@ fn bundle_with_hooks(
         command.arg(format!(
             "--alias:node:buffer={}",
             stage.join("capabilities/buffer.mjs").display()
+        ));
+    }
+    if webcrypto {
+        command.arg(format!(
+            "--alias:node:crypto={}",
+            stage.join("capabilities/crypto.mjs").display()
         ));
     }
     if css.is_some() || empty_css {
@@ -768,6 +777,11 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
     let mut capability = Capability::new(table)?;
     capability.path_resolve = registry::path_resolve(rig);
     capability.versions_unicode = registry::versions_unicode(rig);
+    if registry::node_self_origin(rig) {
+        capability.bootstrap.push_str(
+            "Object.defineProperty(globalThis,'self',{value:{origin:'null'},writable:true,configurable:true});\n",
+        );
+    }
     let assertions = migration16_assertions::Contract::capture(rig, source, &capability.key)?;
     let signature_bytes = migration17_bytes::Contract::capture(rig, snapshot, &capability.key)?;
     let byte_contract = migration43_buffer::Contract::capture(rig, snapshot, &capability.key)?;
@@ -900,6 +914,14 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             &mut allowed,
         )?;
     }
+    if registry::webcrypto(rig) {
+        write(
+            &stage.path,
+            "capabilities/crypto.mjs",
+            "const native = globalThis.crypto;\nif (!native || !native.subtle) throw new Error('browser WebCrypto unavailable');\nexport const webcrypto = native;\n",
+            &mut allowed,
+        )?;
+    }
     for (name, pin) in rig.modules {
         let content = snapshot.text(name)?;
         approval(content, pin)?;
@@ -996,6 +1018,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             ts: ts.as_ref(),
             assert_default: assert_module,
             buffer_module: byte_buffer,
+            webcrypto: registry::webcrypto(rig),
             empty_css,
         },
     )?;

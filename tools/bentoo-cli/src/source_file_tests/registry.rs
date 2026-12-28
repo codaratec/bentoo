@@ -525,6 +525,7 @@ pub(super) fn byte_buffer(rig: &Rig) -> bool {
             | "dash-xlsx-edits"
             | "link"
             | "type-canon"
+            | "packs"
     )
 }
 /// Reviewed default-import assertion bridge. These five complete original mail
@@ -612,7 +613,8 @@ pub(super) fn event_loop(rig: &Rig) -> Option<u64> {
         | "dash-xlsx-edits"
         | "file-handle"
         | "spaces-copytiers"
-        | "spaces-invite" => Some(15_000),
+        | "spaces-invite"
+        | "packs" => Some(15_000),
         "sync-keyproof" | "sync-session" => Some(60_000),
         _ => None,
     }
@@ -708,6 +710,18 @@ pub(super) fn observed_helper(rig: &Rig) -> Option<crate::script_tests::Observed
 /// Exact-pin directories absent from the authenticated tracked-file snapshot
 /// that the original rig probes with `readdirSync` inside a try/catch. The
 /// adapter emits an audited ENOENT marker rather than a general directory call.
+/// Exact-pin `node:crypto` bridge: this rig imports only `webcrypto`, which is
+/// the browser's own WebCrypto object captured before the rig's trust-root
+/// override. No Node crypto algorithm or key operation is emulated.
+pub(super) fn webcrypto(rig: &Rig) -> bool {
+    rig.pin == "a7dbc89ec842ccd5b4e5fa2af6e13763196068d699123157d647a311f59abfff"
+}
+/// Exact-pin Node global shape: Node has no `self`, so `sharedStorageOrigin`
+/// sees an opaque `'null'` origin and ignores boot-read channel overrides by
+/// default. The rig later replaces `self` with a configurable real origin.
+pub(super) fn node_self_origin(rig: &Rig) -> bool {
+    rig.pin == "a7dbc89ec842ccd5b4e5fa2af6e13763196068d699123157d647a311f59abfff"
+}
 pub(super) fn declared_missing_directories(rig: &Rig) -> &'static [&'static str] {
     if rig.pin == "5ca65e58c6354d3963fc8e0377a886fbe83265130c022f73370414c073b7f322" {
         &["type/dist-single"]
