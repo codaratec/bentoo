@@ -4803,3 +4803,39 @@ legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
 zero unreviewed entry declarations and 21 declared-native entry declarations.
 `node-audit --strict` still exits 1; no release proof was issued. No GitHub
 workflow, release, signing key or publication was touched.
+
+## Reviewed seal-gate, suite-preview and media-autoplay rigs — 2026-12-28
+
+- `bentoo test-seal-gate [--json]`
+  (`scripts/test-seal-gate.mjs`, pin
+  `7cb5307bb49348b086a423b81be66f1a8ca65057ae5f98209b0db2b720818310`;
+  pinned oracle `slides/package.json` plus the native `shell-gate` authority
+  pins): calls the native gate over the built release shell and a synthetic
+  sealtest shell whose deflated `bento/deflate-b64` payload carries the test-key
+  hook, proving the hook is detected inside a payload and absent from raw HTML.
+  5/5 checks passed.
+- `bentoo test-suite-preview [--json]`
+  (`scripts/test-suite-preview.mjs`, pin
+  `dc530a348f7bdfdc24a7b30a0019b060935e8016ad621fc094f4934749eb8a64`;
+  pinned oracle `scripts/preview-suite.mjs`, `home/local-preview/apps.mjs`,
+  `home/local-preview/catalogs.mjs`, `scripts/lib/app-artifacts.mjs` and
+  `home/local-preview/index.html`): SWC AST metadata reader plus a Rust
+  loopback HTTP server and client reproducing the pinned route table, catalog
+  completeness, eight app shells and 404/405/HEAD boundaries. 16/16 checks
+  passed.
+- `bentoo test-media-autoplay [--json]`
+  (`scripts/test-media-autoplay.ts`, pin
+  `9668bf1eb210b9320479f08ff22d3dec290870e5f87f3ad0d7d3d8c66a3d80a7`;
+  pinned 31-file transitive `render.ts`/`model.ts` module graph hash
+  `5a9be7a446c5ac46803c8eb59cb394ee7912187aa272253a4558c160a999f07c`):
+  Rust TS erasure and relative-import rewriting into loopback ESM routes,
+  executed in real Chrome over CDP to assert `hasAttribute('data-autoplay')`
+  on rendered audio and video nodes. 7/7 checks passed.
+
+Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
+`git diff --check`, the full CLI suite and all three rigs (5/5, 16/16 and 7/7)
+passed. `node-audit --json` lists 487 native equivalents with `complete: false`,
+831 legacy command lines, 107 JavaScript/unreviewed actions, 614 historical
+rigs, zero unreviewed entry declarations and 21 declared-native entry
+declarations. `node-audit --strict` still exits 1; no release proof was issued.
+No GitHub workflow, release, signing key or publication was touched.

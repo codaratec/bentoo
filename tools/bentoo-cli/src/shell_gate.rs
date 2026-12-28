@@ -587,10 +587,9 @@ impl GateReport {
         format!("conformance gate: old-updater splice contract OK (incl. pack- and preview-carrying shells); no test-seal hook{}",if self.compressed{"; runtime ships compressed only"}else{""})
     }
 }
-pub fn check_html(shell: &str, save_source: Option<&str>) -> Result<GateReport, GateError> {
-    if shell.len() > MAX_SHELL {
-        return Err(fail("shell exceeds inspection budget"));
-    }
+/// The standalone `checkNoTestSeal` control: the hook must be absent from the
+/// raw HTML AND from every inflated payload, not just from a plain text scan.
+pub fn check_no_test_seal(shell: &str) -> Result<(), GateError> {
     const SEAL: &str = "__bentoTestSeal";
     if shell.contains(SEAL) {
         return Err(fail(format!("the shell carries the sealed-test key handoff ({SEAL}): a build:sealtest shell, never a release")));
@@ -600,6 +599,13 @@ pub fn check_html(shell: &str, save_source: Option<&str>) -> Result<GateReport, 
             return Err(fail(format!("payload #{id} carries the sealed-test key handoff ({SEAL}): a build:sealtest shell, never a release (shell)")));
         }
     }
+    Ok(())
+}
+pub fn check_html(shell: &str, save_source: Option<&str>) -> Result<GateReport, GateError> {
+    if shell.len() > MAX_SHELL {
+        return Err(fail("shell exceeds inspection budget"));
+    }
+    check_no_test_seal(shell)?;
     splice(shell, "shell")?;
     check_data(shell, "shell")?;
     check_packs(shell)?;

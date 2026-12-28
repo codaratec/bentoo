@@ -69,6 +69,7 @@ mod mail_rust_mime;
 mod mail_rust_search;
 mod mail_sanitize;
 mod maths_coverage;
+mod media_autoplay;
 mod model_keys;
 pub mod native_file_ops;
 mod native_gates;
@@ -92,6 +93,7 @@ mod rust_runtime;
 mod rust_suite;
 mod savequeue_browser;
 mod script_tests;
+mod seal_gate;
 mod serve;
 mod shell_gate;
 mod signin_serve;
@@ -194,6 +196,7 @@ mod spaces_rust_query;
 mod spaces_size;
 mod static_serve;
 mod store_backstop;
+mod suite_preview;
 mod svgsafe_policy;
 mod sweep_bisect_plan;
 mod sweep_lock_status;
@@ -522,6 +525,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-type-i18n [--json]\n",
             "bentoo test-check-ios-release-history [--json]\n",
             "bentoo test-form-i18n [--json]\n",
+            "bentoo test-seal-gate [--json]\n",
+            "bentoo test-suite-preview [--json]\n",
+            "bentoo test-media-autoplay [--json]\n",
             "bentoo test-slides-hover-steady-browser [--json]\n",
             "bentoo test-slides-paste-spaces-browser [--json]\n",
             "bentoo test-slides-press-handoff-browser [--json]\n",
@@ -1008,6 +1014,15 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if home_android_probe::handles(&args[0]) {
         return home_android_probe::run(&args, &default_root()?);
+    }
+    if seal_gate::handles(&args[0]) {
+        return seal_gate::run(&args, &default_root()?);
+    }
+    if suite_preview::handles(&args[0]) {
+        return suite_preview::run(&args, &default_root()?);
+    }
+    if media_autoplay::handles(&args[0]) {
+        return media_autoplay::run(&args, &default_root()?);
     }
     if dash_dates::handles(&args[0]) {
         return dash_dates::run(&args, &default_root()?);

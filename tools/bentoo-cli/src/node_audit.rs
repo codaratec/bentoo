@@ -279,6 +279,9 @@ fn operational_tools(mut report: Value) -> Value {
         json!("test-check-ios-release-history"),
         json!("test-form-i18n"),
         json!("test-home-android-probe-excluded"),
+        json!("test-seal-gate"),
+        json!("test-suite-preview"),
+        json!("test-media-autoplay"),
     ]);
     report["native_tooling_boundaries"]["directory-lever"] = json!({
         "original":"server/directory/lever.mjs",
@@ -1701,6 +1704,36 @@ fn operational_tools(mut report: Value) -> Value {
         "execution_status":"not executed by the static inventory",
         "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
+    report["native_tooling_boundaries"]["test-seal-gate"] = json!({
+        "original":"scripts/test-seal-gate.mjs",
+        "original_engine":"Node rig reads the release and sealtest shells and calls shell-gate's gateShell/checkNoTestSeal",
+        "production_engine":"Rust native shell-gate over the built release shell and a synthetic deflated-b64 sealtest payload carrying the hook",
+        "source_pin":"7cb5307bb49348b086a423b81be66f1a8ca65057ae5f98209b0db2b720818310",
+        "oracle_pins":{"slides/package.json":"7ff593ac3b68c1cce749e7eec24222d286db50e1abe9bc7d064064bddc427eee","scripts/shell-gate.mjs":"50a48ef7af4f8acd00d82e113c0b80df38b60a47f3967df926aab4e31225ceee"},
+        "scope":"deflated-payload hook detection, raw-HTML negative control, checkNoTestSeal on the release shell and full gate pass only; no release key or publication is touched",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-suite-preview"] = json!({
+        "original":"scripts/test-suite-preview.mjs",
+        "original_engine":"Node spawns preview-suite.mjs and fetches its eight app routes and read-only boundaries",
+        "production_engine":"Rust SWC AST metadata reader and bounded loopback HTTP server/client with the pinned route table",
+        "source_pin":"dc530a348f7bdfdc24a7b30a0019b060935e8016ad621fc094f4934749eb8a64",
+        "oracle_pins":{"scripts/preview-suite.mjs":"b67c7545855f96093fbf5c3623d7e42e0ee280612bd43e76175a9cd3e04eeb64","home/local-preview/apps.mjs":"579369b8f33f25af5e1383e89f3f49a266e0db27787a9e5c8234c319495bc162","home/local-preview/catalogs.mjs":"4288c42d842ab24edd69cbc23010dcfa89369dcb6a1bbe0e865e69ddb79551dc"},
+        "scope":"eight built app shells, complete catalogs, English default, 404/405/HEAD route boundaries; loopback only",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-media-autoplay"] = json!({
+        "original":"scripts/test-media-autoplay.ts",
+        "original_engine":"Node bundles render.ts/model.ts with esbuild and asks headless Chrome --dump-dom for data-autoplay presence",
+        "production_engine":"Rust erase + transitive ESM loopback route graph executed in real Chrome over CDP, asserting hasAttribute on rendered audio/video nodes",
+        "source_pin":"9668bf1eb210b9320479f08ff22d3dec290870e5f87f3ad0d7d3d8c66a3d80a7",
+        "oracle_pins":{"media-autoplay module graph":"5a9be7a446c5ac46803c8eb59cb394ee7912187aa272253a4558c160a999f07c"},
+        "scope":"audio/video autoplay off carries no data-autoplay attribute, autoplay on carries data-autoplay=\"1\", and no egress outside the lab origin",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
     let areas = report["remaining_areas"].as_array_mut().unwrap();
     *areas.last_mut().unwrap() = json!("remaining host/server development, other Worker profiles and options, directory drill, complete guestbook daemon regression and publication orchestration");
     report
@@ -1883,6 +1916,9 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.push("scripts/test-check-ios-release-history.mjs".into());
     native.push("scripts/test-form-i18n.ts".into());
     native.push("scripts/test-home-android-probe-excluded.mjs".into());
+    native.push("scripts/test-seal-gate.mjs".into());
+    native.push("scripts/test-suite-preview.mjs".into());
+    native.push("scripts/test-media-autoplay.ts".into());
     let entrypoints = entrypoints::inventory(root)?;
     Ok(operational_tools(
         json!({"format":1,"goal":"no Node in build, test, CI or release workflows","complete":false,"ci_scan_clear":remaining==0&&actions.is_empty(),"scope":"static CI inventory, not a transitive execution proof; full historical runner and release orchestration are still pending","workflow_files":paths.len(),"legacy_command_lines":remaining,"javascript_or_unreviewed_actions":actions.len(),"registered_legacy_test_rigs":rigs.len(),"native_equivalent_count":native.len(),"native_equivalents_available":native,"entrypoints":entrypoints,"native_tooling":["dev","rust-gates","display-table","rust-tests","site-prepare","model-keys","home-web-release-plan","deck-check","signin-serve","home-hosting-check","id-hosting-check","affected-plan","native-check","native-sweep","schema","site-assets","site-host","serve-dir","site-inventory","site-verify","webext-id","sign-signin-served","history-backfill","home-web-build","home-web-serve","sign-home-status","sign-home-web-served","webext-pack","id-pages","qr-page","guestbook-build","deck-assets-build","test-source-files","build-checked","shell-gate","directory-devvars","guestbook-archive-pull"],"native_tooling_boundaries":{"display-table":{"originals":["scripts/gen-display-table.ts","home/desktop/agent/gen-display-table.mjs"],"unicode":"17.0","default_mode":"read-only check","production_engine":"Rust with pinned complete official Unicode data","original_browser_oracle":"requires actual native category agreement for every Unicode code point"},"rust-tests":{"admitted_scope":"exact individual CLI-package Cargo test command contracts","workspace_test_credit":false,"doctest_credit":false,"composite_step_credit":false,"release_eligible":false},"rust-gates":rust_gate_scope(),"directory-devvars":directory_devvars_scope(),"guestbook-archive-pull":guestbook_archive_scope()},"commands":commands,"actions":actions,"legacy_test_rigs":rigs,"remaining_areas":["unported historical regression steps and strict/environment variants, nested-mutant lease propagation and complete sweep/release orchestration","other unadmitted Cargo, workspace, doctest and compound-step variants","complete site publication orchestration","remaining host/server and Worker development, directory operations beyond local devvars, guestbook daemon and other operational workflows"]}),
@@ -1984,7 +2020,7 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 147;
+            + 150;
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(
             report["native_equivalents_available"]
@@ -2145,8 +2181,8 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 147;
-        assert_eq!(expected, 484);
+            + 150;
+        assert_eq!(expected, 487);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));
