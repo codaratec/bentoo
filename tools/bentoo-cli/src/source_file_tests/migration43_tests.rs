@@ -4,10 +4,7 @@ use std::{collections::BTreeSet, fmt::Write as _};
 
 /// The two source-file rigs admitted in migration 43, with the assertion
 /// count each printed under its original Node runtime (TZ=UTC).
-const ADMITTED: [(&str, usize); 2] = [
-    ("convert/media", 58),
-    ("slides-font-weight", 12),
-];
+const ADMITTED: [(&str, usize); 2] = [("convert/media", 58), ("slides-font-weight", 12)];
 
 const EXPECTED_AMBIENT: &[&[&str]] = &[&[], &[]];
 
@@ -41,7 +38,7 @@ fn previous_two_hundred_eleven_approval_tuples_order_and_measured_assertions_rem
 #[test]
 fn two_rigs_keep_complete_original_graphs_and_their_reviewed_profiles() {
     let names = all().map(|rig| rig.name).collect::<Vec<_>>();
-    assert_eq!(names.len(), 223);
+    assert_eq!(names.len(), 228);
     assert_eq!(names.len(), names.iter().collect::<BTreeSet<_>>().len());
     assert_eq!(
         migration43::MIGRATION43
@@ -94,8 +91,16 @@ fn two_rigs_keep_complete_original_graphs_and_their_reviewed_profiles() {
         }
     }
     for rig in all().take(211) {
-        assert!(!byte_buffer(rig), "Buffer bridge is new in migration 43: {}", rig.name);
-        assert!(!binary_fs(rig), "binary reads are new in migration 43: {}", rig.name);
+        assert!(
+            !byte_buffer(rig),
+            "Buffer bridge is new in migration 43: {}",
+            rig.name
+        );
+        assert!(
+            !binary_fs(rig),
+            "binary reads are new in migration 43: {}",
+            rig.name
+        );
     }
 }
 

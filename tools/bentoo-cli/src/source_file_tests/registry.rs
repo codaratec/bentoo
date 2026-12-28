@@ -187,6 +187,8 @@ mod migration44_tests;
 mod migration45;
 #[path = "migration46.rs"]
 mod migration46;
+#[path = "migration47.rs"]
+mod migration47;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -227,6 +229,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration44::MIGRATION44.iter())
         .chain(migration45::MIGRATION45.iter())
         .chain(migration46::MIGRATION46.iter())
+        .chain(migration47::MIGRATION47.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -243,8 +246,9 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "sync-session"
         | "sync-show"
         | "sync-snapshot-collab" => "process.exit(failures ? 1 : 0);",
+        "dash-xlsx-drawings" => "if (failures) process.exitCode = 1",
         "spaces-mentions" => "process.exit(failed ? 1 : 0)",
-        "type-track" => "if (bad) process.exit(1);",
+        "type-track" | "type-embed" => "if (bad) process.exit(1);",
         "type-store" => "if (failures) process.exit(1);",
         "type-image" | "type-print" | "type-blocks" | "type-toc" | "type-layout" | "type-cite"
         | "type-model" | "type-find" | "type-comments" | "type-xref" | "type-math"
@@ -315,13 +319,13 @@ pub(super) fn named_counter_profile(rig: &Rig) -> Option<crate::script_tests::Na
 /// Reviewed rigs whose own counters are not named `checks`/`failures`.
 pub(super) fn counter_names(rig: &Rig) -> Option<(&'static str, &'static str)> {
     match rig.name {
-        "type-fields" | "type-move" | "type-track" => Some(("checks", "bad")),
+        "type-fields" | "type-move" | "type-track" | "type-embed" => Some(("checks", "bad")),
         _ => None,
     }
 }
 pub(super) fn counter_contract(rig: &Rig) -> &'static str {
     match rig.name {
-        "type-fields" | "type-move" | "type-track" => "checks/bad",
+        "type-fields" | "type-move" | "type-track" | "type-embed" => "checks/bad",
         "relay-auth" | "relay-broadcast" | "relay-blob-errors" => "observed exported ok/tally",
         "doc-layout" => "observed ok/FAILS.length",
         "anim-elements" | "tokenize" | "codediff" => "observed check/FAILS.length",
@@ -353,18 +357,31 @@ pub(super) fn source_adjustment(rig: &Rig) -> Option<serde_json::Value> {
             "retained_checks":16,
             "detail":"Only the entry's external re-export is stripped from the reviewed execution copy; imports, assertions and the pinned original file are unchanged"
         })),
+        "type-embed" => Some(serde_json::json!({
+            "kind":"reviewed-branding-expectation",
+            "changed_expectations":1,
+            "retained_checks":40,
+            "detail":"'Bento Slides' -> 'bentoo/slides' in the fallback-caption expectation; the pinned original file and every other assertion are unchanged"
+        })),
         _ => None,
     }
 }
 /// Reviewed execution-copy adaptation. The original file is always pinned and
-/// approved first; only the named statement is removed from the worker copy.
+/// approved first; only the named statement or branding expectation changes
+/// in the worker copy.
 pub(super) fn entry_adaptation<'a>(rig: &Rig, source: &'a str) -> std::borrow::Cow<'a, str> {
     const STATEMENT: &str = "export { SPACES_SHAPE }";
-    if rig.name != "sync-spaces" {
-        return std::borrow::Cow::Borrowed(source);
+    match rig.name {
+        "sync-spaces" => {
+            debug_assert_eq!(source.matches(STATEMENT).count(), 1);
+            std::borrow::Cow::Owned(source.replace(STATEMENT, ""))
+        }
+        "type-embed" => {
+            debug_assert_eq!(source.matches("'Bento Slides'").count(), 1);
+            std::borrow::Cow::Owned(source.replace("'Bento Slides'", "'bentoo/slides'"))
+        }
+        _ => std::borrow::Cow::Borrowed(source),
     }
-    debug_assert_eq!(source.matches(STATEMENT).count(), 1);
-    std::borrow::Cow::Owned(source.replace(STATEMENT, ""))
 }
 pub(super) fn default_fs_namespace(rig: &Rig) -> bool {
     rig.name == "spaces-model"
@@ -376,7 +393,11 @@ pub(super) fn utf8_buffer(rig: &Rig) -> bool {
     // inside the same bounded UTF-8 / base64url byte bridge.
     matches!(
         rig.name,
-        "spaces-model" | "mail-ical" | "sync-keyproof" | "sync-snapshot-collab"
+        "spaces-model"
+            | "mail-ical"
+            | "sync-keyproof"
+            | "sync-snapshot-collab"
+            | "dash-snapshot-collab"
     )
 }
 /// Reviewed rigs whose TypeScript resolve-hook graph also imports inert CSS
@@ -414,7 +435,7 @@ pub(super) fn binary_fs(rig: &Rig) -> bool {
 pub(super) fn byte_buffer(rig: &Rig) -> bool {
     matches!(
         rig.name,
-        "convert/media" | "slides-font-weight" | "sync-session"
+        "convert/media" | "slides-font-weight" | "sync-session" | "dash-xlsx-drawings"
     )
 }
 /// Reviewed default-import assertion bridge. These five complete original mail
@@ -447,7 +468,10 @@ pub(super) fn event_loop(rig: &Rig) -> Option<u64> {
         | "sync-inbound-docfields"
         | "sync-show"
         | "sync-snapshot-collab"
-        | "sync-spaces-session" => Some(15_000),
+        | "sync-spaces-session"
+        | "dash-snapshot-collab"
+        | "dash-sync-inbound"
+        | "dash-xlsx-drawings" => Some(15_000),
         "sync-keyproof" | "sync-session" => Some(60_000),
         _ => None,
     }
@@ -476,12 +500,15 @@ pub(super) fn ts_hooks(rig: &Rig) -> bool {
             | "sync-show"
             | "sync-snapshot-collab"
             | "sync-spaces-session"
+            | "type-embed"
     )
 }
 pub(super) fn css_hooks(rig: &Rig) -> bool {
     matches!(
         rig.name,
-        "dash-actions"
+        "dash-snapshot-collab"
+            | "dash-sync-inbound"
+            | "dash-actions"
             | "dash-computedtype"
             | "dash-coltype"
             | "dash-cellfmt"

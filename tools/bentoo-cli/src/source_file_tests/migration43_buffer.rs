@@ -55,6 +55,15 @@ impl Profile {
                 to_plain: 0,
                 to_base64: 1,
             },
+            "dash-xlsx-drawings" => Self {
+                name: "dash-xlsx-drawings-base64-buffer",
+                entry_pin: "0c26b12e5f36958038ec55b58f7ac8b63c7a240b535e5ed2a8a1dcbd214bd34a",
+                terminal: false,
+                from_single: 1,
+                from_base64: 0,
+                to_plain: 0,
+                to_base64: 1,
+            },
             _ => return None,
         })
     }
@@ -183,6 +192,7 @@ fn entry_of(profile: &Profile) -> &'static str {
         "convert-media-base64-buffer" => "scripts/test-convert/media.ts",
         "slides-font-weight-base64-buffer" => "scripts/test-slides-font-weight.ts",
         "sync-session-base64-buffer" => "scripts/test-sync-session.ts",
+        "dash-xlsx-drawings-base64-buffer" => "scripts/test-dash-xlsx-drawings.ts",
         _ => unreachable!(),
     }
 }

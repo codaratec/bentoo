@@ -99,6 +99,7 @@ const __bentooLog = (...args) => {
 };
 Object.defineProperty(self, 'console', { value: Object.freeze({ log: __bentooLog, warn: __bentooLog, error: __bentooLog, info: __bentooLog }) });
 Object.defineProperty(self, 'process', { value: Object.freeze({
+  argv: Object.freeze([]),
   env: Object.freeze({ ...__bentooSourceEnvironment, TZ: __bentooTimezone }),
   exit(code) {
     __bentooTerminalProtocol.exit(code);
@@ -107,11 +108,11 @@ Object.defineProperty(self, 'process', { value: Object.freeze({
   // observer shape; unhandled errors themselves are still fatal protocol
   // failures emitted by this worker's own error listeners.
   on(event, handler) {
-    if (!__bentooEventLoopEnabled || event !== 'uncaughtException' || typeof handler !== 'function')
+    if (!__bentooEventLoopEnabled || (event !== 'uncaughtException' && event !== 'unhandledRejection') || typeof handler !== 'function')
       throw new Error('unapproved process.on registration');
   },
   off(event, handler) {
-    if (!__bentooEventLoopEnabled || event !== 'uncaughtException' || typeof handler !== 'function')
+    if (!__bentooEventLoopEnabled || (event !== 'uncaughtException' && event !== 'unhandledRejection') || typeof handler !== 'function')
       throw new Error('unapproved process.off registration');
   }
 }) });

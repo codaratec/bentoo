@@ -94,6 +94,9 @@ fn only_the_reviewed_rigs_declare_the_event_loop_profile() {
             ("sync-show", Some(15_000)),
             ("sync-snapshot-collab", Some(15_000)),
             ("sync-spaces-session", Some(15_000)),
+            ("dash-xlsx-drawings", Some(15_000)),
+            ("dash-snapshot-collab", Some(15_000)),
+            ("dash-sync-inbound", Some(15_000)),
         ]
     );
 }

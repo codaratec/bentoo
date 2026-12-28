@@ -5006,3 +5006,50 @@ legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
 zero unreviewed entry declarations and 21 declared-native entry declarations.
 `node-audit --strict` still exits 1; no release proof was issued. No GitHub
 workflow, release, signing key or publication was touched.
+
+## Reviewed audience, dash and type source-file rigs — 2026-12-28
+
+Five more complete original rigs join the reviewed Chrome worker registry
+(`migration47`), each over the authenticated read-only snapshot:
+
+- `bentoo test-source-files --test audience-projection`
+  (`scripts/test-audience-projection.ts`, pin
+  `d1ad2d28b8cf57763c1e662b2a441c1243dc3597cd1eb76510939a704a57efa2`):
+  69/69 original assertions; the worker's `process.argv` is the empty reviewed
+  argv, so the `--mutate` variant is not admitted.
+- `bentoo test-source-files --test dash-xlsx-drawings`
+  (`scripts/test-dash-xlsx-drawings.ts`, pin
+  `0c26b12e5f36958038ec55b58f7ac8b63c7a240b535e5ed2a8a1dcbd214bd34a`):
+  17/17 original assertions; reviewed event-loop profile (the rig replaces
+  `globalThis.fetch` to prove offline export) and closed single-call base64
+  Buffer bridge.
+- `bentoo test-source-files --test type-embed`
+  (`scripts/test-type-embed.ts`, pin
+  `977c8572cbdafc873162165c807c91c2feb5fa5de929b9e5b0bab03975f777c5`):
+  41/41 original assertions with TypeScript resolve-hook registration and
+  reviewed `checks/bad` counters. One branding expectation in the worker copy
+  is adjusted (`'Bento Slides'` → `'bentoo/slides'`, recorded in
+  `source_adjustment`); the pinned original file and all other assertions are
+  unchanged.
+- `bentoo test-source-files --test dash-snapshot-collab`
+  (`scripts/test-dash-snapshot-collab.ts`, pin
+  `08e57e18059dcca30945efe2223b08a1002c29d3b87f77a645b24c96333fcd9f`):
+  34/34 original assertions with the reviewed CSS-only resolve-hook
+  registration, event-loop profile and UTF-8/base64url byte bridge.
+- `bentoo test-source-files --test dash-sync-inbound`
+  (`scripts/test-dash-sync-inbound.ts`, pin
+  `0a61410051a46c786df801af656f46d46a35af9069ae0f7114484b3c7e6744c5`):
+  68/68 original assertions with the reviewed CSS-only resolve-hook
+  registration and event-loop profile.
+
+The reviewed event-loop `process.on/off` shim also acknowledges
+`unhandledRejection` observers; unhandled errors remain fatal protocol
+failures.
+
+Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
+`git diff --check`, the full CLI suite and all five rigs passed.
+`node-audit --json` lists 509 native equivalents with `complete: false`, 831
+legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
+zero unreviewed entry declarations and 21 declared-native entry declarations.
+`node-audit --strict` still exits 1; no release proof was issued. No GitHub
+workflow, release, signing key or publication was touched.
