@@ -20,7 +20,13 @@
   const table=new Int16Array(128).fill(-1);
   const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
   for(let at=0;at<64;at++)table[alphabet.charCodeAt(at)]=at;
-  const deny=()=>refuse('closed base64 Buffer capability refuses unknown operations');
+  const deny=()=>refuse('closed base64/hex Buffer capability refuses unknown operations');
+  const hexDecode=(text)=>{
+    if(text.length%2!==0||!/^[0-9a-fA-F]*$/.test(text))return null;
+    const out=new Bytes(text.length/2);
+    for(let at=0;at<out.length;at++)out[at]=parseInt(text.slice(at*2,at*2+2),16);
+    return out;
+  };
   const hex=(bytes)=>{let out='';const digits='0123456789abcdef';for(let at=0;at<bytes.length;at++)out+=digits[bytes[at]>>>4]+digits[bytes[at]&15];return out;};
   const encode=(bytes)=>{
     let text='';
@@ -58,6 +64,10 @@
       bytes=decode(value);
       if(!bytes||bytes.length>limit)return deny();
       source='base64-text';input=value;
+    }else if(arguments.length===2&&encoding==='hex'){
+      bytes=hexDecode(value);
+      if(!bytes||bytes.length>limit)return deny();
+      source='hex-text';input=value.toLowerCase();
     }else if(arguments.length===1){
       let length,offset,backing;
       try{
@@ -78,6 +88,8 @@
         output=decoder.decode(frozen);name='utf8';
       }else if(encoding==='base64'){
         output=encode(frozen);name='base64';
+      }else if(encoding==='hex'){
+        output=hex(frozen);name='hex';
       }else return deny();
       audit(key,{op:'buffer-tostring',id,encoding:name,bytes:frozen.length,input_hex:hex(frozen),output});
       return output;

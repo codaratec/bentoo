@@ -5294,3 +5294,38 @@ legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
 zero unreviewed entry declarations and 21 declared-native entry declarations.
 `node-audit --strict` still exits 1; no release proof was issued. No GitHub
 workflow, release, signing key or publication was touched.
+
+## Reviewed spaces-copytiers, spaces-invite and link rigs — 2026-12-28
+
+Three more complete original rigs join the reviewed Chrome worker registry
+(`migration54`), each over the authenticated read-only snapshot:
+
+- `bentoo test-source-files --test spaces-copytiers`
+  (`scripts/test-spaces-copytiers.ts`, pin
+  `fc2f85d78a70e7beb014f0837efecf78bad49bd82acea1e14707894a07ff0ed9`):
+  249/249 original assertions over 41 pinned modules, its reviewed
+  `spaces/src/editor.ts` read, the `spaces/src` directory audit, exact-pin
+  `cwd_context` and `path.resolve`, and the reviewed event-loop profile.
+- `bentoo test-source-files --test spaces-invite`
+  (`scripts/test-spaces-invite.ts`, pin
+  `57cdc470b8303101a19f8c1a4e50facd6a7857fac142ac331255b36883cf984c`):
+  68/68 original assertions over 27 pinned modules, its reviewed
+  `kernel/src/sync/crdt.ts` read, exact-pin `cwd_context` and `path.resolve`,
+  and the reviewed event-loop profile.
+- `bentoo test-source-files --test link`
+  (`scripts/test-link.ts`, pin
+  `4cd65f7237e6f168af923dcc1d71b75a5c674072453d69dc6b48fb82d6854178`):
+  443/443 original assertions over 8 pinned modules and its reviewed
+  `kernel/fixtures/identity-v1.json` read. The closed Buffer capability is
+  extended with an exact-pin hex profile (`Buffer.from(text,'hex')` and
+  `Buffer.from(bytes).toString('hex')`); SWC audits the entry's complete
+  `Buffer` call shapes and Rust independently re-checks every hex input,
+  copied byte input and hex output.
+
+Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
+`git diff --check`, the full CLI suite and all three rigs passed.
+`node-audit --json` lists 540 native equivalents with `complete: false`, 831
+legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
+zero unreviewed entry declarations and 21 declared-native entry declarations.
+`node-audit --strict` still exits 1; no release proof was issued. No GitHub
+workflow, release, signing key or publication was touched.

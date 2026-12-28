@@ -201,6 +201,8 @@ mod migration51;
 mod migration52;
 #[path = "migration53.rs"]
 mod migration53;
+#[path = "migration54.rs"]
+mod migration54;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -248,6 +250,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration51::MIGRATION51.iter())
         .chain(migration52::MIGRATION52.iter())
         .chain(migration53::MIGRATION53.iter())
+        .chain(migration54::MIGRATION54.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -504,6 +507,7 @@ pub(super) fn byte_buffer(rig: &Rig) -> bool {
             | "dash-xlsx-metadata"
             | "dash-xlsx-roundtrip"
             | "dash-xlsx-edits"
+            | "link"
     )
 }
 /// Reviewed default-import assertion bridge. These five complete original mail
@@ -538,7 +542,12 @@ pub(super) fn assert_module(rig: &Rig) -> bool {
 /// absolute base from `fileURLToPath(import.meta.url)`, where it equals the
 /// reviewed `join` normalization. No CWD-relative resolution is admitted.
 pub(super) fn path_resolve(rig: &Rig) -> bool {
-    rig.pin == "ad5850a28e69dfa07a774c561d5840571a93cbb1587d179d1d0cc73b7b291da4"
+    matches!(
+        rig.pin,
+        "ad5850a28e69dfa07a774c561d5840571a93cbb1587d179d1d0cc73b7b291da4"
+            | "fc2f85d78a70e7beb014f0837efecf78bad49bd82acea1e14707894a07ff0ed9"
+            | "57cdc470b8303101a19f8c1a4e50facd6a7857fac142ac331255b36883cf984c"
+    )
 }
 /// Exact-pin capability: the original statement rig branches on
 /// `process.versions.unicode` against its own frozen Unicode 17.0 table.
@@ -584,7 +593,9 @@ pub(super) fn event_loop(rig: &Rig) -> Option<u64> {
         | "spaces-save-revisions"
         | "dash-surfaces"
         | "dash-xlsx-edits"
-        | "file-handle" => Some(15_000),
+        | "file-handle"
+        | "spaces-copytiers"
+        | "spaces-invite" => Some(15_000),
         "sync-keyproof" | "sync-session" => Some(60_000),
         _ => None,
     }
@@ -736,6 +747,11 @@ pub(super) fn directory_rules(rig: &Rig) -> &'static [super::directories::Rule] 
             recursive: true,
             extensions: &["ts", "css"],
         }],
+        "spaces-copytiers" => &[Rule {
+            path: "spaces/src",
+            recursive: false,
+            extensions: &["ts"],
+        }],
         "slides-schema" => &[
             Rule {
                 path: "scripts/fixtures/compact-decks",
@@ -791,6 +807,8 @@ pub(super) fn cwd_context(rig: &Rig) -> bool {
             | "slides-connectors"
             | "slides-schema"
             | "audience-embed"
+            | "spaces-copytiers"
+            | "spaces-invite"
     )
 }
 pub(super) fn cwd_required(rig: &Rig) -> bool {

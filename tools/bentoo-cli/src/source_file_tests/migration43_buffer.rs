@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
-//! Closed base64 Buffer profiles: two whole-source-pinned rigs whose complete
-//! original `Buffer` usage is exactly `Buffer.from(bytes)` and
-//! `Buffer.from(text,'base64')` with `toString()`/`toString('base64')`.
+//! Closed base64/hex Buffer profiles: whole-source-pinned rigs whose complete
+//! original `Buffer` usage is exactly `Buffer.from(bytes)`,
+//! `Buffer.from(text,'base64'|'hex')` with
+//! `toString()`/`toString('base64'|'hex')` and optional `.equals()`.
 //! Every runtime input/output is independently re-checked here.
 use super::*;
 use base64::{engine::general_purpose, Engine as _};
@@ -20,10 +21,14 @@ struct Profile {
     from_single: usize,
     /// `Buffer.from(value,'base64')` decodes in the entry.
     from_base64: usize,
+    /// `Buffer.from(value,'hex')` decodes in the entry.
+    from_hex: usize,
     /// `toString()` (UTF-8 default) calls on those buffers in the entry.
     to_plain: usize,
     /// `toString('base64')` calls on those buffers in the entry.
     to_base64: usize,
+    /// `toString('hex')` calls on those buffers in the entry.
+    to_hex: usize,
     /// `Buffer.from(x).equals(Buffer.from(y))` byte comparisons in the entry.
     equals: usize,
 }
@@ -36,8 +41,10 @@ impl Profile {
                 terminal: false,
                 from_single: 16,
                 from_base64: 0,
+                from_hex: 0,
                 to_plain: 0,
                 to_base64: 0,
+                to_hex: 0,
                 equals: 8,
             },
             "dash-xlsx-metadata" => Self {
@@ -46,8 +53,10 @@ impl Profile {
                 terminal: false,
                 from_single: 2,
                 from_base64: 0,
+                from_hex: 0,
                 to_plain: 0,
                 to_base64: 0,
+                to_hex: 0,
                 equals: 1,
             },
             "dash-xlsx-roundtrip" => Self {
@@ -56,8 +65,10 @@ impl Profile {
                 terminal: false,
                 from_single: 13,
                 from_base64: 1,
+                from_hex: 0,
                 to_plain: 0,
                 to_base64: 1,
+                to_hex: 0,
                 equals: 6,
             },
             "dash-xlsx-edits" => Self {
@@ -66,8 +77,10 @@ impl Profile {
                 terminal: false,
                 from_single: 2,
                 from_base64: 0,
+                from_hex: 0,
                 to_plain: 0,
                 to_base64: 0,
+                to_hex: 0,
                 equals: 1,
             },
             "convert/media" => Self {
@@ -76,8 +89,10 @@ impl Profile {
                 terminal: false,
                 from_single: 4,
                 from_base64: 1,
+                from_hex: 0,
                 to_plain: 2,
                 to_base64: 3,
+                to_hex: 0,
                 equals: 0,
             },
             "slides-font-weight" => Self {
@@ -86,8 +101,10 @@ impl Profile {
                 terminal: false,
                 from_single: 0,
                 from_base64: 1,
+                from_hex: 0,
                 to_plain: 0,
                 to_base64: 0,
+                to_hex: 0,
                 equals: 0,
             },
             "sync-session" => Self {
@@ -96,8 +113,10 @@ impl Profile {
                 terminal: true,
                 from_single: 1,
                 from_base64: 0,
+                from_hex: 0,
                 to_plain: 0,
                 to_base64: 1,
+                to_hex: 0,
                 equals: 0,
             },
             "dash-xlsx-drawings" => Self {
@@ -106,8 +125,22 @@ impl Profile {
                 terminal: false,
                 from_single: 1,
                 from_base64: 0,
+                from_hex: 0,
                 to_plain: 0,
                 to_base64: 1,
+                to_hex: 0,
+                equals: 0,
+            },
+            "link" => Self {
+                name: "link-hex-buffer",
+                entry_pin: "4cd65f7237e6f168af923dcc1d71b75a5c674072453d69dc6b48fb82d6854178",
+                terminal: true,
+                from_single: 1,
+                from_base64: 0,
+                from_hex: 1,
+                to_plain: 0,
+                to_base64: 0,
+                to_hex: 1,
                 equals: 0,
             },
             _ => return None,
@@ -121,8 +154,10 @@ struct Shapes {
     imports: usize,
     from_single: usize,
     from_base64: usize,
+    from_hex: usize,
     to_plain: usize,
     to_base64: usize,
+    to_hex: usize,
     equals: usize,
     equals_unreviewed: usize,
 }
@@ -178,6 +213,9 @@ impl Visit for Shapes {
                     2 if literal_is(node.args.get(1).map(|arg| arg.expr.as_ref()), "base64") => {
                         self.from_base64 += 1
                     }
+                    2 if literal_is(node.args.get(1).map(|arg| arg.expr.as_ref()), "hex") => {
+                        self.from_hex += 1
+                    }
                     _ => {}
                 }
             }
@@ -211,6 +249,13 @@ impl Visit for Shapes {
                                 {
                                     self.to_base64 += 1
                                 }
+                                1 if literal_is(
+                                    node.args.first().map(|arg| arg.expr.as_ref()),
+                                    "hex",
+                                ) =>
+                                {
+                                    self.to_hex += 1
+                                }
                                 _ => {}
                             }
                         }
@@ -241,13 +286,15 @@ fn audit_source(source: &str, path: &str, profile: &Profile) -> io::Result<Shape
         module.visit_with(&mut shapes);
         if path == entry_of(profile) {
             let uses = shapes.references - shapes.imports;
-            if uses != shapes.from_single + shapes.from_base64
+            if uses != shapes.from_single + shapes.from_base64 + shapes.from_hex
                 || uses == 0
                 || shapes.imports > 1
                 || shapes.from_single != profile.from_single
                 || shapes.from_base64 != profile.from_base64
+                || shapes.from_hex != profile.from_hex
                 || shapes.to_plain != profile.to_plain
                 || shapes.to_base64 != profile.to_base64
+                || shapes.to_hex != profile.to_hex
                 || shapes.equals != profile.equals
                 || shapes.equals_unreviewed != 0
             {
@@ -271,6 +318,7 @@ fn entry_of(profile: &Profile) -> &'static str {
         "dash-xlsx-metadata-base64-buffer" => "scripts/test-dash-xlsx-metadata.ts",
         "dash-xlsx-roundtrip-base64-buffer" => "scripts/test-dash-xlsx-roundtrip.ts",
         "dash-xlsx-edits-base64-buffer" => "scripts/test-dash-xlsx-edits.ts",
+        "link-hex-buffer" => "scripts/test-link.ts",
         _ => unreachable!(),
     }
 }
@@ -312,7 +360,7 @@ impl Contract {
         Ok(Self { profile, bootstrap })
     }
     pub(super) fn evidence(&self) -> Value {
-        json!({"id":self.profile.name,"from_single":self.profile.from_single,"from_base64":self.profile.from_base64,"to_plain":self.profile.to_plain,"to_base64":self.profile.to_base64,"equals":self.profile.equals,"storage":"copied","encodings":["utf8","base64"],"max_input_bytes":LIMIT,"audit":"base64 inputs, copied byte inputs, every toString output and every equals operand/result are independently checked by Rust against the canonical padded alphabet; existing total audit transport limits also apply"})
+        json!({"id":self.profile.name,"from_single":self.profile.from_single,"from_base64":self.profile.from_base64,"from_hex":self.profile.from_hex,"to_plain":self.profile.to_plain,"to_base64":self.profile.to_base64,"to_hex":self.profile.to_hex,"equals":self.profile.equals,"storage":"copied","encodings":["utf8","base64","hex"],"max_input_bytes":LIMIT,"audit":"base64/hex inputs, copied byte inputs, every toString output and every equals operand/result are independently checked by Rust against the canonical padded alphabet and lowercase hex; existing total audit transport limits also apply"})
     }
     pub(super) fn validate(&self, result: &Value) -> io::Result<Value> {
         let events = result["fileAudits"]
@@ -322,8 +370,10 @@ impl Contract {
         let mut created: BTreeMap<u64, String> = BTreeMap::new();
         let mut from_single = 0;
         let mut from_base64 = 0;
+        let mut from_hex = 0;
         let mut to_plain = 0;
         let mut to_base64 = 0;
+        let mut to_hex = 0;
         let mut equals = 0;
         for (at, event) in events.iter().enumerate() {
             if event["kind"] != "source-file-audit" || event["seq"].as_u64() != Some(at as u64 + 1)
@@ -341,6 +391,7 @@ impl Contract {
                     match event["source"].as_str() {
                         Some("bytes") => from_single += 1,
                         Some("base64-text") => from_base64 += 1,
+                        Some("hex-text") => from_hex += 1,
                         _ => return Err(invalid("unadmitted buffer source")),
                     }
                 }
@@ -349,6 +400,7 @@ impl Contract {
                     match event["encoding"].as_str() {
                         Some("utf8") => to_plain += 1,
                         Some("base64") => to_base64 += 1,
+                        Some("hex") => to_hex += 1,
                         _ => return Err(invalid("unadmitted buffer encoding")),
                     }
                 }
@@ -365,8 +417,10 @@ impl Contract {
         }
         // Runtime events may repeat a reviewed call site (loops); the floor
         // below only proves the entry executed each reviewed shape at all.
-        if from_single + from_base64 < self.profile.from_single + self.profile.from_base64
-            || to_plain + to_base64 < self.profile.to_plain + self.profile.to_base64
+        if from_single + from_base64 + from_hex
+            < self.profile.from_single + self.profile.from_base64 + self.profile.from_hex
+            || to_plain + to_base64 + to_hex
+                < self.profile.to_plain + self.profile.to_base64 + self.profile.to_hex
             || equals < self.profile.equals
         {
             return Err(invalid(
@@ -452,6 +506,17 @@ fn validate_from(event: &Value, id: u64) -> io::Result<String> {
                 ));
             }
         }
+        Some("hex-text") => {
+            let input = event["input"]
+                .as_str()
+                .ok_or_else(|| invalid("buffer hex input missing"))?;
+            let decoded = hex_bytes(input)?;
+            if decoded.len() != bytes || decoded != output {
+                return Err(invalid(
+                    "buffer hex decode differs from independent Rust implementation",
+                ));
+            }
+        }
         _ => return Err(invalid("unadmitted buffer source")),
     }
     Ok(hex.to_owned())
@@ -531,6 +596,14 @@ fn validate_tostring(event: &Value, created: &BTreeMap<u64, String>) -> io::Resu
             if general_purpose::STANDARD.encode(raw) != output {
                 return Err(invalid(
                     "buffer base64 output differs from independent Rust implementation",
+                ));
+            }
+        }
+        Some("hex") => {
+            let expected: String = raw.iter().map(|b| format!("{b:02x}")).collect();
+            if expected != output {
+                return Err(invalid(
+                    "buffer hex output differs from independent Rust implementation",
                 ));
             }
         }
