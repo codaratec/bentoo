@@ -323,7 +323,9 @@ sync-snapshot-collab and sync-spaces-session source-file rigs by
 dash-xlsx-drawings, type-embed, dash-snapshot-collab and dash-sync-inbound
 source-file rigs by the same command, plus the audience-embed,
 dash-xlsx-style-overlay, webext-saveas, blobs, return-gate,
-dash-excel-functions, anim-inline and dash-share source-file rigs.
+dash-excel-functions, anim-inline, dash-share, origin-overrides,
+dash-xlsx-independent, dash-placed-refs, form-rust-runtime and
+dash-session-replace source-file rigs.
 The bento/type
 inline boot and field wiring are covered by `bentoo test-type-boot-browser`,
 find opening by `bentoo test-type-find-browser`, and literal-text refusal

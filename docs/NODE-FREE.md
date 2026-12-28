@@ -5124,3 +5124,43 @@ legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
 zero unreviewed entry declarations and 21 declared-native entry declarations.
 `node-audit --strict` still exits 1; no release proof was issued. No GitHub
 workflow, release, signing key or publication was touched.
+
+## Reviewed origin-overrides, dash-xlsx-independent, dash-placed-refs, form-rust-runtime and dash-session-replace rigs — 2026-12-28
+
+Five more complete original rigs join the reviewed Chrome worker registry
+(`migration50`), each over the authenticated read-only snapshot:
+
+- `bentoo test-source-files --test origin-overrides`
+  (`scripts/test-origin-overrides.ts`, pin
+  `8d70f84a0536747f79ab94db83c7b11e8d9177be691c8aff77b6dcb6850fa205`):
+  8/8 original assertions. The reviewed event-loop profile makes `location` and
+  `self` writable as in Node, so the rig's own origin fixtures run unchanged.
+- `bentoo test-source-files --test dash-xlsx-independent`
+  (`scripts/test-dash-xlsx-independent.ts`, pin
+  `1ee03992dbe8722e59574781f5460f1205d7d8709bf5cd56d3859db9ab931ce9`):
+  30/30 original assertions. The reviewed binary fixture read admits
+  `scripts/fixtures/dash-excel-independent.xlsx`; the named counter profile
+  projects the original assertion count from the reviewed assertion shim.
+- `bentoo test-source-files --test dash-placed-refs`
+  (`scripts/test-dash-placed-refs.ts`, pin
+  `0b81de9f4684581c3fceb207365e99394abac91556334960199c26b15bb70878`):
+  19/19 original assertions over the 27 pinned dash/kernel modules.
+- `bentoo test-source-files --test form-rust-runtime`
+  (`scripts/test-form-rust-runtime.ts`, pin
+  `e3b5b04af8fd04861e3a4a721e58b3f7198fcbfa3cab330288e72811f889177e`):
+  22349/22349 original assertions against the real form WASM runtime; the
+  named counter profile combines the rig's own `checks` with the reviewed
+  assertion shim count.
+- `bentoo test-source-files --test dash-session-replace`
+  (`scripts/test-dash-session-replace.ts`, pin
+  `43d7fc5dc535253a1ae701616f8622e51477c1836944c2fa5d44eb461adb2596`):
+  118/118 original assertions with the reviewed event-loop profile, binary
+  fixture read and named counter profile.
+
+Strict binary Clippy, the release build, changed-file rustfmt (edition 2021),
+`git diff --check`, the full CLI suite and all five rigs passed.
+`node-audit --json` lists 522 native equivalents with `complete: false`, 831
+legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
+zero unreviewed entry declarations and 21 declared-native entry declarations.
+`node-audit --strict` still exits 1; no release proof was issued. No GitHub
+workflow, release, signing key or publication was touched.

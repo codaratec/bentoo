@@ -7,6 +7,7 @@ const __bentooEmit = self.postMessage.bind(self);
 let __bentooNodeAssertions = 0;
 let __bentooUnsupportedAssertSeen = false;
 Object.defineProperty(self, '__bentooCountAssert', {value: () => { __bentooNodeAssertions++; }});
+Object.defineProperty(self, '__bentooNodeAssertions', {get: () => __bentooNodeAssertions});
 Object.defineProperty(self, '__bentooUnsupportedAssert', {value: (message) => {
   const error = 'unsupported assertion capability: ' + message;
   if (!__bentooUnsupportedAssertSeen) __bentooEmit({kind:'failure', error});
@@ -97,6 +98,10 @@ const __bentooLog = (...args) => {
   }
   __bentooLogs.push(line);
 };
+// Node's global `self` is writable; in a Worker it is a getter-only alias of
+// the global object. An approved event-loop rig may replace it, while worker
+// bootstrap continues to see the real global object by default.
+if (__bentooEventLoopEnabled) Object.defineProperty(self, 'self', { value: self, writable: true, configurable: true });
 Object.defineProperty(self, 'console', { value: Object.freeze({ log: __bentooLog, warn: __bentooLog, error: __bentooLog, info: __bentooLog }) });
 Object.defineProperty(self, 'process', { value: Object.freeze({
   argv: Object.freeze([]),

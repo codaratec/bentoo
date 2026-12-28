@@ -101,6 +101,9 @@ fn only_the_reviewed_rigs_declare_the_event_loop_profile() {
             ("blobs", Some(15_000)),
             ("return-gate", Some(15_000)),
             ("dash-share", Some(15_000)),
+            ("origin-overrides", Some(15_000)),
+            ("dash-xlsx-independent", Some(15_000)),
+            ("dash-session-replace", Some(15_000)),
         ]
     );
 }

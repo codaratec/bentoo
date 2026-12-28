@@ -193,6 +193,8 @@ mod migration47;
 mod migration48;
 #[path = "migration49.rs"]
 mod migration49;
+#[path = "migration50.rs"]
+mod migration50;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -236,6 +238,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration47::MIGRATION47.iter())
         .chain(migration48::MIGRATION48.iter())
         .chain(migration49::MIGRATION49.iter())
+        .chain(migration50::MIGRATION50.iter())
 }
 pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
     match rig.name {
@@ -324,6 +327,9 @@ pub(super) fn named_counter_profile(rig: &Rig) -> Option<crate::script_tests::Na
         "type-chrome" => Some(NamedSourceCounters::TypeChrome),
         "spaces-mentions" => Some(NamedSourceCounters::SpacesMentions),
         "slides-starterdeck" => Some(NamedSourceCounters::StarterDeck),
+        "dash-xlsx-independent" => Some(NamedSourceCounters::DashXlsxIndependent),
+        "form-rust-runtime" => Some(NamedSourceCounters::FormRustRuntime),
+        "dash-session-replace" => Some(NamedSourceCounters::DashSessionReplace),
         _ => None,
     }
 }
@@ -339,6 +345,8 @@ pub(super) fn counter_contract(rig: &Rig) -> &'static str {
         "type-fields" | "type-move" | "type-track" | "type-embed" => "checks/bad",
         "relay-auth" | "relay-broadcast" | "relay-blob-errors" => "observed exported ok/tally",
         "doc-layout" => "observed ok/FAILS.length",
+        "dash-xlsx-independent" => "observed node assertions",
+        "form-rust-runtime" | "dash-session-replace" => "observed checks and node assertions",
         "anim-elements" | "anim-inline" | "tokenize" | "codediff" => "observed check/FAILS.length",
         "locale-resolve" => "observed ok/failed",
         "bentoo-brand" | "rust-runtime" => "nodeAssertions",
@@ -435,7 +443,9 @@ pub(super) fn binary_reads(rig: &Rig) -> &'static [&'static str] {
             "scripts/fixtures/fonts/BentoWeightVar.woff",
             "scripts/fixtures/fonts/BentoWeightVar.woff2",
         ],
-        "dash-xlsx-style-overlay" => &["scripts/fixtures/dash-excel-independent.xlsx"],
+        "dash-xlsx-style-overlay" | "dash-xlsx-independent" | "dash-session-replace" => {
+            &["scripts/fixtures/dash-excel-independent.xlsx"]
+        }
         _ => &[],
     }
 }
@@ -460,7 +470,14 @@ pub(super) fn byte_buffer(rig: &Rig) -> bool {
 pub(super) fn assert_module(rig: &Rig) -> bool {
     matches!(
         rig.name,
-        "mail-callayout" | "mail-ical" | "mail-mime" | "mail-model" | "mail-thread"
+        "mail-callayout"
+            | "mail-ical"
+            | "mail-mime"
+            | "mail-model"
+            | "mail-thread"
+            | "dash-xlsx-independent"
+            | "form-rust-runtime"
+            | "dash-session-replace"
     )
 }
 /// Reviewed Node event-loop profile: real timers and the original Node global
@@ -488,7 +505,10 @@ pub(super) fn event_loop(rig: &Rig) -> Option<u64> {
         | "webext-saveas"
         | "blobs"
         | "return-gate"
-        | "dash-share" => Some(15_000),
+        | "dash-share"
+        | "origin-overrides"
+        | "dash-xlsx-independent"
+        | "dash-session-replace" => Some(15_000),
         "sync-keyproof" | "sync-session" => Some(60_000),
         _ => None,
     }

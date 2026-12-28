@@ -5,6 +5,9 @@ use super::*;
 pub(crate) enum NamedSourceCounters {
     TypeChrome,
     TypeLive,
+    DashXlsxIndependent,
+    FormRustRuntime,
+    DashSessionReplace,
     SpacesMentions,
     StarterDeck,
 }
@@ -87,6 +90,27 @@ pub(crate) fn source_entry_with_named_counters(
             "bad",
             false,
         ),
+        // These three complete assert-only rigs count their own assertions in
+        // the reviewed assertion shim; the node assertion count is part of the
+        // worker's own completion protocol, never a replacement for the rig.
+        NamedSourceCounters::DashXlsxIndependent => (
+            "1ee03992dbe8722e59574781f5460f1205d7d8709bf5cd56d3859db9ab931ce9",
+            "globalThis.__bentooNodeAssertions",
+            "0",
+            false,
+        ),
+        NamedSourceCounters::FormRustRuntime => (
+            "e3b5b04af8fd04861e3a4a721e58b3f7198fcbfa3cab330288e72811f889177e",
+            "checks + globalThis.__bentooNodeAssertions",
+            "0",
+            false,
+        ),
+        NamedSourceCounters::DashSessionReplace => (
+            "43d7fc5dc535253a1ae701616f8622e51477c1836944c2fa5d44eb461adb2596",
+            "checks + globalThis.__bentooNodeAssertions",
+            "0",
+            false,
+        ),
         NamedSourceCounters::SpacesMentions => (
             "1488cd30dcfb9eca8e9e76ae30b173efe098feae97fabe6eda06b7e1320841f9",
             "ran",
@@ -141,6 +165,21 @@ mod tests {
             (
                 "scripts/test-type-live.ts",
                 NamedSourceCounters::TypeLive,
+                None,
+            ),
+            (
+                "scripts/test-dash-xlsx-independent.ts",
+                NamedSourceCounters::DashXlsxIndependent,
+                None,
+            ),
+            (
+                "scripts/test-form-rust-runtime.ts",
+                NamedSourceCounters::FormRustRuntime,
+                None,
+            ),
+            (
+                "scripts/test-dash-session-replace.ts",
+                NamedSourceCounters::DashSessionReplace,
                 None,
             ),
             (
