@@ -25,6 +25,8 @@ mod migration57_grants;
 mod migration58_guarded;
 #[path = "source_file_tests/migration58_hash.rs"]
 mod migration58_hash;
+#[path = "source_file_tests/migration59_docindex_hash.rs"]
+mod migration59_docindex_hash;
 mod registry;
 mod snapshot;
 #[cfg(test)]
@@ -290,6 +292,7 @@ fn bundle_configured(
             webcrypto: false,
             empty_css: false,
             formbox_hash: false,
+            docindex_hash: false,
             guarded_browser: false,
         },
     )
@@ -304,6 +307,7 @@ struct BundleHooks<'a> {
     webcrypto: bool,
     empty_css: bool,
     formbox_hash: bool,
+    docindex_hash: bool,
     guarded_browser: bool,
 }
 fn bundle_with_hooks(
@@ -322,6 +326,7 @@ fn bundle_with_hooks(
         webcrypto,
         empty_css,
         formbox_hash,
+        docindex_hash,
         guarded_browser,
     } = hooks;
     let output = stage.join("bundle.js");
@@ -364,7 +369,7 @@ fn bundle_with_hooks(
             stage.join("capabilities/buffer.mjs").display()
         ));
     }
-    if webcrypto || formbox_hash {
+    if webcrypto || formbox_hash || docindex_hash {
         command.arg(format!(
             "--alias:node:crypto={}",
             stage.join("capabilities/crypto.mjs").display()
@@ -812,6 +817,8 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
     let byte_contract = migration43_buffer::Contract::capture(rig, snapshot, &capability.key)?;
     let grants_contract = migration57_grants::Contract::capture(rig, snapshot, &capability.key)?;
     let hash_contract = migration58_hash::Contract::capture(rig, snapshot, &capability.key)?;
+    let docindex_contract =
+        migration59_docindex_hash::Contract::capture(rig, snapshot, &capability.key)?;
     let guarded_browser = registry::guarded_browser_branch(rig);
     if guarded_browser {
         migration58_guarded::audit(rig, snapshot)?;
@@ -827,12 +834,25 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
     if hash_contract.is_some()
         && (byte_contract.is_some()
             || grants_contract.is_some()
+            || docindex_contract.is_some()
             || signature_bytes.is_some()
             || assertions.is_some()
             || registry::webcrypto(rig))
     {
         return Err(invalid(
             "form-box SHA-256 profile has no combined byte or assertion contract",
+        ));
+    }
+    if docindex_contract.is_some()
+        && (hash_contract.is_some()
+            || byte_contract.is_some()
+            || grants_contract.is_some()
+            || signature_bytes.is_some()
+            || assertions.is_some()
+            || registry::webcrypto(rig))
+    {
+        return Err(invalid(
+            "doc-index SHA-256 profile has no combined byte or assertion contract",
         ));
     }
     if byte_contract.is_some() && (signature_bytes.is_some() || assertions.is_some()) {
@@ -854,6 +874,9 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         capability.bootstrap.push_str(contract.bootstrap());
     }
     if let Some(contract) = &hash_contract {
+        capability.bootstrap.push_str(contract.bootstrap());
+    }
+    if let Some(contract) = &docindex_contract {
         capability.bootstrap.push_str(contract.bootstrap());
     }
     let const_helper = migration18_observer::Contract::capture(rig, source, &capability.key)?;
@@ -1001,6 +1024,13 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             "const native = globalThis.__bentooFormBoxCrypto;\nif (!native) throw new Error('form-box hash bootstrap missing');\nexport const { createHash, webcrypto } = native;\n",
             &mut allowed,
         )?;
+    } else if docindex_contract.is_some() {
+        write(
+            &stage.path,
+            "capabilities/crypto.mjs",
+            "const native = globalThis.__bentooDocIndexCrypto;\nif (!native) throw new Error('doc-index hash bootstrap missing');\nexport const { createHash } = native;\n",
+            &mut allowed,
+        )?;
     } else if registry::webcrypto(rig) {
         write(
             &stage.path,
@@ -1108,6 +1138,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             webcrypto: registry::webcrypto(rig),
             empty_css,
             formbox_hash: hash_contract.is_some(),
+            docindex_hash: docindex_contract.is_some(),
             guarded_browser,
         },
     )?;
@@ -1154,6 +1185,9 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             } else if let Some(contract) = &hash_contract {
                 reads_only = contract.validate(&result)?;
                 &reads_only
+            } else if let Some(contract) = &docindex_contract {
+                reads_only = contract.validate(&result)?;
+                &reads_only
             } else {
                 &result
             };
@@ -1178,7 +1212,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         .map(|e| e.to_string());
     let canonical_stage = stage.path.canonicalize()?;
     Ok(
-        json!({"test":rig.name,"source":source_name,"source_sha256":snapshot.files[&source_name].sha256,"normalized_approval_sha256":rig.pin,"source_adjustment":registry::source_adjustment(rig),"original_assertions":result["results"][0]["checks"],"timezone":"UTC","terminal_success_exit":rig.terminal,"counter_contract":registry::counter_contract(rig),"assertion_profile":assertions.as_ref().map(|c|json!({"id":c.name(),"source_call_sites":c.call_sites})),"assert_module":assert_module,"enumerable_accessor_assertions":registry::assert_accessors(rig),"signature_bytes":signature_bytes.as_ref().map(migration17_bytes::Contract::evidence),"byte_buffer":byte_contract.as_ref().map(migration43_buffer::Contract::evidence),"grants_buffer":grants_contract.as_ref().map(|_|migration57_grants::Contract::evidence()),"formbox_hash":hash_contract.as_ref().map(|_|migration58_hash::Contract::evidence()),"guarded_browser_branch":guarded_browser.then(migration58_guarded::evidence),"source_helper_observer":const_helper.as_ref().map(migration18_observer::Contract::evidence),"relay_helper_observer":relay.as_ref().map(migration19_relay::Contract::evidence),"utf8_buffer":utf8_buffer,"inputs":snapshot.files,"directory_inputs":snapshot.directories,"declared_missing_inputs":missing,"declared_missing_directories":missing_directories,"transformed_inputs":allowed.iter().map(|(p,h)|(p.strip_prefix(&canonical_stage).unwrap_or(p).to_string_lossy().into_owned(),h)).collect::<BTreeMap<_,_>>(),"result":result,"error":error}),
+        json!({"test":rig.name,"source":source_name,"source_sha256":snapshot.files[&source_name].sha256,"normalized_approval_sha256":rig.pin,"source_adjustment":registry::source_adjustment(rig),"original_assertions":result["results"][0]["checks"],"timezone":"UTC","terminal_success_exit":rig.terminal,"counter_contract":registry::counter_contract(rig),"assertion_profile":assertions.as_ref().map(|c|json!({"id":c.name(),"source_call_sites":c.call_sites})),"assert_module":assert_module,"enumerable_accessor_assertions":registry::assert_accessors(rig),"signature_bytes":signature_bytes.as_ref().map(migration17_bytes::Contract::evidence),"byte_buffer":byte_contract.as_ref().map(migration43_buffer::Contract::evidence),"grants_buffer":grants_contract.as_ref().map(|_|migration57_grants::Contract::evidence()),"formbox_hash":hash_contract.as_ref().map(|_|migration58_hash::Contract::evidence()),"docindex_hash":docindex_contract.as_ref().map(|_|migration59_docindex_hash::Contract::evidence()),"guarded_browser_branch":guarded_browser.then(migration58_guarded::evidence),"source_helper_observer":const_helper.as_ref().map(migration18_observer::Contract::evidence),"relay_helper_observer":relay.as_ref().map(migration19_relay::Contract::evidence),"utf8_buffer":utf8_buffer,"inputs":snapshot.files,"directory_inputs":snapshot.directories,"declared_missing_inputs":missing,"declared_missing_directories":missing_directories,"transformed_inputs":allowed.iter().map(|(p,h)|(p.strip_prefix(&canonical_stage).unwrap_or(p).to_string_lossy().into_owned(),h)).collect::<BTreeMap<_,_>>(),"result":result,"error":error}),
     )
 }
 pub fn run(args: &[String], default_root: &Path) -> io::Result<()> {

@@ -4,7 +4,7 @@ use super::*;
 #[test]
 fn migration57_admits_only_the_reviewed_mail_grants_custody_rig() {
     let names = all().map(|rig| rig.name).collect::<Vec<_>>();
-    assert_eq!(names.len(), 268);
+    assert_eq!(names.len(), 269);
     assert_eq!(
         migration57::MIGRATION57
             .iter()

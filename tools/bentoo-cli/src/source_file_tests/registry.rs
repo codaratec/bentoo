@@ -220,6 +220,11 @@ mod migration58;
 #[cfg(test)]
 #[path = "migration58_tests.rs"]
 mod migration58_tests;
+#[path = "migration59.rs"]
+mod migration59;
+#[cfg(test)]
+#[path = "migration59_tests.rs"]
+mod migration59_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -272,6 +277,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration56::MIGRATION56.iter())
         .chain(migration57::MIGRATION57.iter())
         .chain(migration58::MIGRATION58.iter())
+        .chain(migration59::MIGRATION59.iter())
 }
 /// Exact-pin acknowledgement of reviewed early `process.exit(0)` branches that
 /// are guarded by CLI flags the reviewed run never supplies. The final exit
@@ -388,6 +394,7 @@ pub(super) fn named_counter_profile(rig: &Rig) -> Option<crate::script_tests::Na
         "spaces-save-revisions" => Some(NamedSourceCounters::SpacesSaveRevisions),
         "dash-rust-pivot" => Some(NamedSourceCounters::DashRustPivot),
         "rust-apps" => Some(NamedSourceCounters::RustApps),
+        "doc-index" => Some(NamedSourceCounters::DocIndex),
         _ => None,
     }
 }
@@ -418,6 +425,7 @@ pub(super) fn counter_contract(rig: &Rig) -> &'static str {
         "type-chrome" => "checks/bad",
         "spaces-mentions" => "ran/failed",
         "slides-starterdeck" => "observed 18 ok call sites / failures",
+        "doc-index" => "observed 89 checks / failed",
         _ => "checks/failures",
     }
 }
@@ -447,6 +455,13 @@ pub(super) fn source_adjustment(rig: &Rig) -> Option<serde_json::Value> {
             "retained_checks":40,
             "detail":"'Bento Slides' -> 'bentoo/slides' in the fallback-caption expectation; the pinned original file and every other assertion are unchanged"
         })),
+        "doc-index" => Some(serde_json::json!({
+            "kind":"reviewed-final-exit-shape",
+            "original":"process.exit(failed ? 1 : 0)",
+            "adapted":"if (failed) process.exit(1)",
+            "retained_checks":89,
+            "detail":"Only the unconditional success exit is adapted to the pure worker's non-terminal completion protocol; failure still exits 1 and every assertion is unchanged"
+        })),
         _ => None,
     }
 }
@@ -463,6 +478,30 @@ pub(super) fn entry_adaptation<'a>(rig: &Rig, source: &'a str) -> std::borrow::C
         "type-embed" => {
             debug_assert_eq!(source.matches("'Bento Slides'").count(), 1);
             std::borrow::Cow::Owned(source.replace("'Bento Slides'", "'bentoo/slides'"))
+        }
+        // Non-terminal completion protocol: on success the original calls
+        // process.exit(0), which the pure worker refuses. Only the final
+        // conditional exit shape is adapted; on failure it still exits 1.
+        "doc-index" => {
+            use sha2::{Digest, Sha256};
+            debug_assert_eq!(
+                format!(
+                    "{:x}",
+                    Sha256::digest(source.replace("\r\n", "\n").as_bytes())
+                ),
+                "cfffa4272dec186e2e07aacb38ec8c3a5f716bf8223d9ad46a776797c3bdac3b"
+            );
+            const EXIT: &str = "process.exit(failed ? 1 : 0)";
+            debug_assert_eq!(source.matches(EXIT).count(), 1);
+            let adapted = source.replace(EXIT, "if (failed) process.exit(1)");
+            debug_assert_eq!(
+                format!(
+                    "{:x}",
+                    Sha256::digest(adapted.replace("\r\n", "\n").as_bytes())
+                ),
+                "1726369b4e4aea6093bd2a4226d6762fc5cd6a7826d495b2712ba0c666e0b56c"
+            );
+            std::borrow::Cow::Owned(adapted)
         }
         _ => std::borrow::Cow::Borrowed(source),
     }
@@ -591,6 +630,11 @@ pub(super) fn grants_buffer(rig: &Rig) -> bool {
 pub(super) fn formbox_hash(rig: &Rig) -> bool {
     rig.name == "form-box"
         && rig.pin == "6ed6d540b3d5b55118d57bfc675138f593ef0708b90e40ced4c0e8bce72f18b7"
+}
+/// Exact-pin closed SHA-256 capability for the `doc-index` rig.
+pub(super) fn docindex_hash(rig: &Rig) -> bool {
+    rig.name == "doc-index"
+        && rig.pin == "cfffa4272dec186e2e07aacb38ec8c3a5f716bf8223d9ad46a776797c3bdac3b"
 }
 /// Exact-pin acknowledged dead `--browser` branch in `dash-rust-formula`.
 pub(super) fn guarded_browser_branch(rig: &Rig) -> bool {
@@ -836,6 +880,12 @@ pub(super) fn directory_rules(rig: &Rig) -> &'static [super::directories::Rule] 
             path: "mail/src",
             recursive: false,
             extensions: &["ts"],
+        }],
+        // The conformance corpus is enumerated and each case file is read.
+        "doc-index" => &[Rule {
+            path: "home/fixtures/cases",
+            recursive: false,
+            extensions: &["html"],
         }],
         "type-chrome" | "type-share" => &[Rule {
             path: "type/src",

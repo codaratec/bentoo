@@ -17,6 +17,7 @@ pub(crate) enum NamedSourceCounters {
     StarterDeck,
     DashRustPivot,
     RustApps,
+    DocIndex,
 }
 /// The completion protocol over a reviewed rig's own counter names. The entry
 /// itself is already authenticated by the registry pin; the names must be plain
@@ -81,7 +82,31 @@ pub(crate) fn source_entry_with_named_counters(
             "{body}\n;__bentooDone({{checks:18, failures:failures}});\n"
         ));
     }
+    if profile == NamedSourceCounters::DocIndex {
+        // The original rig only counts `failed`; 89 checks are the pinned
+        // contract of its 3 constant checks, 2 corpus checks, and 7 checks per
+        // fixture case plus 7 verbatim-text checks over the authenticated
+        // `home/fixtures/expected.json` corpus.
+        if format!(
+            "{:x}",
+            Sha256::digest(source.replace("\r\n", "\n").as_bytes())
+        ) != "1726369b4e4aea6093bd2a4226d6762fc5cd6a7826d495b2712ba0c666e0b56c"
+            || terminal_token.is_some()
+        {
+            return Err(invalid(
+                "doc-index named counters require the complete reviewed adapted exit body",
+            ));
+        }
+        let body = source
+            .strip_prefix("#!")
+            .and_then(|_| source.split_once('\n').map(|(_, rest)| rest))
+            .unwrap_or(source);
+        return Ok(format!(
+            "{body}\n;__bentooDone({{checks:89, failures:failed}});\n"
+        ));
+    }
     let (pin, checks, failures, terminal) = match profile {
+        NamedSourceCounters::DocIndex => unreachable!("doc-index handled above"),
         NamedSourceCounters::TypeChrome => (
             "3cfaf3dd2fd3b49f5dbc589c536f16c6ad518508c82ee434341f980f1c991930",
             "checks",
@@ -269,8 +294,21 @@ mod tests {
                 NamedSourceCounters::StarterDeck,
                 None,
             ),
+            (
+                "scripts/test-doc-index.mjs",
+                NamedSourceCounters::DocIndex,
+                None,
+            ),
         ] {
-            let source = fs::read_to_string(root.join(file)).unwrap();
+            let original = fs::read_to_string(root.join(file)).unwrap();
+            let source = if profile == NamedSourceCounters::DocIndex {
+                original.replace(
+                    "process.exit(failed ? 1 : 0)",
+                    "if (failed) process.exit(1)",
+                )
+            } else {
+                original
+            };
             let wrapped = source_entry_with_named_counters(&source, profile, terminal).unwrap();
             let body = source
                 .strip_prefix("#!")

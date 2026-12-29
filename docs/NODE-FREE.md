@@ -5508,3 +5508,32 @@ Two exact-pin admissions keep this batch bounded:
 rigs, zero unreviewed entry declarations and 21 declared-native entry
 declarations. `node-audit --strict` still exits 1; no release proof was issued.
 No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed doc-index conformance rig — 2026-12-29
+
+`bentoo test-source-files --test doc-index`
+(`scripts/test-doc-index.mjs`, pin
+`cfffa4272dec186e2e07aacb38ec8c3a5f716bf8223d9ad46a776797c3bdac3b`) runs
+89/89 original assertions over 1 pinned module (`home/doc-index.mjs`) and the
+authenticated `home/fixtures/expected.json` plus 11 `.html` corpus cases.
+
+Exact-pin admissions bound the Node-compatible surface to this entry:
+
+- A finite authenticated `home/fixtures/cases` top-level `.html` directory
+  inventory backs `readdirSync` and each `readFileSync` of a corpus case;
+  `home/fixtures/expected.json` is a pinned read-only input.
+- A closed `createHash('sha256')` bridge (`migration59_docindex_hash.js` /
+  `migration59_docindex_hash.rs`) admits only the single SWC-audited
+  `createHash('sha256').update(string, 'utf8').digest('hex')` call shape.
+  Rust independently recomputes SHA-256 over every digested input byte
+  sequence and verifies every digest output.
+- The entry's unconditional final `process.exit(failed ? 1 : 0)` is adapted
+  to `if (failed) process.exit(1)` in the execution copy only; the original
+  source stays pinned, failure still exits 1, and the 89 checks are the pinned
+  contract of the complete reviewed body and authenticated corpus.
+
+`node-audit --json` lists 550 native equivalents with `complete: false`,
+831 legacy command lines, 107 JavaScript/unreviewed actions, 614 historical
+rigs, zero unreviewed entry declarations and 21 declared-native entry
+declarations. `node-audit --strict` still exits 1; no release proof was issued.
+No GitHub workflow, release, signing key or publication was touched.
