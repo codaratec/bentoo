@@ -245,6 +245,11 @@ mod migration63;
 #[cfg(test)]
 #[path = "migration63_tests.rs"]
 mod migration63_tests;
+#[path = "migration64.rs"]
+mod migration64;
+#[cfg(test)]
+#[path = "migration64_tests.rs"]
+mod migration64_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -302,6 +307,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration61::MIGRATION61.iter())
         .chain(migration62::MIGRATION62.iter())
         .chain(migration63::MIGRATION63.iter())
+        .chain(migration64::MIGRATION64.iter())
 }
 /// Exact-pin acknowledgement of reviewed early `process.exit(0)` branches that
 /// are guarded by CLI flags the reviewed run never supplies. The final exit
@@ -796,6 +802,16 @@ pub(super) fn seal_buffer(rig: &Rig) -> bool {
     rig.name == "form-seal"
         && rig.pin == "60f3a8800aabb90aa879fb4c87f9f5a41746d8ecb4850bf2187d30a833f54b41"
 }
+/// Exact-pin closed ECDSA P-256 verify capability for `gate1`.
+pub(super) fn gate1_crypto(rig: &Rig) -> bool {
+    rig.name == "gate1"
+        && rig.pin == "dbbc8a7f078a5c4811f76547b800ccbce98146cb768e367b03e6ed23ddd043cb"
+}
+/// Exact-pin closed SHA-256 + Buffer capability for `roster`.
+pub(super) fn roster_crypto(rig: &Rig) -> bool {
+    rig.name == "roster"
+        && rig.pin == "17453f8ba3cb784bd500a07060e9ac65ce9bf6d5eb6fa6f1e9ab46ad5fcf8370"
+}
 /// Exact-pin empty CSS loader acknowledgement for the two spaces Markdown
 /// conformance rigs whose pinned kernel module graphs import two `.css` files.
 pub(super) fn spaces_css_loader(rig: &Rig) -> bool {
@@ -839,7 +855,9 @@ pub(super) fn audit_bytes_limit(rig: &Rig) -> usize {
     match rig.pin {
         "f2527b0f04529f866744da3944fce38030c7c46ff74e2b2dad7efcbf7598a363" => 4 * 1024 * 1024,
         "3bc520a24f8645bb878aaffb7ff9a4ecb39f50aee05c7f7a62036c5d44a20891"
-        | "6ed6d540b3d5b55118d57bfc675138f593ef0708b90e40ced4c0e8bce72f18b7" => 8 * 1024 * 1024,
+        | "6ed6d540b3d5b55118d57bfc675138f593ef0708b90e40ced4c0e8bce72f18b7"
+        | "dbbc8a7f078a5c4811f76547b800ccbce98146cb768e367b03e6ed23ddd043cb"
+        | "17453f8ba3cb784bd500a07060e9ac65ce9bf6d5eb6fa6f1e9ab46ad5fcf8370" => 8 * 1024 * 1024,
         _ => 1024 * 1024,
     }
 }
@@ -995,6 +1013,7 @@ pub(super) fn ambient_keys(rig: &Rig) -> &'static [&'static str] {
         "draw-svg" => &["PAGES", "SEED"],
         "docstore-port" | "identityport" => &["BENTO_KERNEL_SRC"],
         "type-docx-import-fixtures" => &["DOCX_FIXTURE_SOURCE_ROOT"],
+        "roster" => &["ROSTER_FIXTURE"],
         _ => &[],
     }
 }

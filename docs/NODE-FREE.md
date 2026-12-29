@@ -5694,3 +5694,37 @@ was added.
 rigs, zero unreviewed entry declarations and 21 declared-native entry
 declarations. `node-audit --strict` still exits 1; no release proof was issued.
 No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed gate1 and roster rigs — 2026-12-29
+
+`bentoo test-source-files --test <name>` now runs two more complete original
+source-file rigs with exact-pin closed Node crypto/Buffer capabilities:
+
+- `gate1` (`scripts/test-gate1.ts`, pin
+  `dbbc8a7f078a5c4811f76547b800ccbce98146cb768e367b03e6ed23ddd043cb`):
+  225/225 assertions, 1 pinned module (`kernel/src/gate1.ts`), 164 pinned
+  source reads, terminal `process.exit(failures ? 1 : 0)` completion.
+- `roster` (`scripts/test-roster.ts`, pin
+  `17453f8ba3cb784bd500a07060e9ac65ce9bf6d5eb6fa6f1e9ab46ad5fcf8370`):
+  1058/1058 assertions, 5 pinned modules, 1 pinned source read, declared
+  `ROSTER_FIXTURE` ambient key, terminal `process.exit(failures ? 1 : 0)`
+  completion.
+
+SWC audits the complete pinned module graph of each rig for its exact AST
+shape. `gate1` admits only `createPublicKey({key: JSON.parse(...), format:
+'jwk'})`, `verify('sha256', Buffer.from(text, 'utf8'), {key, dsaEncoding:
+'ieee-p1363'}, Buffer.from(text, 'base64'))`, with a closed pure-JS P-256
+verifier; Rust independently re-decodes each JWK point and UTF-8/base64 buffer
+and re-verifies all four ECDSA verdicts with `p256::ecdsa` (three genuine, one
+tampered). `roster` admits only `createHash('sha256')` and the fixed
+`Buffer.from(hex|bytes)` / `Buffer.concat` / `subarray(0, 32)` /
+`toString('hex'|'base64url')` chains; Rust independently recomputes every
+SHA-256 digest, hex/base64url string, buffer creation, concatenation and slice
+from the authenticated event stream. No general Node crypto, Buffer, JWK or
+signature capability is exposed.
+
+`node-audit --json` lists 570 native equivalents with `complete: false`,
+831 legacy command lines, 107 JavaScript/unreviewed actions, 614 historical
+rigs, zero unreviewed entry declarations and 21 declared-native entry
+declarations. `node-audit --strict` still exits 1; no release proof was issued.
+No GitHub workflow, release, signing key or publication was touched.
