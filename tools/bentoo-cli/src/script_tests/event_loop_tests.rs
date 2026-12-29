@@ -118,6 +118,7 @@ fn only_the_reviewed_rigs_declare_the_event_loop_profile() {
             ("spaces-invite", Some(15_000)),
             ("packs", Some(15_000)),
             ("form-box", Some(15_000)),
+            ("spaces-undo", Some(15_000)),
         ]
     );
 }

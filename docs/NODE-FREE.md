@@ -5537,3 +5537,38 @@ Exact-pin admissions bound the Node-compatible surface to this entry:
 rigs, zero unreviewed entry declarations and 21 declared-native entry
 declarations. `node-audit --strict` still exits 1; no release proof was issued.
 No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed form-seal, clipboard, validate and spaces-undo rigs — 2026-12-29
+
+`bentoo test-source-files --test <name>` now runs four more complete original
+source-file rigs over pinned authenticated module graphs:
+
+- `form-seal` (`scripts/test-form-seal.ts`, pin
+  `60f3a8800aabb90aa879fb4c87f9f5a41746d8ecb4850bf2187d30a833f54b41`):
+  132/132 assertions, 4 pinned modules, terminal completion, native WebCrypto.
+- `clipboard` (`scripts/test-clipboard.ts`, pin
+  `861368d86a8704b27ca349eef090f691415a27a24fa387bb298bdeb1c9eaae86`):
+  98/98 assertions, 39 pinned modules.
+- `validate` (`scripts/test-validate.ts`, pin
+  `dfa1337c0e7d8b1b2687b390d2f78de7cf6de75dc375dc302fe1d9edc314f336`):
+  57/57 assertions, 44 pinned modules.
+- `spaces-undo` (`scripts/test-spaces-undo.ts`, pin
+  `3eddf5620a0fbdc222565e352fdd8d6148778822f740c9edbb9e7c7c22ad3c87`):
+  49/49 assertions, 35 pinned modules, 15-second event-loop profile for the
+  real timer used by `Store.runEdit`.
+
+`form-seal` deliberately builds a noncanonical base64url spelling by setting
+spare trailing bits to prove `open()` refuses it, so the strict canonical
+`migration43_buffer` profile cannot admit it. An exact-pin closed bridge
+(`migration60_seal_buffer.js` / `migration60_seal_buffer.rs`) admits only the
+five SWC-audited `Buffer` references — `Buffer.from(bytes)`,
+`Buffer.from(utf8 string)`, `Buffer.from(text,'base64url')`,
+`toString('base64url')`, `equals` — and Rust independently re-decodes every
+base64url input, checks spare bits against canonical base64url, and verifies
+every copied byte input, toString output and equals operand/result.
+
+`node-audit --json` lists 554 native equivalents with `complete: false`,
+831 legacy command lines, 107 JavaScript/unreviewed actions, 614 historical
+rigs, zero unreviewed entry declarations and 21 declared-native entry
+declarations. `node-audit --strict` still exits 1; no release proof was issued.
+No GitHub workflow, release, signing key or publication was touched.

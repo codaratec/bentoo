@@ -27,6 +27,8 @@ mod migration58_guarded;
 mod migration58_hash;
 #[path = "source_file_tests/migration59_docindex_hash.rs"]
 mod migration59_docindex_hash;
+#[path = "source_file_tests/migration60_seal_buffer.rs"]
+mod migration60_seal_buffer;
 mod registry;
 mod snapshot;
 #[cfg(test)]
@@ -819,6 +821,19 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
     let hash_contract = migration58_hash::Contract::capture(rig, snapshot, &capability.key)?;
     let docindex_contract =
         migration59_docindex_hash::Contract::capture(rig, snapshot, &capability.key)?;
+    let seal_contract = migration60_seal_buffer::Contract::capture(rig, snapshot, &capability.key)?;
+    if seal_contract.is_some()
+        && (byte_contract.is_some()
+            || grants_contract.is_some()
+            || hash_contract.is_some()
+            || docindex_contract.is_some()
+            || signature_bytes.is_some()
+            || assertions.is_some())
+    {
+        return Err(invalid(
+            "form-seal lenient Buffer profile has no combined byte or assertion contract",
+        ));
+    }
     let guarded_browser = registry::guarded_browser_branch(rig);
     if guarded_browser {
         migration58_guarded::audit(rig, snapshot)?;
@@ -877,6 +892,9 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         capability.bootstrap.push_str(contract.bootstrap());
     }
     if let Some(contract) = &docindex_contract {
+        capability.bootstrap.push_str(contract.bootstrap());
+    }
+    if let Some(contract) = &seal_contract {
         capability.bootstrap.push_str(contract.bootstrap());
     }
     let const_helper = migration18_observer::Contract::capture(rig, source, &capability.key)?;
@@ -1188,6 +1206,9 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             } else if let Some(contract) = &docindex_contract {
                 reads_only = contract.validate(&result)?;
                 &reads_only
+            } else if let Some(contract) = &seal_contract {
+                reads_only = contract.validate(&result)?;
+                &reads_only
             } else {
                 &result
             };
@@ -1212,7 +1233,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         .map(|e| e.to_string());
     let canonical_stage = stage.path.canonicalize()?;
     Ok(
-        json!({"test":rig.name,"source":source_name,"source_sha256":snapshot.files[&source_name].sha256,"normalized_approval_sha256":rig.pin,"source_adjustment":registry::source_adjustment(rig),"original_assertions":result["results"][0]["checks"],"timezone":"UTC","terminal_success_exit":rig.terminal,"counter_contract":registry::counter_contract(rig),"assertion_profile":assertions.as_ref().map(|c|json!({"id":c.name(),"source_call_sites":c.call_sites})),"assert_module":assert_module,"enumerable_accessor_assertions":registry::assert_accessors(rig),"signature_bytes":signature_bytes.as_ref().map(migration17_bytes::Contract::evidence),"byte_buffer":byte_contract.as_ref().map(migration43_buffer::Contract::evidence),"grants_buffer":grants_contract.as_ref().map(|_|migration57_grants::Contract::evidence()),"formbox_hash":hash_contract.as_ref().map(|_|migration58_hash::Contract::evidence()),"docindex_hash":docindex_contract.as_ref().map(|_|migration59_docindex_hash::Contract::evidence()),"guarded_browser_branch":guarded_browser.then(migration58_guarded::evidence),"source_helper_observer":const_helper.as_ref().map(migration18_observer::Contract::evidence),"relay_helper_observer":relay.as_ref().map(migration19_relay::Contract::evidence),"utf8_buffer":utf8_buffer,"inputs":snapshot.files,"directory_inputs":snapshot.directories,"declared_missing_inputs":missing,"declared_missing_directories":missing_directories,"transformed_inputs":allowed.iter().map(|(p,h)|(p.strip_prefix(&canonical_stage).unwrap_or(p).to_string_lossy().into_owned(),h)).collect::<BTreeMap<_,_>>(),"result":result,"error":error}),
+        json!({"test":rig.name,"source":source_name,"source_sha256":snapshot.files[&source_name].sha256,"normalized_approval_sha256":rig.pin,"source_adjustment":registry::source_adjustment(rig),"original_assertions":result["results"][0]["checks"],"timezone":"UTC","terminal_success_exit":rig.terminal,"counter_contract":registry::counter_contract(rig),"assertion_profile":assertions.as_ref().map(|c|json!({"id":c.name(),"source_call_sites":c.call_sites})),"assert_module":assert_module,"enumerable_accessor_assertions":registry::assert_accessors(rig),"signature_bytes":signature_bytes.as_ref().map(migration17_bytes::Contract::evidence),"byte_buffer":byte_contract.as_ref().map(migration43_buffer::Contract::evidence),"grants_buffer":grants_contract.as_ref().map(|_|migration57_grants::Contract::evidence()),"formbox_hash":hash_contract.as_ref().map(|_|migration58_hash::Contract::evidence()),"docindex_hash":docindex_contract.as_ref().map(|_|migration59_docindex_hash::Contract::evidence()),"seal_buffer":seal_contract.as_ref().map(|_|migration60_seal_buffer::Contract::evidence()),"guarded_browser_branch":guarded_browser.then(migration58_guarded::evidence),"source_helper_observer":const_helper.as_ref().map(migration18_observer::Contract::evidence),"relay_helper_observer":relay.as_ref().map(migration19_relay::Contract::evidence),"utf8_buffer":utf8_buffer,"inputs":snapshot.files,"directory_inputs":snapshot.directories,"declared_missing_inputs":missing,"declared_missing_directories":missing_directories,"transformed_inputs":allowed.iter().map(|(p,h)|(p.strip_prefix(&canonical_stage).unwrap_or(p).to_string_lossy().into_owned(),h)).collect::<BTreeMap<_,_>>(),"result":result,"error":error}),
     )
 }
 pub fn run(args: &[String], default_root: &Path) -> io::Result<()> {

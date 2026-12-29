@@ -331,7 +331,7 @@ dash-save-revisions, spaces-save-revisions, dash-recovery, dash-surfaces,
 dash-xlsx-edits, statements, dash-spill, type-share, file-handle,
 directory, spaces-copytiers, spaces-invite, link, maths-coverage,
 type-compare, type-canon, packs, dash-rust-pivot, rust-apps, mail-grants,
-form-box, dash-rust-formula and doc-index source-file rigs.
+form-box, dash-rust-formula, doc-index, form-seal, clipboard, validate and spaces-undo source-file rigs.
 The bento/type
 inline boot and field wiring are covered by `bentoo test-type-boot-browser`,
 find opening by `bentoo test-type-find-browser`, and literal-text refusal

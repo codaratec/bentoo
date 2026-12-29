@@ -225,6 +225,11 @@ mod migration59;
 #[cfg(test)]
 #[path = "migration59_tests.rs"]
 mod migration59_tests;
+#[path = "migration60.rs"]
+mod migration60;
+#[cfg(test)]
+#[path = "migration60_tests.rs"]
+mod migration60_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -278,6 +283,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration57::MIGRATION57.iter())
         .chain(migration58::MIGRATION58.iter())
         .chain(migration59::MIGRATION59.iter())
+        .chain(migration60::MIGRATION60.iter())
 }
 /// Exact-pin acknowledgement of reviewed early `process.exit(0)` branches that
 /// are guarded by CLI flags the reviewed run never supplies. The final exit
@@ -369,7 +375,10 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "return-gate"
         | "dash-share"
         | "dash-save-revisions"
-        | "dash-surfaces" => "if (failures) process.exit(1)",
+        | "dash-surfaces"
+        | "clipboard"
+        | "validate"
+        | "spaces-undo" => "if (failures) process.exit(1)",
         "convert/pptx-charts"
         | "convert/pptx-parts"
         | "convert/pptx-media"
@@ -636,6 +645,11 @@ pub(super) fn docindex_hash(rig: &Rig) -> bool {
     rig.name == "doc-index"
         && rig.pin == "cfffa4272dec186e2e07aacb38ec8c3a5f716bf8223d9ad46a776797c3bdac3b"
 }
+/// Exact-pin closed lenient base64url Buffer capability for `form-seal`.
+pub(super) fn seal_buffer(rig: &Rig) -> bool {
+    rig.name == "form-seal"
+        && rig.pin == "60f3a8800aabb90aa879fb4c87f9f5a41746d8ecb4850bf2187d30a833f54b41"
+}
 /// Exact-pin acknowledged dead `--browser` branch in `dash-rust-formula`.
 pub(super) fn guarded_browser_branch(rig: &Rig) -> bool {
     rig.name == "dash-rust-formula"
@@ -706,7 +720,8 @@ pub(super) fn event_loop(rig: &Rig) -> Option<u64> {
         | "spaces-copytiers"
         | "spaces-invite"
         | "packs"
-        | "form-box" => Some(15_000),
+        | "form-box"
+        | "spaces-undo" => Some(15_000),
         "sync-keyproof" | "sync-session" => Some(60_000),
         _ => None,
     }
