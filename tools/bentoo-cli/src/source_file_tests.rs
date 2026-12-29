@@ -787,7 +787,8 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             "CSS-only and TypeScript resolve hooks have no combined contract",
         ));
     }
-    let empty_css = css.is_some() || registry::ts_css_loader(rig);
+    let empty_css =
+        css.is_some() || registry::ts_css_loader(rig) || registry::spaces_css_loader(rig);
     let fake_idb = registry::fake_idb_helper(rig);
     let missing_directories = registry::declared_missing_directories(rig);
     let mut table = snapshot.table_with_binary(&allowed_reads, missing, rules, binary_reads)?;

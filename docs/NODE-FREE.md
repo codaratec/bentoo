@@ -5572,3 +5572,39 @@ every copied byte input, toString output and equals operand/result.
 rigs, zero unreviewed entry declarations and 21 declared-native entry
 declarations. `node-audit --strict` still exits 1; no release proof was issued.
 No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed dash-xlsx-canvas and spaces source-file rigs — 2026-12-29
+
+`bentoo test-source-files --test <name>` now runs five more complete original
+source-file rigs over esbuild-metafile-derived pinned module graphs:
+
+- `dash-xlsx-canvas` (`scripts/test-dash-xlsx-canvas.ts`, pin
+  `d5393d5bf15183283c10aa79b56b42c5b358c59e19663c71dca31d21a63e55d1`):
+  30/30 assertions, 39 pinned modules, guarded `process.exitCode` exit shape.
+- `spaces-gantt` (`scripts/test-spaces-gantt.ts`, pin
+  `32ca0481bebc7eed4b2812302c0f4c661c8fdd0df36ee33d95f58211fd9a3249`):
+  114/114 assertions, 26 pinned modules, declared `TZ` ambient key,
+  15-second event-loop profile.
+- `spaces-journal` (`scripts/test-spaces-journal.ts`, pin
+  `e9fdbde9f9ed4c06aaa7bfd53346de62b255c411883eda013de97fa995998948`):
+  45/45 assertions, 13 pinned modules, declared `TZ` ambient key,
+  15-second event-loop profile.
+- `spaces-md-strict` (`scripts/test-spaces-md-strict.ts`, pin
+  `0b18b14065d2dcb9de928b0c8eeb2cf08bf0ace16a309e59b395a364b74c1a3f`):
+  163/163 assertions, 46 pinned modules including two pinned kernel `.css`
+  files, 15-second event-loop profile.
+- `spaces-roundtrip` (`scripts/test-spaces-roundtrip.ts`, pin
+  `dc00b8e80bb6aa8d55127987721ae317e0275c34c4ea2deffdf99ad809e76143`):
+  34/34 assertions, 48 pinned modules including the same two kernel `.css`
+  files, terminal completion, 15-second event-loop profile.
+
+An exact-pin `spaces_css_loader` acknowledgement admits the two empty CSS
+imports for those two spaces rigs only: their raw CSS bytes remain in the
+authenticated snapshot and fixed module pins, while esbuild uses its empty
+CSS loader instead of Node's CSS resolve hook.
+
+`node-audit --json` lists 559 native equivalents with `complete: false`,
+831 legacy command lines, 107 JavaScript/unreviewed actions, 614 historical
+rigs, zero unreviewed entry declarations and 21 declared-native entry
+declarations. `node-audit --strict` still exits 1; no release proof was issued.
+No GitHub workflow, release, signing key or publication was touched.

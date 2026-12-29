@@ -230,6 +230,11 @@ mod migration60;
 #[cfg(test)]
 #[path = "migration60_tests.rs"]
 mod migration60_tests;
+#[path = "migration61.rs"]
+mod migration61;
+#[cfg(test)]
+#[path = "migration61_tests.rs"]
+mod migration61_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -284,6 +289,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration58::MIGRATION58.iter())
         .chain(migration59::MIGRATION59.iter())
         .chain(migration60::MIGRATION60.iter())
+        .chain(migration61::MIGRATION61.iter())
 }
 /// Exact-pin acknowledgement of reviewed early `process.exit(0)` branches that
 /// are guarded by CLI flags the reviewed run never supplies. The final exit
@@ -316,7 +322,8 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         "dash-xlsx-drawings"
         | "dash-xlsx-style-overlay"
         | "dash-excel-functions"
-        | "dash-xlsx-roundtrip" => "if (failures) process.exitCode = 1",
+        | "dash-xlsx-roundtrip"
+        | "dash-xlsx-canvas" => "if (failures) process.exitCode = 1",
         "spaces-mentions" => "process.exit(failed ? 1 : 0)",
         "dash-recovery" => "process.exit(failures ? 1 : 0)",
         "directory" => "process.exit(fails)",
@@ -378,7 +385,10 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "dash-surfaces"
         | "clipboard"
         | "validate"
-        | "spaces-undo" => "if (failures) process.exit(1)",
+        | "spaces-undo"
+        | "spaces-gantt"
+        | "spaces-journal"
+        | "spaces-md-strict" => "if (failures) process.exit(1)",
         "convert/pptx-charts"
         | "convert/pptx-parts"
         | "convert/pptx-media"
@@ -650,6 +660,16 @@ pub(super) fn seal_buffer(rig: &Rig) -> bool {
     rig.name == "form-seal"
         && rig.pin == "60f3a8800aabb90aa879fb4c87f9f5a41746d8ecb4850bf2187d30a833f54b41"
 }
+/// Exact-pin empty CSS loader acknowledgement for the two spaces Markdown
+/// conformance rigs whose pinned kernel module graphs import two `.css` files.
+pub(super) fn spaces_css_loader(rig: &Rig) -> bool {
+    matches!(rig.name, "spaces-md-strict" | "spaces-roundtrip")
+        && matches!(
+            rig.pin,
+            "0b18b14065d2dcb9de928b0c8eeb2cf08bf0ace16a309e59b395a364b74c1a3f"
+                | "dc00b8e80bb6aa8d55127987721ae317e0275c34c4ea2deffdf99ad809e76143"
+        )
+}
 /// Exact-pin acknowledged dead `--browser` branch in `dash-rust-formula`.
 pub(super) fn guarded_browser_branch(rig: &Rig) -> bool {
     rig.name == "dash-rust-formula"
@@ -721,7 +741,11 @@ pub(super) fn event_loop(rig: &Rig) -> Option<u64> {
         | "spaces-invite"
         | "packs"
         | "form-box"
-        | "spaces-undo" => Some(15_000),
+        | "spaces-undo"
+        | "spaces-gantt"
+        | "spaces-journal"
+        | "spaces-md-strict"
+        | "spaces-roundtrip" => Some(15_000),
         "sync-keyproof" | "sync-session" => Some(60_000),
         _ => None,
     }
@@ -809,7 +833,7 @@ pub(super) fn ambient_keys(rig: &Rig) -> &'static [&'static str] {
     match rig.name {
         "webauthn" => &["WEBAUTHN_FIXTURE"],
         "devices" => &["DEVICE_FIXTURE"],
-        "spaces-model" | "spaces-calc" => &["TZ"],
+        "spaces-model" | "spaces-calc" | "spaces-gantt" | "spaces-journal" => &["TZ"],
         "sync-spaces" => &["SEEDS", "STEPS", "ACTORS", "STRICT"],
         _ => &[],
     }

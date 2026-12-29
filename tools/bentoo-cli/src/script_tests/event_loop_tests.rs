@@ -119,6 +119,10 @@ fn only_the_reviewed_rigs_declare_the_event_loop_profile() {
             ("packs", Some(15_000)),
             ("form-box", Some(15_000)),
             ("spaces-undo", Some(15_000)),
+            ("spaces-gantt", Some(15_000)),
+            ("spaces-journal", Some(15_000)),
+            ("spaces-md-strict", Some(15_000)),
+            ("spaces-roundtrip", Some(15_000)),
         ]
     );
 }
