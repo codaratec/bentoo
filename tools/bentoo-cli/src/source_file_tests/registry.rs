@@ -240,6 +240,11 @@ mod migration62;
 #[cfg(test)]
 #[path = "migration62_tests.rs"]
 mod migration62_tests;
+#[path = "migration63.rs"]
+mod migration63;
+#[cfg(test)]
+#[path = "migration63_tests.rs"]
+mod migration63_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -296,6 +301,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration60::MIGRATION60.iter())
         .chain(migration61::MIGRATION61.iter())
         .chain(migration62::MIGRATION62.iter())
+        .chain(migration63::MIGRATION63.iter())
 }
 /// Exact-pin acknowledgement of reviewed early `process.exit(0)` branches that
 /// are guarded by CLI flags the reviewed run never supplies. The final exit
@@ -329,7 +335,8 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "dash-xlsx-style-overlay"
         | "dash-excel-functions"
         | "dash-xlsx-roundtrip"
-        | "dash-xlsx-canvas" => "if (failures) process.exitCode = 1",
+        | "dash-xlsx-canvas"
+        | "type-docx-import-fixtures" => "if (failures) process.exitCode = 1",
         "spaces-mentions" => "process.exit(failed ? 1 : 0)",
         "dash-recovery" => "process.exit(failures ? 1 : 0)",
         "directory" => "process.exit(fails)",
@@ -396,7 +403,9 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "spaces-journal"
         | "spaces-md-strict"
         | "spaces-trail"
-        | "dash-canvassync" => "if (failures) process.exit(1)",
+        | "dash-canvassync"
+        | "docstore-port"
+        | "identityport" => "if (failures) process.exit(1)",
         "convert/pptx-charts"
         | "convert/pptx-parts"
         | "convert/pptx-media"
@@ -495,6 +504,35 @@ pub(super) fn source_adjustment(rig: &Rig) -> Option<serde_json::Value> {
             "retained_checks":89,
             "detail":"Only the unconditional success exit is adapted to the pure worker's non-terminal completion protocol; failure still exits 1 and every assertion is unchanged"
         })),
+        "docstore-port" => Some(serde_json::json!({
+            "kind":"reviewed-entry-static-imports-and-exit",
+            "original_sha256":"49d7830a2794dd1885c44100eaa453f5e931aa91789ff20380800cc1a3cc2ab3",
+            "adapted_sha256":"b81049e165995dd1eceaf713d682ebdae4bc2515ce6658ceec6beaaba4b92311",
+            "replaced_statements":4,
+            "ambient_key":"BENTO_KERNEL_SRC",
+            "original_exit":"process.exit(failures ? 1 : 0)",
+            "adapted_exit":"if (failures) process.exit(1)",
+            "detail":"Only the entry's env-selected computed dynamic imports become static relative imports to the same pinned modules, and the unconditional success exit becomes the pure worker's non-terminal completion protocol; the original file stays hash-pinned and every assertion is unchanged"
+        })),
+        "identityport" => Some(serde_json::json!({
+            "kind":"reviewed-entry-static-imports-and-exit",
+            "original_sha256":"60eb222770ab04bf322676c2833423727cb28d22d7414a1b0d944c423e527860",
+            "adapted_sha256":"2194f91c75eddefeb138a74a0fc7f0cbfcafa7696e3a5e185827482d245a8179",
+            "replaced_statements":6,
+            "ambient_key":"BENTO_KERNEL_SRC",
+            "original_exit":"process.exit(failures ? 1 : 0)",
+            "adapted_exit":"if (failures) process.exit(1)",
+            "detail":"Only the entry's env-selected computed dynamic imports become static relative imports to the same pinned modules, and the unconditional success exit becomes the pure worker's non-terminal completion protocol; the original file stays hash-pinned and every assertion is unchanged"
+        })),
+        "type-docx-import-fixtures" => Some(serde_json::json!({
+            "kind":"reviewed-entry-static-imports",
+            "original_sha256":"f0c5cf9aa8623e01617de8c88dd41778c0f4eaa26ac30d6eb8a03b540f25df90",
+            "adapted_sha256":"fce5a57598c6a9dd062f9cf6a197b238d8e39d9ace1efb866f594af5513d4abf",
+            "replaced_statements":7,
+            "ambient_key":"DOCX_FIXTURE_SOURCE_ROOT",
+            "removed_idle_imports":2,
+            "detail":"Only the entry's env-selected computed dynamic imports become static relative imports to the same pinned modules and the two imports used solely by the refused env branch are removed; the original file stays hash-pinned and every assertion is unchanged"
+        })),
         _ => None,
     }
 }
@@ -549,6 +587,75 @@ pub(super) fn entry_adaptation<'a>(rig: &Rig, source: &'a str) -> std::borrow::C
             );
             std::borrow::Cow::Owned(adapted)
         }
+        "docstore-port" | "identityport" | "type-docx-import-fixtures" => {
+            use sha2::{Digest, Sha256};
+            let (expected, adapted_sha, pairs): (&str, &str, &[(&str, &str)]) = match rig.name {
+                "docstore-port" => (
+                    "49d7830a2794dd1885c44100eaa453f5e931aa91789ff20380800cc1a3cc2ab3",
+                    "b81049e165995dd1eceaf713d682ebdae4bc2515ce6658ceec6beaaba4b92311",
+                    &[
+                        (
+                            "const K = process.env.BENTO_KERNEL_SRC || join(ROOT, 'kernel/src')\nconst P = await import(join(K, 'docstoreport.ts'))\nconst D = await import(join(K, 'docstore.ts'))",
+                            "const K = join(ROOT, 'kernel/src')\nimport * as P from '../kernel/src/docstoreport.ts'\nimport * as D from '../kernel/src/docstore.ts'",
+                        ),
+                        (
+                            "process.exit(failures ? 1 : 0)",
+                            "if (failures) process.exit(1)",
+                        ),
+                    ],
+                ),
+                "identityport" => (
+                    "60eb222770ab04bf322676c2833423727cb28d22d7414a1b0d944c423e527860",
+                    "2194f91c75eddefeb138a74a0fc7f0cbfcafa7696e3a5e185827482d245a8179",
+                    &[
+                        (
+                            "const KS = process.env.BENTO_KERNEL_SRC || join(ROOT, 'kernel/src')\nconst P = await import(join(KS, 'identityport.ts'))\nconst I = await import(join(KS, 'identity.ts'))\nconst R = await import(join(KS, 'roster.ts'))\nconst D = await import(join(KS, 'devices.ts'))",
+                            "const KS = join(ROOT, 'kernel/src')\nimport * as P from '../kernel/src/identityport.ts'\nimport * as I from '../kernel/src/identity.ts'\nimport * as R from '../kernel/src/roster.ts'\nimport * as D from '../kernel/src/devices.ts'",
+                        ),
+                        (
+                            "process.exit(failures ? 1 : 0)",
+                            "if (failures) process.exit(1)",
+                        ),
+                    ],
+                ),
+                "type-docx-import-fixtures" => (
+                    "f0c5cf9aa8623e01617de8c88dd41778c0f4eaa26ac30d6eb8a03b540f25df90",
+                    "fce5a57598c6a9dd062f9cf6a197b238d8e39d9ace1efb866f594af5513d4abf",
+                    &[
+                        ("import { pathToFileURL } from 'node:url'\n", ""),
+                        ("import { resolve } from 'node:path'\n", ""),
+                        (
+                            "const source = process.env.DOCX_FIXTURE_SOURCE_ROOT\n  ? pathToFileURL(resolve(process.env.DOCX_FIXTURE_SOURCE_ROOT) + '/').href : new URL('../', import.meta.url).href\nconst { importDocx } = await import(new URL('convert/src/import-docx.ts', source).href)\nconst { parseDoc } = await import(new URL('type/src/model.ts', source).href)",
+                            "import { importDocx } from '../convert/src/import-docx.ts'\nimport { parseDoc } from '../type/src/model.ts'\nimport * as __Inline from '../type/src/inline.ts'\nimport * as __ExportDocx from '../convert/src/export-docx.ts'\nconst source = new URL('../', import.meta.url).href",
+                        ),
+                        (
+                            "const { setFont, fontStyle, normalize } = await import(new URL('type/src/inline.ts', source).href)",
+                            "const { setFont, fontStyle, normalize } = __Inline",
+                        ),
+                        (
+                            "const { typeToDocx } = await import(new URL('convert/src/export-docx.ts', source).href)",
+                            "const { typeToDocx } = __ExportDocx",
+                        ),
+                    ],
+                ),
+                _ => unreachable!(),
+            };
+            let normalized = source.replace("\r\n", "\n");
+            assert_eq!(
+                format!("{:x}", Sha256::digest(normalized.as_bytes())),
+                expected
+            );
+            let mut adapted = normalized;
+            for (from, to) in pairs {
+                assert_eq!(adapted.matches(from).count(), 1);
+                adapted = adapted.replace(from, to);
+            }
+            assert_eq!(
+                format!("{:x}", Sha256::digest(adapted.as_bytes())),
+                adapted_sha
+            );
+            std::borrow::Cow::Owned(adapted)
+        }
         _ => std::borrow::Cow::Borrowed(source),
     }
 }
@@ -599,6 +706,7 @@ pub(super) fn binary_reads(rig: &Rig) -> &'static [&'static str] {
         | "dash-xlsx-package"
         | "dash-xlsx-roundtrip"
         | "dash-xlsx-edits" => &["scripts/fixtures/dash-excel-independent.xlsx"],
+        "type-docx-import-fixtures" => &["scripts/fixtures/type-docx-python.docx"],
         _ => &[],
     }
 }
@@ -637,6 +745,7 @@ pub(super) fn byte_buffer(rig: &Rig) -> bool {
             | "type-canon"
             | "packs"
             | "dash-rust-formula"
+            | "identityport"
     )
 }
 /// Reviewed default-import assertion bridge. These five complete original mail
@@ -776,7 +885,10 @@ pub(super) fn event_loop(rig: &Rig) -> Option<u64> {
         | "spaces-journal"
         | "spaces-md-strict"
         | "spaces-roundtrip"
-        | "spaces-trail" => Some(15_000),
+        | "spaces-trail"
+        | "docstore-port"
+        | "identityport"
+        | "type-docx-import-fixtures" => Some(15_000),
         "sync-keyproof" | "sync-session" => Some(60_000),
         _ => None,
     }
@@ -881,6 +993,8 @@ pub(super) fn ambient_keys(rig: &Rig) -> &'static [&'static str] {
         ],
         "dash-canvassync" => &["SEEDS", "SEED_ONLY", "STEPS", "DIFF_WIDTH", "ACTORS"],
         "draw-svg" => &["PAGES", "SEED"],
+        "docstore-port" | "identityport" => &["BENTO_KERNEL_SRC"],
+        "type-docx-import-fixtures" => &["DOCX_FIXTURE_SOURCE_ROOT"],
         _ => &[],
     }
 }

@@ -207,6 +207,25 @@ impl Profile {
                 to_hex: 2,
                 equals: 0,
             },
+            // The entry has no Buffer calls; the only reviewed Buffer surface
+            // is an exact-pinned helper module whose three shapes are audited
+            // separately and whose every runtime event is re-decoded by Rust.
+            // Runtime floor: only `unb` (base64url) is called by this rig;
+            // `big` and `be32` are AST-pinned but unreachable call shapes.
+            "identityport" => Self {
+                name: "identityport-roster-buffer",
+                entry_pin: "60eb222770ab04bf322676c2833423727cb28d22d7414a1b0d944c423e527860",
+                terminal: false,
+                from_single: 0,
+                from_base64: 0,
+                from_base64url: 1,
+                from_hex: 0,
+                to_plain: 0,
+                to_base64: 0,
+                to_base64url: 0,
+                to_hex: 0,
+                equals: 0,
+            },
             _ => return None,
         })
     }
@@ -342,7 +361,30 @@ impl Visit for Shapes {
         node.visit_children_with(self);
     }
 }
-fn audit_source(source: &str, path: &str, profile: &Profile) -> io::Result<Shapes> {
+/// Exact-pin module-level Buffer admission: no general module capability.
+fn reviewed_module_buffer(rig_name: &str, path: &str) -> Option<(&'static str, Shapes)> {
+    const ROSTER_BUILD: &str = "e306bec12511e168f2b7ecca3c16f10095e042fe2e917e40462479a10ea6b383";
+    (rig_name == "identityport" && path == "scripts/lib/roster-build.ts").then_some({
+        (
+            ROSTER_BUILD,
+            Shapes {
+                references: 3,
+                imports: 0,
+                from_single: 1,
+                from_base64: 0,
+                from_base64url: 1,
+                from_hex: 1,
+                to_plain: 0,
+                to_base64: 0,
+                to_base64url: 0,
+                to_hex: 1,
+                equals: 0,
+                equals_unreviewed: 0,
+            },
+        )
+    })
+}
+fn audit_source(source: &str, path: &str, profile: &Profile, rig_name: &str) -> io::Result<Shapes> {
     GLOBALS.set(&Globals::new(), || {
         let map: Lrc<SourceMap> = Default::default();
         let file = map.new_source_file(FileName::Custom(path.to_owned()).into(), source.to_owned());
@@ -362,13 +404,18 @@ fn audit_source(source: &str, path: &str, profile: &Profile) -> io::Result<Shape
         module.visit_with(&mut shapes);
         if path == entry_of(profile) {
             let uses = shapes.references - shapes.imports;
+            let base64url = if profile.name == "identityport-roster-buffer" {
+                0
+            } else {
+                profile.from_base64url
+            };
             if uses
                 != shapes.from_single + shapes.from_base64 + shapes.from_base64url + shapes.from_hex
-                || uses == 0
+                || (profile.name != "identityport-roster-buffer" && uses == 0)
                 || shapes.imports > 1
                 || shapes.from_single != profile.from_single
                 || shapes.from_base64 != profile.from_base64
-                || shapes.from_base64url != profile.from_base64url
+                || shapes.from_base64url != base64url
                 || shapes.from_hex != profile.from_hex
                 || shapes.to_plain != profile.to_plain
                 || shapes.to_base64 != profile.to_base64
@@ -378,6 +425,23 @@ fn audit_source(source: &str, path: &str, profile: &Profile) -> io::Result<Shape
                 || shapes.equals_unreviewed != 0
             {
                 return Err(invalid("unreviewed Buffer reference/call shape"));
+            }
+        } else if let Some((pin, expected)) = reviewed_module_buffer(rig_name, path) {
+            approval(source, pin)?;
+            if shapes.references != expected.references
+                || shapes.imports != expected.imports
+                || shapes.from_single != expected.from_single
+                || shapes.from_base64 != expected.from_base64
+                || shapes.from_base64url != expected.from_base64url
+                || shapes.from_hex != expected.from_hex
+                || shapes.to_plain != expected.to_plain
+                || shapes.to_base64 != expected.to_base64
+                || shapes.to_base64url != expected.to_base64url
+                || shapes.to_hex != expected.to_hex
+                || shapes.equals != expected.equals
+                || shapes.equals_unreviewed != expected.equals_unreviewed
+            {
+                return Err(invalid("unreviewed module Buffer reference/call shape"));
             }
         } else if shapes.references != 0 {
             return Err(invalid(format!(
@@ -401,6 +465,7 @@ fn entry_of(profile: &Profile) -> &'static str {
         "packs-base64-buffer" => "scripts/test-packs.ts",
         "type-canon-base64url-buffer" => "scripts/test-type-canon.ts",
         "dash-rust-formula-base64-buffer" => "scripts/test-dash-rust-formula.ts",
+        "identityport-roster-buffer" => "scripts/test-identityport.ts",
         _ => unreachable!(),
     }
 }
@@ -421,7 +486,7 @@ impl Contract {
             .chain(rig.modules.iter().map(|(p, _)| p.to_string()))
             .filter(|path| !path.ends_with(".css"))
         {
-            audit_source(snapshot.text(&path)?, &path, &profile)?;
+            audit_source(snapshot.text(&path)?, &path, &profile, rig.name)?;
         }
         Ok(Some(Self::new(profile, key)?))
     }

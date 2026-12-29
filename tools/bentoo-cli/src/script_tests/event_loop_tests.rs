@@ -124,6 +124,9 @@ fn only_the_reviewed_rigs_declare_the_event_loop_profile() {
             ("spaces-md-strict", Some(15_000)),
             ("spaces-roundtrip", Some(15_000)),
             ("spaces-trail", Some(15_000)),
+            ("docstore-port", Some(15_000)),
+            ("identityport", Some(15_000)),
+            ("type-docx-import-fixtures", Some(15_000)),
         ]
     );
 }

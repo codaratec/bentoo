@@ -5650,3 +5650,47 @@ actions, 614 historical rigs, zero unreviewed entry declarations and 21
 declared-native entry declarations. `node-audit --strict` still exits 1; no
 release proof was issued. No GitHub workflow, release, signing key or
 publication was touched.
+
+## Reviewed docstore-port, identityport and type-docx-import-fixtures rigs — 2026-12-29
+
+`bentoo test-source-files --test <name>` now runs three more complete original
+source-file rigs over exact-pin module graphs and reviewed execution-copy
+adaptations:
+
+- `docstore-port` (`scripts/test-docstore-port.ts`, pin
+  `49d7830a2794dd1885c44100eaa453f5e931aa91789ff20380800cc1a3cc2ab3`):
+  71/71 assertions, 2 pinned modules, 1 pinned source read, declared
+  `BENTO_KERNEL_SRC` ambient key, 15-second event-loop profile, non-terminal
+  completion.
+- `identityport` (`scripts/test-identityport.ts`, pin
+  `60eb222770ab04bf322676c2833423727cb28d22d7414a1b0d944c423e527860`):
+  205/205 assertions, 10 pinned modules, 5 pinned source reads, declared
+  `BENTO_KERNEL_SRC` ambient key, 15-second event-loop profile, non-terminal
+  completion, exact-pin closed Buffer profile.
+- `type-docx-import-fixtures` (`scripts/test-type-docx-import-fixtures.ts`, pin
+  `f0c5cf9aa8623e01617de8c88dd41778c0f4eaa26ac30d6eb8a03b540f25df90`):
+  51/51 assertions, 66 pinned modules, 1 pinned binary `.docx` fixture read,
+  declared `DOCX_FIXTURE_SOURCE_ROOT` ambient key, 15-second event-loop
+  profile, `process.exitCode` completion.
+
+For these three entries only, the exact-pin `entry_adaptation` normalizes CRLF
+to LF, turns the env-selected computed dynamic imports into static relative
+imports of the same pinned modules, removes the two imports used solely by the
+refused env branch, and converts unconditional success exits to the pure
+worker's non-terminal completion protocol. Every replacement asserts an exact
+single match and the full original and adapted source SHA-256 values; the
+original files remain hash-pinned and no assertion is changed. Ambient keys
+are refused when inherited from the host environment.
+
+`identityport`'s module graph uses three `Buffer` calls in the pinned
+`scripts/lib/roster-build.ts` helper. `migration43_buffer` admits that exact
+module AST shape under the `identityport` pin only, while Rust still
+independently re-decodes every base64url/hex event and checks canonical
+alphabets, spare bits and byte lengths. No general module Buffer capability
+was added.
+
+`node-audit --json` lists 568 native equivalents with `complete: false`,
+831 legacy command lines, 107 JavaScript/unreviewed actions, 614 historical
+rigs, zero unreviewed entry declarations and 21 declared-native entry
+declarations. `node-audit --strict` still exits 1; no release proof was issued.
+No GitHub workflow, release, signing key or publication was touched.
