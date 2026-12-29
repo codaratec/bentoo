@@ -205,6 +205,11 @@ mod migration53;
 mod migration54;
 #[path = "migration55.rs"]
 mod migration55;
+#[path = "migration56.rs"]
+mod migration56;
+#[cfg(test)]
+#[path = "migration56_tests.rs"]
+mod migration56_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -254,6 +259,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration53::MIGRATION53.iter())
         .chain(migration54::MIGRATION54.iter())
         .chain(migration55::MIGRATION55.iter())
+        .chain(migration56::MIGRATION56.iter())
 }
 /// Exact-pin acknowledgement of reviewed early `process.exit(0)` branches that
 /// are guarded by CLI flags the reviewed run never supplies. The final exit
@@ -368,6 +374,8 @@ pub(super) fn named_counter_profile(rig: &Rig) -> Option<crate::script_tests::Na
         "type-rust-math" => Some(NamedSourceCounters::TypeRustMath),
         "type-rust-pagination" => Some(NamedSourceCounters::TypeRustPagination),
         "spaces-save-revisions" => Some(NamedSourceCounters::SpacesSaveRevisions),
+        "dash-rust-pivot" => Some(NamedSourceCounters::DashRustPivot),
+        "rust-apps" => Some(NamedSourceCounters::RustApps),
         _ => None,
     }
 }
@@ -385,7 +393,9 @@ pub(super) fn counter_contract(rig: &Rig) -> &'static str {
         "directory" => "passes/fails",
         "relay-auth" | "relay-broadcast" | "relay-blob-errors" => "observed exported ok/tally",
         "doc-layout" => "observed ok/FAILS.length",
-        "dash-xlsx-independent" | "spaces-save-revisions" => "observed node assertions",
+        "dash-xlsx-independent" | "spaces-save-revisions" | "dash-rust-pivot" | "rust-apps" => {
+            "observed node assertions"
+        }
         "form-rust-runtime" | "dash-session-replace" => "observed checks and node assertions",
         "dash-xlsx-package" | "dash-xlsx-metadata" | "type-rust-math" | "type-rust-pagination" => {
             "observed checks"
@@ -550,6 +560,8 @@ pub(super) fn assert_module(rig: &Rig) -> bool {
             | "dash-xlsx-metadata"
             | "type-rust-math"
             | "type-rust-pagination"
+            | "dash-rust-pivot"
+            | "rust-apps"
     )
 }
 /// Reviewed Node event-loop profile: real timers and the original Node global
@@ -649,6 +661,7 @@ pub(super) fn ts_hooks(rig: &Rig) -> bool {
             | "spaces-save-revisions"
             | "type-share"
             | "type-compare"
+            | "rust-apps"
     )
 }
 pub(super) fn css_hooks(rig: &Rig) -> bool {
@@ -688,7 +701,14 @@ pub(super) fn css_hooks(rig: &Rig) -> bool {
             | "dash-surfaces"
             | "dash-xlsx-edits"
             | "dash-spill"
+            | "dash-rust-pivot"
     )
+}
+/// Exact-pin CSS `resolve` hook declaration: `dash-rust-pivot` uses a single
+/// `resolve(specifier,ctx,next)` body whose only short-circuit maps `.css` to an
+/// empty module. No other rig can select this audited declaration.
+pub(super) fn resolve_css_hook(rig: &Rig) -> bool {
+    rig.pin == "f86e1d0a9e863ab552d95646735940e13f5c1c66797572c71b5bceb476d3eb4e"
 }
 pub(super) fn ambient_keys(rig: &Rig) -> &'static [&'static str] {
     match rig.name {

@@ -51,8 +51,12 @@ impl Contract {
             modules,
         }))
     }
-    pub(super) fn module(&self, key: &str) -> io::Result<String> {
-        let config = json!({"key":key,"inputs":self.inputs,"css":self.css,"modules":self.modules});
+    pub(super) fn module(&self, key: &str, resolve_hook: bool) -> io::Result<String> {
+        let config = if resolve_hook {
+            json!({"key":key,"inputs":self.inputs,"css":self.css,"modules":self.modules,"resolve":true,"cssSpecifiers":["./pivot.css"]})
+        } else {
+            json!({"key":key,"inputs":self.inputs,"css":self.css,"modules":self.modules})
+        };
         Ok(format!(
             "const spec={};\n{}",
             serde_json::to_string(&config).map_err(invalid)?,
@@ -104,6 +108,7 @@ const authored=[
   'load(url, context, next) {\n    if (url.endsWith(".css")) return { format: "module", source: "export {}", shortCircuit: true };\n    return next(url, context);\n  }',
   'load(url, context, next) {\n  return url.endsWith(".css") ? { format: "module", source: "export {}", shortCircuit: true } : next(url, context);\n}'
 ];
+const authoredResolve='resolve(specifier, ctx, next) {\n  if (specifier.endsWith(".css")) return { url: "data:text/javascript,export default {}", shortCircuit: true };\n  return next(specifier, ctx);\n}';
 const cssUrls=freeze(['file:///__bentoo_css_hook_control__.css',...spec.css.map(item=>item.url)]);
 const moduleUrls=freeze(['file:///__bentoo_css_hook_control__.ts',...spec.modules]);
 let registered=false;
@@ -120,20 +125,39 @@ function fields(value,names){
 export function registerHooks(hooks){
   try {
     if(arguments.length!==1||registered)return deny();
-    const d=fields(hooks,['load']),load=d.load.value;
-    if(typeof load!=='function')return deny();
-    const source=apply(toString,load,[]);if(source!==authored[0]&&source!==authored[1]&&source!==authored[2])return deny();
-    for(let i=0;i<cssUrls.length;i++){
-      const url=cssUrls[i];
-      const result=apply(load,hooks,[url,freeze({}),deny]);
-      const r=fields(result,['format','source','shortCircuit']);
-      if(r.format.value!=='module'||r.source.value!=='export {}'||r.shortCircuit.value!==true)return deny();
-    }
-    for(let i=0;i<moduleUrls.length;i++){
-      const url=moduleUrls[i];
-      const context=freeze({}),marker=freeze({});let delegates=0;
-      const next=function(...args){if(args.length!==2||args[0]!==url||args[1]!==context||++delegates!==1)return deny();return marker};
-      if(apply(load,hooks,[url,context,next])!==marker||delegates!==1)return deny();
+    if(spec.resolve===true){
+      const d=fields(hooks,['resolve']),resolve=d.resolve.value;
+      if(typeof resolve!=='function'||apply(toString,resolve,[])!==authoredResolve)return deny();
+      const cssSpecifiers=freeze(['file:///__bentoo_css_hook_control__.css',...spec.cssSpecifiers]);
+      const expected=freeze('data:text/javascript,export default {}');
+      for(let i=0;i<cssSpecifiers.length;i++){
+        const specifier=cssSpecifiers[i];
+        const result=apply(resolve,hooks,[specifier,freeze({}),deny]);
+        const r=fields(result,['url','shortCircuit']);
+        if(r.url.value!==expected||r.shortCircuit.value!==true)return deny();
+      }
+      for(let i=0;i<moduleUrls.length;i++){
+        const url=moduleUrls[i];
+        const context=freeze({}),marker=freeze({});let delegates=0;
+        const next=function(...args){if(args.length!==2||args[0]!==url||args[1]!==context||++delegates!==1)return deny();return marker};
+        if(apply(resolve,hooks,[url,context,next])!==marker||delegates!==1)return deny();
+      }
+    }else{
+      const d=fields(hooks,['load']),load=d.load.value;
+      if(typeof load!=='function')return deny();
+      const source=apply(toString,load,[]);if(source!==authored[0]&&source!==authored[1]&&source!==authored[2])return deny();
+      for(let i=0;i<cssUrls.length;i++){
+        const url=cssUrls[i];
+        const result=apply(load,hooks,[url,freeze({}),deny]);
+        const r=fields(result,['format','source','shortCircuit']);
+        if(r.format.value!=='module'||r.source.value!=='export {}'||r.shortCircuit.value!==true)return deny();
+      }
+      for(let i=0;i<moduleUrls.length;i++){
+        const url=moduleUrls[i];
+        const context=freeze({}),marker=freeze({});let delegates=0;
+        const next=function(...args){if(args.length!==2||args[0]!==url||args[1]!==context||++delegates!==1)return deny();return marker};
+        if(apply(load,hooks,[url,context,next])!==marker||delegates!==1)return deny();
+      }
     }
     registered=true;
     sink(spec.key,{op:'css-hook-registered',path:'@css-hook',inputs:spec.inputs});

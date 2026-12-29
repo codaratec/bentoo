@@ -15,6 +15,8 @@ pub(crate) enum NamedSourceCounters {
     SpacesSaveRevisions,
     SpacesMentions,
     StarterDeck,
+    DashRustPivot,
+    RustApps,
 }
 /// The completion protocol over a reviewed rig's own counter names. The entry
 /// itself is already authenticated by the registry pin; the names must be plain
@@ -154,6 +156,18 @@ pub(crate) fn source_entry_with_named_counters(
             "ran",
             "failed",
             true,
+        ),
+        NamedSourceCounters::DashRustPivot => (
+            "f86e1d0a9e863ab552d95646735940e13f5c1c66797572c71b5bceb476d3eb4e",
+            "globalThis.__bentooNodeAssertions",
+            "0",
+            false,
+        ),
+        NamedSourceCounters::RustApps => (
+            "a52cc9286ee5d87436c7a871e29e91af0b7613f50a2d161016c9e9db7d25de89",
+            "globalThis.__bentooNodeAssertions",
+            "0",
+            false,
         ),
         NamedSourceCounters::StarterDeck => unreachable!("handled above"),
     };

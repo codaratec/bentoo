@@ -903,7 +903,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         write(
             &stage.path,
             "capabilities/module.mjs",
-            &css.module(&capability.key)?,
+            &css.module(&capability.key, registry::resolve_css_hook(rig))?,
             &mut allowed,
         )?;
     } else if let Some(ts) = &ts {

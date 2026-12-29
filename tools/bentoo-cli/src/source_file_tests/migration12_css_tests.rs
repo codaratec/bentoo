@@ -143,7 +143,7 @@ fn control_bundle(
     write(
         stage,
         "capabilities/module.mjs",
-        &css.module(&capability.key)?,
+        &css.module(&capability.key, false)?,
         &mut allowed,
     )?;
     // This is real owned CSS, not a synthetic zero-byte substitute.
@@ -253,4 +253,22 @@ fn chrome_css_hook_exact_declaration_and_caught_mutation_controls() {
         bundle(&tools.esbuild, &stage.path, &entry, &allowed).is_err(),
         "unapproved rigs must not get any module hook alias"
     );
+}
+
+#[test]
+fn resolve_css_hook_declaration_is_exact_pin_only() {
+    assert_eq!(
+        registry::all()
+            .filter(|rig| registry::resolve_css_hook(rig))
+            .map(|rig| rig.name)
+            .collect::<Vec<_>>(),
+        vec!["dash-rust-pivot"]
+    );
+    let (_, css) = fixture();
+    let load_only = css.module("key", false).unwrap();
+    let with_resolve = css.module("key", true).unwrap();
+    assert!(!load_only.contains("\"resolve\":true"));
+    assert!(!load_only.contains("\"cssSpecifiers\":["));
+    assert!(with_resolve.contains("\"resolve\":true"));
+    assert!(with_resolve.contains("\"cssSpecifiers\":["));
 }

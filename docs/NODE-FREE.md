@@ -5405,3 +5405,38 @@ legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
 zero unreviewed entry declarations and 21 declared-native entry declarations.
 `node-audit --strict` still exits 1; no release proof was issued. No GitHub
 workflow, release, signing key or publication was touched.
+
+## Reviewed Rust differential rigs — 2026-12-29
+
+`bentoo test-source-files --test dash-rust-pivot` (`scripts/test-dash-rust-pivot.ts`,
+pin `f86e1d0a9e863ab552d95646735940e13f5c1c66797572c71b5bceb476d3eb4e`)
+runs 15658/15658 original assertions over 28 pinned modules, and
+`bentoo test-source-files --test rust-apps`
+(`scripts/test-rust-apps.ts`, pin
+`a52cc9286ee5d87436c7a871e29e91af0b7613f50a2d161016c9e9db7d25de89`) runs
+25190/25190 original assertions over 53 pinned modules. No original source or
+assertion was changed; the default `node:assert/strict` bridge supplies the
+checked assertion count through exact-pin named-counter profiles tied to each
+entry's full SHA-256.
+
+Each rig's only loader hook is acknowledged by its already-reviewed finite
+contract, with no general Node loader emulation:
+
+- `dash-rust-pivot` selects an exact-pin fourth CSS-only declaration in the
+  `node:module` contract: the single transformed `resolve(specifier, ctx, next)`
+  body whose `.css` short-circuit returns `data:text/javascript,export default
+  {}`. Rust verifies the exact function source, CSS specifier evidence and
+  non-CSS delegation before running; esbuild's `empty` CSS loader replaces the
+  pinned `dash/src/pivot.css` import in the owned byte graph.
+- `rust-apps` uses the existing exact-pin `register('./lib/ts-resolve-hooks.mjs',
+  import.meta.url)` acknowledgement; esbuild resolves the rig's template-literal
+  app-payload imports into the 53 pinned modules with no unresolved import.
+- The `WebAssembly.Instance` proxy in `dash-rust-pivot` is the rig's own fault
+  injection code; its default `--lost-reply` branch stays inactive exactly as
+  in the reviewed Node run, and the real compiled WASM executes in Chrome.
+
+`node-audit --json` lists 546 native equivalents with `complete: false`, 831
+legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
+zero unreviewed entry declarations and 21 declared-native entry declarations.
+`node-audit --strict` still exits 1; no release proof was issued. No GitHub
+workflow, release, signing key or publication was touched.
