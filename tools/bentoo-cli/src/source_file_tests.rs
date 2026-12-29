@@ -198,6 +198,7 @@ fn native_output(command: &mut Command, context: &str) -> io::Result<()> {
     }
     Ok(())
 }
+#[allow(clippy::too_many_arguments)]
 fn transform(
     esbuild: &Path,
     stage: &Path,
@@ -206,6 +207,7 @@ fn transform(
     source: &str,
     allowed: &mut BTreeMap<PathBuf, String>,
     cwd: bool,
+    log_level: &str,
 ) -> io::Result<PathBuf> {
     let input = stage.join(if name.ends_with(".ts") {
         "transform-input.ts"
@@ -243,7 +245,9 @@ fn transform(
     command
         .current_dir(stage)
         .arg(input)
-        .args(["--format=esm", "--target=chrome120", "--log-level=warning"])
+        .arg("--format=esm")
+        .arg("--target=chrome120")
+        .arg(format!("--log-level={log_level}"))
         .arg(definition)
         .arg(format!(
             "--define:import.meta.filename={}",
@@ -302,6 +306,7 @@ fn bundle_configured(
             gate1_crypto: false,
             roster_crypto: false,
             guarded_browser: false,
+            log_level: "warning",
         },
     )
 }
@@ -319,6 +324,7 @@ struct BundleHooks<'a> {
     gate1_crypto: bool,
     roster_crypto: bool,
     guarded_browser: bool,
+    log_level: &'a str,
 }
 fn bundle_with_hooks(
     esbuild: &Path,
@@ -340,6 +346,7 @@ fn bundle_with_hooks(
         gate1_crypto,
         roster_crypto,
         guarded_browser,
+        log_level,
     } = hooks;
     let output = stage.join("bundle.js");
     let meta = stage.join("bundle-meta.json");
@@ -352,8 +359,8 @@ fn bundle_with_hooks(
             "--format=esm",
             "--platform=browser",
             "--target=chrome120",
-            "--log-level=warning",
         ])
+        .arg(format!("--log-level={log_level}"))
         .arg(format!("--outfile={}", output.display()))
         .arg(format!("--metafile={}", meta.display()));
     for alias in ["fs", "path", "url"] {
@@ -563,15 +570,15 @@ fn validate_audits_all(
     let mut helper_consumed = false;
     let mut helper_finalized = false;
     let mut css_registered = false;
-    let mut ts_registered = false;
+    let mut ts_registrations = 0usize;
     for (at, event) in events.iter().enumerate() {
         if event["op"] == "ts-hook-registered" {
             let ts = ts.ok_or_else(|| invalid("unapproved TypeScript resolve-hook audit"))?;
-            if ts_registered {
+            if ts_registrations >= ts.max_registrations {
                 return Err(invalid("repeated TypeScript resolve-hook registration"));
             }
-            ts.audit(event, at)?;
-            ts_registered = true;
+            ts.audit(event, ts_registrations)?;
+            ts_registrations += 1;
             continue;
         }
         if event["op"] == "css-hook-registered" {
@@ -700,9 +707,9 @@ fn validate_audits_all(
         }
         seen.insert(path);
     }
-    if ts.is_some() && !ts_registered {
+    if ts.is_some_and(|ts| ts_registrations != ts.max_registrations) {
         return Err(invalid(
-            "original rig did not register its reviewed TypeScript resolve hook",
+            "original rig did not register its exact reviewed TypeScript resolve hook count",
         ));
     }
     if css.is_some() && !css_registered {
@@ -763,6 +770,14 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
                 .ends_with(registry::final_exit_suffix(rig)))
     {
         return Err(invalid("approved final source-file exit shape changed"));
+    }
+    let benign_warning = registry::benign_esbuild_warning(rig);
+    if benign_warning
+        && !source.contains("ok(fieldContext(emptyDoc()).cell?.('Q3!Revenue') === null ?? true,")
+    {
+        return Err(invalid(
+            "exact reviewed esbuild warning line changed; re-review before narrowing diagnostics",
+        ));
     }
     let missing = registry::declared_missing(rig);
     let rules = registry::directory_rules(rig);
@@ -1129,6 +1144,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
                 content,
                 &mut allowed,
                 cwd,
+                if benign_warning { "error" } else { "warning" },
             )?;
         }
     }
@@ -1192,6 +1208,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         &entry_source,
         &mut allowed,
         cwd,
+        if benign_warning { "error" } else { "warning" },
     )?;
     let bundled = bundle_with_hooks(
         esbuild,
@@ -1211,6 +1228,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             gate1_crypto: gate1_contract.is_some(),
             roster_crypto: roster_contract.is_some(),
             guarded_browser,
+            log_level: if benign_warning { "error" } else { "warning" },
         },
     )?;
     let audit = script_tests::WorkerAudit {
@@ -1292,7 +1310,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         .map(|e| e.to_string());
     let canonical_stage = stage.path.canonicalize()?;
     Ok(
-        json!({"test":rig.name,"source":source_name,"source_sha256":snapshot.files[&source_name].sha256,"normalized_approval_sha256":rig.pin,"source_adjustment":registry::source_adjustment(rig),"original_assertions":result["results"][0]["checks"],"timezone":"UTC","terminal_success_exit":rig.terminal,"counter_contract":registry::counter_contract(rig),"assertion_profile":assertions.as_ref().map(|c|json!({"id":c.name(),"source_call_sites":c.call_sites})),"assert_module":assert_module,"enumerable_accessor_assertions":registry::assert_accessors(rig),"signature_bytes":signature_bytes.as_ref().map(migration17_bytes::Contract::evidence),"byte_buffer":byte_contract.as_ref().map(migration43_buffer::Contract::evidence),"grants_buffer":grants_contract.as_ref().map(|_|migration57_grants::Contract::evidence()),"formbox_hash":hash_contract.as_ref().map(|_|migration58_hash::Contract::evidence()),"docindex_hash":docindex_contract.as_ref().map(|_|migration59_docindex_hash::Contract::evidence()),"seal_buffer":seal_contract.as_ref().map(|_|migration60_seal_buffer::Contract::evidence()),"gate1_crypto":gate1_contract.as_ref().map(|_|migration64_gate1_crypto::Contract::evidence()),"roster_crypto":roster_contract.as_ref().map(|_|migration64_roster_crypto::Contract::evidence()),"guarded_browser_branch":guarded_browser.then(migration58_guarded::evidence),"source_helper_observer":const_helper.as_ref().map(migration18_observer::Contract::evidence),"relay_helper_observer":relay.as_ref().map(migration19_relay::Contract::evidence),"utf8_buffer":utf8_buffer,"inputs":snapshot.files,"directory_inputs":snapshot.directories,"declared_missing_inputs":missing,"declared_missing_directories":missing_directories,"transformed_inputs":allowed.iter().map(|(p,h)|(p.strip_prefix(&canonical_stage).unwrap_or(p).to_string_lossy().into_owned(),h)).collect::<BTreeMap<_,_>>(),"result":result,"error":error}),
+        json!({"test":rig.name,"source":source_name,"source_sha256":snapshot.files[&source_name].sha256,"normalized_approval_sha256":rig.pin,"source_adjustment":registry::source_adjustment(rig),"original_assertions":result["results"][0]["checks"],"timezone":"UTC","terminal_success_exit":rig.terminal,"counter_contract":registry::counter_contract(rig),"assertion_profile":assertions.as_ref().map(|c|json!({"id":c.name(),"source_call_sites":c.call_sites})),"assert_module":assert_module,"enumerable_accessor_assertions":registry::assert_accessors(rig),"signature_bytes":signature_bytes.as_ref().map(migration17_bytes::Contract::evidence),"byte_buffer":byte_contract.as_ref().map(migration43_buffer::Contract::evidence),"grants_buffer":grants_contract.as_ref().map(|_|migration57_grants::Contract::evidence()),"formbox_hash":hash_contract.as_ref().map(|_|migration58_hash::Contract::evidence()),"docindex_hash":docindex_contract.as_ref().map(|_|migration59_docindex_hash::Contract::evidence()),"seal_buffer":seal_contract.as_ref().map(|_|migration60_seal_buffer::Contract::evidence()),"gate1_crypto":gate1_contract.as_ref().map(|_|migration64_gate1_crypto::Contract::evidence()),"roster_crypto":roster_contract.as_ref().map(|_|migration64_roster_crypto::Contract::evidence()),"guarded_browser_branch":guarded_browser.then(migration58_guarded::evidence),"benign_esbuild_warning":benign_warning,"source_helper_observer":const_helper.as_ref().map(migration18_observer::Contract::evidence),"relay_helper_observer":relay.as_ref().map(migration19_relay::Contract::evidence),"utf8_buffer":utf8_buffer,"inputs":snapshot.files,"directory_inputs":snapshot.directories,"declared_missing_inputs":missing,"declared_missing_directories":missing_directories,"transformed_inputs":allowed.iter().map(|(p,h)|(p.strip_prefix(&canonical_stage).unwrap_or(p).to_string_lossy().into_owned(),h)).collect::<BTreeMap<_,_>>(),"result":result,"error":error}),
     )
 }
 pub fn run(args: &[String], default_root: &Path) -> io::Result<()> {

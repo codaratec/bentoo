@@ -55,7 +55,7 @@ fn previous_eighty_six_approval_tuples_order_and_measured_assertions_remain_exac
 #[test]
 fn eighteen_rigs_keep_complete_original_graphs_and_their_reviewed_profiles() {
     let names = all().map(|rig| rig.name).collect::<Vec<_>>();
-    assert_eq!(names.len(), 303);
+    assert_eq!(names.len(), 305);
     assert_eq!(names.len(), names.iter().collect::<BTreeSet<_>>().len());
     assert_eq!(
         migration20::MIGRATION20
@@ -224,6 +224,7 @@ fn the_typescript_resolve_hook_is_pinned_and_only_its_registration_is_acknowledg
         sha256: "a".repeat(64),
         bytes: 7,
         url: "file:///reviewed/scripts/lib/ts-resolve-hooks.mjs".into(),
+        max_registrations: 1,
     };
     let audit = serde_json::json!({
         "kind":"source-file-audit","op":"ts-hook-registered","path":"@ts-hook",
@@ -232,6 +233,20 @@ fn the_typescript_resolve_hook_is_pinned_and_only_its_registration_is_acknowledg
     contract.audit(&audit, 0).unwrap();
     // The registration is the rig's first audited operation, exactly once.
     assert!(contract.audit(&audit, 1).is_err());
+    let double = super::super::ts_hooks::Contract {
+        sha256: "a".repeat(64),
+        bytes: 7,
+        url: "file:///reviewed/scripts/lib/ts-resolve-hooks.mjs".into(),
+        max_registrations: 2,
+    };
+    let second = serde_json::json!({
+        "kind":"source-file-audit","op":"ts-hook-registered","path":"@ts-hook",
+        "sha256":"a".repeat(64),"bytes":7,"seq":2
+    });
+    double.audit(&audit, 0).unwrap();
+    double.audit(&second, 1).unwrap();
+    assert!(double.audit(&second, 2).is_err());
+    assert!(double.audit(&audit, 1).is_err());
     let mut changed = audit.clone();
     changed["sha256"] = serde_json::json!("b".repeat(64));
     assert!(contract.audit(&changed, 0).is_err());

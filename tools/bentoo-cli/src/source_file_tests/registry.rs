@@ -255,6 +255,11 @@ mod migration65;
 #[cfg(test)]
 #[path = "migration65_tests.rs"]
 mod migration65_tests;
+#[path = "migration66.rs"]
+mod migration66;
+#[cfg(test)]
+#[path = "migration66_tests.rs"]
+mod migration66_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -314,6 +319,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration63::MIGRATION63.iter())
         .chain(migration64::MIGRATION64.iter())
         .chain(migration65::MIGRATION65.iter())
+        .chain(migration66::MIGRATION66.iter())
 }
 /// Exact-pin acknowledgement of reviewed early `process.exit(0)` branches that
 /// are guarded by CLI flags the reviewed run never supplies. The final exit
@@ -353,6 +359,7 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         "dash-recovery" => "process.exit(failures ? 1 : 0)",
         "directory" => "process.exit(fails)",
         "type-track" | "type-embed" => "if (bad) process.exit(1);",
+        "type-live" => "if (bad) process.exit(1)",
         "dash-canvas" => "process.exit(1)\n}",
         "dash-story" => "if (failures || survived) process.exit(1)\nconsole.log('data story: ok')",
         "type-store" | "sync-type" | "draw-svg" => "if (failures) process.exit(1);",
@@ -463,14 +470,16 @@ pub(super) fn named_counter_profile(rig: &Rig) -> Option<crate::script_tests::Na
 /// Reviewed rigs whose own counters are not named `checks`/`failures`.
 pub(super) fn counter_names(rig: &Rig) -> Option<(&'static str, &'static str)> {
     match rig.name {
-        "type-fields" | "type-move" | "type-track" | "type-embed" => Some(("checks", "bad")),
+        "type-fields" | "type-move" | "type-track" | "type-embed" | "type-live" => {
+            Some(("checks", "bad"))
+        }
         "directory" => Some(("passes", "fails")),
         _ => None,
     }
 }
 pub(super) fn counter_contract(rig: &Rig) -> &'static str {
     match rig.name {
-        "type-fields" | "type-move" | "type-track" | "type-embed" => "checks/bad",
+        "type-fields" | "type-move" | "type-track" | "type-embed" | "type-live" => "checks/bad",
         "directory" => "passes/fails",
         "relay-auth" | "relay-broadcast" | "relay-blob-errors" => "observed exported ok/tally",
         "doc-layout" => "observed ok/FAILS.length",
@@ -962,7 +971,21 @@ pub(super) fn ts_hooks(rig: &Rig) -> bool {
             | "type-share"
             | "type-compare"
             | "rust-apps"
+            | "type-live"
+            | "slides-tokens"
     )
+}
+/// Exact-pin acknowledgement of two identical reviewed TypeScript hook
+/// registrations in one complete original entry (the second inside a branch).
+pub(super) fn ts_hooks_double(rig: &Rig) -> bool {
+    rig.name == "slides-tokens"
+        && rig.pin == "ebc137efea86c851fcb994cbc6369e67ac7c52ebf40a7e57eb0b9db8497dd46a"
+}
+/// Exact-pin acknowledgement of the single reviewed esbuild
+/// `suspicious-nullish-coalescing` diagnostic in `type-live`.
+pub(super) fn benign_esbuild_warning(rig: &Rig) -> bool {
+    rig.name == "type-live"
+        && rig.pin == "45a93de38c47ac70901bfddd260e8de54add2413430f58d6aea9f34ba1bb7209"
 }
 pub(super) fn css_hooks(rig: &Rig) -> bool {
     matches!(

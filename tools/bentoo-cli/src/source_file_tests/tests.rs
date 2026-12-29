@@ -60,6 +60,7 @@ fn finite_cli_registry_never_admits_unknown_variants() {
             + 3
             + 2
             + 14
+            + 2
     );
     assert!(native_invocation(&["--all"]));
     for rig in registry::all() {
@@ -417,7 +418,7 @@ fn every_transformed_module_keeps_its_original_url_and_literal_text() {
     let mut allowed = BTreeMap::new();
     let names = ["scripts/a.mjs", "slides/src/nested/b.mjs"];
     for name in names {
-        transform(&tools.esbuild,&stage.path,&snapshot,name,"export const url = import.meta.url;export const folder=import.meta.dirname,file=import.meta.filename;export const literal = 'import.meta.url import.meta.dirname import.meta.filename'; // import.meta.url\n",&mut allowed,false).unwrap();
+        transform(&tools.esbuild,&stage.path,&snapshot,name,"export const url = import.meta.url;export const folder=import.meta.dirname,file=import.meta.filename;export const literal = 'import.meta.url import.meta.dirname import.meta.filename'; // import.meta.url\n",&mut allowed,false,"warning").unwrap();
     }
     let files = names.map(|name| {
         let text = host_path(&snapshot.root)
@@ -447,6 +448,7 @@ fn every_transformed_module_keeps_its_original_url_and_literal_text() {
         &entry,
         &mut allowed,
         false,
+        "warning",
     )
     .unwrap();
     let bundle = bundle(&tools.esbuild, &stage.path, &entry, &allowed).unwrap();

@@ -5755,3 +5755,30 @@ privilege is granted.
 rigs, zero unreviewed entry declarations and 21 declared-native entry
 declarations. `node-audit --strict` still exits 1; no release proof was issued.
 No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed type-live and slides-tokens rigs — 2026-12-29
+
+`bentoo test-source-files --test <name>` now runs two more complete original
+source-file rigs through the reviewed TypeScript resolve-hook contract:
+
+- `type-live` (`scripts/test-type-live.ts`, 50 pinned modules): 30/30
+  assertions, `checks/bad` named counters, one acknowledged
+  `register('./lib/ts-resolve-hooks.mjs', import.meta.url)` call.
+- `slides-tokens` (`scripts/test-slides-tokens.ts`, 12 pinned modules):
+  57/57 assertions, terminal `process.exit(failures ? 1 : 0)` completion,
+  exact-pin double registration of the same reviewed hook (the second call
+  is inside a nested branch).
+
+The `ts_hooks` bridge now enforces an exact registration count (`1`, or `2`
+only under the exact-pin `ts_hooks_double` predicate for `slides-tokens`),
+and Rust validates every audited `ts-hook-registered` event's sequence and
+final count. `type-live` alone admits one reviewed esbuild
+`suspicious-nullish-coalescing` diagnostic on its pinned
+`=== null ?? true` line by narrowing esbuild to `--log-level=error`; all
+esbuild errors and every other rig's warnings remain fatal.
+
+`node-audit --json` lists 586 native equivalents with `complete: false`,
+831 legacy command lines, 107 JavaScript/unreviewed actions, 614 historical
+rigs, zero unreviewed entry declarations and 21 declared-native entry
+declarations. `node-audit --strict` still exits 1; no release proof was issued.
+No GitHub workflow, release, signing key or publication was touched.
