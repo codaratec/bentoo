@@ -5440,3 +5440,33 @@ legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
 zero unreviewed entry declarations and 21 declared-native entry declarations.
 `node-audit --strict` still exits 1; no release proof was issued. No GitHub
 workflow, release, signing key or publication was touched.
+
+## Reviewed mail grants custody rig — 2026-12-29
+
+`bentoo test-source-files --test mail-grants`
+(`scripts/test-mail-grants.ts`, pin
+`ffe8585eacb33e7a713ca0e0e80182c86fc3ef79111cb1961722617ef7bd3c08`) runs
+90/90 original assertions over 15 pinned modules. All AES-GCM wrap checks run
+against the browser's own WebCrypto; the rig's token-grant logic is untouched.
+
+Three exact-pin admissions bound the Node-compatible surface to this entry:
+
+- A finite authenticated `mail/src` top-level TypeScript directory inventory
+  (`directory_rules`) backs `readdirSync(new URL('../mail/src/', import.meta.url))`
+  and each `readFileSync(new URL(file, dir), 'utf8')`, proving no other way of
+  writing out a grant was added. Every read and directory event is checked by
+  Rust against the owned snapshot's SHA-256 and Node's native ordering.
+- The default `node:assert` default-import bridge is enabled for this entry,
+  with its call count included in the worker's completed assertion evidence.
+- A dedicated closed `Buffer` bridge (`migration57_grants.js` /
+  `migration57_grants.rs`) admits only the entry's SWC-audited 5 `Buffer.from`
+  (UTF-8 text, copied `Uint8Array` or `ArrayBuffer`), 1 two-operand
+  `Buffer.concat`, 1 `.includes` and 3 `.toString` (`hex`, `latin1`) call
+  shapes. Rust independently re-checks every copied byte, concat output,
+  encoded output and membership boolean from canonical lowercase hex.
+
+`node-audit --json` lists 547 native equivalents with `complete: false`, 831
+legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
+zero unreviewed entry declarations and 21 declared-native entry declarations.
+`node-audit --strict` still exits 1; no release proof was issued. No GitHub
+workflow, release, signing key or publication was touched.

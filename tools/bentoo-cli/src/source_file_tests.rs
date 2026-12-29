@@ -19,6 +19,8 @@ mod migration18_observer;
 mod migration19_relay;
 #[path = "source_file_tests/migration43_buffer.rs"]
 mod migration43_buffer;
+#[path = "source_file_tests/migration57_grants.rs"]
+mod migration57_grants;
 mod registry;
 mod snapshot;
 #[cfg(test)]
@@ -785,10 +787,24 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
     let assertions = migration16_assertions::Contract::capture(rig, source, &capability.key)?;
     let signature_bytes = migration17_bytes::Contract::capture(rig, snapshot, &capability.key)?;
     let byte_contract = migration43_buffer::Contract::capture(rig, snapshot, &capability.key)?;
+    let grants_contract = migration57_grants::Contract::capture(rig, snapshot, &capability.key)?;
     if byte_contract.is_some() && (signature_bytes.is_some() || assertions.is_some()) {
         return Err(invalid(
             "signature-byte and assertion profiles have no combined buffer contract",
         ));
+    }
+    if grants_contract.is_some()
+        && (byte_contract.is_some()
+            || signature_bytes.is_some()
+            || assertions.is_some()
+            || utf8_buffer)
+    {
+        return Err(invalid(
+            "mail-grants Buffer profile has no combined byte or assertion contract",
+        ));
+    }
+    if let Some(contract) = &grants_contract {
+        capability.bootstrap.push_str(contract.bootstrap());
     }
     let const_helper = migration18_observer::Contract::capture(rig, source, &capability.key)?;
     let relay = migration19_relay::Contract::capture(rig, snapshot, &capability.key)?;
@@ -1059,6 +1075,9 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             } else if let Some(contract) = &byte_contract {
                 reads_only = contract.validate(&result)?;
                 &reads_only
+            } else if let Some(contract) = &grants_contract {
+                reads_only = contract.validate(&result)?;
+                &reads_only
             } else {
                 &result
             };
@@ -1083,7 +1102,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         .map(|e| e.to_string());
     let canonical_stage = stage.path.canonicalize()?;
     Ok(
-        json!({"test":rig.name,"source":source_name,"source_sha256":snapshot.files[&source_name].sha256,"normalized_approval_sha256":rig.pin,"source_adjustment":registry::source_adjustment(rig),"original_assertions":result["results"][0]["checks"],"timezone":"UTC","terminal_success_exit":rig.terminal,"counter_contract":registry::counter_contract(rig),"assertion_profile":assertions.as_ref().map(|c|json!({"id":c.name(),"source_call_sites":c.call_sites})),"assert_module":assert_module,"enumerable_accessor_assertions":registry::assert_accessors(rig),"signature_bytes":signature_bytes.as_ref().map(migration17_bytes::Contract::evidence),"byte_buffer":byte_contract.as_ref().map(migration43_buffer::Contract::evidence),"source_helper_observer":const_helper.as_ref().map(migration18_observer::Contract::evidence),"relay_helper_observer":relay.as_ref().map(migration19_relay::Contract::evidence),"utf8_buffer":utf8_buffer,"inputs":snapshot.files,"directory_inputs":snapshot.directories,"declared_missing_inputs":missing,"declared_missing_directories":missing_directories,"transformed_inputs":allowed.iter().map(|(p,h)|(p.strip_prefix(&canonical_stage).unwrap_or(p).to_string_lossy().into_owned(),h)).collect::<BTreeMap<_,_>>(),"result":result,"error":error}),
+        json!({"test":rig.name,"source":source_name,"source_sha256":snapshot.files[&source_name].sha256,"normalized_approval_sha256":rig.pin,"source_adjustment":registry::source_adjustment(rig),"original_assertions":result["results"][0]["checks"],"timezone":"UTC","terminal_success_exit":rig.terminal,"counter_contract":registry::counter_contract(rig),"assertion_profile":assertions.as_ref().map(|c|json!({"id":c.name(),"source_call_sites":c.call_sites})),"assert_module":assert_module,"enumerable_accessor_assertions":registry::assert_accessors(rig),"signature_bytes":signature_bytes.as_ref().map(migration17_bytes::Contract::evidence),"byte_buffer":byte_contract.as_ref().map(migration43_buffer::Contract::evidence),"grants_buffer":grants_contract.as_ref().map(|_|migration57_grants::Contract::evidence()),"source_helper_observer":const_helper.as_ref().map(migration18_observer::Contract::evidence),"relay_helper_observer":relay.as_ref().map(migration19_relay::Contract::evidence),"utf8_buffer":utf8_buffer,"inputs":snapshot.files,"directory_inputs":snapshot.directories,"declared_missing_inputs":missing,"declared_missing_directories":missing_directories,"transformed_inputs":allowed.iter().map(|(p,h)|(p.strip_prefix(&canonical_stage).unwrap_or(p).to_string_lossy().into_owned(),h)).collect::<BTreeMap<_,_>>(),"result":result,"error":error}),
     )
 }
 pub fn run(args: &[String], default_root: &Path) -> io::Result<()> {

@@ -210,6 +210,11 @@ mod migration56;
 #[cfg(test)]
 #[path = "migration56_tests.rs"]
 mod migration56_tests;
+#[path = "migration57.rs"]
+mod migration57;
+#[cfg(test)]
+#[path = "migration57_tests.rs"]
+mod migration57_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -260,6 +265,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration54::MIGRATION54.iter())
         .chain(migration55::MIGRATION55.iter())
         .chain(migration56::MIGRATION56.iter())
+        .chain(migration57::MIGRATION57.iter())
 }
 /// Exact-pin acknowledgement of reviewed early `process.exit(0)` branches that
 /// are guarded by CLI flags the reviewed run never supplies. The final exit
@@ -302,7 +308,7 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "type-model" | "type-find" | "type-comments" | "type-xref" | "type-math"
         | "type-styles" | "mail-invite" | "type-redline" | "type-link" | "draw-model"
         | "draw-store" | "mail-callayout" | "mail-ical" | "mail-mime" | "mail-model"
-        | "mail-thread" => "if (failures) process.exit(1);",
+        | "mail-thread" | "mail-grants" => "if (failures) process.exit(1);",
         "layouts"
         | "slides-measure-geom"
         | "draw-preview"
@@ -562,7 +568,13 @@ pub(super) fn assert_module(rig: &Rig) -> bool {
             | "type-rust-pagination"
             | "dash-rust-pivot"
             | "rust-apps"
+            | "mail-grants"
     )
+}
+/// Exact-pin closed Buffer capability for the `mail-grants` custody rig.
+pub(super) fn grants_buffer(rig: &Rig) -> bool {
+    rig.name == "mail-grants"
+        && rig.pin == "ffe8585eacb33e7a713ca0e0e80182c86fc3ef79111cb1961722617ef7bd3c08"
 }
 /// Reviewed Node event-loop profile: real timers and the original Node global
 /// shape, with a manual completion that waits for the timer queue to idle.
@@ -792,6 +804,13 @@ pub(super) fn directory_rules(rig: &Rig) -> &'static [super::directories::Rule] 
         "type-i18n" => &[Rule {
             path: "type/src",
             recursive: true,
+            extensions: &["ts"],
+        }],
+        // The custody rig enumerates the mail app's top-level TypeScript
+        // sources to prove no other way of writing out a grant was added.
+        "mail-grants" => &[Rule {
+            path: "mail/src",
+            recursive: false,
             extensions: &["ts"],
         }],
         "type-chrome" | "type-share" => &[Rule {
