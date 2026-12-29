@@ -102,7 +102,7 @@ const __bentooLog = (...args) => {
 // the global object. An approved event-loop rig may replace it, while worker
 // bootstrap continues to see the real global object by default.
 if (__bentooEventLoopEnabled) Object.defineProperty(self, 'self', { value: self, writable: true, configurable: true });
-Object.defineProperty(self, 'console', { value: Object.freeze({ log: __bentooLog, warn: __bentooLog, error: __bentooLog, info: __bentooLog }) });
+Object.defineProperty(self, 'console', { value: Object.freeze({ log: __bentooLog, warn: __bentooLog, error: __bentooLog, info: __bentooLog, dir: __bentooLog }) });
 const __bentooProcessShape = {
   argv: Object.freeze([]),
   env: Object.freeze({ ...__bentooSourceEnvironment, TZ: __bentooTimezone }),

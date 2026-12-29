@@ -215,6 +215,11 @@ mod migration57;
 #[cfg(test)]
 #[path = "migration57_tests.rs"]
 mod migration57_tests;
+#[path = "migration58.rs"]
+mod migration58;
+#[cfg(test)]
+#[path = "migration58_tests.rs"]
+mod migration58_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -266,6 +271,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration55::MIGRATION55.iter())
         .chain(migration56::MIGRATION56.iter())
         .chain(migration57::MIGRATION57.iter())
+        .chain(migration58::MIGRATION58.iter())
 }
 /// Exact-pin acknowledgement of reviewed early `process.exit(0)` branches that
 /// are guarded by CLI flags the reviewed run never supplies. The final exit
@@ -521,7 +527,10 @@ pub(super) fn binary_fs(rig: &Rig) -> bool {
 /// default `node:assert` shim: these two complete rigs use only `Buffer.from`
 /// / `toString('base64')` / `equals` and standard strict assertions.
 pub(super) fn combined_buffer_assert(rig: &Rig) -> bool {
-    matches!(rig.name, "dash-xlsx-package" | "dash-xlsx-metadata")
+    matches!(
+        rig.name,
+        "dash-xlsx-package" | "dash-xlsx-metadata" | "dash-rust-formula"
+    )
 }
 /// Reviewed Node-compatible comparison of enumerable own accessors in the
 /// default assertion shim, needed by type-rust-math's accessor-count checks.
@@ -542,6 +551,7 @@ pub(super) fn byte_buffer(rig: &Rig) -> bool {
             | "link"
             | "type-canon"
             | "packs"
+            | "dash-rust-formula"
     )
 }
 /// Reviewed default-import assertion bridge. These five complete original mail
@@ -569,12 +579,23 @@ pub(super) fn assert_module(rig: &Rig) -> bool {
             | "dash-rust-pivot"
             | "rust-apps"
             | "mail-grants"
+            | "dash-rust-formula"
     )
 }
 /// Exact-pin closed Buffer capability for the `mail-grants` custody rig.
 pub(super) fn grants_buffer(rig: &Rig) -> bool {
     rig.name == "mail-grants"
         && rig.pin == "ffe8585eacb33e7a713ca0e0e80182c86fc3ef79111cb1961722617ef7bd3c08"
+}
+/// Exact-pin closed SHA-256 capability for the `form-box` rig.
+pub(super) fn formbox_hash(rig: &Rig) -> bool {
+    rig.name == "form-box"
+        && rig.pin == "6ed6d540b3d5b55118d57bfc675138f593ef0708b90e40ced4c0e8bce72f18b7"
+}
+/// Exact-pin acknowledged dead `--browser` branch in `dash-rust-formula`.
+pub(super) fn guarded_browser_branch(rig: &Rig) -> bool {
+    rig.name == "dash-rust-formula"
+        && rig.pin == "3bc520a24f8645bb878aaffb7ff9a4ecb39f50aee05c7f7a62036c5d44a20891"
 }
 /// Reviewed Node event-loop profile: real timers and the original Node global
 /// shape, with a manual completion that waits for the timer queue to idle.
@@ -600,6 +621,8 @@ pub(super) fn versions_unicode(rig: &Rig) -> Option<&'static str> {
 pub(super) fn audit_bytes_limit(rig: &Rig) -> usize {
     match rig.pin {
         "f2527b0f04529f866744da3944fce38030c7c46ff74e2b2dad7efcbf7598a363" => 4 * 1024 * 1024,
+        "3bc520a24f8645bb878aaffb7ff9a4ecb39f50aee05c7f7a62036c5d44a20891"
+        | "6ed6d540b3d5b55118d57bfc675138f593ef0708b90e40ced4c0e8bce72f18b7" => 8 * 1024 * 1024,
         _ => 1024 * 1024,
     }
 }
@@ -638,7 +661,8 @@ pub(super) fn event_loop(rig: &Rig) -> Option<u64> {
         | "file-handle"
         | "spaces-copytiers"
         | "spaces-invite"
-        | "packs" => Some(15_000),
+        | "packs"
+        | "form-box" => Some(15_000),
         "sync-keyproof" | "sync-session" => Some(60_000),
         _ => None,
     }

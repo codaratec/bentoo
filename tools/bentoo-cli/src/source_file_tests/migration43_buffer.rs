@@ -67,6 +67,20 @@ impl Profile {
                 to_hex: 0,
                 equals: 1,
             },
+            "dash-rust-formula" => Self {
+                name: "dash-rust-formula-base64-buffer",
+                entry_pin: "3bc520a24f8645bb878aaffb7ff9a4ecb39f50aee05c7f7a62036c5d44a20891",
+                terminal: false,
+                from_single: 0,
+                from_base64: 2,
+                from_base64url: 0,
+                from_hex: 0,
+                to_plain: 0,
+                to_base64: 0,
+                to_base64url: 0,
+                to_hex: 0,
+                equals: 0,
+            },
             "dash-xlsx-roundtrip" => Self {
                 name: "dash-xlsx-roundtrip-base64-buffer",
                 entry_pin: "7e2c19fa93cb88154b04b905dce583706556f4363ab33366fce77d303c2d64b9",
@@ -386,6 +400,7 @@ fn entry_of(profile: &Profile) -> &'static str {
         "link-hex-buffer" => "scripts/test-link.ts",
         "packs-base64-buffer" => "scripts/test-packs.ts",
         "type-canon-base64url-buffer" => "scripts/test-type-canon.ts",
+        "dash-rust-formula-base64-buffer" => "scripts/test-dash-rust-formula.ts",
         _ => unreachable!(),
     }
 }
@@ -488,11 +503,18 @@ impl Contract {
         }
         // Runtime events may repeat a reviewed call site (loops); the floor
         // below only proves the entry executed each reviewed shape at all.
-        if from_single + from_base64 + from_base64url + from_hex
-            < self.profile.from_single
+        // `dash-rust-formula`'s second `Buffer.from(WASM_BASE64,'base64')` call
+        // sits inside its SWC-audited dead `--browser` branch, so only the
+        // active call site can emit an event.
+        let from_floor = if self.profile.name == "dash-rust-formula-base64-buffer" {
+            1
+        } else {
+            self.profile.from_single
                 + self.profile.from_base64
                 + self.profile.from_base64url
                 + self.profile.from_hex
+        };
+        if from_single + from_base64 + from_base64url + from_hex < from_floor
             || to_plain + to_base64 + to_base64url + to_hex
                 < self.profile.to_plain
                     + self.profile.to_base64

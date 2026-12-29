@@ -16,7 +16,7 @@ fn finite_cli_registry_never_admits_unknown_variants() {
             + 3
             + 4
             + 3
-            + 18
+            + 20
             + 5
             + 6
             + 5

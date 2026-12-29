@@ -5470,3 +5470,41 @@ legacy command lines, 107 JavaScript/unreviewed actions, 614 historical rigs,
 zero unreviewed entry declarations and 21 declared-native entry declarations.
 `node-audit --strict` still exits 1; no release proof was issued. No GitHub
 workflow, release, signing key or publication was touched.
+
+## Reviewed form-box and dash-rust-formula source-file rigs — 2026-12-29
+
+`bentoo test-source-files --test form-box`
+(`scripts/test-form-box.ts`, pin
+`6ed6d540b3d5b55118d57bfc675138f593ef0708b90e40ced4c0e8bce72f18b7`) runs
+331/331 original assertions over 6 pinned modules, and
+`bentoo test-source-files --test dash-rust-formula`
+(`scripts/test-dash-rust-formula.ts`, pin
+`3bc520a24f8645bb878aaffb7ff9a4ecb39f50aee05c7f7a62036c5d44a20891`) runs
+8901/8901 original assertions over 25 pinned modules.
+
+Two exact-pin admissions keep this batch bounded:
+
+- `form-box` receives a closed `createHash('sha256')` bridge
+  (`migration58_hash.js` / `migration58_hash.rs`) for the two SWC-audited
+  `createHash` call shapes across the entry and `scripts/lib/mock-mailbox.mjs`.
+  Only `update(string | Uint8Array)` and `digest()` / `digest('hex')` are
+  admitted; browser WebCrypto stays native. The same closed bridge exposes only
+  `Buffer.from(Uint8Array)`, `Buffer.from(string, 'base64url')` and
+  `toString('base64url')`, which `mock-mailbox.mjs` needs to decode and encode
+  challenge nonces and request bodies. Rust independently recomputes SHA-256
+  over every digested input byte sequence, strictly decodes and re-encodes
+  every base64url Buffer event, and verifies every digest and encoded output.
+  The 8 MiB exact-pin audit budget covers the full authenticated event stream.
+- `dash-rust-formula` acknowledges its final dead
+  `if (process.argv.includes('--browser'))` branch (`migration58_guarded.rs`):
+  SWC proves that branch is the last top-level statement and holds all three
+  dynamic imports and all three flagged specifiers in the whole module graph.
+  esbuild maps `node:fs/promises` and `node:url` to inert stubs; the worker
+  never supplies `--browser`. The real 8901 assertions exercise the same
+  authenticated event-loop and byte-buffer contracts as `dash-rust-pivot`.
+
+`node-audit --json` lists 549 native equivalents with `complete: false`,
+831 legacy command lines, 107 JavaScript/unreviewed actions, 614 historical
+rigs, zero unreviewed entry declarations and 21 declared-native entry
+declarations. `node-audit --strict` still exits 1; no release proof was issued.
+No GitHub workflow, release, signing key or publication was touched.
