@@ -106,7 +106,8 @@ const ordinary=Object.prototype,freeze=Object.freeze,apply=Reflect.apply,toStrin
 const authored=[
   'load(url, context, next) {\n    if (url.endsWith(".css")) {\n      return { format: "module", source: "export {}", shortCircuit: true };\n    }\n    return next(url, context);\n  }',
   'load(url, context, next) {\n    if (url.endsWith(".css")) return { format: "module", source: "export {}", shortCircuit: true };\n    return next(url, context);\n  }',
-  'load(url, context, next) {\n  return url.endsWith(".css") ? { format: "module", source: "export {}", shortCircuit: true } : next(url, context);\n}'
+  'load(url, context, next) {\n  return url.endsWith(".css") ? { format: "module", source: "export {}", shortCircuit: true } : next(url, context);\n}',
+  'load(url, context, next) {\n      if (url.endsWith(".css")) return { format: "module", source: "export {}", shortCircuit: true };\n      return next(url, context);\n    }'
 ];
 const authoredResolve='resolve(specifier, ctx, next) {\n  if (specifier.endsWith(".css")) return { url: "data:text/javascript,export default {}", shortCircuit: true };\n  return next(specifier, ctx);\n}';
 const cssUrls=freeze(['file:///__bentoo_css_hook_control__.css',...spec.css.map(item=>item.url)]);
@@ -145,7 +146,7 @@ export function registerHooks(hooks){
     }else{
       const d=fields(hooks,['load']),load=d.load.value;
       if(typeof load!=='function')return deny();
-      const source=apply(toString,load,[]);if(source!==authored[0]&&source!==authored[1]&&source!==authored[2])return deny();
+      const source=apply(toString,load,[]);if(source!==authored[0]&&source!==authored[1]&&source!==authored[2]&&source!==authored[3])return deny();
       for(let i=0;i<cssUrls.length;i++){
         const url=cssUrls[i];
         const result=apply(load,hooks,[url,freeze({}),deny]);

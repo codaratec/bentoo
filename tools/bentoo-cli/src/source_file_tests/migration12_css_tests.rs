@@ -192,6 +192,12 @@ fn chrome_css_hook_exact_declaration_and_caught_mutation_controls() {
     return next(url, context)
   },
 }"#;
+    let indented = r#"{
+    load(url, context, next) {
+      if (url.endsWith('.css')) return { format: 'module', source: 'export {}', shortCircuit: true }
+      return next(url, context)
+    },
+}"#;
     let run = |body: &str| {
         let bundled =
             control_bundle(&tools.esbuild, &stage.path, &css, &capability, body, true).unwrap();
@@ -211,7 +217,7 @@ fn chrome_css_hook_exact_declaration_and_caught_mutation_controls() {
         .unwrap();
         verdict.and_then(|_| validate_audits_with_css(&result, &snapshot, &reads(), Some(&css)))
     };
-    for declaration in [braced, unbraced] {
+    for declaration in [braced, unbraced, indented] {
         run(&format!("import {{registerHooks}} from 'node:module';let checks=1,failures=0;registerHooks({declaration});")).unwrap();
     }
     for declaration in [

@@ -250,6 +250,11 @@ mod migration64;
 #[cfg(test)]
 #[path = "migration64_tests.rs"]
 mod migration64_tests;
+#[path = "migration65.rs"]
+mod migration65;
+#[cfg(test)]
+#[path = "migration65_tests.rs"]
+mod migration65_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -308,6 +313,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration62::MIGRATION62.iter())
         .chain(migration63::MIGRATION63.iter())
         .chain(migration64::MIGRATION64.iter())
+        .chain(migration65::MIGRATION65.iter())
 }
 /// Exact-pin acknowledgement of reviewed early `process.exit(0)` branches that
 /// are guarded by CLI flags the reviewed run never supplies. The final exit
@@ -347,6 +353,8 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         "dash-recovery" => "process.exit(failures ? 1 : 0)",
         "directory" => "process.exit(fails)",
         "type-track" | "type-embed" => "if (bad) process.exit(1);",
+        "dash-canvas" => "process.exit(1)\n}",
+        "dash-story" => "if (failures || survived) process.exit(1)\nconsole.log('data story: ok')",
         "type-store" | "sync-type" | "draw-svg" => "if (failures) process.exit(1);",
         "type-image" | "type-print" | "type-blocks" | "type-toc" | "type-layout" | "type-cite"
         | "type-model" | "type-find" | "type-comments" | "type-xref" | "type-math"
@@ -411,7 +419,19 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "spaces-trail"
         | "dash-canvassync"
         | "docstore-port"
-        | "identityport" => "if (failures) process.exit(1)",
+        | "identityport"
+        | "dash-about"
+        | "dash-cellprops"
+        | "dash-chart"
+        | "dash-comments"
+        | "dash-filter"
+        | "dash-functions"
+        | "dash-panels"
+        | "dash-pivot"
+        | "dash-pivotfields"
+        | "dash-print"
+        | "dash-sql"
+        | "dash-tabs" => "if (failures) process.exit(1)",
         "convert/pptx-charts"
         | "convert/pptx-parts"
         | "convert/pptx-media"
@@ -982,6 +1002,20 @@ pub(super) fn css_hooks(rig: &Rig) -> bool {
             | "dash-xlsx-edits"
             | "dash-spill"
             | "dash-rust-pivot"
+            | "dash-about"
+            | "dash-canvas"
+            | "dash-cellprops"
+            | "dash-chart"
+            | "dash-comments"
+            | "dash-filter"
+            | "dash-functions"
+            | "dash-panels"
+            | "dash-pivot"
+            | "dash-pivotfields"
+            | "dash-print"
+            | "dash-sql"
+            | "dash-story"
+            | "dash-tabs"
     )
 }
 /// Exact-pin CSS `resolve` hook declaration: `dash-rust-pivot` uses a single

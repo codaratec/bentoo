@@ -5728,3 +5728,30 @@ signature capability is exposed.
 rigs, zero unreviewed entry declarations and 21 declared-native entry
 declarations. `node-audit --strict` still exits 1; no release proof was issued.
 No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed dash CSS-hook source-file rigs — 2026-12-29
+
+`bentoo test-source-files --test <name>` now runs 14 more complete original
+source-file rigs whose only Node-specific loader surface is the already audited
+CSS-only `registerHooks` declaration (`migration12_css.rs`):
+
+- `dash-about` 21/21, `dash-canvas` 83/83, `dash-cellprops` 123/123,
+  `dash-chart` 52/52, `dash-comments` 60/60, `dash-filter` 110/110,
+  `dash-functions` 177/177, `dash-panels` 40/40, `dash-pivot` 107/107,
+  `dash-pivotfields` 53/53, `dash-print` 88/88, `dash-sql` 154/154,
+  `dash-story` 106/106, `dash-tabs` 112/112.
+
+Every entry and its complete esbuild metafile module graph (479 pinned modules,
+including raw CSS bytes) is hash-pinned in `migration65.rs`; the native bundle
+substitutes only the reviewed empty CSS loader and an exact `node:module`
+registration bridge that accepts only the four exact esbuild-transformed
+`load(url, context, next)` source texts. `dash-chart` adds the fourth exact
+indented declaration; every other declaration, control rejection and audit
+event remains unchanged. No source read, ambient key, timer or terminal exit
+privilege is granted.
+
+`node-audit --json` lists 584 native equivalents with `complete: false`,
+831 legacy command lines, 107 JavaScript/unreviewed actions, 614 historical
+rigs, zero unreviewed entry declarations and 21 declared-native entry
+declarations. `node-audit --strict` still exits 1; no release proof was issued.
+No GitHub workflow, release, signing key or publication was touched.
