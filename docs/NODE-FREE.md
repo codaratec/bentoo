@@ -5608,3 +5608,45 @@ CSS loader instead of Node's CSS resolve hook.
 rigs, zero unreviewed entry declarations and 21 declared-native entry
 declarations. `node-audit --strict` still exits 1; no release proof was issued.
 No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed spaces-trail, sync and draw-svg source-file rigs — 2026-12-29
+
+`bentoo test-source-files --test <name>` now runs six more complete original
+source-file rigs over esbuild-metafile-derived pinned module graphs:
+
+- `spaces-trail` (`scripts/test-spaces-trail.ts`, pin
+  `a24e8212033d91a91c6ca0ea6260f176dcc93e2c7aa8624b7a99dd9a9f4dd6f4`):
+  175/175 assertions, 39 pinned modules including a pinned kernel `.css`
+  file, declared `TZ` ambient key, 15-second event-loop profile and the
+  exact-pin `spaces_css_loader` acknowledgement.
+- `sync-type` (`scripts/test-sync-type.ts`, pin
+  `3236948d95dc9d6c6205926ece3e43840eeb02d17f10b04a2c4ae624731cb880`):
+  26/26 assertions, 40 pinned modules, declared `SEEDS`, `STEPS`, `ACTORS`
+  and `STRICT` ambient keys. The exact-pin `entry_adaptation` removes only the
+  entry's external `export { TYPE_SHAPE };` from the reviewed execution copy;
+  the original file stays hash-pinned and all assertions are unchanged.
+- `sync` (`scripts/test-sync.ts`, pin
+  `78372a377fcb7747a567a1732733763aebca44ddd5d8d61d0ec46696ea32b7c2`):
+  45370/45370 assertions, 4 pinned modules, terminal completion, declared
+  `SEEDS`, `SEED_ONLY`, `DBG_EL`, `STEPS` and `ACTORS` ambient keys.
+- `dash-sync` (`scripts/test-dash-sync.ts`, pin
+  `de5a39fcfe7209237baa7f7cfb30f29724a106f0a3bd6359f12376a819a207bd`):
+  23107/23107 assertions, 25 pinned modules, terminal completion, declared
+  `SEEDS`, `SEED_ONLY`, `DBG_NODE`, `DIFF_WIDTH`, `STEPS`, `ACTORS`,
+  `TRACE_ORDER` and `TRACE_SHAPE` ambient keys.
+- `dash-canvassync` (`scripts/test-dash-canvassync.ts`, pin
+  `f362d3cbd6d67f0ed9b01f8e68c1a6ac45fe65c5499540d39e378c932b276ad9`):
+  284/284 assertions, 25 pinned modules, declared `SEEDS`, `SEED_ONLY`,
+  `STEPS`, `DIFF_WIDTH` and `ACTORS` ambient keys.
+- `draw-svg` (`scripts/test-draw-svg.ts`, pin
+  `6f74ae60c2d3f5e39d7f77b2911ef171f3ec265944fbfd3253f11ec444ff82d1`):
+  318/318 assertions, 5 pinned modules, declared `PAGES` and `SEED` ambient
+  keys.
+
+Every ambient key is bound to its exact entry pin and refused when inherited
+from the host environment. `node-audit --json` lists 565 native equivalents
+with `complete: false`, 831 legacy command lines, 107 JavaScript/unreviewed
+actions, 614 historical rigs, zero unreviewed entry declarations and 21
+declared-native entry declarations. `node-audit --strict` still exits 1; no
+release proof was issued. No GitHub workflow, release, signing key or
+publication was touched.

@@ -4,7 +4,7 @@ use super::*;
 #[test]
 fn migration61_admits_only_the_five_reviewed_rigs() {
     let names = all().map(|rig| rig.name).collect::<Vec<_>>();
-    assert_eq!(names.len(), 278);
+    assert_eq!(names.len(), 284);
     assert_eq!(
         migration61::MIGRATION61
             .iter()
@@ -95,6 +95,6 @@ fn migration61_capabilities_are_exact_pin_only() {
             .filter(|rig| spaces_css_loader(rig))
             .map(|rig| rig.name)
             .collect::<Vec<_>>(),
-        vec!["spaces-md-strict", "spaces-roundtrip"]
+        vec!["spaces-md-strict", "spaces-roundtrip", "spaces-trail"]
     );
 }

@@ -235,6 +235,11 @@ mod migration61;
 #[cfg(test)]
 #[path = "migration61_tests.rs"]
 mod migration61_tests;
+#[path = "migration62.rs"]
+mod migration62;
+#[cfg(test)]
+#[path = "migration62_tests.rs"]
+mod migration62_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -290,6 +295,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration59::MIGRATION59.iter())
         .chain(migration60::MIGRATION60.iter())
         .chain(migration61::MIGRATION61.iter())
+        .chain(migration62::MIGRATION62.iter())
 }
 /// Exact-pin acknowledgement of reviewed early `process.exit(0)` branches that
 /// are guarded by CLI flags the reviewed run never supplies. The final exit
@@ -328,7 +334,7 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         "dash-recovery" => "process.exit(failures ? 1 : 0)",
         "directory" => "process.exit(fails)",
         "type-track" | "type-embed" => "if (bad) process.exit(1);",
-        "type-store" => "if (failures) process.exit(1);",
+        "type-store" | "sync-type" | "draw-svg" => "if (failures) process.exit(1);",
         "type-image" | "type-print" | "type-blocks" | "type-toc" | "type-layout" | "type-cite"
         | "type-model" | "type-find" | "type-comments" | "type-xref" | "type-math"
         | "type-styles" | "mail-invite" | "type-redline" | "type-link" | "draw-model"
@@ -388,7 +394,9 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "spaces-undo"
         | "spaces-gantt"
         | "spaces-journal"
-        | "spaces-md-strict" => "if (failures) process.exit(1)",
+        | "spaces-md-strict"
+        | "spaces-trail"
+        | "dash-canvassync" => "if (failures) process.exit(1)",
         "convert/pptx-charts"
         | "convert/pptx-parts"
         | "convert/pptx-media"
@@ -468,6 +476,12 @@ pub(super) fn source_adjustment(rig: &Rig) -> Option<serde_json::Value> {
             "retained_checks":16,
             "detail":"Only the entry's external re-export is stripped from the reviewed execution copy; imports, assertions and the pinned original file are unchanged"
         })),
+        "sync-type" => Some(serde_json::json!({
+            "kind":"reviewed-entry-reexport-stripped",
+            "removed_exports":1,
+            "removed_statement":"export { TYPE_SHAPE };",
+            "detail":"Only the entry's external re-export is stripped from the reviewed execution copy; imports, assertions and the pinned original file are unchanged"
+        })),
         "type-embed" => Some(serde_json::json!({
             "kind":"reviewed-branding-expectation",
             "changed_expectations":1,
@@ -491,6 +505,19 @@ pub(super) fn entry_adaptation<'a>(rig: &Rig, source: &'a str) -> std::borrow::C
     const STATEMENT: &str = "export { SPACES_SHAPE }";
     match rig.name {
         "sync-spaces" => {
+            debug_assert_eq!(source.matches(STATEMENT).count(), 1);
+            std::borrow::Cow::Owned(source.replace(STATEMENT, ""))
+        }
+        "sync-type" => {
+            use sha2::{Digest, Sha256};
+            const STATEMENT: &str = "export { TYPE_SHAPE };";
+            debug_assert_eq!(
+                format!(
+                    "{:x}",
+                    Sha256::digest(source.replace("\r\n", "\n").as_bytes())
+                ),
+                "3236948d95dc9d6c6205926ece3e43840eeb02d17f10b04a2c4ae624731cb880"
+            );
             debug_assert_eq!(source.matches(STATEMENT).count(), 1);
             std::borrow::Cow::Owned(source.replace(STATEMENT, ""))
         }
@@ -663,12 +690,15 @@ pub(super) fn seal_buffer(rig: &Rig) -> bool {
 /// Exact-pin empty CSS loader acknowledgement for the two spaces Markdown
 /// conformance rigs whose pinned kernel module graphs import two `.css` files.
 pub(super) fn spaces_css_loader(rig: &Rig) -> bool {
-    matches!(rig.name, "spaces-md-strict" | "spaces-roundtrip")
-        && matches!(
-            rig.pin,
-            "0b18b14065d2dcb9de928b0c8eeb2cf08bf0ace16a309e59b395a364b74c1a3f"
-                | "dc00b8e80bb6aa8d55127987721ae317e0275c34c4ea2deffdf99ad809e76143"
-        )
+    matches!(
+        rig.name,
+        "spaces-md-strict" | "spaces-roundtrip" | "spaces-trail"
+    ) && matches!(
+        rig.pin,
+        "0b18b14065d2dcb9de928b0c8eeb2cf08bf0ace16a309e59b395a364b74c1a3f"
+            | "dc00b8e80bb6aa8d55127987721ae317e0275c34c4ea2deffdf99ad809e76143"
+            | "a24e8212033d91a91c6ca0ea6260f176dcc93e2c7aa8624b7a99dd9a9f4dd6f4"
+    )
 }
 /// Exact-pin acknowledged dead `--browser` branch in `dash-rust-formula`.
 pub(super) fn guarded_browser_branch(rig: &Rig) -> bool {
@@ -745,7 +775,8 @@ pub(super) fn event_loop(rig: &Rig) -> Option<u64> {
         | "spaces-gantt"
         | "spaces-journal"
         | "spaces-md-strict"
-        | "spaces-roundtrip" => Some(15_000),
+        | "spaces-roundtrip"
+        | "spaces-trail" => Some(15_000),
         "sync-keyproof" | "sync-session" => Some(60_000),
         _ => None,
     }
@@ -833,8 +864,23 @@ pub(super) fn ambient_keys(rig: &Rig) -> &'static [&'static str] {
     match rig.name {
         "webauthn" => &["WEBAUTHN_FIXTURE"],
         "devices" => &["DEVICE_FIXTURE"],
-        "spaces-model" | "spaces-calc" | "spaces-gantt" | "spaces-journal" => &["TZ"],
-        "sync-spaces" => &["SEEDS", "STEPS", "ACTORS", "STRICT"],
+        "spaces-model" | "spaces-calc" | "spaces-gantt" | "spaces-journal" | "spaces-trail" => {
+            &["TZ"]
+        }
+        "sync-spaces" | "sync-type" => &["SEEDS", "STEPS", "ACTORS", "STRICT"],
+        "sync" => &["SEEDS", "SEED_ONLY", "DBG_EL", "STEPS", "ACTORS"],
+        "dash-sync" => &[
+            "SEEDS",
+            "SEED_ONLY",
+            "DBG_NODE",
+            "DIFF_WIDTH",
+            "STEPS",
+            "ACTORS",
+            "TRACE_ORDER",
+            "TRACE_SHAPE",
+        ],
+        "dash-canvassync" => &["SEEDS", "SEED_ONLY", "STEPS", "DIFF_WIDTH", "ACTORS"],
+        "draw-svg" => &["PAGES", "SEED"],
         _ => &[],
     }
 }
