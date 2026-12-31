@@ -18,6 +18,7 @@ pub(crate) enum NamedSourceCounters {
     DashRustPivot,
     RustApps,
     DocIndex,
+    I18nCoverage,
 }
 /// The completion protocol over a reviewed rig's own counter names. The entry
 /// itself is already authenticated by the registry pin; the names must be plain
@@ -194,6 +195,14 @@ pub(crate) fn source_entry_with_named_counters(
             "0",
             false,
         ),
+        // The coverage gate counts its own locale/pack gates once each; the
+        // boolean `failed` reports every below-coverage locale or pack.
+        NamedSourceCounters::I18nCoverage => (
+            "19950eaa3bde05d9f4404aabf2cc795f9034be149f72db8835fbbc8e9382af7f",
+            "LOCALES.length + packs.length",
+            "failed ? LOCALES.length + packs.length : 0",
+            false,
+        ),
         NamedSourceCounters::StarterDeck => unreachable!("handled above"),
     };
     if format!(
@@ -333,5 +342,75 @@ mod tests {
             )
             .is_err());
         }
+    }
+
+    #[test]
+    fn i18n_coverage_profile_pins_the_reviewed_adapted_body() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let token = "a".repeat(64);
+        let original = fs::read_to_string(root.join("scripts/test-i18n-coverage.mjs")).unwrap();
+        // The profile pins the reviewed adapted body; the original and any
+        // other drift must be refused.
+        assert!(source_entry_with_named_counters(
+            &original,
+            NamedSourceCounters::I18nCoverage,
+            None
+        )
+        .is_err());
+        assert!(source_entry_with_named_counters(
+            &original,
+            NamedSourceCounters::I18nCoverage,
+            Some(token.as_str())
+        )
+        .is_err());
+        let mut packs = fs::read_dir(root.join("slides/src/i18n/packs"))
+            .unwrap()
+            .filter_map(|entry| entry.ok())
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .filter(|name| name.ends_with(".ts"))
+            .collect::<Vec<_>>();
+        packs.sort();
+        assert_eq!(packs.len(), 22);
+        let mut imports = vec![
+            "import { PACKED, PACKED_LOCALES } from '../slides/src/i18n/packed.ts'".to_string(),
+        ];
+        for pack in &packs {
+            imports.push(format!(
+                "import * as pack_{} from '../slides/src/i18n/packs/{pack}'",
+                pack.trim_end_matches(".ts")
+            ));
+        }
+        imports.push(format!(
+            "const packModules = {{{}}}",
+            packs
+                .iter()
+                .map(|pack| format!("'{}':pack_{}", pack, pack.trim_end_matches(".ts")))
+                .collect::<Vec<_>>()
+                .join(",")
+        ));
+        let adapted = original
+            .replace("\r\n", "\n")
+            .replace("import { pathToFileURL } from 'node:url'\n", "")
+            .replace(
+                "const { PACKED, PACKED_LOCALES } = await import(pathToFileURL(join(coreDir, 'packed.ts')).href)\n",
+                &format!("{}\n", imports.join("\n")),
+            )
+            .replace(
+                "  const mod = await import(pathToFileURL(join(packDir, f)).href)\n",
+                "  const mod = packModules[f]\n",
+            );
+        let wrapped =
+            source_entry_with_named_counters(&adapted, NamedSourceCounters::I18nCoverage, None)
+                .unwrap();
+        assert_eq!(wrapped.matches(&adapted).count(), 1);
+        assert!(wrapped.contains(
+            ";__bentooDone({checks:LOCALES.length + packs.length, failures:failed ? LOCALES.length + packs.length : 0});"
+        ));
+        assert!(source_entry_with_named_counters(
+            &(adapted + "\n// changed"),
+            NamedSourceCounters::I18nCoverage,
+            None
+        )
+        .is_err());
     }
 }

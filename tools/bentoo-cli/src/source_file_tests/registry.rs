@@ -260,6 +260,11 @@ mod migration66;
 #[cfg(test)]
 #[path = "migration66_tests.rs"]
 mod migration66_tests;
+#[path = "migration67.rs"]
+mod migration67;
+#[cfg(test)]
+#[path = "migration67_tests.rs"]
+mod migration67_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -320,6 +325,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration64::MIGRATION64.iter())
         .chain(migration65::MIGRATION65.iter())
         .chain(migration66::MIGRATION66.iter())
+        .chain(migration67::MIGRATION67.iter())
 }
 /// Exact-pin acknowledgement of reviewed early `process.exit(0)` branches that
 /// are guarded by CLI flags the reviewed run never supplies. The final exit
@@ -464,6 +470,7 @@ pub(super) fn named_counter_profile(rig: &Rig) -> Option<crate::script_tests::Na
         "dash-rust-pivot" => Some(NamedSourceCounters::DashRustPivot),
         "rust-apps" => Some(NamedSourceCounters::RustApps),
         "doc-index" => Some(NamedSourceCounters::DocIndex),
+        "i18n-coverage" => Some(NamedSourceCounters::I18nCoverage),
         _ => None,
     }
 }
@@ -497,6 +504,7 @@ pub(super) fn counter_contract(rig: &Rig) -> &'static str {
         "spaces-mentions" => "ran/failed",
         "slides-starterdeck" => "observed 18 ok call sites / failures",
         "doc-index" => "observed 89 checks / failed",
+        "i18n-coverage" => "observed locale/pack coverage gates over failed",
         _ => "checks/failures",
     }
 }
@@ -568,6 +576,21 @@ pub(super) fn source_adjustment(rig: &Rig) -> Option<serde_json::Value> {
             "removed_idle_imports":2,
             "detail":"Only the entry's env-selected computed dynamic imports become static relative imports to the same pinned modules and the two imports used solely by the refused env branch are removed; the original file stays hash-pinned and every assertion is unchanged"
         })),
+        "type-i18n" => Some(serde_json::json!({
+            "kind":"reviewed-catalog-literal-bridge",
+            "original_sha256":"0d70e1a4c5492968953e855f0155c4feacdea9ef493077fcf00550f72cc7918d",
+            "adapted_sha256":"1436a0bcc3742ed7c408bd6863848ac621aa8f5b280b7b76bd6b0bfc52037956",
+            "replaced_statements":2,
+            "detail":"Only the dynamic Function evaluation of each generated catalog object literal is replaced by the reviewed parsed snapshot catalog from capabilities/i18n-catalogs.mjs; the source sweep, per-locale reads and every assertion are unchanged"
+        })),
+        "i18n-coverage" => Some(serde_json::json!({
+            "kind":"reviewed-entry-static-imports",
+            "original_sha256":"5991b893b6cb54ebb15997e684e556af480ebd1b71058d302796463a4fc6e8e1",
+            "adapted_sha256":"19950eaa3bde05d9f4404aabf2cc795f9034be149f72db8835fbbc8e9382af7f",
+            "replaced_statements":3,
+            "static_imports":23,
+            "detail":"Only the dynamic pathToFileURL imports of packed.ts and each listed language pack become static imports of the same pinned modules, and the readdir-driven pack import reads the identical map entry; the coverage checks and the printed report are unchanged"
+        })),
         _ => None,
     }
 }
@@ -576,6 +599,11 @@ pub(super) fn source_adjustment(rig: &Rig) -> Option<serde_json::Value> {
 /// in the worker copy.
 pub(super) fn entry_adaptation<'a>(rig: &Rig, source: &'a str) -> std::borrow::Cow<'a, str> {
     const STATEMENT: &str = "export { SPACES_SHAPE }";
+    // The reviewed static-import reconstruction for `i18n-coverage`: the
+    // generated packed table and every language pack become static imports of
+    // the same pinned modules, and the dynamic `pathToFileURL` import of a
+    // listed pack file reads the identical map entry instead.
+    const COVERAGE_IMPORTS: &str = "import { PACKED, PACKED_LOCALES } from '../slides/src/i18n/packed.ts'\nimport * as pack_ar from '../slides/src/i18n/packs/ar.ts'\nimport * as pack_bn from '../slides/src/i18n/packs/bn.ts'\nimport * as pack_da from '../slides/src/i18n/packs/da.ts'\nimport * as pack_fa from '../slides/src/i18n/packs/fa.ts'\nimport * as pack_fi from '../slides/src/i18n/packs/fi.ts'\nimport * as pack_fil from '../slides/src/i18n/packs/fil.ts'\nimport * as pack_he from '../slides/src/i18n/packs/he.ts'\nimport * as pack_hi from '../slides/src/i18n/packs/hi.ts'\nimport * as pack_id from '../slides/src/i18n/packs/id.ts'\nimport * as pack_ko from '../slides/src/i18n/packs/ko.ts'\nimport * as pack_ms from '../slides/src/i18n/packs/ms.ts'\nimport * as pack_nb from '../slides/src/i18n/packs/nb.ts'\nimport * as pack_nl from '../slides/src/i18n/packs/nl.ts'\nimport * as pack_pl from '../slides/src/i18n/packs/pl.ts'\nimport * as pack_ru from '../slides/src/i18n/packs/ru.ts'\nimport * as pack_sv from '../slides/src/i18n/packs/sv.ts'\nimport * as pack_th from '../slides/src/i18n/packs/th.ts'\nimport * as pack_tk from '../slides/src/i18n/packs/tk.ts'\nimport * as pack_tr from '../slides/src/i18n/packs/tr.ts'\nimport * as pack_uk from '../slides/src/i18n/packs/uk.ts'\nimport * as pack_ur from '../slides/src/i18n/packs/ur.ts'\nimport * as pack_vi from '../slides/src/i18n/packs/vi.ts'\nconst packModules = {'ar.ts':pack_ar,'bn.ts':pack_bn,'da.ts':pack_da,'fa.ts':pack_fa,'fi.ts':pack_fi,'fil.ts':pack_fil,'he.ts':pack_he,'hi.ts':pack_hi,'id.ts':pack_id,'ko.ts':pack_ko,'ms.ts':pack_ms,'nb.ts':pack_nb,'nl.ts':pack_nl,'pl.ts':pack_pl,'ru.ts':pack_ru,'sv.ts':pack_sv,'th.ts':pack_th,'tk.ts':pack_tk,'tr.ts':pack_tr,'uk.ts':pack_uk,'ur.ts':pack_ur,'vi.ts':pack_vi}\n";
     match rig.name {
         "sync-spaces" => {
             debug_assert_eq!(source.matches(STATEMENT).count(), 1);
@@ -670,6 +698,56 @@ pub(super) fn entry_adaptation<'a>(rig: &Rig, source: &'a str) -> std::borrow::C
                         (
                             "const { typeToDocx } = await import(new URL('convert/src/export-docx.ts', source).href)",
                             "const { typeToDocx } = __ExportDocx",
+                        ),
+                    ],
+                ),
+                _ => unreachable!(),
+            };
+            let normalized = source.replace("\r\n", "\n");
+            assert_eq!(
+                format!("{:x}", Sha256::digest(normalized.as_bytes())),
+                expected
+            );
+            let mut adapted = normalized;
+            for (from, to) in pairs {
+                assert_eq!(adapted.matches(from).count(), 1);
+                adapted = adapted.replace(from, to);
+            }
+            assert_eq!(
+                format!("{:x}", Sha256::digest(adapted.as_bytes())),
+                adapted_sha
+            );
+            std::borrow::Cow::Owned(adapted)
+        }
+        "type-i18n" | "i18n-coverage" => {
+            use sha2::{Digest, Sha256};
+            let (expected, adapted_sha, pairs): (&str, &str, &[(&str, &str)]) = match rig.name {
+                "type-i18n" => (
+                    "0d70e1a4c5492968953e855f0155c4feacdea9ef493077fcf00550f72cc7918d",
+                    "1436a0bcc3742ed7c408bd6863848ac621aa8f5b280b7b76bd6b0bfc52037956",
+                    &[
+                        (
+                            "import { readdirSync, readFileSync } from 'node:fs'\n",
+                            "import { readdirSync, readFileSync } from 'node:fs'\nimport { catalog as __bentooTypeI18nCatalog } from '../capabilities/i18n-catalogs.mjs'\n",
+                        ),
+                        (
+                            "  // eslint-disable-next-line no-new-func\n  return Function(`\"use strict\"; return (${src.slice(start, end + 1)})`)()\n",
+                            "  return __bentooTypeI18nCatalog(code)\n",
+                        ),
+                    ],
+                ),
+                "i18n-coverage" => (
+                    "5991b893b6cb54ebb15997e684e556af480ebd1b71058d302796463a4fc6e8e1",
+                    "19950eaa3bde05d9f4404aabf2cc795f9034be149f72db8835fbbc8e9382af7f",
+                    &[
+                        ("import { pathToFileURL } from 'node:url'\n", ""),
+                        (
+                            "const { PACKED, PACKED_LOCALES } = await import(pathToFileURL(join(coreDir, 'packed.ts')).href)\n",
+                            COVERAGE_IMPORTS,
+                        ),
+                        (
+                            "  const mod = await import(pathToFileURL(join(packDir, f)).href)\n",
+                            "  const mod = packModules[f]\n",
                         ),
                     ],
                 ),
@@ -987,6 +1065,20 @@ pub(super) fn benign_esbuild_warning(rig: &Rig) -> bool {
     rig.name == "type-live"
         && rig.pin == "45a93de38c47ac70901bfddd260e8de54add2413430f58d6aea9f34ba1bb7209"
 }
+/// Exact-pin closed catalog bridge: the `type-i18n` rig's reviewed dynamic
+/// `Function` evaluation of generated catalog literals is supplied from the
+/// parsed pinned snapshot bytes instead.
+pub(super) fn type_i18n_catalogs(rig: &Rig) -> bool {
+    rig.name == "type-i18n"
+        && rig.pin == "0d70e1a4c5492968953e855f0155c4feacdea9ef493077fcf00550f72cc7918d"
+}
+/// Exact-pin frozen `process.argv`: the `i18n-coverage` gate branches only on
+/// `--packs-min`/`--quiet` flags the reviewed run never supplies; the define
+/// freezes argv to the empty default.
+pub(super) fn argv_freeze(rig: &Rig) -> bool {
+    rig.name == "i18n-coverage"
+        && rig.pin == "5991b893b6cb54ebb15997e684e556af480ebd1b71058d302796463a4fc6e8e1"
+}
 pub(super) fn css_hooks(rig: &Rig) -> bool {
     matches!(
         rig.name,
@@ -1136,6 +1228,12 @@ pub(super) fn directory_rules(rig: &Rig) -> &'static [super::directories::Rule] 
         }],
         "slides-sync-notice" => &[Rule {
             path: "slides/src/i18n",
+            recursive: false,
+            extensions: &["ts"],
+        }],
+        // The coverage gate lists the downloadable language packs to measure.
+        "i18n-coverage" => &[Rule {
+            path: "slides/src/i18n/packs",
             recursive: false,
             extensions: &["ts"],
         }],

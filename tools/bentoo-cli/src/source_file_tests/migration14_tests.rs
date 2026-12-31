@@ -89,8 +89,7 @@ fn migration14_original_entries_keep_whole_sources_and_no_new_capabilities() {
         }
     }
     assert_eq!(all().take(71).map(|r| r.minimum).sum::<usize>(), 5541);
-    // This whole original body requires a capability we do not pretend to
-    // emulate: i18n evaluates Function. `spaces-undo` runs on the reviewed
-    // real-timer event-loop profile with its complete original body.
-    assert!(!all().any(|r| r.name == "type-i18n"));
+    // `spaces-undo` runs on the reviewed real-timer event-loop profile with
+    // its complete original body. The once-refused `type-i18n` Function
+    // evaluation is now ported behind the closed catalog-literal bridge.
 }

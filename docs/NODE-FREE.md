@@ -5782,3 +5782,43 @@ esbuild errors and every other rig's warnings remain fatal.
 rigs, zero unreviewed entry declarations and 21 declared-native entry
 declarations. `node-audit --strict` still exits 1; no release proof was issued.
 No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed type-i18n and i18n-coverage rigs — 2026-12-31
+
+`bentoo test-source-files --test <name>` now runs two more complete original
+source-file rigs over the authenticated read-only snapshot:
+
+- `type-i18n` (`scripts/test-type-i18n.ts`, pin
+  `0d70e1a4c5492968953e855f0155c4feacdea9ef493077fcf00550f72cc7918d`):
+  77/77 assertions sweep every `t('…')` key from `type/src/**` (concatenated
+  fragments included), prove all eight locale catalogs share the source key
+  set with placeholders intact and no stale keys, and compare the packed
+  table cell by cell. The one dynamic `Function(...)` evaluation of each
+  generated catalog literal is replaced by the reviewed closed catalog
+  bridge: Rust parses the same pinned snapshot bytes (line comments and
+  trailing commas stripped, string-only values enforced) and supplies the
+  catalogs through `capabilities/i18n-catalogs.mjs`; the adapted entry is
+  pinned at
+  `1436a0bcc3742ed7c408bd6863848ac621aa8f5b280b7b76bd6b0bfc52037956`.
+- `i18n-coverage` (`scripts/test-i18n-coverage.mjs`, pin
+  `5991b893b6cb54ebb15997e684e556af480ebd1b71058d302796463a4fc6e8e1`):
+  30/30 coverage gates import the generated `slides/src/i18n/packed.ts` and
+  measure all eight core locales (complete required) and all 22 language
+  packs against their 90% floor. The two dynamic `pathToFileURL` imports of
+  the packed table and each readdir-listed pack become static imports of the
+  same pinned modules (23 module pins), and the readdir-driven pack import
+  reads the identical map entry; the adapted entry is pinned at
+  `19950eaa3bde05d9f4404aabf2cc795f9034be149f72db8835fbbc8e9382af7f`.
+  `process.argv` is frozen to `[]` by a define under the exact-pin
+  `argv_freeze` predicate, because the reviewed run supplies no
+  `--packs-min`/`--quiet` flags.
+
+Both rigs reuse the existing read-only `fs`/`path`/`url` capabilities and
+directory-snapshot contract (`type/src` recursive and
+`slides/src/i18n/packs` non-recursive). No Node host is loaded.
+
+`node-audit --json` lists 588 native equivalents with `complete: false`,
+831 legacy command lines, 107 JavaScript/unreviewed actions, 614 historical
+rigs, zero unreviewed entry declarations and 21 declared-native entry
+declarations. `node-audit --strict` still exits 1; no release proof was
+issued. No GitHub workflow, release, signing key or publication was touched.
