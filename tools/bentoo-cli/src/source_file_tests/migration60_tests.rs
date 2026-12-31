@@ -4,7 +4,7 @@ use super::*;
 #[test]
 fn migration60_admits_only_the_four_reviewed_rigs() {
     let names = all().map(|rig| rig.name).collect::<Vec<_>>();
-    assert_eq!(names.len(), 309);
+    assert_eq!(names.len(), 310);
     assert_eq!(
         migration60::MIGRATION60
             .iter()

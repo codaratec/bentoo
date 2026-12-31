@@ -23,6 +23,10 @@ pub(super) fn fs_exports(default_namespace: bool) -> &'static str {
 pub(super) fn fs_exports_for(rig: &super::registry::Rig) -> &'static str {
     if rig.pin == "8c29f46520441a93c608071d5976f619a505a4e3d43cf392a4eddf37ad160a18" {
         "readFileSync, existsSync, readdirSync, writeFileSyncDenied as writeFileSync"
+    } else if rig.pin == "1bf8a82393f4dd63ed73cbf5ceac5a2fb4bd69096e4afa93ba5dd0bef0b933c5" {
+        // The identity contract sweep classifies every captured entry with the
+        // bounded statSync before reading the reviewed source extensions.
+        "readFileSync, existsSync, readdirSync, statSync"
     } else {
         fs_exports(super::registry::default_fs_namespace(rig))
     }

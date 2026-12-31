@@ -5874,3 +5874,48 @@ directory-snapshot contract (`type/src` recursive and
 rigs, zero unreviewed entry declarations and 21 declared-native entry
 declarations. `node-audit --strict` still exits 1; no release proof was
 issued. No GitHub workflow, release, signing key or publication was touched.
+## Reviewed identity contract rig — 2026-12-31
+
+`bentoo test-source-files --test identity` now runs the complete original
+bento/id contract rig (`scripts/test-identity.ts`, re-anchored pin
+`1bf8a82393f4dd63ed73cbf5ceac5a2fb4bd69096e4afa93ba5dd0bef0b933c5`) over the
+authenticated read-only snapshot: 111/111 assertions prove `identityAgent()`
+returns the host's agent only when a valid, frozen, non-writable,
+non-configurable `__bentoIdentity` data property is defined (never through a
+getter, a proxy, or `this`), that the captured agent cannot be redirected, that
+no runtime module imports identity.ts outside the gated People panel — the
+import graph of every app source tree is swept with the new bounded `statSync`
+plus `readdirSync`, every import of identity (multi-line and dynamic included)
+is matched against four exact reviewed import lines, twenty-eight widening
+mutants each turn the pin red — and that `vouchedBy` is the voucher alone and
+`ResolvedIdentity.fields` is the last, marker field pinned in identity.ts,
+vouchstate.ts and docs/DECISIONS.md alike.
+
+The sweep needs three reviewed bridges, all exact-pin:
+
+- `statSync` joins the admitted read-only fs surface (op `stat` with the
+  snapshot's sha/bytes, op `stat-directory` with the directory count and
+  order mode; no argument, no encoding, no extra member), because the rig
+  classifies each captured entry before reading it.
+- The entry adaptation normalizes the sweep's relative map keys to forward
+  slashes and wraps the entry's `readFileSync` binding to return LF text: the
+  reviewed rig ran on POSIX, where its exact path and multi-line needle
+  constants match; on Windows both would miss (adapted pin
+  `7719d124dabab3bbbf2f7a875841f66a3b5dacde3fbe61396d0f5c5b51d6eb9b`). Every
+  other byte is the approved original.
+- The five recursive directory rules (`kernel/src`, `slides/src`,
+  `spaces/src`, `type/src`, `dash/src`) capture 512 source files (ts + css,
+  the only extensions present) — 19.4 MB inside the snapshot budgets.
+
+The rig itself was re-anchored first: its exact-import exemption and its
+editor.ts mutant anchor had drifted behind the reviewed sources (`vouch.ts`
+imports two more type-only bindings of identity; editor.ts also imports
+`vouchOpen`; the resolve-cache line became the TTL constants), so the original
+Node rig was already red on the current tree. Only those reviewed constants
+moved — every check, mutant and exemption is unchanged.
+
+`node-audit --json` lists 591 native equivalents with `complete: false`,
+831 legacy command lines, 107 JavaScript/unreviewed actions, 614 historical
+rigs, zero unreviewed entry declarations and 21 declared-native entry
+declarations. `node-audit --strict` still exits 1; no release proof was
+issued. No GitHub workflow, release, signing key or publication was touched.

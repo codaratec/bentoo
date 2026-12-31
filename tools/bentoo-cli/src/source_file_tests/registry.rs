@@ -270,6 +270,11 @@ mod migration69;
 #[cfg(test)]
 #[path = "migration69_tests.rs"]
 mod migration69_tests;
+#[path = "migration70.rs"]
+mod migration70;
+#[cfg(test)]
+#[path = "migration70_tests.rs"]
+mod migration70_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -332,6 +337,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration66::MIGRATION66.iter())
         .chain(migration67::MIGRATION67.iter())
         .chain(migration69::MIGRATION69.iter())
+        .chain(migration70::MIGRATION70.iter())
 }
 /// Exact-pin acknowledgement of reviewed early `process.exit(0)` branches that
 /// are guarded by CLI flags the reviewed run never supplies. The final exit
@@ -361,6 +367,7 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "sync-show"
         | "sync-snapshot-collab"
         | "type-compare" => "process.exit(failures ? 1 : 0);",
+        "identity" => "process.exit(failures ? 1 : 0)",
         "dash-xlsx-drawings"
         | "dash-xlsx-style-overlay"
         | "dash-excel-functions"
@@ -800,6 +807,47 @@ pub(super) fn entry_adaptation<'a>(rig: &Rig, source: &'a str) -> std::borrow::C
             );
             assert_eq!(normalized.matches(from).count(), 1);
             let adapted = normalized.replace(from, to);
+            assert_eq!(
+                format!("{:x}", Sha256::digest(adapted.as_bytes())),
+                adapted_sha
+            );
+            std::borrow::Cow::Owned(adapted)
+        }
+        // The identity sweep derives its relative map keys by slicing an
+        // absolute path built with the capability `join`, and the rig's exact
+        // import and marker constants are written with POSIX newlines. The
+        // reviewed rig ran on POSIX, so on Windows the slice yields backslash
+        // keys no constant can match and every multi-line needle misses CRLF
+        // content. Only two things are adapted: the map keys are normalized
+        // to forward slashes, and the entry's `readFileSync` binding is
+        // wrapped to return LF-normalized text. Every other byte is the
+        // approved original (the pin gate above re-asserts it on every run).
+        "identity" => {
+            use sha2::{Digest, Sha256};
+            let (expected, adapted_sha, pairs): (&str, &str, &[(&str, &str)]) = (
+                "1bf8a82393f4dd63ed73cbf5ceac5a2fb4bd69096e4afa93ba5dd0bef0b933c5",
+                "7719d124dabab3bbbf2f7a875841f66a3b5dacde3fbe61396d0f5c5b51d6eb9b",
+                &[
+                    (
+                        "import { readFileSync, readdirSync, statSync } from 'node:fs'\n",
+                        "import { readFileSync as __bentooReadFile, readdirSync, statSync } from 'node:fs'\nconst readFileSync = (path, enc) => __bentooReadFile(path, enc).replace(/\\r\\n/g, '\\n')\n",
+                    ),
+                    (
+                        "files.set(p.slice(root.length + 1), readFileSync(p, 'utf8'))",
+                        "files.set(p.slice(root.length + 1).split('\\\\').join('/'), readFileSync(p, 'utf8'))",
+                    ),
+                ],
+            );
+            let normalized = source.replace("\r\n", "\n");
+            assert_eq!(
+                format!("{:x}", Sha256::digest(normalized.as_bytes())),
+                expected
+            );
+            let mut adapted = normalized;
+            for (from, to) in pairs {
+                assert_eq!(adapted.matches(from).count(), 1);
+                adapted = adapted.replace(from, to);
+            }
             assert_eq!(
                 format!("{:x}", Sha256::digest(adapted.as_bytes())),
                 adapted_sha
@@ -1300,6 +1348,35 @@ pub(super) fn directory_rules(rig: &Rig) -> &'static [super::directories::Rule] 
             recursive: true,
             extensions: &["ts"],
         }],
+        // The identity contract rig sweeps every app source tree to prove no
+        // runtime module imports identity.ts outside the gated People panel.
+        "identity" => &[
+            Rule {
+                path: "kernel/src",
+                recursive: true,
+                extensions: &["ts", "tsx", "js", "mjs", "css"],
+            },
+            Rule {
+                path: "slides/src",
+                recursive: true,
+                extensions: &["ts", "tsx", "js", "mjs", "css"],
+            },
+            Rule {
+                path: "spaces/src",
+                recursive: true,
+                extensions: &["ts", "tsx", "js", "mjs", "css"],
+            },
+            Rule {
+                path: "type/src",
+                recursive: true,
+                extensions: &["ts", "tsx", "js", "mjs", "css"],
+            },
+            Rule {
+                path: "dash/src",
+                recursive: true,
+                extensions: &["ts", "tsx", "js", "mjs", "css"],
+            },
+        ],
         // The custody rig enumerates the mail app's top-level TypeScript
         // sources to prove no other way of writing out a grant was added.
         "mail-grants" => &[Rule {

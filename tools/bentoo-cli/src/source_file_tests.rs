@@ -660,7 +660,10 @@ fn validate_audits_all(
             saw_cwd = true;
             continue;
         }
-        if matches!(event["op"].as_str(), Some("readdir" | "exists-directory")) {
+        if matches!(
+            event["op"].as_str(),
+            Some("readdir" | "exists-directory" | "stat-directory")
+        ) {
             let directory = snapshot
                 .directories
                 .get(path)
@@ -715,7 +718,7 @@ fn validate_audits_all(
         if event["seq"].as_u64() != Some(at as u64 + 1)
             || event["sha256"] != source.sha256
             || event["bytes"].as_u64() != Some(source.bytes as u64)
-            || !matches!(event["op"].as_str(), Some("read" | "exists"))
+            || !matches!(event["op"].as_str(), Some("read" | "exists" | "stat"))
             || (event["op"] == "exists" && event["missing"] != false)
             || event.get("capability").is_some()
         {

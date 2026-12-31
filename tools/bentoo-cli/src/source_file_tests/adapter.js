@@ -182,6 +182,24 @@ export function readdirSync(path, options) {
   auditSink(auditKey, {op:'readdir', path:value.path, sha256:value.sha256, count:value.entries.length, order_mode:value.order_mode, with_file_types:withTypes});
   return withTypes ? value.entries.map(dirent) : value.entries.map(item=>item.name);
 }
+// A bounded statSync: the reviewed sweeping rig classifies each captured
+// entry before reading it. Only `isDirectory`/`isFile`/`isSymbolicLink` over a
+// snapshot record are admitted; every other member, argument or encoding is
+// refused, and the audit names the record like every other read.
+export function statSync(path) {
+  if (arguments.length !== 1) return deny();
+  const value = entry(path);
+  if (value.missing || value.missing_directory) return deny();
+  const directory = !!value.directory;
+  auditSink(auditKey, directory
+    ? {op:'stat-directory', path:value.path, sha256:value.sha256, bytes:0, count:value.entries.length, order_mode:value.order_mode}
+    : {op:'stat', path:value.path, sha256:value.sha256, bytes:value.bytes});
+  return Object.freeze({
+    isDirectory(...args) { if (args.length) return deny(); return directory; },
+    isFile(...args) { if (args.length) return deny(); return !directory; },
+    isSymbolicLink(...args) { if (args.length) return deny(); return false; },
+  });
+}
 export function writeFileSyncDenied() {
   return deny();
 }
