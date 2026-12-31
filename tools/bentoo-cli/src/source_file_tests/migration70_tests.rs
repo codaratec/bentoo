@@ -4,7 +4,7 @@ use super::*;
 #[test]
 fn migration70_admits_only_the_identity_contract_rig() {
     let names = all().map(|rig| rig.name).collect::<Vec<_>>();
-    assert_eq!(names.len(), 312);
+    assert_eq!(names.len(), 313);
     assert_eq!(
         migration70::MIGRATION70
             .iter()

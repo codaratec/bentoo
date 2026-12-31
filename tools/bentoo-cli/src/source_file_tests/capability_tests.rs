@@ -144,7 +144,9 @@ fn ast_bundle(
     write(
         stage,
         "capabilities/core.mjs",
-        &capability.adapter(cfg!(windows), false, false).unwrap(),
+        &capability
+            .adapter(cfg!(windows), false, false, &serde_json::json!({}))
+            .unwrap(),
         &mut allowed,
     )
     .unwrap();

@@ -130,7 +130,21 @@ function entry(path) {
 // replays the audited operations and re-derives the same listing). Nothing
 // outside the marker directory, and no other operation, is admitted.
 const TEMP_ROOT = '/bentoo-temp';
+const IDENTITY_PLACEHOLDER = '__bentooPeopleIdentityModule';
 const tempRootPath = () => normalized(TEMP_ROOT);
+const tempModules = new Map(Object.entries(__TEMP_MODULES__));
+const tempBlobUrls = new Map();
+let tempBlobCounter = 0;
+let identityBlobUrl = null;
+const tempBlobUrl = (js) => URL.createObjectURL(new Blob([js], { type: 'text/javascript' }));
+const kernelIdentityBlob = () => {
+  if (identityBlobUrl === null) {
+    const js = tempModules.get('@bentoo/kernel-identity');
+    if (js === undefined) return deny();
+    identityBlobUrl = tempBlobUrl(js);
+  }
+  return identityBlobUrl;
+};
 const tempRel = (path) => {
   if (!tempFs) return deny();
   path = string(path);
@@ -186,7 +200,8 @@ export function writeFileSync(path, data) {
   const existing = kids.find(([kid]) => kid === name);
   if (existing && existing[1]) return deny();
   if (!existing) kids.push([name, false]);
-  auditSink(auditKey, { op: 'temp-write', path: rel, bytes: data.length, hex: tempHex(data) });
+  const hex = tempHex(data);
+  auditSink(auditKey, { op: 'temp-write', path: rel, bytes: hex.length / 2, hex });
   return undefined;
 }
 export function rmSync(path, options) {
@@ -209,6 +224,41 @@ export function rmSync(path, options) {
   if (at >= 0) kids.splice(at, 1);
   auditSink(auditKey, { op: 'temp-rm', path: rel });
   return undefined;
+}
+// A temp copy becomes a module: the capability serves the reviewed
+// pre-transformed JavaScript for exactly the paths the pinned rig writes, and
+// the copy's kernel-identity import is pointed at the transformed pinned
+// identity module instead of an unimportable file URL.
+export function pathToFileURL(path) {
+  if (arguments.length !== 1 || !tempFs) return deny();
+  const rel = tempRel(path);
+  let url = tempBlobUrls.get(rel);
+  if (url === undefined) {
+    const js = tempModules.get(rel);
+    if (js === undefined) return deny();
+    url = tempBlobUrl(js.split(IDENTITY_PLACEHOLDER).join(kernelIdentityBlob()));
+    tempBlobUrls.set(rel, url);
+  }
+  auditSink(auditKey, { op: 'temp-module', path: rel });
+  return new URL(url);
+}
+export function mkdtempSync(pattern) {
+  if (arguments.length !== 1 || !tempFs || typeof pattern !== 'string') return deny();
+  const rel = tempRel(pattern);
+  tempBlobCounter += 1;
+  const suffix = 'bt' + String(tempBlobCounter).padStart(4, '0');
+  const name = rel + suffix;
+  tempDirs.set(name, []);
+  tempChildren('').push([name, true]);
+  auditSink(auditKey, { op: 'temp-mkdt', path: name });
+  return pattern + suffix;
+}
+export function realpathSync(path) {
+  if (arguments.length !== 1 || !tempFs) return deny();
+  const rel = tempRel(path);
+  if (tempDirs.get(rel) === undefined) return deny();
+  auditSink(auditKey, { op: 'temp-realpath', path: rel });
+  return string(path);
 }
 export function readFileSync(path, encoding) {
   if (arguments.length === 2 && encoding === 'utf8') {

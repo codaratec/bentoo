@@ -285,6 +285,11 @@ mod migration72;
 #[cfg(test)]
 #[path = "migration72_tests.rs"]
 mod migration72_tests;
+#[path = "migration73.rs"]
+mod migration73;
+#[cfg(test)]
+#[path = "migration73_tests.rs"]
+mod migration73_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -350,6 +355,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration70::MIGRATION70.iter())
         .chain(migration71::MIGRATION71.iter())
         .chain(migration72::MIGRATION72.iter())
+        .chain(migration73::MIGRATION73.iter())
 }
 /// Exact-pin acknowledgement of reviewed early `process.exit(0)` branches that
 /// are guarded by CLI flags the reviewed run never supplies. The final exit
@@ -485,6 +491,7 @@ pub(super) fn named_counter_profile(rig: &Rig) -> Option<crate::script_tests::Na
         "type-chrome" => Some(NamedSourceCounters::TypeChrome),
         "spaces-mentions" => Some(NamedSourceCounters::SpacesMentions),
         "slides-starterdeck" => Some(NamedSourceCounters::StarterDeck),
+        "slides-people-tiers" => Some(NamedSourceCounters::PeopleTiers),
         "dash-xlsx-independent" => Some(NamedSourceCounters::DashXlsxIndependent),
         "form-rust-runtime" => Some(NamedSourceCounters::FormRustRuntime),
         "dash-session-replace" => Some(NamedSourceCounters::DashSessionReplace),
@@ -529,6 +536,7 @@ pub(super) fn counter_contract(rig: &Rig) -> &'static str {
         "type-chrome" => "checks/bad",
         "spaces-mentions" => "ran/failed",
         "slides-starterdeck" => "observed 18 ok call sites / failures",
+        "slides-people-tiers" => "observed rows and mutants over failures",
         "doc-index" => "observed 89 checks / failed",
         "i18n-coverage" => "observed locale/pack coverage gates over failed",
         _ => "checks/failures",
@@ -866,6 +874,37 @@ pub(super) fn entry_adaptation<'a>(rig: &Rig, source: &'a str) -> std::borrow::C
             );
             std::borrow::Cow::Owned(adapted)
         }
+        // The reviewed read of the pinned vouchstate source must be
+        // LF-normalized for the rig's multi-line mutant needles, and the
+        // reviewed exit is the doc-index-style conditional failure exit so
+        // the named-counter completion can observe it.
+        "slides-people-tiers" => {
+            use sha2::{Digest, Sha256};
+            let expected = "ead3ff6f60d788ed10247206cab39ff4f1907bbc2a52753856f846de6a243ca9";
+            let adapted_sha = "0db9a449be25e345007a5c8bd695c1d45a45dcda06ecc4b353c2c1e54f1c7753";
+            let pairs: &[(&str, &str)] = &[(
+                "import { readFileSync, writeFileSync, mkdtempSync, realpathSync, rmSync } from 'node:fs'\n",
+                "import { readFileSync as __bentooReadFile, writeFileSync, mkdtempSync, realpathSync, rmSync } from 'node:fs'\nconst readFileSync = (path, enc) => __bentooReadFile(path, enc).replace(/\\r\\n/g, '\\n')\n",
+            ),(
+                "process.exit(failures ? 1 : 0)",
+                "if (failures) process.exit(1)",
+            )];
+            let normalized = source.replace("\r\n", "\n");
+            assert_eq!(
+                format!("{:x}", Sha256::digest(normalized.as_bytes())),
+                expected
+            );
+            let mut adapted = normalized;
+            for (from, to) in pairs {
+                assert_eq!(adapted.matches(from).count(), 1);
+                adapted = adapted.replace(from, to);
+            }
+            assert_eq!(
+                format!("{:x}", Sha256::digest(adapted.as_bytes())),
+                adapted_sha
+            );
+            std::borrow::Cow::Owned(adapted)
+        }
         // The reviewed rig names its temp directory with the Node pid, an
         // OS detail the pure worker does not carry, and its walk() derives
         // relative paths by slicing a capability-joined absolute path — on
@@ -1057,8 +1096,16 @@ pub(super) fn apphash_hash(rig: &Rig) -> bool {
 /// reviewed run builds a published-tree fixture with mkdir/write and walks it,
 /// all inside the one audited marker directory.
 pub(super) fn temp_fs(rig: &Rig) -> bool {
-    rig.name == "publish-gate"
-        && rig.pin == "42d7c9612ed908070b54c31ded28dd4662e15ab22652d6c6ccea15714a1901f4"
+    (rig.name == "publish-gate"
+        && rig.pin == "42d7c9612ed908070b54c31ded28dd4662e15ab22652d6c6ccea15714a1901f4")
+        || people_tiers(rig)
+}
+/// Exact-pin closed mutant-blob capability for the People tiers rig: the
+/// reviewed copies of vouchstate.ts are served as pre-transformed modules
+/// behind the virtual temp filesystem.
+pub(super) fn people_tiers(rig: &Rig) -> bool {
+    rig.name == "slides-people-tiers"
+        && rig.pin == "ead3ff6f60d788ed10247206cab39ff4f1907bbc2a52753856f846de6a243ca9"
 }
 /// Exact-pin closed SHA-256 capability for the `doc-index` rig.
 pub(super) fn docindex_hash(rig: &Rig) -> bool {
@@ -1120,6 +1167,10 @@ pub(super) fn versions_unicode(rig: &Rig) -> Option<&'static str> {
         .then_some("17.0")
 }
 pub(super) fn audit_bytes_limit(rig: &Rig) -> usize {
+    if people_tiers(rig) {
+        // Forty-nine audited temp writes each carry their full content hex.
+        return 4 * 1024 * 1024;
+    }
     match rig.pin {
         "f2527b0f04529f866744da3944fce38030c7c46ff74e2b2dad7efcbf7598a363" => 4 * 1024 * 1024,
         "3bc520a24f8645bb878aaffb7ff9a4ecb39f50aee05c7f7a62036c5d44a20891"

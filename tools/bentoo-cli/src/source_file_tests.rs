@@ -35,6 +35,7 @@ mod migration64_gate1_crypto;
 mod migration64_roster_crypto;
 #[path = "source_file_tests/migration67_i18n.rs"]
 mod migration67_i18n;
+mod migration73_people;
 mod registry;
 mod snapshot;
 #[cfg(test)]
@@ -118,16 +119,23 @@ impl Capability {
             versions_unicode: None,
         })
     }
-    fn adapter(&self, windows: bool, binary_fs: bool, temp_fs: bool) -> io::Result<String> {
+    fn adapter(
+        &self,
+        windows: bool,
+        binary_fs: bool,
+        temp_fs: bool,
+        temp_modules: &Value,
+    ) -> io::Result<String> {
         let encoded_key =
             serde_json::to_string(&serde_json::to_string(&self.key).map_err(invalid)?)
                 .map_err(invalid)?;
         let table = serde_json::to_string(&self.table).map_err(invalid)?;
         let context = serde_json::to_string(&self.context).map_err(invalid)?;
+        let temp_modules = serde_json::to_string(temp_modules).map_err(invalid)?;
         // One pass over the authored template. Inserted source bytes and root
         // names may themselves contain marker text and must never be rescanned.
         let markers = regex::Regex::new(
-            "__WINDOWS__|__BINARY_FS__|__TEMP_FS__|__PATH_RESOLVE__|__KEY_JSON__|__TABLE__|__CWD__",
+            "__WINDOWS__|__BINARY_FS__|__TEMP_FS__|__TEMP_MODULES__|__PATH_RESOLVE__|__KEY_JSON__|__TABLE__|__CWD__",
         )
         .map_err(invalid)?;
         Ok(markers
@@ -162,6 +170,7 @@ impl Capability {
                             "false".into()
                         }
                     }
+                    "__TEMP_MODULES__" => temp_modules.clone(),
                     "__KEY_JSON__" => encoded_key.clone(),
                     "__TABLE__" => table.clone(),
                     "__CWD__" => context.clone(),
@@ -695,7 +704,15 @@ fn validate_audits_all(
         }
         if matches!(
             event["op"].as_str(),
-            Some("temp-mkdir" | "temp-write" | "temp-rm" | "temp-readdir")
+            Some(
+                "temp-mkdir"
+                    | "temp-write"
+                    | "temp-rm"
+                    | "temp-readdir"
+                    | "temp-mkdt"
+                    | "temp-realpath"
+                    | "temp-module"
+            )
         ) {
             if !*temp_fs {
                 return Err(invalid("unapproved temp filesystem audit"));
@@ -720,7 +737,7 @@ fn validate_audits_all(
                 None => (String::new(), rel.clone()),
             };
             match event["op"].as_str() {
-                Some("temp-mkdir") => {
+                Some("temp-mkdir" | "temp-mkdt") => {
                     let mut walked = String::new();
                     for part in rel.split('/') {
                         if !walked.is_empty() {
@@ -762,6 +779,23 @@ fn validate_audits_all(
                     temp_dirs.retain(|key, _| key != &rel && !key.starts_with(&prefix));
                     if let Some(kids) = temp_dirs.get_mut(&parent) {
                         kids.retain(|(kid, _)| kid != &name);
+                    }
+                }
+                Some("temp-realpath" | "temp-module") => {
+                    if event["op"] == "temp-realpath" {
+                        if !temp_dirs.contains_key(&rel) {
+                            return Err(invalid("temp realpath of a missing virtual directory"));
+                        }
+                    } else {
+                        let kids = match temp_dirs.get(&parent) {
+                            Some(kids) => kids,
+                            None => {
+                                return Err(invalid("temp module serve outside the virtual tree"));
+                            }
+                        };
+                        if !kids.iter().any(|(kid, is_dir)| kid == &name && !is_dir) {
+                            return Err(invalid("temp module serve before its write"));
+                        }
                     }
                 }
                 _ => {
@@ -962,6 +996,12 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
     let css = css_hooks::Contract::capture(snapshot, rig)?;
     let ts = ts_hooks::Contract::capture(snapshot, rig)?;
     let catalogs = migration67_i18n::Contract::capture(snapshot, rig)?;
+    let people_contract = migration73_people::Contract::capture(rig, snapshot, esbuild)?;
+    let temp_modules = people_contract
+        .as_ref()
+        .map(migration73_people::Contract::modules_json)
+        .cloned()
+        .unwrap_or_else(|| json!({}));
     if css.is_some() && ts.is_some() {
         return Err(invalid(
             "CSS-only and TypeScript resolve hooks have no combined contract",
@@ -1134,6 +1174,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
                     cfg!(windows),
                     registry::binary_fs(rig),
                     registry::temp_fs(rig),
+                    &temp_modules,
                 )?,
                 snapshot,
                 rig,
@@ -1199,11 +1240,18 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
     if registry::temp_fs(rig) {
         // The reviewed rig takes its fixture root from node:os.tmpdir(), which
         // the worker does not carry; the capability binds the audited virtual
-        // marker directory instead.
+        // marker directory instead. Mutant rigs import their temp copies
+        // through pathToFileURL, which the core temp surface serves.
         write(
             &stage.path,
             "capabilities/os.mjs",
             "export { tmpdir } from './core.mjs';",
+            &mut allowed,
+        )?;
+        write(
+            &stage.path,
+            "capabilities/url.mjs",
+            "export { fileURLToPath, pathToFileURL } from './core.mjs';",
             &mut allowed,
         )?;
     }
@@ -1499,6 +1547,9 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             } else if let Some(contract) = &roster_contract {
                 reads_only = contract.validate(&result)?;
                 &reads_only
+            } else if let Some(contract) = &people_contract {
+                contract.validate(&result)?;
+                &result
             } else {
                 &result
             };

@@ -98,7 +98,9 @@ mod tests {
             &stage.path,
             "capabilities/core.mjs",
             &append(
-                capability.adapter(windows, false, false).unwrap(),
+                capability
+                    .adapter(windows, false, false, &serde_json::json!({}))
+                    .unwrap(),
                 directories,
                 aliases,
             )

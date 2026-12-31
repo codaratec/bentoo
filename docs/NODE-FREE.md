@@ -5985,3 +5985,35 @@ forward-slash separators before the assertion compares it; the pinned
 rigs, zero unreviewed entry declarations and 21 declared-native entry
 declarations. `node-audit --strict` still exits 1; no release proof was
 issued. No GitHub workflow, release, signing key or publication was touched.
+## Reviewed People tiers mutant rig and temp blob modules — 2026-12-31
+
+`bentoo test-source-files --test slides-people-tiers` now runs the complete
+original People-panel decision rig (`scripts/test-slides-people-tiers.ts`,
+pin `ead3ff6f60d788ed10247206cab39ff4f1907bbc2a52753856f846de6a243ca9`) over
+the authenticated read-only snapshot: 128/128 assertions — all 82 decision
+rows pass on the unmutated pinned vouchstate copy (no ✓ without the
+completeness marker, tier/new-account/changed/revoked/deleted windows, the
+address as the shown name, `unproven` as its own state, invisible-character
+and tick stripping) and all 46 reviewed mutants of the pinned
+`slides/src/editor/vouchstate.ts` turn the rows red.
+
+The mutant copies live in the bounded virtual temp filesystem (batch 68):
+each reviewed write's exact bytes are precomputed from the pinned sources and
+verified against the audited hex, and the capability serves each copy as a
+blob module behind `pathToFileURL` — the reviewed pre-transformed JavaScript
+for exactly the written paths, with the copy's kernel-identity import pointed
+at a blob module of the transformed pinned `kernel/src/identity.ts`. The
+mutation table itself is parsed back out of the pinned rig source by a
+JavaScript-string tokenizer, so the contract can never drift from the rig.
+Rust replays the audited operations and re-derives every virtual listing, and
+the PeopleTiers named-counter profile observes the row and mutant exercise
+over the rig's own `failures` counter. The reviewed adaptations
+(adapted pin `0db9a449be25e345007a5c8bd695c1d45a45dcda06ecc4b353c2c1e54f1c7753`)
+LF-normalize the pinned read and make the failure exit conditional for the
+completion protocol. No Node host is loaded.
+
+`node-audit --json` lists 594 native equivalents with `complete: false`,
+831 legacy command lines, 107 JavaScript/unreviewed actions, 614 historical
+rigs, zero unreviewed entry declarations and 21 declared-native entry
+declarations. `node-audit --strict` still exits 1; no release proof was
+issued. No GitHub workflow, release, signing key or publication was touched.

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //! Source-pinned counter names, over the existing completion protocol.
 use super::*;
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum NamedSourceCounters {
     TypeChrome,
     TypeLive,
@@ -19,6 +19,7 @@ pub(crate) enum NamedSourceCounters {
     RustApps,
     DocIndex,
     I18nCoverage,
+    PeopleTiers,
 }
 /// The completion protocol over a reviewed rig's own counter names. The entry
 /// itself is already authenticated by the registry pin; the names must be plain
@@ -106,8 +107,31 @@ pub(crate) fn source_entry_with_named_counters(
             "{body}\n;__bentooDone({{checks:89, failures:failed}});\n"
         ));
     }
+    if profile == NamedSourceCounters::PeopleTiers {
+        // The original rig counts only its module-level `failures`; its checks
+        // are the pinned row count plus one exercise per reviewed mutant, and
+        // the reviewed exit is the doc-index-style conditional failure exit.
+        if format!(
+            "{:x}",
+            Sha256::digest(source.replace("\r\n", "\n").as_bytes())
+        ) != "0db9a449be25e345007a5c8bd695c1d45a45dcda06ecc4b353c2c1e54f1c7753"
+            || terminal_token.is_some()
+        {
+            return Err(invalid(
+                "people-tiers named counters require the complete reviewed adapted body",
+            ));
+        }
+        let body = source
+            .strip_prefix("#!")
+            .and_then(|_| source.split_once('\n').map(|(_, rest)| rest))
+            .unwrap_or(source);
+        return Ok(format!(
+            "{body}\n;__bentooDone({{checks:ROWS.length + MUTANTS.length, failures:failures}});\n"
+        ));
+    }
     let (pin, checks, failures, terminal) = match profile {
         NamedSourceCounters::DocIndex => unreachable!("doc-index handled above"),
+        NamedSourceCounters::PeopleTiers => unreachable!("people-tiers handled above"),
         NamedSourceCounters::TypeChrome => (
             "3cfaf3dd2fd3b49f5dbc589c536f16c6ad518508c82ee434341f980f1c991930",
             "checks",

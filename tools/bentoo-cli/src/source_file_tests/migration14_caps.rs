@@ -31,6 +31,10 @@ pub(super) fn fs_exports_for(rig: &super::registry::Rig) -> &'static str {
         // The publish-gate rig builds its published-tree fixture in the
         // bounded virtual temp filesystem.
         "readFileSync, existsSync, readdirSync, mkdirSync, writeFileSync, rmSync"
+    } else if rig.pin == "ead3ff6f60d788ed10247206cab39ff4f1907bbc2a52753856f846de6a243ca9" {
+        // The People tiers rig writes pinned vouchstate copies into the
+        // bounded virtual temp filesystem and imports each fresh.
+        "readFileSync, writeFileSync, mkdtempSync, realpathSync, rmSync"
     } else {
         fs_exports(super::registry::default_fs_namespace(rig))
     }
@@ -159,7 +163,9 @@ mod tests {
                 &stage.path,
                 "capabilities/core.mjs",
                 &core(
-                    capability.adapter(cfg!(windows), false, false).unwrap(),
+                    capability
+                        .adapter(cfg!(windows), false, false, &serde_json::json!({}))
+                        .unwrap(),
                     true,
                 ),
                 &mut allowed,
