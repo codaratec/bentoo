@@ -367,6 +367,7 @@ fn genuinely_empty_read_contracts_do_not_require_fake_reads_but_still_reject_mis
         context: None,
         context_required: false,
         observed_helper: None,
+        temp_fs: false,
     };
     super::super::validate_audits_for(&json!({"fileAudits":[]}), &snapshot, &empty).unwrap();
     for bad in [

@@ -5951,3 +5951,37 @@ loaded.
 rigs, zero unreviewed entry declarations and 21 declared-native entry
 declarations. `node-audit --strict` still exits 1; no release proof was
 issued. No GitHub workflow, release, signing key or publication was touched.
+## Reviewed publish deletion-gate rig and the bounded temp filesystem — 2026-12-31
+
+`bentoo test-source-files --test publish-gate` now runs the complete original
+deletion-gate rig (`scripts/test-publish-gate.mjs`, pin
+`42d7c9612ed908070b54c31ded28dd4662e15ab22652d6c6ccea15714a1901f4`) over the
+authenticated read-only snapshot: 19/19 assertions prove a spaces-shaped
+publish is reported as deleting exactly the twelve live slides artifacts with
+the update/pack channels named, that republishing deletes nothing, that
+mirror exclusions are exact-or-prefix and never swallow a sibling, that
+grouping collapses the releases tree into one line, that `walk()` skips
+`.git`, and that superseded language packs are excused only when THIS build
+stages the same app and language at a different version — while a dropped
+language still trips the gate.
+
+The fixture the rig builds and walks runs on a new bounded virtual temp
+filesystem, admitted by the exact-pin `temp_fs` predicate for this rig alone:
+`tmpdir()` returns one fixed marker directory, `mkdirSync(..., {recursive:
+true})` / `writeFileSync(path, text)` / `rmSync(..., {recursive: true, force:
+true})` operate only inside it, every operation is audited with its exact
+content, and `readdirSync` lists the virtual tree with the usual
+`withFileTypes` dirent shape. Rust replays the audited operations and
+re-derives each audited listing, so a forged tree cannot pass. Two reviewed
+entry adaptations (adapted pin
+`6a6ade8a5807bf2f92ae13b70611df55c14743469fe274bcd0e0c996ffa53785`) fix the
+temp directory name — the original derives it from the Node pid, an OS detail
+the pure worker does not carry — and normalize the walk result to
+forward-slash separators before the assertion compares it; the pinned
+`site-inventory.mjs` module is untouched. No Node host is loaded.
+
+`node-audit --json` lists 593 native equivalents with `complete: false`,
+831 legacy command lines, 107 JavaScript/unreviewed actions, 614 historical
+rigs, zero unreviewed entry declarations and 21 declared-native entry
+declarations. `node-audit --strict` still exits 1; no release proof was
+issued. No GitHub workflow, release, signing key or publication was touched.

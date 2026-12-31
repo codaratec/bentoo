@@ -97,7 +97,12 @@ mod tests {
         write(
             &stage.path,
             "capabilities/core.mjs",
-            &append(capability.adapter(windows, false).unwrap(), directories, aliases).unwrap(),
+            &append(
+                capability.adapter(windows, false, false).unwrap(),
+                directories,
+                aliases,
+            )
+            .unwrap(),
             &mut allowed,
         )
         .unwrap();

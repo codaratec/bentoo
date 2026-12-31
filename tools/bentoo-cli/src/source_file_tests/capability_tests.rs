@@ -111,6 +111,7 @@ fn directory_and_cwd_marker_evidence_cannot_be_forged_or_omitted() {
         context: Some(ctx),
         context_required: true,
         observed_helper: None,
+        temp_fs: false,
     };
     validate_audits_for(&good, &snapshot, &contract).unwrap();
     for (row, field, value) in [
@@ -143,7 +144,7 @@ fn ast_bundle(
     write(
         stage,
         "capabilities/core.mjs",
-        &capability.adapter(cfg!(windows), false).unwrap(),
+        &capability.adapter(cfg!(windows), false, false).unwrap(),
         &mut allowed,
     )
     .unwrap();
@@ -232,6 +233,7 @@ fn chrome_directory_context_and_collision_controls() {
             context: capability.context.as_ref(),
             context_required: true,
             observed_helper: None,
+            temp_fs: false,
         },
     )
     .unwrap();

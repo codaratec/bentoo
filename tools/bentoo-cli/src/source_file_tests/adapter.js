@@ -2,6 +2,7 @@
 // Finite reviewed read-only capabilities; this is not a general Node filesystem.
 const windows = __WINDOWS__;
 const binaryFs = __BINARY_FS__;
+const tempFs = __TEMP_FS__;
 const pathResolve = __PATH_RESOLVE__;
 let auditKey = JSON.parse(__KEY_JSON__);
 let sourceCwd = __CWD__;
@@ -122,6 +123,93 @@ function entry(path) {
   if (!value) return deny();
   return value;
 }
+// A bounded virtual temp filesystem. When the reviewed rig's registry gate
+// admits it, tmpdir/mkdirSync/writeFileSync/rmSync operate on an in-memory
+// tree rooted at one fixed marker directory, every operation is audited with
+// its exact content, and readdirSync lists the virtual tree directly (Rust
+// replays the audited operations and re-derives the same listing). Nothing
+// outside the marker directory, and no other operation, is admitted.
+const TEMP_ROOT = '/bentoo-temp';
+const tempRootPath = () => normalized(TEMP_ROOT);
+const tempRel = (path) => {
+  if (!tempFs) return deny();
+  path = string(path);
+  if (path.endsWith('/') || path.endsWith('\\')) return deny();
+  const normalizedPath = normalized(path);
+  const root = tempRootPath();
+  if (normalizedPath !== root && !normalizedPath.startsWith(root + (windows ? '\\' : '/'))) return deny();
+  const rel = normalizedPath.slice(root.length + 1);
+  if (!rel || rel.split(windows ? '\\' : '/').some((part) => !part || part === '.' || part === '..')) return deny();
+  return rel.replaceAll('\\', '/');
+};
+const tempDirs = new Map();
+const tempChildren = (rel) => {
+  let kids = tempDirs.get(rel);
+  if (!kids) { kids = []; tempDirs.set(rel, kids); }
+  return kids;
+};
+const tempHex = (text) => {
+  const bytes = new TextEncoder('utf-8').encode(text);
+  let out = '';
+  for (const byte of bytes) out += (byte >>> 4).toString(16) + (byte & 15).toString(16);
+  return out;
+};
+export function tmpdir() {
+  if (arguments.length !== 0 || !tempFs) return deny();
+  return TEMP_ROOT;
+}
+export function mkdirSync(path, options) {
+  if (arguments.length !== 2 || !tempFs) return deny();
+  const descriptors = Object.getOwnPropertyDescriptors(options);
+  if (!options || typeof options !== 'object' || ![Object.prototype, null].includes(Object.getPrototypeOf(options))
+    || Reflect.ownKeys(descriptors).length !== 1 || !Object.hasOwn(descriptors, 'recursive')
+    || !Object.hasOwn(descriptors.recursive, 'value') || descriptors.recursive.value !== true) return deny();
+  const rel = tempRel(path);
+  let walked = '';
+  for (const part of rel.split('/')) {
+    walked = walked ? walked + '/' + part : part;
+    if (tempDirs.get(walked) === undefined) tempDirs.set(walked, []);
+  }
+  const parentRel = rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : '';
+  if (!tempChildren(parentRel).some(([name]) => name === rel.slice(rel.lastIndexOf('/') + 1)))
+    tempChildren(parentRel).push([rel.slice(rel.lastIndexOf('/') + 1), true]);
+  auditSink(auditKey, { op: 'temp-mkdir', path: rel });
+  return undefined;
+}
+export function writeFileSync(path, data) {
+  if (arguments.length !== 2 || !tempFs || typeof data !== 'string' || data.includes('\0') || data.length > 65536) return deny();
+  const rel = tempRel(path);
+  const parentRel = rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : '';
+  if (parentRel && tempDirs.get(parentRel) === undefined) return deny();
+  const name = rel.slice(rel.lastIndexOf('/') + 1);
+  const kids = tempChildren(parentRel);
+  const existing = kids.find(([kid]) => kid === name);
+  if (existing && existing[1]) return deny();
+  if (!existing) kids.push([name, false]);
+  auditSink(auditKey, { op: 'temp-write', path: rel, bytes: data.length, hex: tempHex(data) });
+  return undefined;
+}
+export function rmSync(path, options) {
+  if (arguments.length !== 2 || !tempFs) return deny();
+  const descriptors = Object.getOwnPropertyDescriptors(options);
+  if (!options || typeof options !== 'object' || ![Object.prototype, null].includes(Object.getPrototypeOf(options))
+    || Reflect.ownKeys(descriptors).length !== 2 || !Object.hasOwn(descriptors, 'recursive')
+    || !Object.hasOwn(descriptors, 'force') || !Object.hasOwn(descriptors.recursive, 'value')
+    || !Object.hasOwn(descriptors.force, 'value') || descriptors.recursive.value !== true
+    || descriptors.force.value !== true) return deny();
+  const rel = tempRel(path);
+  const prefix = rel + '/';
+  for (const key of [...tempDirs.keys()]) {
+    if (key === rel || key.startsWith(prefix)) tempDirs.delete(key);
+  }
+  const parentRel = rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : '';
+  const name = rel.slice(rel.lastIndexOf('/') + 1);
+  const kids = tempChildren(parentRel);
+  const at = kids.findIndex(([kid]) => kid === name);
+  if (at >= 0) kids.splice(at, 1);
+  auditSink(auditKey, { op: 'temp-rm', path: rel });
+  return undefined;
+}
 export function readFileSync(path, encoding) {
   if (arguments.length === 2 && encoding === 'utf8') {
     const value = entry(path);
@@ -172,6 +260,16 @@ export function readdirSync(path, options) {
     if(Reflect.ownKeys(descriptors).length!==1 || !Object.hasOwn(descriptors,'withFileTypes') || !Object.hasOwn(descriptors.withFileTypes,'value') || descriptors.withFileTypes.value!==true) return deny();
     withTypes=true;
     } catch {return deny()}
+  }
+  if (tempFs) {
+    const rel = tempRel(path);
+    const kids = tempDirs.get(rel);
+    if (kids !== undefined) {
+      const kindOf = ([, isDir]) => (isDir ? 'directory' : 'file');
+      auditSink(auditKey, { op: 'temp-readdir', path: rel, count: kids.length, names: kids.map(([name]) => name), kinds: kids.map(kindOf), with_file_types: withTypes });
+      return withTypes ? kids.map(([name, isDir]) => dirent({ name, kind: isDir ? 'directory' : 'file' })) : kids.map(([name]) => name);
+    }
+    if (normalized(string(path instanceof URL ? fileURLToPath(path) : path)) === tempRootPath()) return deny();
   }
   const value=entry(path);
   if(value.missing_directory) {

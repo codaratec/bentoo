@@ -23,6 +23,7 @@ fn reads() -> ReadContract<'static> {
         context: None,
         context_required: false,
         observed_helper: None,
+        temp_fs: false,
     }
 }
 #[test]

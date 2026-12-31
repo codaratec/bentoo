@@ -5,7 +5,7 @@ use sha2::{Digest, Sha256};
 #[test]
 fn migration69_admits_only_the_two_reviewed_rigs() {
     let names = all().map(|rig| rig.name).collect::<Vec<_>>();
-    assert_eq!(names.len(), 311);
+    assert_eq!(names.len(), 312);
     assert_eq!(
         migration69::MIGRATION69
             .iter()

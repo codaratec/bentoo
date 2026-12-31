@@ -280,6 +280,11 @@ mod migration71;
 #[cfg(test)]
 #[path = "migration71_tests.rs"]
 mod migration71_tests;
+#[path = "migration72.rs"]
+mod migration72;
+#[cfg(test)]
+#[path = "migration72_tests.rs"]
+mod migration72_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -344,6 +349,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration69::MIGRATION69.iter())
         .chain(migration70::MIGRATION70.iter())
         .chain(migration71::MIGRATION71.iter())
+        .chain(migration72::MIGRATION72.iter())
 }
 /// Exact-pin acknowledgement of reviewed early `process.exit(0)` branches that
 /// are guarded by CLI flags the reviewed run never supplies. The final exit
@@ -860,6 +866,40 @@ pub(super) fn entry_adaptation<'a>(rig: &Rig, source: &'a str) -> std::borrow::C
             );
             std::borrow::Cow::Owned(adapted)
         }
+        // The reviewed rig names its temp directory with the Node pid, an
+        // OS detail the pure worker does not carry, and its walk() derives
+        // relative paths by slicing a capability-joined absolute path — on
+        // POSIX that yields forward-slash keys, on Windows backslashes. Two
+        // reviewed replacements: the temp name is fixed, and the walk result
+        // is normalized to forward slashes before the assertion compares it.
+        // The audited virtual tree does not depend on either name.
+        "publish-gate" => {
+            use sha2::{Digest, Sha256};
+            let expected = "42d7c9612ed908070b54c31ded28dd4662e15ab22652d6c6ccea15714a1901f4";
+            let adapted_sha = "6a6ade8a5807bf2f92ae13b70611df55c14743469fe274bcd0e0c996ffa53785";
+            let pairs: &[(&str, &str)] = &[
+                ("`bento-gate-${process.pid}`", "'bento-gate-reviewed'"),
+                (
+                    "const found = walk(tmp).sort()",
+                    "const found = walk(tmp).sort().map((p) => p.split('\\\\').join('/'))",
+                ),
+            ];
+            let normalized = source.replace("\r\n", "\n");
+            assert_eq!(
+                format!("{:x}", Sha256::digest(normalized.as_bytes())),
+                expected
+            );
+            let mut adapted = normalized;
+            for (from, to) in pairs {
+                assert_eq!(adapted.matches(from).count(), 1);
+                adapted = adapted.replace(from, to);
+            }
+            assert_eq!(
+                format!("{:x}", Sha256::digest(adapted.as_bytes())),
+                adapted_sha
+            );
+            std::borrow::Cow::Owned(adapted)
+        }
         _ => std::borrow::Cow::Borrowed(source),
     }
 }
@@ -1012,6 +1052,13 @@ pub(super) fn formbox_hash(rig: &Rig) -> bool {
 pub(super) fn apphash_hash(rig: &Rig) -> bool {
     rig.name == "apphash"
         && rig.pin == "91864cdbfdf2e14d55e709b5ec2de2b26a67b5860cdc42d33ae571d99af06d23"
+}
+/// Exact-pin bounded virtual temp filesystem for the `publish-gate` rig: the
+/// reviewed run builds a published-tree fixture with mkdir/write and walks it,
+/// all inside the one audited marker directory.
+pub(super) fn temp_fs(rig: &Rig) -> bool {
+    rig.name == "publish-gate"
+        && rig.pin == "42d7c9612ed908070b54c31ded28dd4662e15ab22652d6c6ccea15714a1901f4"
 }
 /// Exact-pin closed SHA-256 capability for the `doc-index` rig.
 pub(super) fn docindex_hash(rig: &Rig) -> bool {

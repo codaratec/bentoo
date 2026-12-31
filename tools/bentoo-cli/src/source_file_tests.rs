@@ -118,7 +118,7 @@ impl Capability {
             versions_unicode: None,
         })
     }
-    fn adapter(&self, windows: bool, binary_fs: bool) -> io::Result<String> {
+    fn adapter(&self, windows: bool, binary_fs: bool, temp_fs: bool) -> io::Result<String> {
         let encoded_key =
             serde_json::to_string(&serde_json::to_string(&self.key).map_err(invalid)?)
                 .map_err(invalid)?;
@@ -127,7 +127,7 @@ impl Capability {
         // One pass over the authored template. Inserted source bytes and root
         // names may themselves contain marker text and must never be rescanned.
         let markers = regex::Regex::new(
-            "__WINDOWS__|__BINARY_FS__|__PATH_RESOLVE__|__KEY_JSON__|__TABLE__|__CWD__",
+            "__WINDOWS__|__BINARY_FS__|__TEMP_FS__|__PATH_RESOLVE__|__KEY_JSON__|__TABLE__|__CWD__",
         )
         .map_err(invalid)?;
         Ok(markers
@@ -150,6 +150,13 @@ impl Capability {
                     }
                     "__BINARY_FS__" => {
                         if binary_fs {
+                            "true".into()
+                        } else {
+                            "false".into()
+                        }
+                    }
+                    "__TEMP_FS__" => {
+                        if temp_fs {
                             "true".into()
                         } else {
                             "false".into()
@@ -322,6 +329,7 @@ fn bundle_configured(
             gate1_crypto: false,
             roster_crypto: false,
             zlib_inert: false,
+            temp_fs: false,
             guarded_browser: false,
             log_level: "warning",
         },
@@ -341,6 +349,7 @@ struct BundleHooks<'a> {
     gate1_crypto: bool,
     roster_crypto: bool,
     zlib_inert: bool,
+    temp_fs: bool,
     guarded_browser: bool,
     log_level: &'a str,
 }
@@ -364,6 +373,7 @@ fn bundle_with_hooks(
         gate1_crypto,
         roster_crypto,
         zlib_inert,
+        temp_fs,
         guarded_browser,
         log_level,
     } = hooks;
@@ -405,6 +415,12 @@ fn bundle_with_hooks(
         command.arg(format!(
             "--alias:node:zlib={}",
             stage.join("capabilities/zlib.mjs").display()
+        ));
+    }
+    if temp_fs {
+        command.arg(format!(
+            "--alias:node:os={}",
+            stage.join("capabilities/os.mjs").display()
         ));
     }
     if buffer_module {
@@ -518,6 +534,7 @@ fn validate_audits(
             context: None,
             context_required: false,
             observed_helper: None,
+            temp_fs: false,
         },
     )
 }
@@ -530,6 +547,7 @@ struct ReadContract<'a> {
     context: Option<&'a Value>,
     context_required: bool,
     observed_helper: Option<script_tests::ObservedHelper>,
+    temp_fs: bool,
 }
 #[cfg(test)]
 fn validate_audits_for(
@@ -564,6 +582,7 @@ fn validate_audits_all(
         context,
         context_required,
         observed_helper,
+        temp_fs,
     } = contract;
     let empty_contract = required.is_empty()
         && allowed.is_empty()
@@ -573,6 +592,7 @@ fn validate_audits_all(
         && context.is_none()
         && !*context_required
         && observed_helper.is_none()
+        && !*temp_fs
         && css.is_none()
         && ts.is_none();
     if css.is_some() && ts.is_some() {
@@ -596,6 +616,10 @@ fn validate_audits_all(
     let mut helper_finalized = false;
     let mut css_registered = false;
     let mut ts_registrations = 0usize;
+    // The reviewed virtual temp filesystem, replayed from the audited
+    // operations themselves: every temp-readdir listing is re-derived from the
+    // preceding temp-mkdir/temp-write/temp-rm events and compared exactly.
+    let mut temp_dirs: BTreeMap<String, Vec<(String, bool)>> = BTreeMap::new();
     for (at, event) in events.iter().enumerate() {
         if event["op"] == "ts-hook-registered" {
             let ts = ts.ok_or_else(|| invalid("unapproved TypeScript resolve-hook audit"))?;
@@ -667,6 +691,108 @@ fn validate_audits_all(
                 ));
             }
             saw_cwd = true;
+            continue;
+        }
+        if matches!(
+            event["op"].as_str(),
+            Some("temp-mkdir" | "temp-write" | "temp-rm" | "temp-readdir")
+        ) {
+            if !*temp_fs {
+                return Err(invalid("unapproved temp filesystem audit"));
+            }
+            if event["seq"].as_u64() != Some(at as u64 + 1) || event.get("capability").is_some() {
+                return Err(invalid("invalid temp filesystem audit shape"));
+            }
+            let rel = event["path"]
+                .as_str()
+                .filter(|rel| {
+                    !rel.is_empty()
+                        && !rel.starts_with('/')
+                        && !rel.contains('\\')
+                        && rel
+                            .split('/')
+                            .all(|part| !part.is_empty() && part != "." && part != "..")
+                })
+                .map(String::from)
+                .ok_or_else(|| invalid("invalid temp filesystem path"))?;
+            let (parent, name) = match rel.rsplit_once('/') {
+                Some((parent, name)) => (parent.to_string(), name.to_string()),
+                None => (String::new(), rel.clone()),
+            };
+            match event["op"].as_str() {
+                Some("temp-mkdir") => {
+                    let mut walked = String::new();
+                    for part in rel.split('/') {
+                        if !walked.is_empty() {
+                            walked.push('/');
+                        }
+                        walked.push_str(part);
+                        temp_dirs.entry(walked.clone()).or_default();
+                    }
+                    let kids = temp_dirs.entry(parent).or_default();
+                    if !kids.iter().any(|(kid, _)| kid == &name) {
+                        kids.push((name, true));
+                    }
+                }
+                Some("temp-write") => {
+                    let hex = event["hex"]
+                        .as_str()
+                        .ok_or_else(|| invalid("missing temp write content"))?;
+                    if hex.len() % 2 != 0 || !hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+                        return Err(invalid("invalid temp write content encoding"));
+                    }
+                    let bytes = hex.len() / 2;
+                    if bytes > 65536 || event["bytes"].as_u64() != Some(bytes as u64) {
+                        return Err(invalid("temp write byte evidence drift"));
+                    }
+                    if !parent.is_empty() && !temp_dirs.contains_key(&parent) {
+                        return Err(invalid("temp write into a missing directory"));
+                    }
+                    let kids = temp_dirs.entry(parent).or_default();
+                    match kids.iter_mut().find(|(kid, _)| kid == &name) {
+                        Some((_, is_dir)) if *is_dir => {
+                            return Err(invalid("temp write over a directory"));
+                        }
+                        Some(_) => {}
+                        None => kids.push((name, false)),
+                    }
+                }
+                Some("temp-rm") => {
+                    let prefix = format!("{rel}/");
+                    temp_dirs.retain(|key, _| key != &rel && !key.starts_with(&prefix));
+                    if let Some(kids) = temp_dirs.get_mut(&parent) {
+                        kids.retain(|(kid, _)| kid != &name);
+                    }
+                }
+                _ => {
+                    let kids = temp_dirs
+                        .get(&rel)
+                        .ok_or_else(|| invalid("temp readdir of a missing virtual directory"))?;
+                    let names = event["names"]
+                        .as_array()
+                        .ok_or_else(|| invalid("missing temp directory listing"))?;
+                    let kinds = event["kinds"]
+                        .as_array()
+                        .ok_or_else(|| invalid("missing temp directory kinds"))?;
+                    if event["count"].as_u64() != Some(kids.len() as u64)
+                        || event["with_file_types"] != json!(true)
+                        || names.len() != kids.len()
+                        || kinds.len() != kids.len()
+                        || names.iter().zip(kids.iter()).zip(kinds.iter()).any(
+                            |((name, (kid, is_dir)), kind)| {
+                                name.as_str() != Some(kid.as_str())
+                                    || (kind.as_str() == Some("directory")) != *is_dir
+                                    || (kind.as_str() != Some("file")
+                                        && kind.as_str() != Some("directory"))
+                            },
+                        )
+                    {
+                        return Err(invalid(
+                            "temp directory listing differs from the replayed virtual tree",
+                        ));
+                    }
+                }
+            }
             continue;
         }
         if matches!(
@@ -1004,7 +1130,11 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         "capabilities/core.mjs",
         &migration14_caps::core(
             migration14_paths::core(
-                capability.adapter(cfg!(windows), registry::binary_fs(rig))?,
+                capability.adapter(
+                    cfg!(windows),
+                    registry::binary_fs(rig),
+                    registry::temp_fs(rig),
+                )?,
                 snapshot,
                 rig,
             )?,
@@ -1063,6 +1193,17 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             &stage.path,
             "capabilities/zlib.mjs",
             "// The reviewed payload module imports zlib inflate/deflate for its\n// unpack/pack branches, both dead on the hashed path; the bindings are\n// admitted only so the pinned original bundles, and refuse when called.\nexport function inflateRawSync() { throw new Error('unapproved inflateRawSync'); }\nexport function deflateRawSync() { throw new Error('unapproved deflateRawSync'); }\n",
+            &mut allowed,
+        )?;
+    }
+    if registry::temp_fs(rig) {
+        // The reviewed rig takes its fixture root from node:os.tmpdir(), which
+        // the worker does not carry; the capability binds the audited virtual
+        // marker directory instead.
+        write(
+            &stage.path,
+            "capabilities/os.mjs",
+            "export { tmpdir } from './core.mjs';",
             &mut allowed,
         )?;
     }
@@ -1298,6 +1439,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             gate1_crypto: gate1_contract.is_some(),
             roster_crypto: roster_contract.is_some(),
             zlib_inert: registry::apphash_hash(rig),
+            temp_fs: registry::temp_fs(rig),
             guarded_browser,
             log_level: if benign_warning { "error" } else { "warning" },
         },
@@ -1372,6 +1514,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
                     context: capability.context.as_ref(),
                     context_required: registry::cwd_required(rig),
                     observed_helper,
+                    temp_fs: registry::temp_fs(rig),
                 },
                 css.as_ref(),
                 ts.as_ref(),

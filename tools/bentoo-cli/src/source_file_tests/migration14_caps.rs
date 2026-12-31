@@ -27,6 +27,10 @@ pub(super) fn fs_exports_for(rig: &super::registry::Rig) -> &'static str {
         // The identity contract sweep classifies every captured entry with the
         // bounded statSync before reading the reviewed source extensions.
         "readFileSync, existsSync, readdirSync, statSync"
+    } else if rig.pin == "42d7c9612ed908070b54c31ded28dd4662e15ab22652d6c6ccea15714a1901f4" {
+        // The publish-gate rig builds its published-tree fixture in the
+        // bounded virtual temp filesystem.
+        "readFileSync, existsSync, readdirSync, mkdirSync, writeFileSync, rmSync"
     } else {
         fs_exports(super::registry::default_fs_namespace(rig))
     }
@@ -154,7 +158,10 @@ mod tests {
             write(
                 &stage.path,
                 "capabilities/core.mjs",
-                &core(capability.adapter(cfg!(windows), false).unwrap(), true),
+                &core(
+                    capability.adapter(cfg!(windows), false, false).unwrap(),
+                    true,
+                ),
                 &mut allowed,
             )
             .unwrap();

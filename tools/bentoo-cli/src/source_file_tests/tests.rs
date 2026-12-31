@@ -65,6 +65,7 @@ fn finite_cli_registry_never_admits_unknown_variants() {
             + 2
             + 1
             + 1
+            + 1
     );
     assert!(native_invocation(&["--all"]));
     for rig in registry::all() {
@@ -179,7 +180,7 @@ fn control_bundle(
     write(
         stage,
         "capabilities/core.mjs",
-        &capability.adapter(windows, false)?,
+        &capability.adapter(windows, false, false)?,
         &mut allowed,
     )?;
     for (name, exports) in [
