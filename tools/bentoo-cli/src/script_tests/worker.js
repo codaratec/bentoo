@@ -262,57 +262,6 @@ if (__bentooEventLoopEnabled) (() => {
       writable: true, configurable: true
     });
   }
-  // Reviewed in-memory IndexedDB shape backing the finite fake-indexeddb helper
-  // admitted for sync-session. No network, no disk, and unreachable from any
-  // other rig: only that rig's reviewed capability bridge can obtain it.
-  globalThis.__bentooIndexedDBShim = (() => {
-    const databases = new Map();
-    const request = (run) => {
-      const req = { result: undefined, error: null, onsuccess: null, onerror: null };
-      Promise.resolve().then(() => {
-        try { req.result = run(); if (typeof req.onsuccess === 'function') req.onsuccess({ target: req }); }
-        catch (error) { req.error = error; if (typeof req.onerror === 'function') req.onerror({ target: req }); }
-      });
-      return req;
-    };
-    return {
-      open(name, version) {
-        const req = { result: null, error: null, onupgradeneeded: null, onsuccess: null, onerror: null, onblocked: null };
-        Promise.resolve().then(() => {
-          let db = databases.get(name);
-          const oldVersion = db ? db.version : 0;
-          const nextVersion = version === undefined ? (oldVersion || 1) : version;
-          if (!db) {
-            db = { version: 0, stores: new Map(), onversionchange: null, close() {} };
-            databases.set(name, db);
-          }
-          Object.defineProperty(db, 'objectStoreNames', {
-            value: { contains: (s) => db.stores.has(s) }, configurable: true
-          });
-          db.createObjectStore = (s) => { db.stores.set(s, new Map()); return {}; };
-          db.deleteObjectStore = (s) => { db.stores.delete(s); };
-          db.transaction = (store, mode) => ({
-            objectStore: (s) => {
-              const map = db.stores.get(s);
-              if (!map) throw new Error('unknown object store: ' + String(s));
-              return {
-                get: (key) => request(() => map.get(key)),
-                put: (value, key) => request(() => { map.set(key, value); return key; })
-              };
-            }
-          });
-          if (nextVersion > oldVersion) {
-            db.version = nextVersion;
-            req.result = db;
-            if (typeof req.onupgradeneeded === 'function')
-              req.onupgradeneeded({ target: req, oldVersion, newVersion: nextVersion });
-          } else req.result = db;
-          if (typeof req.onsuccess === 'function') req.onsuccess({ target: req });
-        });
-        return req;
-      }
-    };
-  })();
   __bentooTerminalProtocol.installManualEmitter((result) => {
     if (waiting !== null) {
       // A repeated manual completion is reported, never silently replaced.
@@ -333,6 +282,294 @@ if (__bentooEventLoopEnabled) (() => {
     }, __bentooEventLoopIdleMs);
   });
 })();
+// Reviewed in-memory IndexedDB shape backing the finite fake-indexeddb
+// bridges admitted for sync-session, autosave and store-backstop. No
+// network, no disk, and unreachable from any other rig: only those rigs'
+// reviewed capability bridges can obtain it.
+globalThis.__bentooIndexedDBShim = (() => {
+  const databases = new Map();
+  const domError = (name, message) => { const e = new Error(message); e.name = name; return e; };
+  const keyOrder = (a, b) => {
+    if (a === b) return 0;
+    if (typeof a !== typeof b) return typeof a === 'number' ? -1 : 1;
+    return a < b ? -1 : 1;
+  };
+  const sortedKeys = (rows) => Array.from(rows.keys()).sort(keyOrder);
+  const matches = (key, range) =>
+    range === undefined || range === null ||
+    (range !== null && typeof range === 'object' && Object.prototype.hasOwnProperty.call(range, '__bentooOnly')
+      ? key === range.__bentooOnly
+      : true);
+  const makeTransaction = (db, mode, names) => {
+    const tx = {
+      mode, error: null,
+      oncomplete: null, onabort: null, onerror: null,
+      __pending: 0, __aborted: false, __completed: false, __completeCallbacks: [],
+    };
+    const commit = () => {
+      if (tx.__aborted || tx.__completed || tx.__pending > 0) return;
+      tx.__completed = true;
+      if (typeof tx.oncomplete === 'function') tx.oncomplete({ target: tx });
+      while (tx.__completeCallbacks.length) tx.__completeCallbacks.shift()();
+    };
+    const settle = () => { Promise.resolve().then(commit); };
+    tx.abort = () => {
+      if (tx.__aborted || tx.__completed) return;
+      tx.__aborted = true;
+      tx.error = domError('AbortError', 'the transaction was aborted');
+      tx.__completeCallbacks.length = 0;
+      Promise.resolve().then(() => {
+        if (typeof tx.onabort === 'function') tx.onabort({ target: tx });
+        if (typeof tx.onerror === 'function') tx.onerror({ target: tx });
+      });
+    };
+    tx.objectStore = (storeName) => {
+      if (tx.__completed) throw domError('InvalidStateError', 'the transaction has already completed');
+      if (tx.__aborted) throw domError('InvalidStateError', 'the transaction has already aborted');
+      if (names !== null && !names.includes(storeName))
+        throw domError('NotFoundError', 'no object store named ' + String(storeName));
+      const store = db.stores.get(storeName);
+      if (!store) throw domError('NotFoundError', 'no object store named ' + String(storeName));
+      const request = (run) => {
+        const req = { result: undefined, error: null, source: null, transaction: tx, onsuccess: null, onerror: null, readyState: 'pending' };
+        tx.__pending += 1;
+        Promise.resolve().then(() => {
+          if (tx.__aborted) return;
+          try {
+            req.result = run();
+            req.readyState = 'done';
+            if (typeof req.onsuccess === 'function') req.onsuccess({ target: req });
+          } catch (error) {
+            req.error = error;
+            req.readyState = 'done';
+            if (typeof req.onerror === 'function') req.onerror({ target: req, preventDefault(){} });
+          }
+          tx.__pending -= 1;
+          settle();
+        });
+        return req;
+      };
+      const keyFor = (value, key) => {
+        if (store.keyPath !== null && store.keyPath !== undefined) {
+          if (key !== undefined) throw domError('DataError', 'a key was supplied to a store with a key path');
+          let k = value ? value[store.keyPath] : undefined;
+          if (k === undefined && store.autoIncrement) {
+            k = store.nextId++;
+            try { value[store.keyPath] = k; } catch (_) { /* non-extensible value keeps its generated key */ }
+          }
+          if (k === undefined) throw domError('DataError', 'the record has no key under ' + String(store.keyPath));
+          return k;
+        }
+        if (key === undefined) throw domError('DataError', 'the store has no key path and no key was supplied');
+        return key;
+      };
+      const cursorRequest = (store, index, range) => {
+        const entries = [];
+        for (const key of sortedKeys(store.rows)) {
+          const value = store.rows.get(key);
+          if (index) {
+            const k = value ? value[index.keyPath] : undefined;
+            if (k === undefined || !matches(k, range)) continue;
+            entries.push({ key: k, primaryKey: key, value });
+          } else {
+            if (!matches(key, range)) continue;
+            entries.push({ key, primaryKey: key, value });
+          }
+        }
+        let position = -1;
+        const req = { result: null, error: null, source: null, transaction: tx, onsuccess: null, onerror: null, readyState: 'pending' };
+        const cursor = {
+          key: undefined, primaryKey: undefined, value: undefined,
+          continue: () => {
+            tx.__pending += 1;
+            Promise.resolve().then(() => {
+              if (tx.__aborted) return;
+              position += 1;
+              if (position < entries.length) {
+                const e = entries[position];
+                cursor.key = e.key; cursor.primaryKey = e.primaryKey; cursor.value = e.value;
+                req.result = cursor;
+              } else req.result = null;
+              req.readyState = 'done';
+              if (typeof req.onsuccess === 'function') req.onsuccess({ target: req });
+              tx.__pending -= 1;
+              settle();
+            });
+          },
+          delete: () => request(() => { store.rows.delete(cursor.primaryKey); return undefined; }),
+        };
+        tx.__pending += 1;
+        Promise.resolve().then(() => {
+          if (tx.__aborted) return;
+          position = 0;
+          if (entries.length > 0) {
+            const e = entries[0];
+            cursor.key = e.key; cursor.primaryKey = e.primaryKey; cursor.value = e.value;
+            req.result = cursor;
+          } else req.result = null;
+          req.readyState = 'done';
+          if (typeof req.onsuccess === 'function') req.onsuccess({ target: req });
+          tx.__pending -= 1;
+          settle();
+        });
+        return req;
+      };
+      return {
+        get: (key) => request(() => store.rows.get(key)),
+        put: (value, key) => request(() => {
+          const k = keyFor(value, key);
+          store.rows.set(k, value);
+          return k;
+        }),
+        add: (value, key) => request(() => {
+          const k = keyFor(value, key);
+          if (store.rows.has(k)) throw domError('ConstraintError', 'a record with this key already exists');
+          store.rows.set(k, value);
+          return k;
+        }),
+        delete: (key) => request(() => { store.rows.delete(key); return undefined; }),
+        getAll: (range) => request(() => {
+          const out = [];
+          for (const key of sortedKeys(store.rows)) if (matches(key, range)) out.push(store.rows.get(key));
+          return out;
+        }),
+        openCursor: (range) => cursorRequest(store, undefined, range),
+        index: (indexName) => {
+          const index = store.indexes.get(indexName);
+          if (!index) throw domError('NotFoundError', 'no index named ' + String(indexName));
+          return {
+            openCursor: (range) => cursorRequest(store, index, range),
+            count: (range) => request(() => {
+              let n = 0;
+              for (const key of sortedKeys(store.rows)) {
+                const value = store.rows.get(key);
+                const k = value ? value[index.keyPath] : undefined;
+                if (k !== undefined && matches(k, range)) n += 1;
+              }
+              return n;
+            }),
+          };
+        },
+      };
+    };
+    return tx;
+  };
+  return {
+    open(name, version) {
+      const req = { result: null, error: null, transaction: null, onupgradeneeded: null, onsuccess: null, onerror: null, onblocked: null, readyState: 'pending' };
+      Promise.resolve().then(() => {
+        let db = databases.get(name);
+        const oldVersion = db ? db.version : 0;
+        if (db && version !== undefined && version < oldVersion) {
+          req.error = domError('VersionError', 'the requested version is lower than the existing version');
+          req.readyState = 'done';
+          if (typeof req.onerror === 'function') req.onerror({ target: req, preventDefault(){} });
+          return;
+        }
+        const needsUpgrade = !db || (version !== undefined && version > oldVersion);
+        if (!needsUpgrade) {
+          req.result = makeConnection(db);
+          req.readyState = 'done';
+          if (typeof req.onsuccess === 'function') req.onsuccess({ target: req });
+          return;
+        }
+        const isNew = !db;
+        if (isNew) db = { name, version: 0, stores: new Map(), closed: false };
+        const rollbackStores = new Map(db.stores);
+        const targetVersion = version === undefined ? Math.max(oldVersion, 1) : version;
+        db.version = targetVersion;
+        const tx = makeTransaction(db, 'versionchange', null);
+        req.transaction = tx;
+        req.result = makeConnection(db);
+        req.readyState = 'done';
+        if (typeof req.onupgradeneeded === 'function')
+          req.onupgradeneeded({ target: req, oldVersion, newVersion: targetVersion, transaction: tx });
+        if (tx.__aborted) {
+          db.version = oldVersion;
+          db.stores = rollbackStores;
+          if (isNew) databases.delete(name);
+          req.result = null;
+          req.error = domError('AbortError', 'the upgrade transaction was aborted');
+          if (typeof req.onerror === 'function') req.onerror({ target: req, preventDefault(){} });
+          return;
+        }
+        if (isNew) databases.set(name, db);
+        tx.__completeCallbacks.push(() => {
+          if (typeof req.onsuccess === 'function') req.onsuccess({ target: req });
+        });
+        // With no in-flight upgrade requests the transaction commits right
+        // here; otherwise each request's own settle path reaches the same
+        // guarded commit through the transaction's microtask chain.
+        if (tx.__pending === 0) commitUpgrade(tx);
+      });
+      return req;
+    },
+    deleteDatabase(name) {
+      const req = { result: undefined, error: null, onsuccess: null, onerror: null, onblocked: null };
+      Promise.resolve().then(() => {
+        databases.delete(name);
+        if (typeof req.onsuccess === 'function') req.onsuccess({ target: req });
+      });
+      return req;
+    },
+    databases() {
+      return Promise.resolve(
+        Array.from(databases.entries()).map(([n, d]) => ({ name: n, version: d.version }))
+      );
+    },
+  };
+  function commitUpgrade(tx) {
+    if (tx.__aborted || tx.__completed || tx.__pending > 0) return;
+    tx.__completed = true;
+    if (typeof tx.oncomplete === 'function') tx.oncomplete({ target: tx });
+    while (tx.__completeCallbacks.length) tx.__completeCallbacks.shift()();
+  }
+    function makeConnection(db) {
+      const connection = {
+        get version() { return db.version; },
+        objectStoreNames: {
+          contains: (s) => db.stores.has(s),
+          item: (i) => Array.from(db.stores.keys())[i] ?? null,
+          get length() { return db.stores.size; },
+        },
+        createObjectStore(storeName, options) {
+          if (db.stores.has(storeName))
+            throw domError('ConstraintError', 'an object store named ' + String(storeName) + ' already exists');
+          const store = {
+            name: storeName,
+            keyPath: options && options.keyPath !== undefined ? options.keyPath : null,
+            autoIncrement: !!(options && options.autoIncrement),
+            rows: new Map(), indexes: new Map(), nextId: 1,
+          };
+          db.stores.set(storeName, store);
+          return {
+            name: storeName,
+            createIndex(indexName, keyPath) {
+              if (store.indexes.has(indexName))
+                throw domError('ConstraintError', 'an index named ' + String(indexName) + ' already exists');
+              store.indexes.set(indexName, { keyPath });
+              return { name: indexName };
+            },
+          };
+        },
+        deleteObjectStore(storeName) {
+          if (!db.stores.has(storeName))
+            throw domError('NotFoundError', 'no object store named ' + String(storeName));
+          db.stores.delete(storeName);
+        },
+        transaction(storeNames, mode) {
+          if (connection.closed) throw domError('InvalidStateError', 'the database connection is closed');
+          const list = Array.isArray(storeNames) ? storeNames : [storeNames];
+          for (const n of list)
+            if (!db.stores.has(n)) throw domError('NotFoundError', 'no object store named ' + String(n));
+          return makeTransaction(db, mode === undefined ? 'readonly' : mode, list);
+        },
+        close() { connection.closed = true; },
+      };
+      return connection;
+    }
+})();
+
 self.addEventListener('unhandledrejection', e => __bentooEmit({kind:'failure', error:String(e.reason)}));
 self.addEventListener('error', e => __bentooEmit({kind:'failure', error:String(e.error?.stack || e.message)}));
 self.addEventListener('securitypolicyviolation', e => __bentooEmit({kind:'failure', error:'CSP: ' + e.violatedDirective + ' ' + e.blockedURI}));

@@ -171,6 +171,7 @@ fn ast_bundle(
         &mut allowed,
         true,
         false,
+        false,
         "warning",
     )
     .unwrap();

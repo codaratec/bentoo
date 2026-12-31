@@ -7,7 +7,7 @@ const ADMITTED: [(&str, usize); 2] = [("dash-rust-pivot", 100), ("rust-apps", 10
 #[test]
 fn migration56_admits_only_two_complete_original_rigs() {
     let names = all().map(|rig| rig.name).collect::<Vec<_>>();
-    assert_eq!(names.len(), 307);
+    assert_eq!(names.len(), 309);
     assert_eq!(
         migration56::MIGRATION56
             .iter()

@@ -5783,6 +5783,58 @@ rigs, zero unreviewed entry declarations and 21 declared-native entry
 declarations. `node-audit --strict` still exits 1; no release proof was issued.
 No GitHub workflow, release, signing key or publication was touched.
 
+## Reviewed autosave and store-backstop rigs — 2026-12-31
+
+`bentoo test-source-files --test <name>` now runs two more complete original
+source-file rigs over the authenticated read-only snapshot, both through the
+shared in-memory IndexedDB shape the worker carries:
+
+- `autosave` (`scripts/test-autosave.ts`, pin
+  `66ee8f2c56c04395d2d9538ba32381e77a38cd8e6c411556c56494c91b61dc26`):
+  25/25 assertions prove the per-app autosave database (`bento-slides-autosave`),
+  the one-time carry of the legacy shared `bento-autosave` contents, that the
+  legacy database is left intact for shipped shells, that a second migration
+  pass neither duplicates the timeline nor resurrects deleted rows, and that
+  recovery snapshots drop `doc.collab` entirely while keeping document
+  content. The rig ends `if (failures) process.exit(1)` — non-terminal, like
+  `doc-index` and `type-i18n`.
+- `store-backstop` (`scripts/test-store-backstop.ts`, pin
+  `e6d1cf8ff04f8fa78cadd6e1dff575cf87393792968692c5775403ee6e46438a`):
+  30/30 assertions prove the sealed-body backstop: while the identity seal or
+  a password is set, `putRecovery`/`addVersion` refuse, reads offer nothing,
+  the refusal counter rises by exactly the sealed calls, the purge still
+  deletes only that document's plaintext rows — including from the legacy
+  shared database an old shell left behind — and an unsealed browser with no
+  legacy database never gains one. Terminal, exactly its reviewed
+  `process.exit(failures ? 1 : 0)`.
+
+Both entries import `fake-indexeddb/auto` as their first statement; the
+reviewed adaptation swaps exactly that import for
+`capabilities/fake-idb.mjs` (adapted pins
+`f036f7f124d6f91c956369f8d38357668a9a28addff5a0a5227c64990b1faa68` and
+`36fa688a47626f1ce1b852182e970624767b1e33225f6d1a36cd933602a6ddb5`). The
+worker's real IndexedDB is a legacy-unforgeable binding that cannot be
+shadowed, so the reviewed stand-in is bound at bundle time instead: the
+exact-pin `fake_idb_global` predicate drives esbuild
+`--define:indexedDB=__bentooFakeIndexedDB` and
+`--define:IDBKeyRange=__bentooFakeIDBKeyRange`, and the capability module
+binds those identifiers to the worker's in-memory IndexedDB shape (upgrades
+with `oldVersion`/`newVersion`, key-path and explicit keys, autoIncrement,
+indexes, cursors with `continue()`/`delete()`, per-connection `close()`,
+`databases()`, `deleteDatabase`) and the single `IDBKeyRange.only` range the
+originals construct. The same shape already backs `sync-session`'s
+`fake-indexeddb` blob bridge, and the upgrade-abort path (`openExisting`
+bails a version-0 upgrade and expects `AbortError` with `preventDefault`)
+is exercised by `kernel/src/autosave.ts` itself. Ten pinned kernel modules
+(`app autosave brand doc docstore docstoreport net runtime save storage`)
+are the whole import graph; no Node host is loaded.
+
+`node-audit --json` lists 590 native equivalents with `complete: false`,
+831 legacy command lines, 107 JavaScript/unreviewed actions, 614 historical
+rigs, zero unreviewed entry declarations and 21 declared-native entry
+declarations. `node-audit --strict` still exits 1; no release proof was
+issued. No GitHub workflow, release, signing key or publication was touched.
+
 ## Reviewed type-i18n and i18n-coverage rigs — 2026-12-31
 
 `bentoo test-source-files --test <name>` now runs two more complete original

@@ -210,6 +210,7 @@ fn transform(
     allowed: &mut BTreeMap<PathBuf, String>,
     cwd: bool,
     argv_freeze: bool,
+    fake_idb: bool,
     log_level: &str,
 ) -> io::Result<PathBuf> {
     let input = stage.join(if name.ends_with(".ts") {
@@ -271,6 +272,15 @@ fn transform(
     }
     if argv_freeze {
         command.arg("--define:process.argv=[]");
+    }
+    if fake_idb {
+        // The worker's real IndexedDB is a legacy-unforgeable binding, so the
+        // reviewed in-memory shape cannot shadow the global. The original
+        // rigs' bare `indexedDB`/`IDBKeyRange` identifiers are bound to the
+        // reviewed stand-ins at bundle time instead.
+        command
+            .arg("--define:indexedDB=__bentooFakeIndexedDB")
+            .arg("--define:IDBKeyRange=__bentooFakeIDBKeyRange");
     }
     native_output(&mut command, "native per-module source transform")?;
     allowed.insert(output.canonicalize()?, hash(fs::read(&output)?));
@@ -1027,6 +1037,18 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             &mut allowed,
         )?;
     }
+    if registry::fake_idb_global(rig) {
+        // The reviewed global bridge: the adapted entry's swapped first import
+        // binds the in-memory IndexedDB shape and the single `only` key range
+        // the original rigs construct, replacing the worker's real origin-bound
+        // IndexedDB for this one rig only.
+        write(
+            &stage.path,
+            "capabilities/fake-idb.mjs",
+            "globalThis.__bentooFakeIndexedDB = globalThis.__bentooIndexedDBShim;\nglobalThis.__bentooFakeIDBKeyRange = {\n  only(value) {\n    if (arguments.length !== 1) throw new Error('IDBKeyRange.only takes exactly one argument');\n    return { __bentooOnly: value };\n  },\n};\nexport {};\n",
+            &mut allowed,
+        )?;
+    }
     if byte_buffer {
         write(
             &stage.path,
@@ -1160,6 +1182,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
                 &mut allowed,
                 cwd,
                 registry::argv_freeze(rig),
+                registry::fake_idb_global(rig),
                 if benign_warning { "error" } else { "warning" },
             )?;
         }
@@ -1225,6 +1248,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         &mut allowed,
         cwd,
         registry::argv_freeze(rig),
+        registry::fake_idb_global(rig),
         if benign_warning { "error" } else { "warning" },
     )?;
     let bundled = bundle_with_hooks(

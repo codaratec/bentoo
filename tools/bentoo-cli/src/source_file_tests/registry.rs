@@ -265,6 +265,11 @@ mod migration67;
 #[cfg(test)]
 #[path = "migration67_tests.rs"]
 mod migration67_tests;
+#[path = "migration69.rs"]
+mod migration69;
+#[cfg(test)]
+#[path = "migration69_tests.rs"]
+mod migration69_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -326,6 +331,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration65::MIGRATION65.iter())
         .chain(migration66::MIGRATION66.iter())
         .chain(migration67::MIGRATION67.iter())
+        .chain(migration69::MIGRATION69.iter())
 }
 /// Exact-pin acknowledgement of reviewed early `process.exit(0)` branches that
 /// are guarded by CLI flags the reviewed run never supplies. The final exit
@@ -444,7 +450,8 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "dash-pivotfields"
         | "dash-print"
         | "dash-sql"
-        | "dash-tabs" => "if (failures) process.exit(1)",
+        | "dash-tabs"
+        | "autosave" => "if (failures) process.exit(1)",
         "convert/pptx-charts"
         | "convert/pptx-parts"
         | "convert/pptx-media"
@@ -769,6 +776,36 @@ pub(super) fn entry_adaptation<'a>(rig: &Rig, source: &'a str) -> std::borrow::C
             );
             std::borrow::Cow::Owned(adapted)
         }
+        "autosave" | "store-backstop" => {
+            use sha2::{Digest, Sha256};
+            let (expected, adapted_sha, from, to): (&str, &str, &str, &str) = match rig.name {
+                "autosave" => (
+                    "66ee8f2c56c04395d2d9538ba32381e77a38cd8e6c411556c56494c91b61dc26",
+                    "f036f7f124d6f91c956369f8d38357668a9a28addff5a0a5227c64990b1faa68",
+                    "import 'fake-indexeddb/auto'",
+                    "import '../capabilities/fake-idb.mjs'",
+                ),
+                "store-backstop" => (
+                    "e6d1cf8ff04f8fa78cadd6e1dff575cf87393792968692c5775403ee6e46438a",
+                    "36fa688a47626f1ce1b852182e970624767b1e33225f6d1a36cd933602a6ddb5",
+                    "import 'fake-indexeddb/auto'",
+                    "import '../capabilities/fake-idb.mjs'",
+                ),
+                _ => unreachable!(),
+            };
+            let normalized = source.replace("\r\n", "\n");
+            assert_eq!(
+                format!("{:x}", Sha256::digest(normalized.as_bytes())),
+                expected
+            );
+            assert_eq!(normalized.matches(from).count(), 1);
+            let adapted = normalized.replace(from, to);
+            assert_eq!(
+                format!("{:x}", Sha256::digest(adapted.as_bytes())),
+                adapted_sha
+            );
+            std::borrow::Cow::Owned(adapted)
+        }
         _ => std::borrow::Cow::Borrowed(source),
     }
 }
@@ -800,6 +837,22 @@ pub(super) fn ts_css_loader(rig: &Rig) -> bool {
 /// fake-indexeddb shape needed by sync-session's blob-cache assertions.
 pub(super) fn fake_idb_helper(rig: &Rig) -> bool {
     rig.name == "sync-session"
+}
+/// Reviewed global IndexedDB bridge: these two complete original entries import
+/// `fake-indexeddb/auto` as their first statement; the reviewed adaptation swaps
+/// exactly that import for the in-memory IndexedDB shape the worker carries,
+/// leaving every other original byte unchanged.
+pub(super) fn fake_idb_global(rig: &Rig) -> bool {
+    matches!(
+        (rig.name, rig.pin),
+        (
+            "autosave",
+            "66ee8f2c56c04395d2d9538ba32381e77a38cd8e6c411556c56494c91b61dc26"
+        ) | (
+            "store-backstop",
+            "e6d1cf8ff04f8fa78cadd6e1dff575cf87393792968692c5775403ee6e46438a"
+        )
+    )
 }
 /// Reviewed binary source-file reads: no-encoding `readFileSync` on exactly
 /// these reviewed paths returns a copied Uint8Array built from the snapshot's
