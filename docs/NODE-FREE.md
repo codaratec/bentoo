@@ -5919,3 +5919,35 @@ moved — every check, mutant and exemption is unchanged.
 rigs, zero unreviewed entry declarations and 21 declared-native entry
 declarations. `node-audit --strict` still exits 1; no release proof was
 issued. No GitHub workflow, release, signing key or publication was touched.
+## Reviewed apphash fingerprint rig — 2026-12-31
+
+`bentoo test-source-files --test apphash` now runs the complete original
+payload-fingerprint rig (`scripts/test-apphash.ts`, pin
+`91864cdbfdf2e14d55e709b5ec2de2b26a67b5860cdc42d33ae571d99af06d23`) over the
+authenticated read-only snapshot: 20/20 assertions prove `appHash` hashes both
+payload encodings (`deflate-b86`, the pre-1.2.0 `deflate-b64`, and `lzma-b91`
+by its text alone), returns null only for a file with no payload blocks, is
+deterministic, changes with any payload byte but not with how the payload is
+split across blocks, that `sameApp` never treats two nulls as a match, that
+the gate's payload type list and the scripts' list stay equal, and that both
+callers import the shared helper, keep no private matcher, compare only
+through `sameApp`, and refuse a payload-less shell.
+
+The module graph is six pinned files (`lib/apphash.mjs`, `lib/payload.mjs`,
+`lib/b86.mjs`, `lib/b91.mjs`, `lib/unlzma.js`, `kernel/src/gate1.ts`); the
+literal dynamic imports bundle statically, and the rig's CWD-relative reads of
+the two caller scripts resolve through the audited canonical CWD context.
+The same reviewed closed SHA-256 bridge that backs form-box backs the helper's
+one `createHash('sha256')` chain — every digested input and digest output is
+independently re-checked by Rust against `sha2::Sha256` — and the SWC shape
+audit now admits exactly the helper's shape plus `payload.mjs`'s four reviewed
+Buffer uses, all inside inflate/pack functions the hashed path never calls:
+the `node:zlib` bindings and the payload module's `pathToFileURL` are admitted
+only so the pinned original bundles, and refuse when called. No Node host is
+loaded.
+
+`node-audit --json` lists 592 native equivalents with `complete: false`,
+831 legacy command lines, 107 JavaScript/unreviewed actions, 614 historical
+rigs, zero unreviewed entry declarations and 21 declared-native entry
+declarations. `node-audit --strict` still exits 1; no release proof was
+issued. No GitHub workflow, release, signing key or publication was touched.

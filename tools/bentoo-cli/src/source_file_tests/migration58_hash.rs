@@ -14,6 +14,14 @@ const ENTRY: &str = "scripts/test-form-box.ts";
 const MAILBOX: &str = "scripts/lib/mock-mailbox.mjs";
 const PIN: &str = "6ed6d540b3d5b55118d57bfc675138f593ef0708b90e40ced4c0e8bce72f18b7";
 const LIMIT: usize = 1024 * 1024;
+// The apphash fingerprint rig reuses the same closed bridge: one
+// createHash('sha256') chain in the shared helper, and the payload module's
+// reviewed-but-dead Buffer uses (its inflate/pack functions are never on the
+// hashed path).
+const APPHASH_ENTRY: &str = "scripts/test-apphash.ts";
+const APPHASH_PIN: &str = "91864cdbfdf2e14d55e709b5ec2de2b26a67b5860cdc42d33ae571d99af06d23";
+const APPHASH_LIB: &str = "scripts/lib/apphash.mjs";
+const APPHASH_PAYLOAD: &str = "scripts/lib/payload.mjs";
 
 #[derive(Default)]
 struct Shapes {
@@ -264,6 +272,44 @@ fn audit_source(source: &str, path: &str) -> io::Result<Shapes> {
                     )));
                 }
             }
+            APPHASH_LIB => {
+                if shapes.imports != 1
+                    || shapes.create_hash_refs != 2
+                    || shapes.webcrypto_refs != 0
+                    || shapes.digests != 1
+                    || shapes.webcrypto_calls != 0
+                    || shapes.buffer_refs != 0
+                    || shapes.from_bytes != 0
+                    || shapes.from_b64u != 0
+                    || shapes.to_b64u != 0
+                    || shapes.unreviewed != 0
+                    || shapes.unreviewed_buffer != 0
+                {
+                    return Err(invalid(format!(
+                        "unreviewed apphash helper hash shape: imports={} create_hash_refs={} webcrypto_refs={} digests={} unreviewed={} debug={:?}",
+                        shapes.imports, shapes.create_hash_refs, shapes.webcrypto_refs, shapes.digests, shapes.unreviewed, shapes.debug
+                    )));
+                }
+            }
+            APPHASH_PAYLOAD => {
+                if shapes.imports != 0
+                    || shapes.create_hash_refs != 0
+                    || shapes.webcrypto_refs != 0
+                    || shapes.digests != 0
+                    || shapes.webcrypto_calls != 0
+                    || shapes.buffer_refs != 4
+                    || shapes.from_bytes != 2
+                    || shapes.from_b64u != 0
+                    || shapes.to_b64u != 0
+                    || shapes.unreviewed != 0
+                    || shapes.unreviewed_buffer != 2
+                {
+                    return Err(invalid(format!(
+                        "unreviewed apphash payload shape: imports={} create_hash_refs={} webcrypto_refs={} buffer_refs={} from_bytes={} to_b64u={} unreviewed={} unreviewed_buffer={} debug={:?}",
+                        shapes.imports, shapes.create_hash_refs, shapes.webcrypto_refs, shapes.buffer_refs, shapes.from_bytes, shapes.to_b64u, shapes.unreviewed, shapes.unreviewed_buffer, shapes.debug
+                    )));
+                }
+            }
             MAILBOX => {
                 if shapes.imports != 1
                     || shapes.create_hash_refs != 2
@@ -327,14 +373,24 @@ fn decode_hex(text: &str) -> io::Result<Vec<u8>> {
 }
 pub(super) struct Contract {
     bootstrap: String,
+    apphash: bool,
 }
 impl Contract {
     pub(super) fn capture(rig: &Rig, snapshot: &Snapshot, key: &str) -> io::Result<Option<Self>> {
-        if !super::registry::formbox_hash(rig) || !rig.terminal {
+        let apphash = super::registry::apphash_hash(rig);
+        if !super::registry::formbox_hash(rig) && !apphash {
             return Ok(None);
         }
-        approval(snapshot.text(ENTRY)?, PIN)?;
-        for path in std::iter::once(ENTRY).chain(rig.modules.iter().map(|(p, _)| *p)) {
+        if super::registry::formbox_hash(rig) && !rig.terminal {
+            return Ok(None);
+        }
+        let (entry, pin) = if apphash {
+            (APPHASH_ENTRY, APPHASH_PIN)
+        } else {
+            (ENTRY, PIN)
+        };
+        approval(snapshot.text(entry)?, pin)?;
+        for path in std::iter::once(entry).chain(rig.modules.iter().map(|(p, _)| *p)) {
             audit_source(snapshot.text(path)?, path)?;
         }
         if key.len() != 64
@@ -350,13 +406,16 @@ impl Contract {
                 &serde_json::to_string(key).map_err(invalid)?,
             )
             .replace("__LIMIT__", &LIMIT.to_string());
-        Ok(Some(Self { bootstrap }))
+        Ok(Some(Self { bootstrap, apphash }))
     }
     pub(super) fn bootstrap(&self) -> &str {
         &self.bootstrap
     }
     pub(super) fn evidence() -> Value {
         json!({"id":"form-box-closed-sha256","create_hash":1,"digest_shapes":["bytes","hex"],"buffer":["from(bytes)","from(base64url)","toString(base64url)"],"webcrypto":["subtle.importKey","subtle.verify","getRandomValues"],"max_input_bytes":LIMIT,"audit":"every digested input byte sequence, SHA-256 digest output and closed Buffer base64url encoding is independently re-checked by Rust against sha2::Sha256 and strict base64url; browser WebCrypto is native"})
+    }
+    pub(super) fn apphash_evidence() -> Value {
+        json!({"id":"apphash-closed-sha256","create_hash":1,"digest_shapes":["hex"],"buffer":["from(bytes)"],"webcrypto":[],"max_input_bytes":LIMIT,"audit":"every digested input byte sequence and SHA-256 digest output is independently re-checked by Rust against sha2::Sha256; the payload module's inflate/pack Buffer uses are reviewed shapes that the hashed path never calls"})
     }
     /// Validates every closed SHA-256 and Buffer event and returns the remaining
     /// audit events with renumbered sequence numbers for the standard read contract.
@@ -455,7 +514,18 @@ impl Contract {
                 }
             }
         }
-        if digests < 2
+        if self.apphash {
+            if digests != 9
+                || from_bytes != 0
+                || from_b64u != 0
+                || to_b64u != 0
+                || !buffers.is_empty()
+            {
+                return Err(invalid(
+                    "apphash SHA-256 capability did not exercise its exact reviewed shape",
+                ));
+            }
+        } else if digests < 2
             || from_bytes < 1
             || from_b64u < 1
             || to_b64u < 2

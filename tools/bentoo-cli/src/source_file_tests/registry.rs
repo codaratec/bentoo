@@ -275,6 +275,11 @@ mod migration70;
 #[cfg(test)]
 #[path = "migration70_tests.rs"]
 mod migration70_tests;
+#[path = "migration71.rs"]
+mod migration71;
+#[cfg(test)]
+#[path = "migration71_tests.rs"]
+mod migration71_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -338,6 +343,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration67::MIGRATION67.iter())
         .chain(migration69::MIGRATION69.iter())
         .chain(migration70::MIGRATION70.iter())
+        .chain(migration71::MIGRATION71.iter())
 }
 /// Exact-pin acknowledgement of reviewed early `process.exit(0)` branches that
 /// are guarded by CLI flags the reviewed run never supplies. The final exit
@@ -1000,6 +1006,13 @@ pub(super) fn formbox_hash(rig: &Rig) -> bool {
     rig.name == "form-box"
         && rig.pin == "6ed6d540b3d5b55118d57bfc675138f593ef0708b90e40ced4c0e8bce72f18b7"
 }
+/// Exact-pin closed SHA-256 capability for the `apphash` fingerprint rig: the
+/// same audited bridge backs its single helper call, and the payload module's
+/// inflate/pack Buffer uses are reviewed shapes off the hashed path.
+pub(super) fn apphash_hash(rig: &Rig) -> bool {
+    rig.name == "apphash"
+        && rig.pin == "91864cdbfdf2e14d55e709b5ec2de2b26a67b5860cdc42d33ae571d99af06d23"
+}
 /// Exact-pin closed SHA-256 capability for the `doc-index` rig.
 pub(super) fn docindex_hash(rig: &Rig) -> bool {
     rig.name == "doc-index"
@@ -1467,10 +1480,11 @@ pub(super) fn cwd_context(rig: &Rig) -> bool {
             | "audience-embed"
             | "spaces-copytiers"
             | "spaces-invite"
+            | "apphash"
     )
 }
 pub(super) fn cwd_required(rig: &Rig) -> bool {
-    cwd_context(rig) && !matches!(rig.name, "slides-connectors" | "audience-embed")
+    cwd_context(rig) && !matches!(rig.name, "slides-connectors" | "audience-embed" | "apphash")
 }
 const CSS: &[&str] = &["slides/src/styles.css"];
 pub(super) const RIGS: &[Rig] = &[

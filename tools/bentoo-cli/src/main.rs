@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The bentoo authors
+// The source-file registry chains one iterator per migration batch; the chain
+// outgrew the default trait-resolution recursion limit at migration71.
+#![recursion_limit = "256"]
 pub mod affected_plan;
 mod anim_inline;
 mod app_hash;

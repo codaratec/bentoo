@@ -321,6 +321,7 @@ fn bundle_configured(
             docindex_hash: false,
             gate1_crypto: false,
             roster_crypto: false,
+            zlib_inert: false,
             guarded_browser: false,
             log_level: "warning",
         },
@@ -339,6 +340,7 @@ struct BundleHooks<'a> {
     docindex_hash: bool,
     gate1_crypto: bool,
     roster_crypto: bool,
+    zlib_inert: bool,
     guarded_browser: bool,
     log_level: &'a str,
 }
@@ -361,6 +363,7 @@ fn bundle_with_hooks(
         docindex_hash,
         gate1_crypto,
         roster_crypto,
+        zlib_inert,
         guarded_browser,
         log_level,
     } = hooks;
@@ -396,6 +399,12 @@ fn bundle_with_hooks(
         command.arg(format!(
             "--alias:node:fs/promises={}",
             stage.join("capabilities/guarded-fsp.mjs").display()
+        ));
+    }
+    if zlib_inert {
+        command.arg(format!(
+            "--alias:node:zlib={}",
+            stage.join("capabilities/zlib.mjs").display()
         ));
     }
     if buffer_module {
@@ -1040,6 +1049,23 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             &mut allowed,
         )?;
     }
+    if registry::apphash_hash(rig) {
+        // The payload module imports pathToFileURL for its reviewed pack()
+        // branch, which the hashed path never calls: the binding is admitted
+        // but refused, while fileURLToPath stays the audited real one.
+        write(
+            &stage.path,
+            "capabilities/url.mjs",
+            "export { fileURLToPath } from './core.mjs';\nexport function pathToFileURL() { throw new Error('unapproved pathToFileURL'); }\n",
+            &mut allowed,
+        )?;
+        write(
+            &stage.path,
+            "capabilities/zlib.mjs",
+            "// The reviewed payload module imports zlib inflate/deflate for its\n// unpack/pack branches, both dead on the hashed path; the bindings are\n// admitted only so the pinned original bundles, and refuse when called.\nexport function inflateRawSync() { throw new Error('unapproved inflateRawSync'); }\nexport function deflateRawSync() { throw new Error('unapproved deflateRawSync'); }\n",
+            &mut allowed,
+        )?;
+    }
     if registry::fake_idb_global(rig) {
         // The reviewed global bridge: the adapted entry's swapped first import
         // binds the in-memory IndexedDB shape and the single `only` key range
@@ -1271,6 +1297,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             docindex_hash: docindex_contract.is_some(),
             gate1_crypto: gate1_contract.is_some(),
             roster_crypto: roster_contract.is_some(),
+            zlib_inert: registry::apphash_hash(rig),
             guarded_browser,
             log_level: if benign_warning { "error" } else { "warning" },
         },
@@ -1354,7 +1381,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         .map(|e| e.to_string());
     let canonical_stage = stage.path.canonicalize()?;
     Ok(
-        json!({"test":rig.name,"source":source_name,"source_sha256":snapshot.files[&source_name].sha256,"normalized_approval_sha256":rig.pin,"source_adjustment":registry::source_adjustment(rig),"original_assertions":result["results"][0]["checks"],"timezone":"UTC","terminal_success_exit":rig.terminal,"counter_contract":registry::counter_contract(rig),"assertion_profile":assertions.as_ref().map(|c|json!({"id":c.name(),"source_call_sites":c.call_sites})),"assert_module":assert_module,"enumerable_accessor_assertions":registry::assert_accessors(rig),"signature_bytes":signature_bytes.as_ref().map(migration17_bytes::Contract::evidence),"byte_buffer":byte_contract.as_ref().map(migration43_buffer::Contract::evidence),"grants_buffer":grants_contract.as_ref().map(|_|migration57_grants::Contract::evidence()),"formbox_hash":hash_contract.as_ref().map(|_|migration58_hash::Contract::evidence()),"docindex_hash":docindex_contract.as_ref().map(|_|migration59_docindex_hash::Contract::evidence()),"seal_buffer":seal_contract.as_ref().map(|_|migration60_seal_buffer::Contract::evidence()),"gate1_crypto":gate1_contract.as_ref().map(|_|migration64_gate1_crypto::Contract::evidence()),"roster_crypto":roster_contract.as_ref().map(|_|migration64_roster_crypto::Contract::evidence()),"guarded_browser_branch":guarded_browser.then(migration58_guarded::evidence),"benign_esbuild_warning":benign_warning,"type_i18n_catalogs":catalogs.as_ref().map(migration67_i18n::Contract::evidence),"argv_freeze":registry::argv_freeze(rig),"source_helper_observer":const_helper.as_ref().map(migration18_observer::Contract::evidence),"relay_helper_observer":relay.as_ref().map(migration19_relay::Contract::evidence),"utf8_buffer":utf8_buffer,"inputs":snapshot.files,"directory_inputs":snapshot.directories,"declared_missing_inputs":missing,"declared_missing_directories":missing_directories,"transformed_inputs":allowed.iter().map(|(p,h)|(p.strip_prefix(&canonical_stage).unwrap_or(p).to_string_lossy().into_owned(),h)).collect::<BTreeMap<_,_>>(),"result":result,"error":error}),
+        json!({"test":rig.name,"source":source_name,"source_sha256":snapshot.files[&source_name].sha256,"normalized_approval_sha256":rig.pin,"source_adjustment":registry::source_adjustment(rig),"original_assertions":result["results"][0]["checks"],"timezone":"UTC","terminal_success_exit":rig.terminal,"counter_contract":registry::counter_contract(rig),"assertion_profile":assertions.as_ref().map(|c|json!({"id":c.name(),"source_call_sites":c.call_sites})),"assert_module":assert_module,"enumerable_accessor_assertions":registry::assert_accessors(rig),"signature_bytes":signature_bytes.as_ref().map(migration17_bytes::Contract::evidence),"byte_buffer":byte_contract.as_ref().map(migration43_buffer::Contract::evidence),"grants_buffer":grants_contract.as_ref().map(|_|migration57_grants::Contract::evidence()),"formbox_hash":hash_contract.as_ref().map(|_| if registry::apphash_hash(rig) { migration58_hash::Contract::apphash_evidence() } else { migration58_hash::Contract::evidence() }),"docindex_hash":docindex_contract.as_ref().map(|_|migration59_docindex_hash::Contract::evidence()),"seal_buffer":seal_contract.as_ref().map(|_|migration60_seal_buffer::Contract::evidence()),"gate1_crypto":gate1_contract.as_ref().map(|_|migration64_gate1_crypto::Contract::evidence()),"roster_crypto":roster_contract.as_ref().map(|_|migration64_roster_crypto::Contract::evidence()),"guarded_browser_branch":guarded_browser.then(migration58_guarded::evidence),"benign_esbuild_warning":benign_warning,"type_i18n_catalogs":catalogs.as_ref().map(migration67_i18n::Contract::evidence),"argv_freeze":registry::argv_freeze(rig),"source_helper_observer":const_helper.as_ref().map(migration18_observer::Contract::evidence),"relay_helper_observer":relay.as_ref().map(migration19_relay::Contract::evidence),"utf8_buffer":utf8_buffer,"inputs":snapshot.files,"directory_inputs":snapshot.directories,"declared_missing_inputs":missing,"declared_missing_directories":missing_directories,"transformed_inputs":allowed.iter().map(|(p,h)|(p.strip_prefix(&canonical_stage).unwrap_or(p).to_string_lossy().into_owned(),h)).collect::<BTreeMap<_,_>>(),"result":result,"error":error}),
     )
 }
 pub fn run(args: &[String], default_root: &Path) -> io::Result<()> {
