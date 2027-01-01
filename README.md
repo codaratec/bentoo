@@ -198,7 +198,10 @@ control fit by `bentoo test-slides-ux-craft-browser`, polish pass three by
 `bentoo test-slides-notes-pane-browser`, dash chrome bar, menus, sharing,
 language and phone layouts by `bentoo test-dash-chrome-browser`, dash grid
 gestures, copy marks and point mode by `bentoo test-dash-gestures-browser`,
-outside-edit disk-change
+dash first-run boot, locale sweep, formula dialog and keyboard traversal by
+`bentoo test-dash-firstrun-browser`, form password protection, envelope saves
+and copies by `bentoo test-form-password-browser`, draw PNG export pixels,
+budgets and password gating by `bentoo test-draw-png-browser`, outside-edit disk-change
 choices by `bentoo test-slides-disk-change-browser`, multi-thumbnail slide
 copy by
 `bentoo test-slides-copy-slides-browser`, Shift-selection and touch tap by

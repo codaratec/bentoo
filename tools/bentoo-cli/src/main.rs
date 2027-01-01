@@ -212,6 +212,9 @@ mod slides_ux_canvas;
 mod slides_notes_pane;
 mod dash_chrome;
 mod dash_gestures;
+mod dash_firstrun;
+mod form_password;
+mod draw_png;
 mod slides_typewriter;
 mod slides_ui_fixes;
 mod source_file_tests;
@@ -865,6 +868,15 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if dash_gestures::handles(&args[0]) {
         return dash_gestures::run(&args, &default_root()?);
+    }
+    if dash_firstrun::handles(&args[0]) {
+        return dash_firstrun::run(&args, &default_root()?);
+    }
+    if form_password::handles(&args[0]) {
+        return form_password::run(&args, &default_root()?);
+    }
+    if draw_png::handles(&args[0]) {
+        return draw_png::run(&args, &default_root()?);
     }
     if slides_disk_change_browser::handles(&args[0]) {
         return slides_disk_change_browser::run(&args, &default_root()?);

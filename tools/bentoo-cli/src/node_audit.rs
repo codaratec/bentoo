@@ -177,6 +177,9 @@ fn operational_tools(mut report: Value) -> Value {
         json!("test-slides-notes-pane-browser"),
         json!("test-dash-chrome-browser"),
         json!("test-dash-gestures-browser"),
+        json!("test-dash-firstrun-browser"),
+        json!("test-form-password-browser"),
+        json!("test-draw-png-browser"),
         json!("test-slides-disk-change-browser"),
         json!("test-slides-copy-slides-browser"),
         json!("test-slides-shift-select-browser"),
@@ -733,6 +736,33 @@ fn operational_tools(mut report: Value) -> Value {
         "production_engine":"Rust CDP browser driver: trusted pointer clicks, double-clicks, drags and modifier keys, per-character key events, clipboard event fixtures, geometry and formula reads, and explicit exception audit",
         "source_pin":"ab9e6310f7ef591d979719895677cd27d0ba5952f068e86e94fc1faf8c4e32d2",
         "scope":"packaged dash grid gestures and point mode regressions only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-dash-firstrun-browser"] = json!({
+        "original":"scripts/test-dash-firstrun-browser.mjs",
+        "original_engine":"Playwright boots the packaged dash shell under a stored language tag, sweeps the pixel-audit locale through totals, chart, formula and import notices, drives the formula dialog and keyboard ring, names new sheets and measures tab captions",
+        "production_engine":"Rust CDP browser driver: per-session pages with a cleared storage seed, blocked HTTP(S), downloads and intercepted file choosers for the xlsx/CSV round trip, trusted clicks, keys and geometry reads, and explicit exception audit",
+        "source_pin":"d06ccda75e624f076778f7544a3faa74563811975ffb4a782ba9ea726936b3b3",
+        "scope":"packaged dash first-run language boot, locale sweep, formula dialog, sheet names, keyboard traversal and tab caption regressions only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-form-password-browser"] = json!({
+        "original":"scripts/test-form-password-browser.mjs",
+        "original_engine":"Playwright drives the packaged form shell through the password suggestion, menu dialogs, saves read as downloads, IndexedDB recovery snapshots, plain form copies and the encrypted reopen gate",
+        "production_engine":"Rust CDP browser driver: real file:// pages in one browser profile, blocked HTTP(S), download directories read by Rust, IndexedDB evaluated in the page, trusted clicks and keys, and explicit exception/console/request audit",
+        "source_pin":"5f8acd448f91faf6c3d1959265d23acb5a1ff4ce73295e58ef4d588d0ce229aa",
+        "scope":"packaged form password protection, envelope saves, respondent copies, reopen gate and password removal regressions only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-draw-png-browser"] = json!({
+        "original":"scripts/test-draw-png-browser.mjs",
+        "original_engine":"Playwright downloads real PNG exports from the offline packaged draw shell and decodes their pixels in an Image/canvas, covering selections, blank pages, pixel budgets, encode failure, read-only files and password gating",
+        "production_engine":"Rust CDP browser driver: isolated browser profiles per fresh() session, blocked HTTP(S) with recorded requests, per-export download directories, PNG signature/IHDR parsing and in-page canvas pixel statistics, trusted menu clicks and keys",
+        "source_pin":"5daa7af3c239034a4582bae8d0711a876a8dab3d3827161334f4c0b54fcac6a7",
+        "scope":"packaged draw PNG export dimensions, pixels, budgets, failure recovery, read-only and password gating regressions only; not a general Playwright runner",
         "execution_status":"not executed by the static inventory",
         "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
@@ -2069,6 +2099,9 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.push("scripts/test-slides-notes-pane-browser.mjs".into());
     native.push("scripts/test-dash-chrome-browser.mjs".into());
     native.push("scripts/test-dash-gestures-browser.mjs".into());
+    native.push("scripts/test-dash-firstrun-browser.mjs".into());
+    native.push("scripts/test-form-password-browser.mjs".into());
+    native.push("scripts/test-draw-png-browser.mjs".into());
     native.push("scripts/test-slides-disk-change-browser.mjs".into());
     native.push("scripts/test-slides-copy-slides-browser.mjs".into());
     native.push("scripts/test-slides-shift-select-browser.mjs".into());
@@ -2297,13 +2330,14 @@ mod tests {
         // paste-position, inspector-tabs, inspector-look, ux-craft, polish3,
         // ux-morph, ux-brand, components, ux-inspector, paint, insert-tools,
         // ux-canvas, notes-pane, disk-change, dash-chrome, dash-gestures,
+        // dash-firstrun, form-password, draw-png,
         // shell-unsupported-notice,
         // draw-boot, type-boot and type-find wrappers are native equivalents;
         // the shared save helper is source evidence only.
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 174;
+            + 177;
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(
             report["native_equivalents_available"]
@@ -2464,8 +2498,8 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 174;
-        assert_eq!(expected, 626);
+            + 177;
+        assert_eq!(expected, 629);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));

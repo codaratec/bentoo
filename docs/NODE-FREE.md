@@ -6641,3 +6641,68 @@ main key (rawKeyDown did not deliver the physical letter keydown to the grid).
 declarations and 21 declared-native entry declarations. `node-audit --strict`
 still exits 1; no release proof was issued. No GitHub workflow, release,
 signing key or publication was touched.
+
+## Batch 87: native dash first-run, form password and draw PNG browser rigs
+
+Three packaged browser rigs moved from Playwright to the Rust CDP browser
+driver, with no Node, Playwright, jsdom or JavaScript host process:
+
+`test-dash-firstrun-browser` (original wrapper pinned at
+`d06ccda75e624f076778f7544a3faa74563811975ffb4a782ba9ea726936b3b3`) boots the
+packaged dash shell under `x-pseudo`, `en_US!!` and `not a tag` (control:
+`Intl.NumberFormat` throws for each), sweeps the pixel-audit locale through the
+Total picker, footer label, chart and 3D kind/heading, formula syntax error and
+function headings, runs the xlsx export/import and CSV import round trips and
+sweeps their notices, reads the English Total words, checks the formula dialog
+as it types, narrows the function list and inserts via ArrowDown+Enter, opens
+the starter's id-written formula with F2, names new sheets `Sheet3`/`Sheet4`,
+walks Tab up to 80 stops and F6/Shift+F6 across the regions with a 2px
+`--accent-ink` ring, and measures the sheet-tab caption. All 47 checks pass.
+Each page clears storage before seeding `bento-lang`/`bento-dash-dev-3d` and
+blocks HTTP(S) through `Fetch`; the xlsx and CSV imports intercept the file
+chooser and drive the import button with a CDP `Runtime.evaluate` carrying
+`userGesture: true` (a plain evaluate click loses user activation and the
+second chooser never opens), and Enter is sent as a full `keyDown` with text
+`\r` because `rawKeyDown` does not activate a focused button or fill a list
+entry.
+
+`test-form-password-browser` (pinned at
+`5f8acd448f91faf6c3d1959265d23acb5a1ff4ce73295e58ef4d588d0ce229aa`) drives
+real `file://` pages in one browser profile: owner copy and two respondent
+copies, the first-response password suggestion and Not now, the IndexedDB
+recovery snapshot before and after setting a password, the mismatch dialog,
+the sealed owner save (`bento/enc` envelope with no answer, private key, title
+or password in its bytes or filename), the plain form copy, collector and the
+sealed duplicate, a third respondent answering the saved form copy straight in
+fill mode, the reopen gate with neutral tab and no builder or snapshot, wrong
+password rejection, unlock with both responses and the title, a re-sealed
+save, and password removal restoring a plain bento/form save. All 35 checks
+pass. Every save is read from its own download directory, waiting until a
+stable `.bento.html` file exists (Chrome occasionally exposed an unrelated
+`downloads.htm` entry or a still-growing file); console errors are captured by
+an init-script `console.error` wrapper because `Runtime.consoleAPICalled` is
+not in the evidence queue, and egress comes from `Network.requestWillBeSent`
+plus the blocked-WebSocket list. The gate Enter is a full `keyDown` with text
+`\r` so the form submit fires.
+
+`test-draw-png-browser` (pinned at
+`5daa7af3c239034a4582bae8d0711a876a8dab3d3827161334f4c0b54fcac6a7`) exports
+real PNGs from the offline packaged draw shell in nine downloads and checks
+each PNG signature/IHDR, SVG-matching dimensions, unchanged document snapshot,
+orange/blue/green/red/dark/background pixel counts and corner, then covers
+negative coordinates and selection export, blank transparent and coloured
+pages, both pixel budgets refusing with the notice and no download, the busy
+menu while `toBlob` is paused (page and selection PNG disabled, SVG still
+enabled), encode failure with `Could not export PNG.` and recovery, hostile
+text/external URLs offline, a read-only file exporting, and password
+protection whose locked file has no PNG API or menu item until unlocked. All
+77 checks pass and the 3 fresh() sessions each get an isolated browser profile
+with blocked HTTP(S), recording zero external requests and zero uncaught
+errors. `getByLabel` resolves the dialog's `aria-label` fields, and the unlock
+Enter is a full `keyDown` with text `\r`.
+
+`node-audit --json` now lists 629 native equivalents, 831 legacy command lines,
+107 JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native entry declarations. `node-audit --strict`
+still exits 1; no release proof was issued. No GitHub workflow, release,
+signing key or publication was touched.
