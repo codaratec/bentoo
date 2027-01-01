@@ -40,6 +40,22 @@ impl Profile {
     fn for_name(name: &str) -> Option<Self> {
         Some(match name {
             // The talk differential rig decodes its embedded WASM exactly once.
+            // The draw routing differential rig decodes its embedded WASM
+            // exactly once for the raw owned-buffer ABI probes.
+            "draw-rust-routing" => Self {
+                name: "draw-rust-routing-base64-buffer",
+                entry_pin: "a65f98f0dec604d750f454c7d355065ac923447b14d3ccb5e1416dc119d7958f",
+                terminal: false,
+                from_single: 0,
+                from_base64: 1,
+                from_base64url: 0,
+                from_hex: 0,
+                to_plain: 0,
+                to_base64: 0,
+                to_base64url: 0,
+                to_hex: 0,
+                equals: 0,
+            },
             "talk-rust-text" => Self {
                 name: "talk-rust-text-base64-buffer",
                 entry_pin: "d5356f9ae4470c74c800b3fb54b6cb027ba0298e16f03e13b4f72cdfad6d4a78",
@@ -482,6 +498,7 @@ fn entry_of(profile: &Profile) -> &'static str {
         "dash-rust-formula-base64-buffer" => "scripts/test-dash-rust-formula.ts",
         "identityport-roster-buffer" => "scripts/test-identityport.ts",
         "talk-rust-text-base64-buffer" => "scripts/test-talk-rust-text.ts",
+        "draw-rust-routing-base64-buffer" => "scripts/test-draw-rust-routing.ts",
         _ => unreachable!(),
     }
 }

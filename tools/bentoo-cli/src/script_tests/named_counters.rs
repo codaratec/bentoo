@@ -23,6 +23,9 @@ pub(crate) enum NamedSourceCounters {
     DiskChange,
     SpacesRustRuntime,
     TalkRustText,
+    DrawRustRouting,
+    SpacesRustCalc,
+    MailRustSearch,
 }
 /// The completion protocol over a reviewed rig's own counter names. The entry
 /// itself is already authenticated by the registry pin; the names must be plain
@@ -258,6 +261,33 @@ pub(crate) fn source_entry_with_named_counters(
         ),
         NamedSourceCounters::TalkRustText => (
             "9d449104c3ba1aefa997c9257edf619b3172421bbf2fea935e3f648f29c360da",
+            "checks",
+            "0",
+            false,
+        ),
+        // This differential rust rig increments its own `checks` counter once
+        // per reviewed comparison; the assertion shim also counts each
+        // `node:assert` call, so the rig's own counter is the exact tally.
+        NamedSourceCounters::DrawRustRouting => (
+            "8043436ba38bd0bb40121ad3dc81689b2fd7bc728175a329a6b55d64f4d6f66e",
+            "checks",
+            "0",
+            false,
+        ),
+        // This differential rust rig increments its own `checks` counter once
+        // per reviewed comparison; the assertion shim also counts each
+        // `node:assert` call, so the rig's own counter is the exact tally.
+        NamedSourceCounters::SpacesRustCalc => (
+            "e480c36efb0e481f2dcd5d6cf26f2113e761661a7c3c754f4a85312247c1fc52",
+            "checks",
+            "0",
+            false,
+        ),
+        // This differential rust rig increments its own `checks` counter once
+        // per reviewed comparison; the assertion shim also counts each
+        // `node:assert` call, so the rig's own counter is the exact tally.
+        NamedSourceCounters::MailRustSearch => (
+            "e858850cf2391afa43799e09101c89e9354dc3f4ed01cb20ba5b328326daab31",
             "checks",
             "0",
             false,

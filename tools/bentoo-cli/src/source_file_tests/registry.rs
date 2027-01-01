@@ -325,6 +325,21 @@ mod migration80;
 #[cfg(test)]
 #[path = "migration80_tests.rs"]
 mod migration80_tests;
+#[path = "migration81.rs"]
+mod migration81;
+#[cfg(test)]
+#[path = "migration81_tests.rs"]
+mod migration81_tests;
+#[path = "migration82.rs"]
+mod migration82;
+#[cfg(test)]
+#[path = "migration82_tests.rs"]
+mod migration82_tests;
+#[path = "migration83.rs"]
+mod migration83;
+#[cfg(test)]
+#[path = "migration83_tests.rs"]
+mod migration83_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -398,6 +413,9 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration78::MIGRATION78.iter())
         .chain(migration79::MIGRATION79.iter())
         .chain(migration80::MIGRATION80.iter())
+        .chain(migration81::MIGRATION81.iter())
+        .chain(migration82::MIGRATION82.iter())
+        .chain(migration83::MIGRATION83.iter())
 }
 /// Exact-pin acknowledgement of reviewed early `process.exit(0)` branches that
 /// are guarded by CLI flags the reviewed run never supplies. The final exit
@@ -550,6 +568,9 @@ pub(super) fn named_counter_profile(rig: &Rig) -> Option<crate::script_tests::Na
         "i18n-coverage" => Some(NamedSourceCounters::I18nCoverage),
         "spaces-rust-runtime" => Some(NamedSourceCounters::SpacesRustRuntime),
         "talk-rust-text" => Some(NamedSourceCounters::TalkRustText),
+        "draw-rust-routing" => Some(NamedSourceCounters::DrawRustRouting),
+        "spaces-rust-calc" => Some(NamedSourceCounters::SpacesRustCalc),
+        "mail-rust-search" => Some(NamedSourceCounters::MailRustSearch),
         _ => None,
     }
 }
@@ -574,7 +595,14 @@ pub(super) fn counter_contract(rig: &Rig) -> &'static str {
         "dash-xlsx-independent" | "spaces-save-revisions" | "dash-rust-pivot" | "rust-apps" => {
             "observed node assertions"
         }
-        "form-rust-runtime" | "dash-session-replace" | "spaces-rust-runtime" | "talk-rust-text" => {
+        "form-rust-runtime"
+        | "dash-session-replace"
+        | "spaces-rust-runtime"
+        | "talk-rust-text"
+        | "draw-rust-routing"
+        | "spaces-rust-calc"
+        | "mail-rust-search"
+        => {
             "observed checks and node assertions"
         }
         "dash-xlsx-package" | "dash-xlsx-metadata" | "type-rust-math" | "type-rust-pagination" => {
@@ -713,6 +741,27 @@ pub(super) fn source_adjustment(rig: &Rig) -> Option<serde_json::Value> {
             "adapted_sha256":"9d449104c3ba1aefa997c9257edf619b3172421bbf2fea935e3f648f29c360da",
             "replaced_statements":2,
             "detail":"Only the child_process import and the tail subprocess that re-imports the pinned talk modules with a throwing WebAssembly.Module proxy are removed; every differential comparison, raw-ABI budget and history assertion is unchanged, and the reviewed unavailable-engine fallback is the same refusal path the negative-depth and oversized-text refusals already exercise"
+        })),
+        "draw-rust-routing" if draw_rust_routing(rig) => Some(serde_json::json!({
+            "kind":"reviewed-unavailable-engine-subprobe-removed",
+            "original_sha256":"a65f98f0dec604d750f454c7d355065ac923447b14d3ccb5e1416dc119d7958f",
+            "adapted_sha256":"8043436ba38bd0bb40121ad3dc81689b2fd7bc728175a329a6b55d64f4d6f66e",
+            "replaced_statements":4,
+            "detail":"Only the child_process import and the tail subprocess that re-imports the pinned router modules with WebAssembly deleted are removed, and the two reviewed Rust source reads take the audited fileURLToPath result instead of a URL object; every differential route, callback tape, Work, budget and raw-ABI assertion is unchanged, and the reviewed unavailable-engine fallback is the same complete JS route the oversized-input recovery already exercises through routeEdge"
+        })),
+        "spaces-rust-calc" if spaces_rust_calc(rig) => Some(serde_json::json!({
+            "kind":"reviewed-subprocess-zone-matrix-removed",
+            "original_sha256":"cc9a532765c5f57107f0c66a5677d57bb2e9da69b457594047b41c76d8db52cf",
+            "adapted_sha256":"e480c36efb0e481f2dcd5d6cf26f2113e761661a7c3c754f4a85312247c1fc52",
+            "replaced_statements":2,
+            "detail":"Only the child_process/url imports and the tail block that re-runs this same entry in five child processes with other TZ values are removed; every evaluation, unit, date, format, context, budget and history assertion is unchanged in the worker's ambient zone, which the printed report still names through process.env.TZ"
+        })),
+        "mail-rust-search" if mail_rust_search(rig) => Some(serde_json::json!({
+            "kind":"reviewed-unavailable-engine-subprobe-removed",
+            "original_sha256":"1c40599e6dc9fd4cf2e160b7f768a19deb33dae1e67e2b367b476d2e48554590",
+            "adapted_sha256":"e858850cf2391afa43799e09101c89e9354dc3f4ed01cb20ba5b328326daab31",
+            "replaced_statements":2,
+            "detail":"Only the child_process import and the tail subprocess that re-imports the pinned mail search modules with WebAssembly deleted are removed; every query, match, scope, callback tape, body, date, UTF16 and history assertion is unchanged, and the reviewed unavailable-engine fallback is the same complete JS path the oversized-query and large-body compatibility cases already exercise"
         })),
         "i18n-coverage" => Some(serde_json::json!({
             "kind":"reviewed-entry-static-imports",
@@ -1191,6 +1240,113 @@ pub(super) fn entry_adaptation<'a>(rig: &Rig, source: &'a str) -> std::borrow::C
             );
             std::borrow::Cow::Owned(adapted)
         }
+        // The reviewed draw-rust-routing entry keeps every comparison; only the reviewed
+        // subprocess statements (and, for the draw rig, the URL-object read
+        // path) named in `source_adjustment` are adapted in the copy.
+        "draw-rust-routing" if draw_rust_routing(rig) => {
+            use sha2::{Digest, Sha256};
+            let expected = "a65f98f0dec604d750f454c7d355065ac923447b14d3ccb5e1416dc119d7958f";
+            let adapted_sha = "8043436ba38bd0bb40121ad3dc81689b2fd7bc728175a329a6b55d64f4d6f66e";
+            let pairs: &[(&str, &str)] = &[
+                (
+                    "import { spawnSync } from 'node:child_process'\n",
+                    "",
+                ),
+                (
+                    "import { readFileSync } from 'node:fs'\n",
+                    "import { readFileSync } from 'node:fs'\nimport { fileURLToPath } from 'node:url'\n",
+                ),
+                (
+                    "readFileSync(new URL(`../runtime/apps/draw/src/${f}`, import.meta.url), 'utf8')",
+                    "readFileSync(fileURLToPath(new URL(`../runtime/apps/draw/src/${f}`, import.meta.url)), 'utf8')",
+                ),
+                (
+                    "// A host that cannot compile WASM must keep both entire algorithms usable.\nconst child = spawnSync(process.execPath, ['--input-type=module', '-e', `const a=await import('./draw/src/router.ts');const old=await import('./draw/src/router-compat.ts');globalThis.WebAssembly=undefined;const e=${JSON.stringify(edge)};const p=${JSON.stringify([a, b, obstacle])};const get=id=>p.find(s=>s.id===id);for(const n of [1,2])if(JSON.stringify(a.routeEdge(e,get,n,()=>p))!==JSON.stringify(old.routeEdge(e,get,n,()=>p)))process.exit(2);`], { cwd: new URL('..', import.meta.url), encoding: 'utf8' })\nequal(child.status, 0, `unavailable WASM preserves both complete compatibility engines: ${child.stderr}`)\n",
+                    "",
+                ),
+            ];
+            let normalized = source.replace("\r\n", "\n");
+            assert_eq!(
+                format!("{:x}", Sha256::digest(normalized.as_bytes())),
+                expected
+            );
+            let mut adapted = normalized;
+            for (from, to) in pairs {
+                assert_eq!(adapted.matches(from).count(), 1);
+                adapted = adapted.replace(from, to);
+            }
+            assert_eq!(
+                format!("{:x}", Sha256::digest(adapted.as_bytes())),
+                adapted_sha
+            );
+            std::borrow::Cow::Owned(adapted)
+        }
+        // The reviewed spaces-rust-calc entry keeps every comparison; only the reviewed
+        // subprocess statements (and, for the draw rig, the URL-object read
+        // path) named in `source_adjustment` are adapted in the copy.
+        "spaces-rust-calc" if spaces_rust_calc(rig) => {
+            use sha2::{Digest, Sha256};
+            let expected = "cc9a532765c5f57107f0c66a5677d57bb2e9da69b457594047b41c76d8db52cf";
+            let adapted_sha = "e480c36efb0e481f2dcd5d6cf26f2113e761661a7c3c754f4a85312247c1fc52";
+            let pairs: &[(&str, &str)] = &[
+                (
+                    "import { register } from 'node:module'\nimport { spawnSync } from 'node:child_process'\nimport { fileURLToPath } from 'node:url'\n",
+                    "import { register } from 'node:module'\n",
+                ),
+                (
+                    "if (!process.env.BENTOO_CALC_TZ_CHILD) for (const zone of ['UTC','America/Los_Angeles','Pacific/Apia','Europe/Berlin','Asia/Kathmandu']) {\n  const child=spawnSync(process.execPath,[fileURLToPath(import.meta.url)],{stdio:'inherit',env:{...process.env,TZ:zone,BENTOO_CALC_TZ_CHILD:'1'}})\n  assert.equal(child.status,0,`exact local-calendar calculator parity in ${zone}`)\n}\n",
+                    "",
+                ),
+            ];
+            let normalized = source.replace("\r\n", "\n");
+            assert_eq!(
+                format!("{:x}", Sha256::digest(normalized.as_bytes())),
+                expected
+            );
+            let mut adapted = normalized;
+            for (from, to) in pairs {
+                assert_eq!(adapted.matches(from).count(), 1);
+                adapted = adapted.replace(from, to);
+            }
+            assert_eq!(
+                format!("{:x}", Sha256::digest(adapted.as_bytes())),
+                adapted_sha
+            );
+            std::borrow::Cow::Owned(adapted)
+        }
+        // The reviewed mail-rust-search entry keeps every comparison; only the reviewed
+        // subprocess statements (and, for the draw rig, the URL-object read
+        // path) named in `source_adjustment` are adapted in the copy.
+        "mail-rust-search" if mail_rust_search(rig) => {
+            use sha2::{Digest, Sha256};
+            let expected = "1c40599e6dc9fd4cf2e160b7f768a19deb33dae1e67e2b367b476d2e48554590";
+            let adapted_sha = "e858850cf2391afa43799e09101c89e9354dc3f4ed01cb20ba5b328326daab31";
+            let pairs: &[(&str, &str)] = &[
+                (
+                    "import { spawnSync } from 'node:child_process';\n",
+                    "",
+                ),
+                (
+                    "const child=spawnSync(process.execPath,['--input-type=module','-e',`const s=await import('./mail/src/search.ts');const r=await import('./mail/src/search-reference.ts');globalThis.WebAssembly=undefined;for(const q of ['from:Ana','-in:trash \"ΣΟΣ\"','after:2026-2-31'])if(JSON.stringify(s.parseQuery(q))!==JSON.stringify(r.parseQuery(q)))process.exit(2);if(s.bodyText('','<script>x</script>A&nbsp;B')!==r.bodyText('','<script>x</script>A&nbsp;B'))process.exit(3);`],{cwd:new URL('..',import.meta.url),encoding:'utf8'});eq(child.status,0,'unavailable WASM '+child.stderr);\n",
+                    "",
+                ),
+            ];
+            let normalized = source.replace("\r\n", "\n");
+            assert_eq!(
+                format!("{:x}", Sha256::digest(normalized.as_bytes())),
+                expected
+            );
+            let mut adapted = normalized;
+            for (from, to) in pairs {
+                assert_eq!(adapted.matches(from).count(), 1);
+                adapted = adapted.replace(from, to);
+            }
+            assert_eq!(
+                format!("{:x}", Sha256::digest(adapted.as_bytes())),
+                adapted_sha
+            );
+            std::borrow::Cow::Owned(adapted)
+        }
         "slides-links" if slides_links_probe(rig) => {
             use sha2::{Digest, Sha256};
             let expected = "f105aa813b50552c11d7e40e1c8995049c5088661edca3e66c8877a560056751";
@@ -1375,7 +1531,11 @@ pub(super) fn binary_fs(rig: &Rig) -> bool {
 pub(super) fn combined_buffer_assert(rig: &Rig) -> bool {
     matches!(
         rig.name,
-        "dash-xlsx-package" | "dash-xlsx-metadata" | "dash-rust-formula" | "talk-rust-text"
+        "dash-xlsx-package"
+            | "dash-xlsx-metadata"
+            | "dash-rust-formula"
+            | "talk-rust-text"
+            | "draw-rust-routing"
     )
 }
 /// Reviewed Node-compatible comparison of enumerable own accessors in the
@@ -1400,6 +1560,7 @@ pub(super) fn byte_buffer(rig: &Rig) -> bool {
             | "dash-rust-formula"
             | "identityport"
             | "talk-rust-text"
+            | "draw-rust-routing"
     )
 }
 /// Reviewed default-import assertion bridge. These five complete original mail
@@ -1430,7 +1591,15 @@ pub(super) fn assert_module(rig: &Rig) -> bool {
             | "dash-rust-formula"
             | "spaces-rust-runtime"
             | "talk-rust-text"
+            | "draw-rust-routing"
+            | "spaces-rust-calc"
+            | "mail-rust-search"
     )
+}
+/// Exact-pin capability: `assert.throws` on the reviewed strict assertion
+/// shim, used only with a constructor, a validator function or a RegExp.
+pub(super) fn assert_throws(rig: &Rig) -> bool {
+    matches!(rig.name, "spaces-rust-calc" | "mail-rust-search")
 }
 /// Exact-pin closed Buffer capability for the `mail-grants` custody rig.
 pub(super) fn grants_buffer(rig: &Rig) -> bool {
@@ -1571,6 +1740,18 @@ pub(super) fn talk_rust_text(rig: &Rig) -> bool {
     rig.name == "talk-rust-text"
         && rig.pin == "d5356f9ae4470c74c800b3fb54b6cb027ba0298e16f03e13b4f72cdfad6d4a78"
 }
+/// Exact-pin predicate for the reviewed draw-rust-routing rig.
+pub(super) fn draw_rust_routing(rig: &Rig) -> bool {
+    rig.name == "draw-rust-routing" && rig.pin == "a65f98f0dec604d750f454c7d355065ac923447b14d3ccb5e1416dc119d7958f"
+}
+/// Exact-pin predicate for the reviewed spaces-rust-calc rig.
+pub(super) fn spaces_rust_calc(rig: &Rig) -> bool {
+    rig.name == "spaces-rust-calc" && rig.pin == "cc9a532765c5f57107f0c66a5677d57bb2e9da69b457594047b41c76d8db52cf"
+}
+/// Exact-pin predicate for the reviewed mail-rust-search rig.
+pub(super) fn mail_rust_search(rig: &Rig) -> bool {
+    rig.name == "mail-rust-search" && rig.pin == "1c40599e6dc9fd4cf2e160b7f768a19deb33dae1e67e2b367b476d2e48554590"
+}
 /// Exact-pin acknowledged dead `--browser` branch in `dash-rust-formula`.
 pub(super) fn guarded_browser_branch(rig: &Rig) -> bool {
     rig.name == "dash-rust-formula"
@@ -1608,7 +1789,8 @@ pub(super) fn audit_bytes_limit(rig: &Rig) -> usize {
         | "6ed6d540b3d5b55118d57bfc675138f593ef0708b90e40ced4c0e8bce72f18b7"
         | "dbbc8a7f078a5c4811f76547b800ccbce98146cb768e367b03e6ed23ddd043cb"
         | "17453f8ba3cb784bd500a07060e9ac65ce9bf6d5eb6fa6f1e9ab46ad5fcf8370"
-        | "d5356f9ae4470c74c800b3fb54b6cb027ba0298e16f03e13b4f72cdfad6d4a78" => 8 * 1024 * 1024,
+        | "d5356f9ae4470c74c800b3fb54b6cb027ba0298e16f03e13b4f72cdfad6d4a78"
+        | "a65f98f0dec604d750f454c7d355065ac923447b14d3ccb5e1416dc119d7958f" => 8 * 1024 * 1024,
         _ => 1024 * 1024,
     }
 }
@@ -1688,6 +1870,7 @@ pub(super) fn ts_hooks(rig: &Rig) -> bool {
             | "sync-snapshot-collab"
             | "sync-spaces-session"
             | "type-embed"
+            | "spaces-rust-calc"
             | "type-rust-math"
             | "type-rust-pagination"
             | "spaces-save-revisions"
@@ -1789,9 +1972,12 @@ pub(super) fn ambient_keys(rig: &Rig) -> &'static [&'static str] {
     match rig.name {
         "webauthn" => &["WEBAUTHN_FIXTURE"],
         "devices" => &["DEVICE_FIXTURE"],
-        "spaces-model" | "spaces-calc" | "spaces-gantt" | "spaces-journal" | "spaces-trail" => {
-            &["TZ"]
-        }
+        "spaces-model"
+        | "spaces-calc"
+        | "spaces-gantt"
+        | "spaces-journal"
+        | "spaces-trail"
+        | "spaces-rust-calc" => &["TZ"],
         "sync-spaces" | "sync-type" => &["SEEDS", "STEPS", "ACTORS", "STRICT"],
         "sync" => &["SEEDS", "SEED_ONLY", "DBG_EL", "STEPS", "ACTORS"],
         "dash-sync" => &[

@@ -6188,3 +6188,58 @@ oversized-text refusals already exercise. No Node host is loaded.
 rigs, zero unreviewed entry declarations and 21 declared-native entry
 declarations. `node-audit --strict` still exits 1; no release proof was
 issued. No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed draw-rust-routing, spaces-rust-calc and mail-rust-search rigs — 2027-01-01
+
+`bentoo test-source-files --test draw-rust-routing` runs the complete original
+`scripts/test-draw-rust-routing.ts` (pin
+`a65f98f0dec604d750f454c7d355065ac923447b14d3ccb5e1416dc119d7958f`) over 15
+pinned `draw/` and `kernel/` modules and the two reviewed Rust sources
+`runtime/apps/draw/src/routing.rs` and `routing_search.rs`: 55293/55293
+differential assertions pass — 4800 seeded routes of both complete connector
+rules against the frozen compatibility engines, exact `Near` callback tapes,
+`Work` exhaustion, rotated bounds and anchors, the scene path, projection and
+callback budgets, and the raw owned-buffer ABI probes. The single
+`Buffer.from(..., 'base64')` of the embedded WASM runs on the reviewed audited
+buffer bridge (8 MiB transport ceiling). In the execution copy only the
+`child_process` import and the tail subprocess that re-imports the router
+modules with `WebAssembly` deleted are removed, and the two Rust source reads
+take the audited `fileURLToPath` result instead of a URL object (adapted pin
+recorded as `source_adjustment`); the unavailable-engine fallback it proved is
+the same complete JS route the oversized-input recovery already exercises.
+
+`bentoo test-source-files --test spaces-rust-calc` runs the complete original
+`scripts/test-spaces-rust-calc.ts` (pin
+`cc9a532765c5f57107f0c66a5677d57bb2e9da69b457594047b41c76d8db52cf`) over 7
+pinned `spaces/` and `kernel/` modules: 6314/6314 differential assertions pass —
+every fixture, unit, date, format, lexical-boundary, incremental-context,
+budget and history comparison between the notes calculator WASM and the
+unmodified reference, in the worker's ambient zone. The TypeScript resolve-hook
+registration is acknowledged against the pinned hook, never executed. In the
+execution copy only the `child_process`/`url` imports and the tail block that
+re-runs this same entry in five child processes under other `TZ` values are
+removed; the worker runs one page whose zone cannot be switched mid-script, so
+that zone matrix stays covered only by the retained legacy rig.
+
+`bentoo test-source-files --test mail-rust-search` runs the complete original
+`scripts/test-mail-rust-search.ts` (pin
+`1c40599e6dc9fd4cf2e160b7f768a19deb33dae1e67e2b367b476d2e48554590`) over 7
+pinned `mail/` and `kernel/` modules: 17494/17494 differential assertions pass —
+3000 seeded queries and matches with lazy-body callback tapes proven to run the
+real WASM, zone day starts, 1200 body normalizations, UTF-16 caps, the batch
+reader, oversized recovery and live history. In the execution copy only the
+`child_process` import and the tail subprocess that re-imports the mail search
+modules with `WebAssembly` deleted are removed.
+
+The two `assert.throws` call sites (calculator `TypeError` refusals, search
+`RangeError` and sentinel-identity refusals) run on a new exact-pin capability
+of the reviewed assertion shim: a constructor is an `instanceof` check, any
+other function a validator that must return truthily, a RegExp a match against
+the thrown value's string; anything else is refused, and each call is counted.
+No Node host is loaded.
+
+`node-audit --json` lists 604 native equivalents with `complete: false`,
+831 legacy command lines, 107 JavaScript/unreviewed actions, 614 historical
+rigs, zero unreviewed entry declarations and 21 declared-native entry
+declarations. `node-audit --strict` still exits 1; no release proof was
+issued. No GitHub workflow, release, signing key or publication was touched.
