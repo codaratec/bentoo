@@ -164,6 +164,7 @@ fn operational_tools(mut report: Value) -> Value {
         json!("test-slides-figma-paint-browser"),
         json!("test-slides-paste-position-browser"),
         json!("test-slides-inspector-tabs-browser"),
+        json!("test-slides-disk-change-browser"),
         json!("test-slides-copy-slides-browser"),
         json!("test-slides-shift-select-browser"),
         json!("test-slides-minimal-doc-browser"),
@@ -600,6 +601,15 @@ fn operational_tools(mut report: Value) -> Value {
         "production_engine":"Rust CDP browser driver: blocked HTTP(S), clipboard writeText recorder, loadDoc setup, trusted mouse and Ctrl+C/D/Z keys, page-local ClipboardEvent delivery, DOM model reads and explicit exception audit",
         "source_pin":"66e1e027599d6e50e3afb1d041f8787b97eee1aacfc14f8c61c88b73da06ef02",
         "scope":"packaged slides clipboard paste position only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-disk-change-browser"] = json!({
+        "original":"scripts/test-slides-disk-change-browser.mjs",
+        "original_engine":"Playwright drives the packaged editor over OPFS file handles injected through launchQueue: auto-save, outside-edit banner, Ctrl+S refusal, Load/Keep mine, undo, and a password-protected version on disk",
+        "production_engine":"Rust CDP browser driver: intercepted test origin, OPFS maker page, launchQueue consumer init script, mutation-observer flash log, trusted Ctrl+S key, DOM banner/dialog reads, WebCrypto envelope fixture and explicit exception audit",
+        "source_pin":"5e0d50e494f97c0f8e31e641f2c0412516d5a3f7dd255782d115540e712924eb",
+        "scope":"packaged slides disk-change choices over real OPFS handles only; not a general Playwright runner",
         "execution_status":"not executed by the static inventory",
         "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
@@ -1895,6 +1905,7 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.push("scripts/test-slides-figma-paint-browser.mjs".into());
     native.push("scripts/test-slides-paste-position-browser.mjs".into());
     native.push("scripts/test-slides-inspector-tabs-browser.mjs".into());
+    native.push("scripts/test-slides-disk-change-browser.mjs".into());
     native.push("scripts/test-slides-copy-slides-browser.mjs".into());
     native.push("scripts/test-slides-shift-select-browser.mjs".into());
     native.push("scripts/test-slides-minimal-doc-browser.mjs".into());
@@ -2117,12 +2128,13 @@ mod tests {
         // typed-list, bullet-indent, paste-spaces, autolink, command-palette,
         // hints, stacks, drag-copy, scrub-coverage, press-handoff, segmented,
         // handles, help-sheet, copy, laser-release, select-tool, figma-paint,
-        // paste-position, inspector-tabs, type-boot and type-find wrappers are
+        // paste-position, inspector-tabs, disk-change, type-boot and type-find
+        // wrappers are
         // native equivalents; the shared save helper is source evidence only.
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 158;
+            + 159;
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(
             report["native_equivalents_available"]
@@ -2283,8 +2295,8 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 158;
-        assert_eq!(expected, 610);
+            + 159;
+        assert_eq!(expected, 611);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));

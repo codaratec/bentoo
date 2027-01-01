@@ -6382,9 +6382,37 @@ replaces the single `data:text/javascript;base64,...` dynamic import with a
 recorded). All 26 original assertions pass.
 
 `worker.js` and `script_tests.rs` are shared, so the release check reran 18
-representative source-file rigs: all 17 passed. `node-audit --json` now lists
+representative source-file rigs: all 18 passed. `node-audit --json` now lists
 610 native equivalents, 831 legacy command lines, 107 JavaScript/unreviewed
 actions, 614 historical rigs, zero unreviewed entry declarations and 21
 declared-native entry declarations. `node-audit --strict` still exits 1; no
 release proof was issued. No GitHub workflow, release, signing key or
 publication was touched.
+
+## Batch 80: native slides disk-change browser rig
+
+`bentoo test-slides-disk-change-browser [--json]` now drives the packaged
+slides editor through Rust/CDP. The complete original
+`scripts/test-slides-disk-change-browser.mjs` is unchanged and pinned at
+`5e0d50e494f97c0f8e31e641f2c0412516d5a3f7dd255782d115540e712924eb`; assertions
+were reproduced in real Chrome, without Node, Playwright or a JavaScript
+host process.
+
+The native driver serves the packaged shell and a serialised deck from an
+intercepted `https://disk-change.test` origin, hands the page a real OPFS
+file handle through the `launchQueue` consumer init script, records every
+flash beside the title with a page-side MutationObserver, and drives a
+trusted Ctrl+S key, the banner's Load and Keep-mine controls, Undo, and the
+password-protected disk version (including its wrong-password refusal and
+the encrypted save afterwards). All 38 original assertions pass: auto-save
+reaches the handle, an outside edit shows the banner and stops further
+writes, Ctrl+S says why it did not save, Load swaps the disk version in
+without rewriting the file and Undo resumes writing, Keep mine overwrites
+once and resumes tracking, and the encrypted disk version loads only with
+its password and saves encrypted, with no dialogs and no page errors.
+
+`node-audit --json` now lists 611 native equivalents, 831 legacy command
+lines, 107 JavaScript/unreviewed actions, 614 historical rigs, zero
+unreviewed entry declarations and 21 declared-native entry declarations.
+`node-audit --strict` still exits 1; no release proof was issued. No GitHub
+workflow, release, signing key or publication was touched.

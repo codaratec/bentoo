@@ -129,6 +129,7 @@ mod slides_command_palette;
 mod slides_connectors;
 mod slides_copy;
 mod slides_copy_slides;
+mod slides_disk_change_browser;
 mod slides_doc_layout;
 mod slides_drag_copy;
 mod slides_empty_fold;
@@ -560,6 +561,7 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-slides-figma-paint-browser [--json]\n",
             "bentoo test-slides-paste-position-browser [--json]\n",
             "bentoo test-slides-inspector-tabs-browser [--json]\n",
+            "bentoo test-slides-disk-change-browser [--json]\n",
             "bentoo test-slides-copy-slides-browser [--json]\n",
             "bentoo test-slides-shift-select-browser [--json]\n",
             "bentoo test-slides-minimal-doc-browser [--json]\n",
@@ -808,6 +810,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if slides_inspector_tabs::handles(&args[0]) {
         return slides_inspector_tabs::run(&args, &default_root()?);
+    }
+    if slides_disk_change_browser::handles(&args[0]) {
+        return slides_disk_change_browser::run(&args, &default_root()?);
     }
     if slides_copy_slides::handles(&args[0]) {
         return slides_copy_slides::run(&args, &default_root()?);
