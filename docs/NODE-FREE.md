@@ -6265,3 +6265,36 @@ source reads take the audited `fileURLToPath` result instead of URL objects
 rigs, zero unreviewed entry declarations and 21 declared-native entry
 declarations. `node-audit --strict` still exits 1; no release proof was
 issued. No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed blobcache rig — 2027-01-01
+
+`bentoo test-source-files --test blobcache` runs the complete original
+`scripts/test-blobcache.ts` (pin
+`73bbc2febe2dae32aadefb7ec9fbb9168751ab0f3621a7a284a618ecfb9af820`) over three
+pinned `kernel/` modules (`net.ts`, `storage.ts`, `sync/blobs.ts`): 27/27
+assertions pass — blob keys, encode/decode round trips, the fetch path caching
+ciphertext and healing a tampered entry by refetch, a hit touching no network,
+the PUT path and the plaintext never reaching the store. The rig reaches
+`fake-indexeddb` through the same finite reviewed `createRequire`/`pathToFileURL`
+bridge `sync-session` uses, without a TypeScript resolve hook: the bridge module
+is written on its own for this rig and aliased to `node:module`. Each reviewed
+`new IDBFactory()` fresh-profile call resets the worker's in-memory IndexedDB
+shape and hands back that shape; the bare `indexedDB` identifiers of the shipped
+blobs module and of the rig's own raw store helpers are bound to the shape at
+bundle time, so the module under test and the rig inspect one store.
+
+The rig reloads the blobs module through a runtime-built `?tab=${n}` import; in
+the execution copy that one statement becomes six literal `?tab=N` imports
+(adapted pin recorded as `source_adjustment`, together with the fresh-profile
+statement, the two raw-store openers and the failing exit). esbuild lists each
+query as its own bundle input of the same file, so for this exact pin the input
+audit resolves a `?tab=N` input name to the real file and still checks its
+bytes; any other query is refused. The in-memory shape does not model an upgrade
+blocked by an open connection, so the rig's blocked-upgrade assertions pass on
+the unblocked path only. No Node host is loaded.
+
+`node-audit --json` lists 606 native equivalents with `complete: false`,
+831 legacy command lines, 107 JavaScript/unreviewed actions, 614 historical
+rigs, zero unreviewed entry declarations and 21 declared-native entry
+declarations. `node-audit --strict` still exits 1; no release proof was
+issued. No GitHub workflow, release, signing key or publication was touched.

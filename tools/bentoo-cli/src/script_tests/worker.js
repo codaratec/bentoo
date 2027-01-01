@@ -454,7 +454,10 @@ globalThis.__bentooIndexedDBShim = (() => {
     };
     return tx;
   };
+    // Fresh-profile support for the reviewed blobcache rig: every database
+    // record is dropped, as a brand-new IDBFactory instance would see none.
   return {
+    __reset() { databases.clear(); },
     open(name, version) {
       const req = { result: null, error: null, transaction: null, onupgradeneeded: null, onsuccess: null, onerror: null, onblocked: null, readyState: 'pending' };
       Promise.resolve().then(() => {

@@ -372,6 +372,9 @@ fn bundle_configured(
             zlib_inert: false,
             temp_fs: false,
             jsdom_absent: false,
+            fake_idb_module: false,
+            tab_query_copies: false,
+            bound_idb_global: false,
             guarded_browser: false,
             log_level: "warning",
         },
@@ -393,6 +396,9 @@ struct BundleHooks<'a> {
     zlib_inert: bool,
     temp_fs: bool,
     jsdom_absent: bool,
+    fake_idb_module: bool,
+    tab_query_copies: bool,
+    bound_idb_global: bool,
     guarded_browser: bool,
     log_level: &'a str,
 }
@@ -418,6 +424,9 @@ fn bundle_with_hooks(
         zlib_inert,
         temp_fs,
         jsdom_absent,
+        fake_idb_module,
+        tab_query_copies,
+        bound_idb_global,
         guarded_browser,
         log_level,
     } = hooks;
@@ -488,7 +497,14 @@ fn bundle_with_hooks(
     if css.is_some() || empty_css {
         command.arg("--loader:.css=empty");
     }
-    if css.is_some() || ts.is_some() {
+    if bound_idb_global {
+        // The worker's real IndexedDB cannot be shadowed reliably for every
+        // reader, so the shipped blobs module's and the reviewed rig's bare
+        // `indexedDB` identifiers are bound to the in-memory shape at bundle
+        // time; the shape is exposed through the trusted bootstrap below.
+        command.arg("--define:indexedDB=__bentooFakeIndexedDB");
+    }
+    if css.is_some() || ts.is_some() || fake_idb_module {
         command.arg(format!(
             "--alias:node:module={}",
             stage.join("capabilities/module.mjs").display()
@@ -522,7 +538,7 @@ fn bundle_with_hooks(
         "native source-file rig bundle (unknown imports are blocked)",
     )?;
     let metadata: Value = serde_json::from_slice(&fs::read(meta)?).map_err(invalid)?;
-    validate_inputs(&metadata, stage, allowed)?;
+    validate_inputs(&metadata, stage, allowed, tab_query_copies)?;
     if let Some(css) = css {
         css.graph(&metadata, stage)?;
     }
@@ -532,6 +548,7 @@ fn validate_inputs(
     meta: &Value,
     stage: &Path,
     allowed: &BTreeMap<PathBuf, String>,
+    tab_query_copies: bool,
 ) -> io::Result<()> {
     let inputs = meta["inputs"]
         .as_object()
@@ -552,7 +569,20 @@ fn validate_inputs(
     }
     let canonical = stage.canonicalize()?;
     for name in inputs.keys() {
-        let path = stage.join(name).canonicalize()?;
+        // A reviewed `?tab=N` copy resolves to the real file it queries; any
+        // other input name is taken verbatim and must exist as written.
+        let path_name = match name.rsplit_once('?') {
+            Some((file, query))
+                if tab_query_copies
+                    && query
+                        .strip_prefix("tab=")
+                        .is_some_and(|digits| !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit())) =>
+            {
+                file
+            }
+            _ => name,
+        };
+        let path = stage.join(path_name).canonicalize()?;
         if !path.starts_with(&canonical)
             || allowed
                 .get(&path)
@@ -1208,6 +1238,14 @@ fn execute(
             "for (const key of ['WebSocket','document','addEventListener','localStorage']) { Object.defineProperty(globalThis, key, {value:globalThis[key], writable:true, configurable:true}); }\n",
         );
     }
+    if registry::fake_idb_factory(rig) {
+        // The worker's real IndexedDB cannot be shadowed; the reviewed rig's
+        // bare `indexedDB` reads (bundled to this binding) and its fresh
+        // profiles both resolve to the reviewed in-memory shape.
+        capability.bootstrap.push_str(
+            "Object.defineProperty(globalThis,'__bentooFakeIndexedDB',{value:globalThis.__bentooIndexedDBShim,writable:false,configurable:false});\n",
+        );
+    }
     if let Some(files) = css_balance_files {
         // The reviewed rig derives its root from its entry URL and its
         // stylesheet listing from `git ls-files`; the worker receives the
@@ -1407,6 +1445,17 @@ fn execute(
             "export { fileURLToPath } from './core.mjs';\nexport function pathToFileURL(value) {\n  if (arguments.length !== 1 || value !== '__bentoo_fake_indexeddb__') throw new Error('unapproved pathToFileURL');\n  return new URL(URL.createObjectURL(new Blob(['export const indexedDB=globalThis.__bentooIndexedDBShim;'], {type:'text/javascript'})));\n}\n",
             &mut allowed,
         )?;
+        if registry::fake_idb_factory(rig) {
+            // The reviewed blobcache rig builds a fresh profile with
+            // `new IDBFactory()`; each construction resets the same reviewed
+            // in-memory shape and hands back that shape itself.
+            write(
+                &stage.path,
+                "capabilities/url.mjs",
+                "export { fileURLToPath } from './core.mjs';\nexport function pathToFileURL(value) {\n  if (arguments.length !== 1 || value !== '__bentoo_fake_indexeddb__') throw new Error('unapproved pathToFileURL');\n  return new URL(URL.createObjectURL(new Blob(['export const indexedDB=globalThis.__bentooIndexedDBShim;export const IDBFactory=class{constructor(){globalThis.__bentooIndexedDBShim.__reset();return globalThis.__bentooIndexedDBShim}}'], {type:'text/javascript'})));\n}\n",
+                &mut allowed,
+            )?;
+        }
     }
     if registry::apphash_hash(rig) {
         // The payload module imports pathToFileURL for its reviewed pack()
@@ -1531,6 +1580,13 @@ fn execute(
             &stage.path,
             "capabilities/module.mjs",
             &ts.module(&capability.key, fake_idb)?,
+            &mut allowed,
+        )?;
+    } else if registry::fake_idb_factory(rig) {
+        write(
+            &stage.path,
+            "capabilities/module.mjs",
+            ts_hooks::fake_idb_module(),
             &mut allowed,
         )?;
     }
@@ -1705,6 +1761,9 @@ fn execute(
             zlib_inert: registry::apphash_hash(rig),
             temp_fs: registry::temp_fs(rig),
             jsdom_absent: registry::type_font_jsdom(rig),
+            fake_idb_module: registry::fake_idb_factory(rig),
+            tab_query_copies: registry::tab_query_copies(rig),
+            bound_idb_global: registry::fake_idb_factory(rig),
             guarded_browser,
             log_level: if benign_warning { "error" } else { "warning" },
         },

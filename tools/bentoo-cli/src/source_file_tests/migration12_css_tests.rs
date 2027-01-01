@@ -121,7 +121,7 @@ fn css_owned_graph_retains_original_bytes_and_rejects_missing_or_extra_inputs() 
     assert_eq!(allowed[&file], snapshot.files["dash/src/tabs.css"].sha256);
     let good = json!({"inputs":{"dash/src/tabs.css":{"bytes":0}},"outputs":{"bundle.js":{"imports":[],"exports":[]}}});
     css.graph(&good, &stage.path).unwrap();
-    validate_inputs(&good, &stage.path, &allowed).unwrap();
+    validate_inputs(&good, &stage.path, &allowed, false).unwrap();
     assert!(css.graph(&json!({"inputs":{}}), &stage.path).is_err());
     write(&stage.path, "extra.css", "must not disappear", &mut allowed).unwrap();
     assert!(css
@@ -131,7 +131,7 @@ fn css_owned_graph_retains_original_bytes_and_rejects_missing_or_extra_inputs() 
         )
         .is_err());
     fs::write(file, "changed CSS").unwrap();
-    assert!(validate_inputs(&good, &stage.path, &allowed).is_err());
+    assert!(validate_inputs(&good, &stage.path, &allowed, false).is_err());
 }
 fn control_bundle(
     esbuild: &Path,

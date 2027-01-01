@@ -81,6 +81,12 @@ export function register(specifier,parentURL){
 /// `createRequire`/`pathToFileURL` pair; the returned URL is a blob module
 /// exporting the worker's in-memory IndexedDB shape. No arbitrary path or
 /// package name can be resolved, and no audit event is emitted.
+/// The `createRequire`/`pathToFileURL` bridge alone, for a reviewed rig that
+/// reaches `fake-indexeddb` without registering a TypeScript resolve hook.
+pub(super) fn fake_idb_module() -> &'static str {
+    FAKE_IDB_MODULE
+}
+
 const FAKE_IDB_MODULE: &str = r#"
 const __bentooFakeIdbMarker='__bentoo_fake_indexeddb__';
 export function createRequire(parent) {

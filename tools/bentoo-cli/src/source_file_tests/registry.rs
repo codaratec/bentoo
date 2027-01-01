@@ -345,6 +345,11 @@ mod migration84;
 #[cfg(test)]
 #[path = "migration84_tests.rs"]
 mod migration84_tests;
+#[path = "migration85.rs"]
+mod migration85;
+#[cfg(test)]
+#[path = "migration85_tests.rs"]
+mod migration85_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -422,6 +427,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration82::MIGRATION82.iter())
         .chain(migration83::MIGRATION83.iter())
         .chain(migration84::MIGRATION84.iter())
+        .chain(migration85::MIGRATION85.iter())
 }
 /// Exact-pin acknowledgement of reviewed early `process.exit(0)` branches that
 /// are guarded by CLI flags the reviewed run never supplies. The final exit
@@ -775,6 +781,13 @@ pub(super) fn source_adjustment(rig: &Rig) -> Option<serde_json::Value> {
             "adapted_sha256":"e1d80c179c3944ea24a30c16c0f81f7860eb3cd36693a4d9d397554fc4df1b11",
             "replaced_statements":4,
             "detail":"Only the page-cycle termination probe and two source reads are adapted: the four reviewed agent calls that ran in a child process with an 8 s timeout run in this worker with the same fixtures, and the main.ts/editor.ts reads take the audited fileURLToPath result instead of URL objects; every plan, tracker, field, read-only and wiring assertion is unchanged"
+        })),
+        "blobcache" if blobcache(rig) => Some(serde_json::json!({
+            "kind":"reviewed-fake-indexeddb-bridge-and-tab-copies",
+            "original_sha256":"73bbc2febe2dae32aadefb7ec9fbb9168751ab0f3621a7a284a618ecfb9af820",
+            "adapted_sha256":"8b5e5cc627f059d4fc80a19d5318d2988504c95672c34b8551d2c665960e0e17",
+            "replaced_statements":5,
+            "detail":"Only the final exit, the `?tab=` dynamic module copies, the fresh-profile call and the two raw helper opens are adapted: six literal query imports give the same six fresh copies of the pinned blobs module, `new IDBFactory()` and the bare `indexedDB` identifier resolve to the reviewed in-memory IndexedDB shape instead of a shadowed worker global, and the reviewed exit keeps its failure code; every ciphertext, hit, tamper, upgrade, version and hang assertion is unchanged"
         })),
         "i18n-coverage" => Some(serde_json::json!({
             "kind":"reviewed-entry-static-imports",
@@ -1401,6 +1414,50 @@ pub(super) fn entry_adaptation<'a>(rig: &Rig, source: &'a str) -> std::borrow::C
             );
             std::borrow::Cow::Owned(adapted)
         }
+        // The reviewed blobcache entry keeps every comparison; only the
+        // statements named in `source_adjustment` are adapted in the copy.
+        "blobcache" if blobcache(rig) => {
+            use sha2::{Digest, Sha256};
+            let expected = "73bbc2febe2dae32aadefb7ec9fbb9168751ab0f3621a7a284a618ecfb9af820";
+            let adapted_sha = "8b5e5cc627f059d4fc80a19d5318d2988504c95672c34b8551d2c665960e0e17";
+            let pairs: &[(&str, &str)] = &[
+                (
+                    "process.exit(failures ? 1 : 0)",
+                    "if (failures) process.exit(1)",
+                ),
+                (
+                    "const loadBlobs = async () =>\n  await import(`../kernel/src/sync/blobs.ts?tab=${++gen}`) as typeof import('../kernel/src/sync/blobs.ts')\n",
+                    "const __tabs = [\n  () => import('../kernel/src/sync/blobs.ts?tab=1'),\n  () => import('../kernel/src/sync/blobs.ts?tab=2'),\n  () => import('../kernel/src/sync/blobs.ts?tab=3'),\n  () => import('../kernel/src/sync/blobs.ts?tab=4'),\n  () => import('../kernel/src/sync/blobs.ts?tab=5'),\n  () => import('../kernel/src/sync/blobs.ts?tab=6'),\n]\nconst loadBlobs = async () =>\n  await __tabs[gen++]!() as typeof import('../kernel/src/sync/blobs.ts')\n",
+                ),
+                (
+                    "const freshProfile = () => { G.indexedDB = new fake!.IDBFactory() }",
+                    "const freshProfile = () => { void new fake!.IDBFactory() }",
+                ),
+                (
+                    "G.indexedDB.open(DB)",
+                    "__bentooFakeIndexedDB.open(DB)",
+                ),
+                (
+                    "G.indexedDB.open(DB)",
+                    "__bentooFakeIndexedDB.open(DB)",
+                ),
+            ];
+            let normalized = source.replace("\r\n", "\n");
+            assert_eq!(
+                format!("{:x}", Sha256::digest(normalized.as_bytes())),
+                expected
+            );
+            let mut adapted = normalized;
+            for (from, to) in pairs {
+                assert!(adapted.contains(from), "reviewed blobcache statement missing");
+                adapted = adapted.replacen(from, to, 1);
+            }
+            assert_eq!(
+                format!("{:x}", Sha256::digest(adapted.as_bytes())),
+                adapted_sha
+            );
+            std::borrow::Cow::Owned(adapted)
+        }
         "slides-links" if slides_links_probe(rig) => {
             use sha2::{Digest, Sha256};
             let expected = "f105aa813b50552c11d7e40e1c8995049c5088661edca3e66c8877a560056751";
@@ -1533,7 +1590,22 @@ pub(super) fn ts_css_loader(rig: &Rig) -> bool {
 /// Reviewed finite `createRequire`/`pathToFileURL` bridge to the in-memory
 /// fake-indexeddb shape needed by sync-session's blob-cache assertions.
 pub(super) fn fake_idb_helper(rig: &Rig) -> bool {
-    rig.name == "sync-session"
+    matches!(rig.name, "sync-session" | "blobcache")
+}
+/// Exact-pin capability for the blobcache rig: its reviewed adaptation imports
+/// the shipped blobs module through the literal `?tab=N` queries the original
+/// builds at runtime, so esbuild lists each query as its own bundle input of
+/// the same file. The input audit resolves such a name to the real file and
+/// still checks its bytes; no other query is admitted.
+pub(super) fn tab_query_copies(rig: &Rig) -> bool {
+    blobcache(rig)
+}
+/// Exact-pin companion for the blobcache rig: its reviewed `new IDBFactory()`
+/// fresh-profile calls become a reset of the same in-memory shape, and the
+/// bare `indexedDB` identifier the shipped version-1 opener reads is bound to
+/// that shape as well.
+pub(super) fn fake_idb_factory(rig: &Rig) -> bool {
+    blobcache(rig)
 }
 /// Reviewed global IndexedDB bridge: these two complete original entries import
 /// `fake-indexeddb/auto` as their first statement; the reviewed adaptation swaps
@@ -1649,6 +1721,10 @@ pub(super) fn assert_module(rig: &Rig) -> bool {
             | "spaces-rust-calc"
             | "mail-rust-search"
     )
+}
+/// Exact-pin predicate for the reviewed blobcache rig.
+pub(super) fn blobcache(rig: &Rig) -> bool {
+    rig.name == "blobcache" && rig.pin == "73bbc2febe2dae32aadefb7ec9fbb9168751ab0f3621a7a284a618ecfb9af820"
 }
 /// Exact-pin predicate for the reviewed spaces-agent rig.
 pub(super) fn spaces_agent(rig: &Rig) -> bool {
@@ -1901,6 +1977,7 @@ pub(super) fn event_loop(rig: &Rig) -> Option<u64> {
         | "identityport"
         | "type-docx-import-fixtures" => Some(15_000),
         "sync-keyproof" | "sync-session" => Some(60_000),
+        "blobcache" => Some(60_000),
         _ => None,
     }
 }

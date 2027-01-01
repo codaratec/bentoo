@@ -78,6 +78,7 @@ fn finite_cli_registry_never_admits_unknown_variants() {
             + 1
             + 1
             + 1
+            + 1
     );
     assert!(native_invocation(&["--all"]));
     for rig in registry::all() {
