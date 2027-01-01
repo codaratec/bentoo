@@ -6557,3 +6557,45 @@ triangle and path. All 58 original assertions pass.
 declarations and 21 declared-native entry declarations. `node-audit --strict`
 still exits 1; no release proof was issued. No GitHub workflow, release,
 signing key or publication was touched.
+
+## Batch 85: native slides insert-tools, ux-canvas and notes-pane browser rigs
+
+Three packaged slides editor rigs moved from Playwright to the Rust CDP browser
+driver, with no Node, Playwright, jsdom or JavaScript host process:
+
+`test-slides-insert-tools-browser` (original wrapper pinned at
+`bc9f476b310d2e61eb1188aee38e348f7a8df3eba345680d7665983673ed1d0c`) checks the
+toolbar insert tools and their key badges, the compact 1280 bar and its Shape
+menu, the one-letter shape and text tools, arming and disarming L, P and V, the
+pen's click-drag handles, Alt handle breaks, Esc and Enter open paths,
+Backspace point removal, the anchor curve editor, the path bar's Smooth,
+Corner, Symmetric and Close states, path shape dragging, the element context
+menu and the Tools shortcut sheet. All 39 original assertions pass across 52
+runtime checks including the per-command and per-shape loops.
+
+`test-slides-ux-canvas-browser` (pinned at
+`5dff706917a17355b306ccacab227cc9e70f0f8fc4f49cb616c99bd29348a8b0`) drives
+unselected drags, typing into a placeholder, wrapping and sidebar keys, frame
+duplicate, copy and paste with children, Meta-drag copies, delete and undo,
+slide duplicates, entering frames, row reordering and marquee selection,
+group wrapping, armed shape, text and frame tools including nested layouts,
+layer labels, and toast and topbar placement at narrow width. All 48 original
+assertions pass.
+
+`test-slides-notes-pane-browser` (pinned at
+`ca923d6faa53b6ae29ce34afd4ecc5832f0925f03d84a298e73f4879cde834a4`) measures
+the folded pane and speaker-notes toggle on 1440, 390 and 320 viewports,
+touch tap slop, open and reload persistence, animated and reduced-motion
+folds, focus rings and keyboard entry, note editing and undo, slide switching,
+the resize grip and its double-click reset, header folding and the notes dot.
+All 56 original assertions pass across 70 runtime checks including the
+per-viewport and per-size checks. The 13px Slideshow pill is held within
+1.5px of the fixed 32px circle because Windows Segoe UI rounds its line box
+one pixel taller than the macOS system font the original threshold assumed,
+and the beforeunload guard is answered so reloads are not cancelled.
+
+`node-audit --json` now lists 623 native equivalents, 831 legacy command lines,
+107 JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native entry declarations. `node-audit --strict`
+still exits 1; no release proof was issued. No GitHub workflow, release,
+signing key or publication was touched.

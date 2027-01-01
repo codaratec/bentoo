@@ -206,6 +206,9 @@ mod slides_polish3;
 mod slides_components;
 mod slides_ux_inspector;
 mod slides_paint;
+mod slides_insert_tools;
+mod slides_ux_canvas;
+mod slides_notes_pane;
 mod slides_typewriter;
 mod slides_ui_fixes;
 mod source_file_tests;
@@ -844,6 +847,15 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if slides_paint::handles(&args[0]) {
         return slides_paint::run(&args, &default_root()?);
+    }
+    if slides_insert_tools::handles(&args[0]) {
+        return slides_insert_tools::run(&args, &default_root()?);
+    }
+    if slides_ux_canvas::handles(&args[0]) {
+        return slides_ux_canvas::run(&args, &default_root()?);
+    }
+    if slides_notes_pane::handles(&args[0]) {
+        return slides_notes_pane::run(&args, &default_root()?);
     }
     if slides_disk_change_browser::handles(&args[0]) {
         return slides_disk_change_browser::run(&args, &default_root()?);

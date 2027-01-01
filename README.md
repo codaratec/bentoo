@@ -192,7 +192,10 @@ control fit by `bentoo test-slides-ux-craft-browser`, polish pass three by
 `bentoo test-slides-ux-brand-browser`, component and token flows by
 `bentoo test-slides-components-browser`, inspector behaviour by
 `bentoo test-slides-ux-inspector-browser`, paint end to end by
-`bentoo test-slides-paint-browser`, outside-edit disk-change
+`bentoo test-slides-paint-browser`, one-letter tools and the path bar by
+`bentoo test-slides-insert-tools-browser`, canvas interaction by
+`bentoo test-slides-ux-canvas-browser`, speaker notes pane by
+`bentoo test-slides-notes-pane-browser`, outside-edit disk-change
 choices by `bentoo test-slides-disk-change-browser`, multi-thumbnail slide
 copy by
 `bentoo test-slides-copy-slides-browser`, Shift-selection and touch tap by

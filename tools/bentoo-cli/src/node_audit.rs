@@ -172,6 +172,9 @@ fn operational_tools(mut report: Value) -> Value {
         json!("test-slides-components-browser"),
         json!("test-slides-ux-inspector-browser"),
         json!("test-slides-paint-browser"),
+        json!("test-slides-insert-tools-browser"),
+        json!("test-slides-ux-canvas-browser"),
+        json!("test-slides-notes-pane-browser"),
         json!("test-slides-disk-change-browser"),
         json!("test-slides-copy-slides-browser"),
         json!("test-slides-shift-select-browser"),
@@ -682,6 +685,33 @@ fn operational_tools(mut report: Value) -> Value {
         "production_engine":"Rust CDP browser driver: blocked HTTP(S), loadDoc fixtures, trusted clicks, drags and keys, SVG rasterisation on a page canvas for pixel reads, and explicit exception audit",
         "source_pin":"ae59a77797395d05cc5a061e741560dd3d5065ee75ad043402cec5424a367488",
         "scope":"packaged slides paint end-to-end regressions only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-insert-tools-browser"] = json!({
+        "original":"scripts/test-slides-insert-tools-browser.mjs",
+        "original_engine":"Playwright checks the toolbar insert tools and compact overflow, arms the one-letter tools, draws and closes a pen path, breaks a handle with Alt, edits anchors from the path bar, drags path shapes and sweeps the context menu and shortcut sheet",
+        "production_engine":"Rust CDP browser driver: blocked HTTP(S), loadDoc fixtures, trusted pointer, keyboard and modifier flows, SVG path geometry reads and explicit exception audit",
+        "source_pin":"bc9f476b310d2e61eb1188aee38e348f7a8df3eba345680d7665983673ed1d0c",
+        "scope":"packaged slides one-letter tools and path bar regressions only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-ux-canvas-browser"] = json!({
+        "original":"scripts/test-slides-ux-canvas-browser.mjs",
+        "original_engine":"Playwright drives dragging, text entry, duplicate/copy/paste with children, grouping and layout wrapping, contextual creation tools inside frames, layer labels, and toast/notes placement on narrow viewports",
+        "production_engine":"Rust CDP browser driver: blocked HTTP(S), seeded preferences and clipboard stub, loadDoc fixtures, trusted clicks, drags and modifier-key flows, geometry and selection reads, and explicit exception audit",
+        "source_pin":"5dff706917a17355b306ccacab227cc9e70f0f8fc4f49cb616c99bd29348a8b0",
+        "scope":"packaged slides canvas interaction and tool drawing regressions only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-notes-pane-browser"] = json!({
+        "original":"scripts/test-slides-notes-pane-browser.mjs",
+        "original_engine":"Playwright measures the speaker notes pane geometry on desktop and narrow touch viewports, verifies focus and reduced-motion behaviour, edits notes across slides and checks persistence and the notes dot",
+        "production_engine":"Rust CDP browser driver: blocked HTTP(S), fresh per-viewport browser profiles with touch and reduced-motion emulation, loadDoc fixtures, trusted clicks, keys and drags, geometry reads and explicit exception audit",
+        "source_pin":"ca923d6faa53b6ae29ce34afd4ecc5832f0925f03d84a298e73f4879cde834a4",
+        "scope":"packaged slides speaker notes pane regressions only; not a general Playwright runner",
         "execution_status":"not executed by the static inventory",
         "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
@@ -2003,6 +2033,9 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.push("scripts/test-slides-components-browser.mjs".into());
     native.push("scripts/test-slides-ux-inspector-browser.mjs".into());
     native.push("scripts/test-slides-paint-browser.mjs".into());
+    native.push("scripts/test-slides-insert-tools-browser.mjs".into());
+    native.push("scripts/test-slides-ux-canvas-browser.mjs".into());
+    native.push("scripts/test-slides-notes-pane-browser.mjs".into());
     native.push("scripts/test-slides-disk-change-browser.mjs".into());
     native.push("scripts/test-slides-copy-slides-browser.mjs".into());
     native.push("scripts/test-slides-shift-select-browser.mjs".into());
@@ -2228,13 +2261,14 @@ mod tests {
         // hints, stacks, drag-copy, scrub-coverage, press-handoff, segmented,
         // handles, help-sheet, copy, laser-release, select-tool, figma-paint,
         // paste-position, inspector-tabs, inspector-look, ux-craft, polish3,
-        // ux-morph, ux-brand, components, ux-inspector, paint, disk-change,
+        // ux-morph, ux-brand, components, ux-inspector, paint, insert-tools,
+        // ux-canvas, notes-pane, disk-change,
         // draw-boot, type-boot and type-find wrappers are native equivalents;
         // the shared save helper is source evidence only.
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 168;
+            + 171;
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(
             report["native_equivalents_available"]
@@ -2395,8 +2429,8 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 168;
-        assert_eq!(expected, 620);
+            + 171;
+        assert_eq!(expected, 623);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));
