@@ -360,6 +360,11 @@ mod migration87;
 #[cfg(test)]
 #[path = "migration87_tests.rs"]
 mod migration87_tests;
+#[path = "migration88.rs"]
+mod migration88;
+#[cfg(test)]
+#[path = "migration88_tests.rs"]
+mod migration88_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -440,6 +445,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration85::MIGRATION85.iter())
         .chain(migration86::MIGRATION86.iter())
         .chain(migration87::MIGRATION87.iter())
+        .chain(migration88::MIGRATION88.iter())
 }
 /// Exact-pin acknowledgement of reviewed early `process.exit(0)` branches that
 /// are guarded by CLI flags the reviewed run never supplies. The final exit
@@ -818,6 +824,13 @@ pub(super) fn source_adjustment(rig: &Rig) -> Option<serde_json::Value> {
             "replaced_statements":3,
             "static_imports":23,
             "detail":"Only the dynamic pathToFileURL imports of packed.ts and each listed language pack become static imports of the same pinned modules, and the readdir-driven pack import reads the identical map entry; the coverage checks and the printed report are unchanged"
+        })),
+        "webext-i18n-runtime" if fetch_replaceable(rig) => Some(serde_json::json!({
+            "kind":"reviewed-blob-module-import",
+            "original_sha256":"a5444ec07f793e2e60980e65f5e046d720e75587cf9b675a0a5188d5b6d60024",
+            "adapted_sha256":"ce6562ebd0e85e3e8d817f13f752918c0a0d9b29234cba0243c4f0aa6cd3a6eb",
+            "replaced_statements":1,
+            "detail":"The CSP forbids data: module imports; the one data:text/javascript;base64 dynamic import of the storage-replaced extension runtime becomes a blob: module import of the identical script text"
         })),
         _ => None,
     }
@@ -1600,6 +1613,23 @@ pub(super) fn entry_adaptation<'a>(rig: &Rig, source: &'a str) -> std::borrow::C
             );
             std::borrow::Cow::Owned(adapted)
         }
+        "webext-i18n-runtime" if fetch_replaceable(rig) => {
+            use sha2::{Digest, Sha256};
+            let from = "  const api = await import(`data:text/javascript;base64,${Buffer.from(testable + `\\n// instance ${serial++}`).toString('base64')}`)\n";
+            let to = "  const api = await import(URL.createObjectURL(new Blob([testable + `\\n// instance ${serial++}`], { type: 'text/javascript' })))\n";
+            let normalized = source.replace("\r\n", "\n");
+            assert_eq!(
+                format!("{:x}", Sha256::digest(normalized.as_bytes())),
+                "a5444ec07f793e2e60980e65f5e046d720e75587cf9b675a0a5188d5b6d60024"
+            );
+            assert_eq!(normalized.matches(from).count(), 1);
+            let adapted = normalized.replace(from, to);
+            assert_eq!(
+                format!("{:x}", Sha256::digest(adapted.as_bytes())),
+                "ce6562ebd0e85e3e8d817f13f752918c0a0d9b29234cba0243c4f0aa6cd3a6eb"
+            );
+            std::borrow::Cow::Owned(adapted)
+        }
         _ => std::borrow::Cow::Borrowed(source),
     }
 }
@@ -1662,6 +1692,17 @@ pub(super) fn mutable_timezone(rig: &Rig) -> bool {
 pub(super) fn strict_assert_counter(rig: &Rig) -> bool {
     rig.name == "spaces-rust-query"
         && rig.pin == "42848560dbdb6c6ec95d56b620171474d6b6021966d4e3f7eec99b651489fb1d"
+}
+/// Exact-pin capability for the reviewed extension i18n rig: its own catalog
+/// loader replaces `fetch` in-process, while networking itself stays forbidden.
+pub(super) fn fetch_replaceable(rig: &Rig) -> bool {
+    rig.name == "webext-i18n-runtime"
+        && rig.pin == "a5444ec07f793e2e60980e65f5e046d720e75587cf9b675a0a5188d5b6d60024"
+}
+/// Exact-pin assertion-only completion: the rig has no lexical counters, only
+/// throwing `node:assert/strict` calls counted by the worker bridge.
+pub(super) fn assert_only_completion(rig: &Rig) -> bool {
+    fetch_replaceable(rig)
 }
 /// Exact-pin capability for the blobcache rig: its reviewed adaptation imports
 /// the shipped blobs module through the literal `?tab=N` queries the original
@@ -1788,6 +1829,7 @@ pub(super) fn assert_module(rig: &Rig) -> bool {
             | "dash-rust-formula"
             | "spaces-rust-runtime"
             | "spaces-rust-query"
+            | "webext-i18n-runtime"
             | "talk-rust-text"
             | "draw-rust-routing"
             | "spaces-rust-calc"

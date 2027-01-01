@@ -261,7 +261,7 @@ for (const name of ['fetch', 'WebSocket', 'XMLHttpRequest', 'EventSource', 'WebT
   // The original Node network globals are ordinary writable bindings that a
   // rig replaces with its own in-process fake. An event-loop rig may do the
   // same; the refused network itself is unchanged and CSP still blocks it.
-  const replaceable = __bentooEventLoopEnabled && (name === 'fetch' || name === 'WebSocket');
+  const replaceable = (__bentooEventLoopEnabled || __bentooFetchReplaceable) && (name === 'fetch' || name === 'WebSocket');
   Object.defineProperty(self, name, replaceable
     ? { value: forbidden, writable: true, configurable: true }
     : { value: forbidden });

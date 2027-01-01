@@ -311,6 +311,7 @@ fn control(
             audit_bytes_limit: DEFAULT_AUDIT_BYTES_LIMIT,
             versions_unicode: None,
             mutable_timezone: false,
+            fetch_replaceable: false,
         },
     )
     .unwrap();

@@ -1731,6 +1731,8 @@ fn execute(
         observed.source
     } else if registry::strict_assert_counter(rig) {
         script_tests::source_entry_with_assert_counter(source)?
+    } else if registry::assert_only_completion(rig) {
+        script_tests::source_entry_with_assert_only(source)?
     } else if let Some(profile) = registry::named_counter_profile(rig) {
         script_tests::source_entry_with_named_counters(source, profile, token.as_deref())?
     } else if let Some((checks, bad)) = registry::counter_names(rig) {
@@ -1797,8 +1799,13 @@ fn execute(
                 registry::audit_bytes_limit(rig),
                 capability.versions_unicode,
             );
-            if registry::mutable_timezone(rig) {
+            let execution = if registry::mutable_timezone(rig) {
                 execution.with_mutable_timezone()
+            } else {
+                execution
+            };
+            if registry::fetch_replaceable(rig) {
+                execution.with_fetch_replaceable()
             } else {
                 execution
             }

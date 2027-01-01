@@ -6320,10 +6320,8 @@ event-loop profile; its own `pass`/`fail` counters are the terminal counters
 and the final `process.exit(fail ? 1 : 0)` is the approved exit. No Node host
 is loaded.
 
-One neighbouring rig was reviewed and left unported: `webext-i18n-runtime` is
-assertion-only while replacing `fetch`, a combination the pure and event-loop
-profiles do not both admit. `dash-dates` and `spaces-rust-query` were ported in
-the next batch with an exact-pin in-process TZ bridge.
+`webext-i18n-runtime`, `dash-dates` and `spaces-rust-query` were ported in
+the next batch with exact-pin profiles.
 
 `node-audit --json` lists 609 native equivalents with `complete: false`,
 831 legacy command lines, 107 JavaScript/unreviewed actions, 614 historical
@@ -6358,8 +6356,35 @@ five timezones and 1739 actual WASM starts.
 `worker.js` is shared by every source-file rig, so the release check reran 17
 representative rigs (including all recent batches and the previous event-loop,
 fake-IDB, WASM and strict-assertion profiles): all 17 passed. `node-audit --json`
-now lists 609 native equivalents, 831 legacy command lines, 107
+now lists 610 native equivalents, 831 legacy command lines, 107
 JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
 declarations and 21 declared-native entry declarations. `node-audit --strict`
 still exits 1; no release proof was issued. No GitHub workflow, release, signing
 key or publication was touched.
+
+## Batch 79: assertion-only replaceable-fetch profile, webext-i18n-runtime
+
+`webext-i18n-runtime` is assertion-only (no lexical counters) and installs its
+own in-process `fetch` catalog loader, a combination the pure and event-loop
+profiles previously rejected. For this exact-pin original only,
+`WorkerExecution::with_fetch_replaceable` makes the worker's forbidden `fetch`
+binding writable while networking itself remains forbidden, and
+`source_entry_with_assert_only` completes with the worker's own assertion count
+and zero failures (any failed assertion throws before completion). The strict
+assertion shim, snapshot-backed `fs` reads for the four exact source files
+(`home/webext/src/i18n.js` and the `en`/`de`/`ja` catalogues) and the audited
+`path`/`url` capabilities are reused unchanged.
+
+The worker CSP forbids `data:` module imports, so the reviewed execution copy
+replaces the single `data:text/javascript;base64,...` dynamic import with a
+`blob:` module import of the identical storage-replaced script text
+(`source_adjustment`, one replaced statement; original and adapted pins
+recorded). All 26 original assertions pass.
+
+`worker.js` and `script_tests.rs` are shared, so the release check reran 18
+representative source-file rigs: all 17 passed. `node-audit --json` now lists
+610 native equivalents, 831 legacy command lines, 107 JavaScript/unreviewed
+actions, 614 historical rigs, zero unreviewed entry declarations and 21
+declared-native entry declarations. `node-audit --strict` still exits 1; no
+release proof was issued. No GitHub workflow, release, signing key or
+publication was touched.
