@@ -6120,3 +6120,37 @@ the policy regex is narrowed to direct `globalThis`/`window`/`self` fetch calls
 rigs, zero unreviewed entry declarations and 21 declared-native entry
 declarations. `node-audit --strict` still exits 1; no release proof was
 issued. No GitHub workflow, release, signing key or publication was touched.
+## Reviewed slides-links and css-balance rigs — 2027-01-01
+
+`bentoo test-source-files --test slides-links` runs the complete original
+`scripts/test-slides-links.ts` (pin
+`f105aa813b50552c11d7e40e1c8995049c5088661edca3e66c8877a560056751`) over 14
+pinned `kernel/` and `slides/` modules with the standard `checks`/`failures`
+counter profile: 33/33 original assertions pass. `isWebUrl` and the markdown
+converter run behaviourally; render.ts, present.ts, canvas.ts and
+markdown.ts are read through audited authenticated reads for the reviewed
+surface regexes. The behavioural gate probe — a temp-dir write, an esbuild
+bundle and a Node execution of it — is replaced by calling the same pinned
+`slides/src/untrusted.ts` `sanitizeElement` directly with the identical
+element table (adapted pin recorded as `source_adjustment`), and the
+unconditional success exit becomes the reviewed conditional failure exit;
+the three probe assertions and every other check are unchanged.
+
+`bentoo test-source-files --test css-balance` runs the complete original
+`scripts/test-css-balance.ts` (pin
+`740b322ab74a1530c86b1be64cf26adb6166603c00c2af321b170af4054bf1da`): 52/52
+original assertions pass — the three checker negative controls, the listing
+size bound and every tracked stylesheet's brace balance. The driver derives
+the rig's canonical root and its `git ls-files *.css` stylesheet listing
+itself (the same reviewed segment filter), injects them as `__bentooRoot` and
+`__bentooCssList` from the trusted bootstrap, and admits exactly that listing
+as the audited read contract: every stylesheet read is authenticated against
+the snapshot, and the listing itself must be fully exercised. The entry's two
+exports are inlined and the unconditional success exit becomes the reviewed
+conditional failure exit (adapted pin `ffd9e366...`). No Node host is loaded.
+
+`node-audit --json` lists 599 native equivalents with `complete: false`,
+831 legacy command lines, 107 JavaScript/unreviewed actions, 614 historical
+rigs, zero unreviewed entry declarations and 21 declared-native entry
+declarations. `node-audit --strict` still exits 1; no release proof was
+issued. No GitHub workflow, release, signing key or publication was touched.

@@ -305,6 +305,16 @@ mod migration76;
 #[cfg(test)]
 #[path = "migration76_tests.rs"]
 mod migration76_tests;
+#[path = "migration77.rs"]
+mod migration77;
+#[cfg(test)]
+#[path = "migration77_tests.rs"]
+mod migration77_tests;
+#[path = "migration78.rs"]
+mod migration78;
+#[cfg(test)]
+#[path = "migration78_tests.rs"]
+mod migration78_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -374,6 +384,8 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration74::MIGRATION74.iter())
         .chain(migration75::MIGRATION75.iter())
         .chain(migration76::MIGRATION76.iter())
+        .chain(migration77::MIGRATION77.iter())
+        .chain(migration78::MIGRATION78.iter())
 }
 /// Exact-pin acknowledgement of reviewed early `process.exit(0)` branches that
 /// are guarded by CLI flags the reviewed run never supplies. The final exit
@@ -655,6 +667,22 @@ pub(super) fn source_adjustment(rig: &Rig) -> Option<serde_json::Value> {
             "removed_checks":0,
             "retained_checks":39,
             "detail":"Only the optional jsdom DOM round-trip block is removed from the reviewed execution copy; in Node without jsdom the original prints a skipped line and runs 39/39 checks. The browser DOM round-trip is covered by test-type-boot-browser; every other assertion is unchanged"
+        })),
+        "slides-links" if slides_links_probe(rig) => Some(serde_json::json!({
+            "kind":"reviewed-node-probe-replaced-by-direct-module-call",
+            "original_sha256":"f105aa813b50552c11d7e40e1c8995049c5088661edca3e66c8877a560056751",
+            "adapted_sha256":"cb6fe4069bae1fab1692d5a9f1788cf806c4798998643f6e6208e33273ac87a8",
+            "replaced_statements":2,
+            "retained_checks":33,
+            "detail":"Only the behavioural gate probe's temp-dir write, esbuild bundle and Node execution are replaced by calling the same pinned slides/src/untrusted.ts sanitizeElement directly with the identical element table; the three probe assertions and every other check are unchanged"
+        })),
+        "css-balance" if css_balance(rig) => Some(serde_json::json!({
+            "kind":"reviewed-git-listing-and-root-injection",
+            "original_sha256":"740b322ab74a1530c86b1be64cf26adb6166603c00c2af321b170af4054bf1da",
+            "adapted_sha256":"ffd9e366fad811c74678d3978b659fb79e5031936659ca22a8ce3453c680658f",
+            "replaced_statements":6,
+            "retained_checks":52,
+            "detail":"Only the child_process import, the entry-URL root derivation and the `git ls-files *.css` spawn are replaced by the reviewed __bentooRoot and __bentooCssList injections, which the Rust driver derives with the same git listing and verifies against the audited snapshot reads; the entry's two exports are inlined and the unconditional success exit becomes the reviewed conditional failure exit. The balance checker and every assertion are unchanged"
         })),
         "i18n-coverage" => Some(serde_json::json!({
             "kind":"reviewed-entry-static-imports",
@@ -1073,6 +1101,107 @@ pub(super) fn entry_adaptation<'a>(rig: &Rig, source: &'a str) -> std::borrow::C
             );
             std::borrow::Cow::Owned(adapted)
         }
+        "slides-links" if slides_links_probe(rig) => {
+            use sha2::{Digest, Sha256};
+            let expected = "f105aa813b50552c11d7e40e1c8995049c5088661edca3e66c8877a560056751";
+            let adapted_sha = "cb6fe4069bae1fab1692d5a9f1788cf806c4798998643f6e6208e33273ac87a8";
+            let old = r#"  const { execFileSync } = await import('node:child_process')
+  const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  const dir = mkdtempSync(join(tmpdir(), 'links-gate-'))
+  const entry = join(dir, 'probe.ts')
+  writeFileSync(entry, `
+    import { sanitizeElement } from '${join(root, 'slides/src/untrusted.ts').replace(/\\/g, '/')}'
+    const el = (link: string) => ({ id: 'e', type: 'text', x: 0, y: 0, w: 10, h: 10, rotation: 0, opacity: 1, html: 'x', fontSize: 20, link })
+    const out = ['https://example.org/a', 's2', 'javascript:alert(1)', 'data:text/html,x'].map((l) => (sanitizeElement(el(l)) as { link?: string } | null)?.link ?? null)
+    console.log(JSON.stringify(out))
+  `)
+  const bundle = join(dir, 'probe.mjs')
+  execFileSync(join(root, 'slides/node_modules/.bin/esbuild'), [entry, '--bundle', '--platform=node', '--format=esm', '--log-level=error', `--outfile=${bundle}`])
+  const got = JSON.parse(execFileSync(process.execPath, [bundle], { encoding: 'utf8' }).trim()) as (string | null)[]
+  rmSync(dir, { recursive: true, force: true })
+  ok(got[0] === 'https://example.org/a', 'the gate keeps a web link')
+  ok(got[1] === 's2', 'the gate keeps a slide-id link')
+  // A non-web link is a slide id: the gate keeps the string, and present.ts
+  // only ever looks it up as a slide — javascript:/data: are never opened
+  // (asserted on the present side below). What matters here is that the gate
+  // does not turn them into web links.
+  ok(got[2] !== null && !isWebUrl(got[2]) && got[3] !== null && !isWebUrl(got[3]), 'the gate keeps javascript:/data: only as slide-id text, never as a web link')
+}"#;
+            let new = r#"  const { sanitizeElement } = await import('../slides/src/untrusted.ts')
+  const el = (link: string) => ({ id: 'e', type: 'text', x: 0, y: 0, w: 10, h: 10, rotation: 0, opacity: 1, html: 'x', fontSize: 20, link })
+  const got = ['https://example.org/a', 's2', 'javascript:alert(1)', 'data:text/html,x'].map((l) => (sanitizeElement(el(l)) as { link?: string } | null)?.link ?? null)
+  ok(got[0] === 'https://example.org/a', 'the gate keeps a web link')
+  ok(got[1] === 's2', 'the gate keeps a slide-id link')
+  // A non-web link is a slide id: the gate keeps the string, and present.ts
+  // only ever looks it up as a slide — javascript:/data: are never opened
+  // (asserted on the present side below). What matters here is that the gate
+  // does not turn them into web links.
+  ok(got[2] !== null && !isWebUrl(got[2]) && got[3] !== null && !isWebUrl(got[3]), 'the gate keeps javascript:/data: only as slide-id text, never as a web link')
+}"#;
+            let normalized = source.replace("\r\n", "\n");
+            assert_eq!(
+                format!("{:x}", Sha256::digest(normalized.as_bytes())),
+                expected
+            );
+            let mut adapted = normalized;
+            assert_eq!(adapted.matches(old).count(), 1);
+            adapted = adapted.replace(old, new);
+            const EXIT: &str = "process.exit(failures ? 1 : 0)";
+            assert_eq!(adapted.matches(EXIT).count(), 1);
+            adapted = adapted.replace(EXIT, "if (failures) process.exit(1)");
+            assert_eq!(
+                format!("{:x}", Sha256::digest(adapted.as_bytes())),
+                adapted_sha
+            );
+            std::borrow::Cow::Owned(adapted)
+        }
+        "css-balance" if css_balance(rig) => {
+            use sha2::{Digest, Sha256};
+            let expected = "740b322ab74a1530c86b1be64cf26adb6166603c00c2af321b170af4054bf1da";
+            let adapted_sha = "ffd9e366fad811c74678d3978b659fb79e5031936659ca22a8ce3453c680658f";
+            let pairs: &[(&str, &str)] = &[
+                (
+                    "import { execFileSync } from 'node:child_process'\nimport { readFileSync } from 'node:fs'",
+                    "import { readFileSync } from 'node:fs'",
+                ),
+                (
+                    "const root = join(dirname(fileURLToPath(import.meta.url)), '..')",
+                    "const root = (globalThis as any).__bentooRoot",
+                ),
+                (
+                    "const files = execFileSync('git', ['ls-files', '*.css'], { cwd: root, encoding: 'utf8' })",
+                    "const files = (globalThis as any).__bentooCssList",
+                ),
+                (
+                    "export interface Balance { ok: boolean; problem?: string }",
+                    "interface Balance { ok: boolean; problem?: string }",
+                ),
+                (
+                    "export function balance(css: string): Balance {",
+                    "function balance(css: string): Balance {",
+                ),
+                (
+                    "process.exit(failures ? 1 : 0)",
+                    "if (failures) process.exit(1)",
+                ),
+            ];
+            let normalized = source.replace("\r\n", "\n");
+            assert_eq!(
+                format!("{:x}", Sha256::digest(normalized.as_bytes())),
+                expected
+            );
+            let mut adapted = normalized;
+            for (from, to) in pairs {
+                assert_eq!(adapted.matches(from).count(), 1);
+                adapted = adapted.replace(from, to);
+            }
+            assert_eq!(
+                format!("{:x}", Sha256::digest(adapted.as_bytes())),
+                adapted_sha
+            );
+            std::borrow::Cow::Owned(adapted)
+        }
         _ => std::borrow::Cow::Borrowed(source),
     }
 }
@@ -1320,6 +1449,20 @@ pub(super) fn spaces_css_loader(rig: &Rig) -> bool {
 pub(super) fn type_font_jsdom(rig: &Rig) -> bool {
     rig.name == "type-font"
         && rig.pin == "62bb9c5c16aed49cdcb143ffa92742e6a0553b872955526d4c6145106b497302"
+}
+/// Exact-pin capability: the slides-links rig's reviewed gate probe runs the
+/// same pinned `sanitizeElement` directly instead of bundling it with esbuild
+/// and executing the bundle under Node.
+pub(super) fn slides_links_probe(rig: &Rig) -> bool {
+    rig.name == "slides-links"
+        && rig.pin == "f105aa813b50552c11d7e40e1c8995049c5088661edca3e66c8877a560056751"
+}
+/// Exact-pin capability: the css-balance rig reads its reviewed tracked-
+/// stylesheet listing and canonical repo root from the reviewed injection
+/// instead of spawning `git ls-files` and deriving the root from its entry URL.
+pub(super) fn css_balance(rig: &Rig) -> bool {
+    rig.name == "css-balance"
+        && rig.pin == "740b322ab74a1530c86b1be64cf26adb6166603c00c2af321b170af4054bf1da"
 }
 /// Exact-pin acknowledged dead `--browser` branch in `dash-rust-formula`.
 pub(super) fn guarded_browser_branch(rig: &Rig) -> bool {

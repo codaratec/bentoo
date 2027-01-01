@@ -98,6 +98,33 @@ fn manifest(rig: &Rig) -> Vec<String> {
         .chain((registry::ts_hooks(rig)).then(|| ts_hooks::HOOK.to_string()))
         .collect()
 }
+/// The exact tracked stylesheet listing the css-balance rig would obtain from
+/// `git ls-files *.css` at the canonical root, with the same reviewed segment
+/// filter the original rig applies to its result.
+fn tracked_css(root: &Path) -> io::Result<Vec<String>> {
+    let program = std::env::var_os("BENTOO_GIT").unwrap_or_else(|| "git".into());
+    let output = Command::new(program)
+        .arg("-C")
+        .arg(host_path(root))
+        .args(["ls-files", "--", "*.css"])
+        .stdin(std::process::Stdio::null())
+        .output()?;
+    if !output.status.success() {
+        return Err(invalid(
+            "css-balance rig cannot list its reviewed tracked stylesheets",
+        ));
+    }
+    let text = std::str::from_utf8(&output.stdout).map_err(invalid)?;
+    Ok(text
+        .split('\n')
+        .filter(|f| {
+            !f.is_empty() && !f.split('/').any(|seg| {
+                matches!(seg, "node_modules" | "dist" | "dist-single" | "vendor")
+            })
+        })
+        .map(String::from)
+        .collect())
+}
 struct Capability {
     key: String,
     bootstrap: String,
@@ -1025,7 +1052,13 @@ fn validate_audits_all(
     }
     Ok(())
 }
-fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) -> io::Result<Value> {
+fn execute(
+    browser: &Browser,
+    esbuild: &Path,
+    snapshot: &Snapshot,
+    rig: &Rig,
+    css_balance_files: Option<&[String]>,
+) -> io::Result<Value> {
     let stage = frontend::Stage::new()?;
     let source_name = entry_path(rig);
     let source = snapshot.text(&source_name)?;
@@ -1060,6 +1093,9 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
     }
     let missing = registry::declared_missing(rig);
     let rules = registry::directory_rules(rig);
+    let css_allowed: Vec<&str> = css_balance_files
+        .map(|files| files.iter().map(String::as_str).collect())
+        .unwrap_or_default();
     let allowed_reads = snapshot
         .files
         .keys()
@@ -1067,6 +1103,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             rig.reads.contains(&path.as_str())
                 || registry::optional_reads(rig).contains(&path.as_str())
                 || directories::allows(rules, path)
+                || css_allowed.contains(&path.as_str())
         })
         .map(String::as_str)
         .collect::<Vec<_>>();
@@ -1170,6 +1207,19 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         capability.bootstrap.push_str(
             "for (const key of ['WebSocket','document','addEventListener','localStorage']) { Object.defineProperty(globalThis, key, {value:globalThis[key], writable:true, configurable:true}); }\n",
         );
+    }
+    if let Some(files) = css_balance_files {
+        // The reviewed rig derives its root from its entry URL and its
+        // stylesheet listing from `git ls-files`; the worker receives the
+        // canonical root and the exact reviewed listing from the driver,
+        // whose snapshot reads are audited against the same paths.
+        let root_text = host_path(&snapshot.root).to_string_lossy().into_owned();
+        let listing = format!("{}\n", files.join("\n"));
+        capability.bootstrap.push_str(&format!(
+            "Object.defineProperty(globalThis,'__bentooRoot',{{value:{root},writable:false,configurable:false}});\nObject.defineProperty(globalThis,'__bentooCssList',{{value:{listing},writable:false,configurable:false}});\n",
+            root = serde_json::to_string(&root_text).map_err(invalid)?,
+            listing = serde_json::to_string(&listing).map_err(invalid)?,
+        ));
     }
     let assertions = migration16_assertions::Contract::capture(rig, source, &capability.key)?;
     let signature_bytes = migration17_bytes::Contract::capture(rig, snapshot, &capability.key)?;
@@ -1712,7 +1762,11 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
                 audit_result,
                 snapshot,
                 &ReadContract {
-                    required: rig.reads,
+                    required: if registry::css_balance(rig) {
+                        css_allowed.as_slice()
+                    } else {
+                        rig.reads
+                    },
                     allowed: &allowed_reads,
                     missing,
                     missing_directories,
@@ -1801,9 +1855,17 @@ pub fn run(args: &[String], default_root: &Path) -> io::Result<()> {
         .iter()
         .flat_map(|rig| registry::directory_rules(rig).iter().copied())
         .collect::<Vec<_>>();
+    let css_balance_files = if selected.iter().any(|rig| registry::css_balance(rig)) {
+        tracked_css(&root)?
+    } else {
+        vec![]
+    };
     let snapshot = Snapshot::capture_with_rules(
         &root,
-        selected.iter().flat_map(|rig| manifest(rig)),
+        selected
+            .iter()
+            .flat_map(|rig| manifest(rig))
+            .chain(css_balance_files.iter().cloned()),
         selected.iter().flat_map(|rig| {
             registry::declared_missing(rig)
                 .iter()
@@ -1825,7 +1887,17 @@ pub fn run(args: &[String], default_root: &Path) -> io::Result<()> {
     let mut results = vec![];
     let mut errors = vec![];
     for rig in selected {
-        match execute(&browser, &tools.esbuild, &snapshot, rig) {
+        match execute(
+            &browser,
+            &tools.esbuild,
+            &snapshot,
+            rig,
+            if registry::css_balance(rig) {
+                Some(&css_balance_files)
+            } else {
+                None
+            },
+        ) {
             Ok(report) => {
                 if let Some(error) = report["error"].as_str() {
                     eprintln!(
