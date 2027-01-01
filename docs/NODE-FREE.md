@@ -6481,3 +6481,45 @@ resolver's English fallback. All 34 original assertions pass.
 declarations and 21 declared-native entry declarations. `node-audit --strict`
 still exits 1; no release proof was issued. No GitHub workflow, release,
 signing key or publication was touched.
+
+
+## Batch 83: native slides polish3, ux-morph and ux-brand browser rigs
+
+`bentoo test-slides-polish3-browser [--json]`,
+`bentoo test-slides-ux-morph-browser [--json]` and
+`bentoo test-slides-ux-brand-browser [--json]` now drive the packaged slides
+editor through Rust/CDP. The complete original wrappers are unchanged and
+pinned at
+`6b1a3f1b45143f32f2a2f6c127557f241472e89d48a382ba4d4953fcc6629998`,
+`d2e1d45595eb44cd3ee9033e24977f7d95aa4035ed8cff9984a74e130a7ebd6e` and
+`a1cf293e093a4104c7142a447ccd89715c0e8b921589b6660c6d5eb9596b548c`;
+assertions were reproduced in real Chrome, without Node, Playwright, jsdom or a
+JavaScript host process.
+
+The polish3 driver opens a fresh browser per locale with blocked HTTP(S), the
+slideshow and panel-tab storage seeds, drags a frame child to the insertion bar
+and outside the frame, checks the Shift+A gap, the frame-placed note, toast
+docking and morph-offer cleanup, Control+A/Control+K/Enter focus return, the
+Morph chip, frame and component names, and segmented/caption fit in en-US,
+de-DE and pt-BR at 1280px. All 29 original assertions pass.
+
+The ux-morph driver boots the packaged editor with the three-slide morph
+fixture, drives the Fade-to-Morph offer and undo, rename propagation and clash
+clamping, the filterable pairing picker with keyboard selection and focus
+return, the whole-slide preview scrub and Tab restoration, duplicate/move/offer
+with the rAF present-transition draw probe, and the bottom New-slide button.
+All 37 original assertions pass.
+
+The ux-brand driver seeds the Tokens view and checks token row widths,
+validation reasons, the app colour popover, palette and help discovery, bind
+dot focus, uses walk, mode-switch toast, built-in theme tokens and palette
+writes, colour adoption and undo, Select all with this colour, component make,
+insert/copy selection, Go to main, Reset overrides, Remove from component and
+the accepted-confirm dialog on deleting a main. All 36 original assertions
+pass.
+
+`node-audit --json` now lists 617 native equivalents, 831 legacy command lines,
+107 JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native entry declarations. `node-audit --strict`
+still exits 1; no release proof was issued. No GitHub workflow, release,
+signing key or publication was touched.

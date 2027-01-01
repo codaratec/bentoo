@@ -166,6 +166,9 @@ fn operational_tools(mut report: Value) -> Value {
         json!("test-slides-inspector-tabs-browser"),
         json!("test-slides-inspector-look-browser"),
         json!("test-slides-ux-craft-browser"),
+        json!("test-slides-polish3-browser"),
+        json!("test-slides-ux-morph-browser"),
+        json!("test-slides-ux-brand-browser"),
         json!("test-slides-disk-change-browser"),
         json!("test-slides-copy-slides-browser"),
         json!("test-slides-shift-select-browser"),
@@ -622,6 +625,33 @@ fn operational_tools(mut report: Value) -> Value {
         "production_engine":"Rust CDP browser driver: fresh browser per boot with blocked HTTP(S), loadDoc fixture, trusted pointer clicks and keys, DOM/geometry reads and explicit exception audit",
         "source_pin":"8a1a175a6673446474dedb43bf09d79caeaf8e200c7be8d382cb40a578c1519f",
         "scope":"packaged slides inspector craft and control fit only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-polish3-browser"] = json!({
+        "original":"scripts/test-slides-polish3-browser.mjs",
+        "original_engine":"Playwright re-measures the audit polish pass 3: frame child reorder drag, Shift+A gap, frame-placed note, toast docking and morph offer, select all / command palette / Enter focus return, segmented and caption fit in en/de/pt, morph chip, frame names and component rename",
+        "production_engine":"Rust CDP browser driver: fresh browser per locale with blocked HTTP(S), trusted mouse drags and keyboard chords, loadDoc fixtures, per-section throw capture and explicit exception audit",
+        "source_pin":"6b1a3f1b45143f32f2a2f6c127557f241472e89d48a382ba4d4953fcc6629998",
+        "scope":"packaged slides polish pass 3 regressions only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-ux-morph-browser"] = json!({
+        "original":"scripts/test-slides-ux-morph-browser.mjs",
+        "original_engine":"Playwright builds a morph deck and checks one truth for will-this-morph, rename propagation, the pairing picker, the whole-slide preview, present transition drawing order and the new-slide button",
+        "production_engine":"Rust CDP browser driver: blocked HTTP(S), loadDoc fixture, trusted clicks and keys, DOM reads, rAF draw probe and explicit exception audit",
+        "source_pin":"d2e1d45595eb44cd3ee9033e24977f7d95aa4035ed8cff9984a74e130a7ebd6e",
+        "scope":"packaged slides morph UX regressions only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-ux-brand-browser"] = json!({
+        "original":"scripts/test-slides-ux-brand-browser.mjs",
+        "original_engine":"Playwright keeps a deck on brand: token row readability and validation, token discovery via the palette and help, uses walk and mode switch toasts, built-in theme tokens, adoption of literal colours, and component insert/go to main/reset/delete flows",
+        "production_engine":"Rust CDP browser driver: blocked HTTP(S), trusted clicks and keys, loadDoc fixtures, accepted-dialog counting, console/exception telemetry and explicit exception audit",
+        "source_pin":"a1cf293e093a4104c7142a447ccd89715c0e8b921589b6660c6d5eb9596b548c",
+        "scope":"packaged slides tokens and components brand regressions only; not a general Playwright runner",
         "execution_status":"not executed by the static inventory",
         "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
@@ -1937,6 +1967,9 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.push("scripts/test-slides-inspector-tabs-browser.mjs".into());
     native.push("scripts/test-slides-inspector-look-browser.mjs".into());
     native.push("scripts/test-slides-ux-craft-browser.mjs".into());
+    native.push("scripts/test-slides-polish3-browser.mjs".into());
+    native.push("scripts/test-slides-ux-morph-browser.mjs".into());
+    native.push("scripts/test-slides-ux-brand-browser.mjs".into());
     native.push("scripts/test-slides-disk-change-browser.mjs".into());
     native.push("scripts/test-slides-copy-slides-browser.mjs".into());
     native.push("scripts/test-slides-shift-select-browser.mjs".into());
@@ -2161,13 +2194,13 @@ mod tests {
         // typed-list, bullet-indent, paste-spaces, autolink, command-palette,
         // hints, stacks, drag-copy, scrub-coverage, press-handoff, segmented,
         // handles, help-sheet, copy, laser-release, select-tool, figma-paint,
-        // paste-position, inspector-tabs, inspector-look, ux-craft, disk-change,
-        // draw-boot, type-boot and type-find wrappers are
+        // paste-position, inspector-tabs, inspector-look, ux-craft, polish3,
+        // ux-morph, ux-brand, disk-change, draw-boot, type-boot and type-find wrappers are
         // native equivalents; the shared save helper is source evidence only.
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 162;
+            + 165;
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(
             report["native_equivalents_available"]
@@ -2328,8 +2361,8 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 162;
-        assert_eq!(expected, 614);
+            + 165;
+        assert_eq!(expected, 617);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));

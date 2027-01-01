@@ -200,6 +200,9 @@ mod slides_topbar;
 mod slides_topbar_stable;
 mod slides_typed_list;
 mod slides_ux_craft;
+mod slides_ux_morph;
+mod slides_ux_brand;
+mod slides_polish3;
 mod slides_typewriter;
 mod slides_ui_fixes;
 mod source_file_tests;
@@ -820,6 +823,15 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if slides_ux_craft::handles(&args[0]) {
         return slides_ux_craft::run(&args, &default_root()?);
+    }
+    if slides_polish3::handles(&args[0]) {
+        return slides_polish3::run(&args, &default_root()?);
+    }
+    if slides_ux_morph::handles(&args[0]) {
+        return slides_ux_morph::run(&args, &default_root()?);
+    }
+    if slides_ux_brand::handles(&args[0]) {
+        return slides_ux_brand::run(&args, &default_root()?);
     }
     if slides_disk_change_browser::handles(&args[0]) {
         return slides_disk_change_browser::run(&args, &default_root()?);
