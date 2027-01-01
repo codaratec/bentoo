@@ -6416,3 +6416,29 @@ lines, 107 JavaScript/unreviewed actions, 614 historical rigs, zero
 unreviewed entry declarations and 21 declared-native entry declarations.
 `node-audit --strict` still exits 1; no release proof was issued. No GitHub
 workflow, release, signing key or publication was touched.
+## Batch 81: native slides inspector-look browser rig
+
+`bentoo test-slides-inspector-look-browser [--json]` now drives the packaged
+slides editor through Rust/CDP. The complete original
+`scripts/test-slides-inspector-look-browser.mjs` is unchanged and pinned at
+`24615e2e34e66ebcdf7b0409622d016f646d1bc46c10a777b05ffc5da62b5cac`; assertions
+were reproduced in real Chrome, without Node, Playwright or a JavaScript host
+process.
+
+The native driver launches a fresh browser per locale (`en-US`, `pt-BR`,
+`de-DE`) with the pointer-lock refusal init script, the `bento-lang` seed and
+blocked HTTP(S), measures the inspector column and every control of every
+showcase slide/element on all three tabs, then checks the Arrange toolbar,
+numeric-label fields, hex/stroke/theme-colour controls, page-size tiles and the
+Custom width floor in English, and the Custom caption in all 30 catalog
+languages in German. Headless Chrome drops CDP mouse moves left of the
+viewport, so the 2000px width drag finishes its out-of-viewport moves through
+the same window `pointermove` listener with the interpolated client
+coordinates and releases on the last in-viewport point; the pointer-lock
+refusal is preserved throughout. All 41 original assertions pass.
+
+`node-audit --json` now lists 612 native equivalents, 831 legacy command lines,
+107 JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native entry declarations. `node-audit --strict`
+still exits 1; no release proof was issued. No GitHub workflow, release,
+signing key or publication was touched.

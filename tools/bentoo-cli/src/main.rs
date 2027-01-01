@@ -156,6 +156,7 @@ mod slides_import_link;
 mod slides_inspector_fixes;
 mod slides_inspector_scrub;
 mod slides_inspector_tabs;
+mod slides_inspector_look;
 mod slides_laser_release;
 mod slides_layer_groups;
 mod slides_live_edit_styles;
@@ -561,6 +562,7 @@ fn run(args: Vec<String>) -> io::Result<()> {
             "bentoo test-slides-figma-paint-browser [--json]\n",
             "bentoo test-slides-paste-position-browser [--json]\n",
             "bentoo test-slides-inspector-tabs-browser [--json]\n",
+            "bentoo test-slides-inspector-look-browser [--json]\n",
             "bentoo test-slides-disk-change-browser [--json]\n",
             "bentoo test-slides-copy-slides-browser [--json]\n",
             "bentoo test-slides-shift-select-browser [--json]\n",
@@ -810,6 +812,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if slides_inspector_tabs::handles(&args[0]) {
         return slides_inspector_tabs::run(&args, &default_root()?);
+    }
+    if slides_inspector_look::handles(&args[0]) {
+        return slides_inspector_look::run(&args, &default_root()?);
     }
     if slides_disk_change_browser::handles(&args[0]) {
         return slides_disk_change_browser::run(&args, &default_root()?);
