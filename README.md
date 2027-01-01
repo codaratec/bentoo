@@ -189,7 +189,10 @@ language by `bentoo test-slides-inspector-look-browser`, inspector craft and
 control fit by `bentoo test-slides-ux-craft-browser`, polish pass three by
 `bentoo test-slides-polish3-browser`, morph construction by
 `bentoo test-slides-ux-morph-browser`, brand tokens and components by
-`bentoo test-slides-ux-brand-browser`, outside-edit disk-change
+`bentoo test-slides-ux-brand-browser`, component and token flows by
+`bentoo test-slides-components-browser`, inspector behaviour by
+`bentoo test-slides-ux-inspector-browser`, paint end to end by
+`bentoo test-slides-paint-browser`, outside-edit disk-change
 choices by `bentoo test-slides-disk-change-browser`, multi-thumbnail slide
 copy by
 `bentoo test-slides-copy-slides-browser`, Shift-selection and touch tap by

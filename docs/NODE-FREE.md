@@ -6523,3 +6523,37 @@ pass.
 declarations and 21 declared-native entry declarations. `node-audit --strict`
 still exits 1; no release proof was issued. No GitHub workflow, release,
 signing key or publication was touched.
+
+## Batch 84: native slides components, inspector and paint browser rigs
+
+Three packaged slides editor rigs moved from Playwright to the Rust CDP browser
+driver, with no Node, Playwright, jsdom or JavaScript host process:
+
+`test-slides-components-browser` (original wrapper pinned at
+`344d94ac6f3341427227e0a3e71b0ddbb40adeed568a0208876f5b2e4e3c67c2`) drives
+component make, insert, override, detach and nudge, token binding, token
+values, modes and creation, component rename, offset persistence across reload
+and paste, replaced-deck override retention and the card-frame double-click
+descent. All 45 original assertions pass.
+
+`test-slides-ux-inspector-browser` (pinned at
+`9dfcb1318343730382053e5e81d06415532eb4b1cad90e716af02c61e46b0600`) checks the
+arrange toolbars across en-US, de-DE and pt-BR at 1280 and 1440, alignment and
+distribute keys, rotated alignment, multi-selection Fill, Stroke and Shadow,
+frame-child sizing rows and Auto layout width, numeric validation and undo,
+the colour popover and paint layer rows, keyboard focus, the Stroke line and
+the gradient chip. All 59 original assertions pass.
+
+`test-slides-paint-browser` (pinned at
+`ae59a77797395d05cc5a061e741560dd3d5065ee75ad043402cec5424a367488`) covers the
+renderer's radial gradient, per-corner arcs, masked outside strokes and flips,
+gradient kind and stop bar, popover previews, canvas gradient handle drags,
+stroke position and dashes, per-corner radii, multi-element flip, hover
+previews and pixel sampling of stroke placement across rect, ellipse,
+triangle and path. All 58 original assertions pass.
+
+`node-audit --json` now lists 620 native equivalents, 831 legacy command lines,
+107 JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native entry declarations. `node-audit --strict`
+still exits 1; no release proof was issued. No GitHub workflow, release,
+signing key or publication was touched.

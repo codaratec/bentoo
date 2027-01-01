@@ -203,6 +203,9 @@ mod slides_ux_craft;
 mod slides_ux_morph;
 mod slides_ux_brand;
 mod slides_polish3;
+mod slides_components;
+mod slides_ux_inspector;
+mod slides_paint;
 mod slides_typewriter;
 mod slides_ui_fixes;
 mod source_file_tests;
@@ -832,6 +835,15 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if slides_ux_brand::handles(&args[0]) {
         return slides_ux_brand::run(&args, &default_root()?);
+    }
+    if slides_components::handles(&args[0]) {
+        return slides_components::run(&args, &default_root()?);
+    }
+    if slides_ux_inspector::handles(&args[0]) {
+        return slides_ux_inspector::run(&args, &default_root()?);
+    }
+    if slides_paint::handles(&args[0]) {
+        return slides_paint::run(&args, &default_root()?);
     }
     if slides_disk_change_browser::handles(&args[0]) {
         return slides_disk_change_browser::run(&args, &default_root()?);
