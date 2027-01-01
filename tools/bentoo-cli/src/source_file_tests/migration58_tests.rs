@@ -4,7 +4,7 @@ use super::*;
 #[test]
 fn migration58_admits_only_the_reviewed_form_box_and_formula_rigs() {
     let names = all().map(|rig| rig.name).collect::<Vec<_>>();
-    assert_eq!(names.len(), 325);
+    assert_eq!(names.len(), 326);
     assert_eq!(
         migration58::MIGRATION58
             .iter()

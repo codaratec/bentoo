@@ -4,7 +4,7 @@ use super::*;
 #[test]
 fn migration72_admits_only_the_publish_deletion_gate_rig() {
     let names = all().map(|rig| rig.name).collect::<Vec<_>>();
-    assert_eq!(names.len(), 325);
+    assert_eq!(names.len(), 326);
     assert_eq!(
         migration72::MIGRATION72
             .iter()

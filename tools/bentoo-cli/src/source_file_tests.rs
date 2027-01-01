@@ -1238,6 +1238,14 @@ fn execute(
             "for (const key of ['WebSocket','document','addEventListener','localStorage']) { Object.defineProperty(globalThis, key, {value:globalThis[key], writable:true, configurable:true}); }\n",
         );
     }
+    if registry::home_inspector(rig) {
+        // The reviewed rig built its function with new Function, which the
+        // worker's CSP refuses; the same function text is imported as a blob
+        // module instead. Only this reviewed rig sees the binding.
+        capability.bootstrap.push_str(
+            "globalThis.__bentooInspectorRun = async (script) => (await import(URL.createObjectURL(new Blob(['export default function(indexedDB, localStorage, __bentoInspect) {\\n' + script + '\\n}'], { type: 'text/javascript' })))).default;\n",
+        );
+    }
     if registry::fake_idb_factory(rig) {
         // The worker's real IndexedDB cannot be shadowed; the reviewed rig's
         // bare `indexedDB` reads (bundled to this binding) and its fresh

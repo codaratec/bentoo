@@ -4,7 +4,7 @@ use super::*;
 #[test]
 fn migration73_admits_only_the_people_tiers_mutant_rig() {
     let names = all().map(|rig| rig.name).collect::<Vec<_>>();
-    assert_eq!(names.len(), 325);
+    assert_eq!(names.len(), 326);
     assert_eq!(
         migration73::MIGRATION73
             .iter()

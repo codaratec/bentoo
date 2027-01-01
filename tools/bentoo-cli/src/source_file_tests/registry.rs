@@ -350,6 +350,11 @@ mod migration85;
 #[cfg(test)]
 #[path = "migration85_tests.rs"]
 mod migration85_tests;
+#[path = "migration86.rs"]
+mod migration86;
+#[cfg(test)]
+#[path = "migration86_tests.rs"]
+mod migration86_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -428,6 +433,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration83::MIGRATION83.iter())
         .chain(migration84::MIGRATION84.iter())
         .chain(migration85::MIGRATION85.iter())
+        .chain(migration86::MIGRATION86.iter())
 }
 /// Exact-pin acknowledgement of reviewed early `process.exit(0)` branches that
 /// are guarded by CLI flags the reviewed run never supplies. The final exit
@@ -458,6 +464,7 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "sync-snapshot-collab"
         | "type-compare" => "process.exit(failures ? 1 : 0);",
         "identity" => "process.exit(failures ? 1 : 0)",
+        "home-inspector" => "process.exit(fail ? 1 : 0)",
         "disk-change" => "process.exit(failed ? 1 : 0)",
         "dash-xlsx-drawings"
         | "dash-xlsx-style-overlay"
@@ -593,6 +600,7 @@ pub(super) fn counter_names(rig: &Rig) -> Option<(&'static str, &'static str)> {
             Some(("checks", "bad"))
         }
         "directory" => Some(("passes", "fails")),
+        "home-inspector" => Some(("pass", "fail")),
         _ => None,
     }
 }
@@ -602,6 +610,7 @@ pub(super) fn counter_contract(rig: &Rig) -> &'static str {
             "checks/bad"
         }
         "directory" => "passes/fails",
+        "home-inspector" => "pass/fail",
         "relay-auth" | "relay-broadcast" | "relay-blob-errors" => "observed exported ok/tally",
         "doc-layout" => "observed ok/FAILS.length",
         "dash-xlsx-independent" | "spaces-save-revisions" | "dash-rust-pivot" | "rust-apps" => {
@@ -781,6 +790,13 @@ pub(super) fn source_adjustment(rig: &Rig) -> Option<serde_json::Value> {
             "adapted_sha256":"e1d80c179c3944ea24a30c16c0f81f7860eb3cd36693a4d9d397554fc4df1b11",
             "replaced_statements":4,
             "detail":"Only the page-cycle termination probe and two source reads are adapted: the four reviewed agent calls that ran in a child process with an 8 s timeout run in this worker with the same fixtures, and the main.ts/editor.ts reads take the audited fileURLToPath result instead of URL objects; every plan, tracker, field, read-only and wiring assertion is unchanged"
+        })),
+        "home-inspector" if home_inspector(rig) => Some(serde_json::json!({
+            "kind":"reviewed-function-bridge",
+            "original_sha256":"a21f02eecee8f070bc8215a396c6af438215badebd5fde1a6f5427617c56252c",
+            "adapted_sha256":"2650811528f70b212761cc2315101c2ab33c648812a8287f447c7d3ce992e1e2",
+            "replaced_statements":1,
+            "detail":"Only the function construction is adapted: the shipped inspector script and its three arguments are unchanged, and the function that ran through new Function is obtained from a blob module instead, because the worker's CSP refuses eval; every origin fixture and assertion is unchanged"
         })),
         "blobcache" if blobcache(rig) => Some(serde_json::json!({
             "kind":"reviewed-fake-indexeddb-bridge-and-tab-copies",
@@ -1414,6 +1430,25 @@ pub(super) fn entry_adaptation<'a>(rig: &Rig, source: &'a str) -> std::borrow::C
             );
             std::borrow::Cow::Owned(adapted)
         }
+        "home-inspector" if home_inspector(rig) => {
+            use sha2::{Digest, Sha256};
+            let pairs: &[(&str, &str)] = &[("  const run = new Function('indexedDB', 'localStorage', '__bentoInspect', script)\n", "  const run = await __bentooInspectorRun(script)\n")];
+            let normalized = source.replace("\r\n", "\n");
+            assert_eq!(
+                format!("{:x}", Sha256::digest(normalized.as_bytes())),
+                "a21f02eecee8f070bc8215a396c6af438215badebd5fde1a6f5427617c56252c"
+            );
+            let mut adapted = normalized;
+            for (from, to) in pairs {
+                assert!(adapted.contains(from), "reviewed home-inspector statement missing");
+                adapted = adapted.replacen(from, to, 1);
+            }
+            assert_eq!(
+                format!("{:x}", Sha256::digest(adapted.as_bytes())),
+                "2650811528f70b212761cc2315101c2ab33c648812a8287f447c7d3ce992e1e2"
+            );
+            std::borrow::Cow::Owned(adapted)
+        }
         // The reviewed blobcache entry keeps every comparison; only the
         // statements named in `source_adjustment` are adapted in the copy.
         "blobcache" if blobcache(rig) => {
@@ -1591,6 +1626,12 @@ pub(super) fn ts_css_loader(rig: &Rig) -> bool {
 /// fake-indexeddb shape needed by sync-session's blob-cache assertions.
 pub(super) fn fake_idb_helper(rig: &Rig) -> bool {
     matches!(rig.name, "sync-session" | "blobcache")
+}
+/// Exact-pin predicate for the reviewed home-inspector rig: its one
+/// `new Function(...)` is replaced by a blob-module import of the same
+/// function text, since the worker's CSP refuses eval.
+pub(super) fn home_inspector(rig: &Rig) -> bool {
+    rig.name == "home-inspector" && rig.pin == "a21f02eecee8f070bc8215a396c6af438215badebd5fde1a6f5427617c56252c"
 }
 /// Exact-pin capability for the blobcache rig: its reviewed adaptation imports
 /// the shipped blobs module through the literal `?tab=N` queries the original
@@ -1978,6 +2019,7 @@ pub(super) fn event_loop(rig: &Rig) -> Option<u64> {
         | "type-docx-import-fixtures" => Some(15_000),
         "sync-keyproof" | "sync-session" => Some(60_000),
         "blobcache" => Some(60_000),
+        "home-inspector" => Some(60_000),
         _ => None,
     }
 }

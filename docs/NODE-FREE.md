@@ -6298,3 +6298,35 @@ the unblocked path only. No Node host is loaded.
 rigs, zero unreviewed entry declarations and 21 declared-native entry
 declarations. `node-audit --strict` still exits 1; no release proof was
 issued. No GitHub workflow, release, signing key or publication was touched.
+## Reviewed home-inspector rig — 2027-01-01
+
+`bentoo test-source-files --test home-inspector` runs the complete original
+`scripts/test-home-inspector.mjs` (pin
+`a21f02eecee8f070bc8215a396c6af438215badebd5fde1a6f5427617c56252c`) over the
+pinned `home/android/.../DocumentOrigin.kt` it reads: 18/18 checks pass — the
+shipped legacy-origin inspector script reports the documents that own data in
+an old origin, refuses data it cannot attribute (an unknown or extra store, a
+non-string key, a missing database listing, a non-empty blob cache), keeps
+looking from creating databases, and reports two documents in one origin. The
+rig's in-memory storage fake and every fixture are the original ones.
+
+The worker's CSP refuses `eval`, so the rig's one `new Function(...)` is
+adapted in the execution copy: the same script text becomes the default export
+of a blob module, imported and called with the same three arguments
+(`source_adjustment`, one replaced statement; adapted pin recorded). The
+function therefore runs in strict mode, which the inspector script tolerates.
+The rig schedules its fixtures with timers, so it runs on the reviewed
+event-loop profile; its own `pass`/`fail` counters are the terminal counters
+and the final `process.exit(fail ? 1 : 0)` is the approved exit. No Node host
+is loaded.
+
+Two neighbouring rigs were reviewed and left unported: `dash-dates` and
+`spaces-rust-query` change `process.env.TZ` inside one process, which a worker
+page cannot do, and `webext-i18n-runtime` is assertion-only while replacing
+`fetch`, a combination the pure and event-loop profiles do not both admit.
+
+`node-audit --json` lists 607 native equivalents with `complete: false`,
+831 legacy command lines, 107 JavaScript/unreviewed actions, 614 historical
+rigs, zero unreviewed entry declarations and 21 declared-native entry
+declarations. `node-audit --strict` still exits 1; no release proof was
+issued. No GitHub workflow, release, signing key or publication was touched.
