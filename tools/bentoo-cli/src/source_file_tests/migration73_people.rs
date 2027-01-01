@@ -24,7 +24,7 @@ const IDENTITY_PLACEHOLDER: &str = "__bentooPeopleIdentityModule";
 /// table can never drift between the rig and this contract. The scanner
 /// tokenizes the rig's JavaScript string literals (single and double quoted,
 /// with the usual escapes) exactly as the engine reads them.
-fn parse_mutants(rig: &str) -> io::Result<Vec<(String, String, String)>> {
+pub(crate) fn parse_mutants(rig: &str) -> io::Result<Vec<(String, String, String)>> {
     let anchor = "const MUTANTS: [string, string, string][] = [";
     let start = rig
         .find(anchor)

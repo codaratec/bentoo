@@ -35,6 +35,10 @@ pub(super) fn fs_exports_for(rig: &super::registry::Rig) -> &'static str {
         // The People tiers rig writes pinned vouchstate copies into the
         // bounded virtual temp filesystem and imports each fresh.
         "readFileSync, writeFileSync, mkdtempSync, realpathSync, rmSync"
+    } else if rig.pin == "d1752951907fc1940c32d9a4a56ee194f96b27058af3c32030f89c4ce4e13ffd" {
+        // The disk-change rig writes pinned save.ts copies into the bounded
+        // virtual temp filesystem and imports each fresh.
+        "readFileSync, writeFileSync, mkdtempSync, rmSync"
     } else {
         fs_exports(super::registry::default_fs_namespace(rig))
     }

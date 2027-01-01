@@ -290,6 +290,11 @@ mod migration73;
 #[cfg(test)]
 #[path = "migration73_tests.rs"]
 mod migration73_tests;
+#[path = "migration74.rs"]
+mod migration74;
+#[cfg(test)]
+#[path = "migration74_tests.rs"]
+mod migration74_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -356,6 +361,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration71::MIGRATION71.iter())
         .chain(migration72::MIGRATION72.iter())
         .chain(migration73::MIGRATION73.iter())
+        .chain(migration74::MIGRATION74.iter())
 }
 /// Exact-pin acknowledgement of reviewed early `process.exit(0)` branches that
 /// are guarded by CLI flags the reviewed run never supplies. The final exit
@@ -386,6 +392,7 @@ pub(super) fn final_exit_suffix(rig: &Rig) -> &'static str {
         | "sync-snapshot-collab"
         | "type-compare" => "process.exit(failures ? 1 : 0);",
         "identity" => "process.exit(failures ? 1 : 0)",
+        "disk-change" => "process.exit(failed ? 1 : 0)",
         "dash-xlsx-drawings"
         | "dash-xlsx-style-overlay"
         | "dash-excel-functions"
@@ -492,6 +499,7 @@ pub(super) fn named_counter_profile(rig: &Rig) -> Option<crate::script_tests::Na
         "spaces-mentions" => Some(NamedSourceCounters::SpacesMentions),
         "slides-starterdeck" => Some(NamedSourceCounters::StarterDeck),
         "slides-people-tiers" => Some(NamedSourceCounters::PeopleTiers),
+        "disk-change" => Some(NamedSourceCounters::DiskChange),
         "dash-xlsx-independent" => Some(NamedSourceCounters::DashXlsxIndependent),
         "form-rust-runtime" => Some(NamedSourceCounters::FormRustRuntime),
         "dash-session-replace" => Some(NamedSourceCounters::DashSessionReplace),
@@ -537,6 +545,7 @@ pub(super) fn counter_contract(rig: &Rig) -> &'static str {
         "spaces-mentions" => "ran/failed",
         "slides-starterdeck" => "observed 18 ok call sites / failures",
         "slides-people-tiers" => "observed rows and mutants over failures",
+        "disk-change" => "observed suite tallies and mutants over failed",
         "doc-index" => "observed 89 checks / failed",
         "i18n-coverage" => "observed locale/pack coverage gates over failed",
         _ => "checks/failures",
@@ -874,6 +883,32 @@ pub(super) fn entry_adaptation<'a>(rig: &Rig, source: &'a str) -> std::borrow::C
             );
             std::borrow::Cow::Owned(adapted)
         }
+        // The reviewed mutant needles over the pinned save.ts carry
+        // POSIX newlines, so the pinned read is LF-normalized.
+        "disk-change" => {
+            use sha2::{Digest, Sha256};
+            let expected = "d1752951907fc1940c32d9a4a56ee194f96b27058af3c32030f89c4ce4e13ffd";
+            let adapted_sha = "1710df9fee11558abd9d1551a24c67b7065964517672767f50ec3f23a2b90303";
+            let pairs: &[(&str, &str)] = &[(
+                "import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs'\n",
+                "import { readFileSync as __bentooReadFile, writeFileSync, mkdtempSync, rmSync } from 'node:fs'\nconst readFileSync = (path, enc) => __bentooReadFile(path, enc).replace(/\\r\\n/g, '\\n')\n",
+            )];
+            let normalized = source.replace("\r\n", "\n");
+            assert_eq!(
+                format!("{:x}", Sha256::digest(normalized.as_bytes())),
+                expected
+            );
+            let mut adapted = normalized;
+            for (from, to) in pairs {
+                assert_eq!(adapted.matches(from).count(), 1);
+                adapted = adapted.replace(from, to);
+            }
+            assert_eq!(
+                format!("{:x}", Sha256::digest(adapted.as_bytes())),
+                adapted_sha
+            );
+            std::borrow::Cow::Owned(adapted)
+        }
         // The reviewed read of the pinned vouchstate source must be
         // LF-normalized for the rig's multi-line mutant needles, and the
         // reviewed exit is the doc-index-style conditional failure exit so
@@ -958,6 +993,7 @@ pub(super) fn utf8_buffer(rig: &Rig) -> bool {
             | "sync-snapshot-collab"
             | "dash-snapshot-collab"
             | "dash-xlsx-style-overlay"
+            | "disk-change"
     )
 }
 /// Reviewed rigs whose TypeScript resolve-hook graph also imports inert CSS
@@ -1099,6 +1135,14 @@ pub(super) fn temp_fs(rig: &Rig) -> bool {
     (rig.name == "publish-gate"
         && rig.pin == "42d7c9612ed908070b54c31ded28dd4662e15ab22652d6c6ccea15714a1901f4")
         || people_tiers(rig)
+        || disk_change(rig)
+}
+/// Exact-pin closed mutant-blob capability for the disk-change rig: the
+/// reviewed copies of save.ts are served as pre-transformed modules behind
+/// the virtual temp filesystem, over a blob graph of the kernel sources.
+pub(super) fn disk_change(rig: &Rig) -> bool {
+    rig.name == "disk-change"
+        && rig.pin == "d1752951907fc1940c32d9a4a56ee194f96b27058af3c32030f89c4ce4e13ffd"
 }
 /// Exact-pin closed mutant-blob capability for the People tiers rig: the
 /// reviewed copies of vouchstate.ts are served as pre-transformed modules
@@ -1167,7 +1211,7 @@ pub(super) fn versions_unicode(rig: &Rig) -> Option<&'static str> {
         .then_some("17.0")
 }
 pub(super) fn audit_bytes_limit(rig: &Rig) -> usize {
-    if people_tiers(rig) {
+    if people_tiers(rig) || disk_change(rig) {
         // Forty-nine audited temp writes each carry their full content hex.
         return 4 * 1024 * 1024;
     }
@@ -1190,6 +1234,7 @@ pub(super) fn event_loop(rig: &Rig) -> Option<u64> {
         | "dash-filterui"
         | "dash-menu"
         | "savequeue"
+        | "disk-change"
         | "dash-store"
         | "ui-tooltip"
         | "docstore"

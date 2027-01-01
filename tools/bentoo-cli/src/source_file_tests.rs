@@ -36,6 +36,7 @@ mod migration64_roster_crypto;
 #[path = "source_file_tests/migration67_i18n.rs"]
 mod migration67_i18n;
 mod migration73_people;
+mod migration74_disk;
 mod registry;
 mod snapshot;
 #[cfg(test)]
@@ -712,6 +713,7 @@ fn validate_audits_all(
                     | "temp-mkdt"
                     | "temp-realpath"
                     | "temp-module"
+                    | "temp-kernel-href"
             )
         ) {
             if !*temp_fs {
@@ -719,6 +721,11 @@ fn validate_audits_all(
             }
             if event["seq"].as_u64() != Some(at as u64 + 1) || event.get("capability").is_some() {
                 return Err(invalid("invalid temp filesystem audit shape"));
+            }
+            if event["op"] == "temp-kernel-href" {
+                // The reviewed rig turns real kernel paths into file URLs it
+                // embeds in the mutant text; the tree replay is not involved.
+                continue;
             }
             let rel = event["path"]
                 .as_str()
@@ -759,7 +766,7 @@ fn validate_audits_all(
                         return Err(invalid("invalid temp write content encoding"));
                     }
                     let bytes = hex.len() / 2;
-                    if bytes > 65536 || event["bytes"].as_u64() != Some(bytes as u64) {
+                    if bytes > 98304 || event["bytes"].as_u64() != Some(bytes as u64) {
                         return Err(invalid("temp write byte evidence drift"));
                     }
                     if !parent.is_empty() && !temp_dirs.contains_key(&parent) {
@@ -997,11 +1004,22 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
     let ts = ts_hooks::Contract::capture(snapshot, rig)?;
     let catalogs = migration67_i18n::Contract::capture(snapshot, rig)?;
     let people_contract = migration73_people::Contract::capture(rig, snapshot, esbuild)?;
-    let temp_modules = people_contract
-        .as_ref()
-        .map(migration73_people::Contract::modules_json)
-        .cloned()
-        .unwrap_or_else(|| json!({}));
+    let disk_contract = migration74_disk::Contract::capture(rig, snapshot, esbuild)?;
+    let mut temp_modules = serde_json::Map::new();
+    for map in [
+        people_contract.as_ref().map(|c| c.modules_json()),
+        disk_contract.as_ref().map(|c| c.modules_json()),
+    ] {
+        if let Some(Value::Object(entries)) = map {
+            for (key, value) in entries {
+                if temp_modules.contains_key(key) {
+                    return Err(invalid("duplicate temp module"));
+                }
+                temp_modules.insert(key.clone(), value.clone());
+            }
+        }
+    }
+    let temp_modules = Value::Object(temp_modules);
     if css.is_some() && ts.is_some() {
         return Err(invalid(
             "CSS-only and TypeScript resolve hooks have no combined contract",
@@ -1548,6 +1566,9 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
                 reads_only = contract.validate(&result)?;
                 &reads_only
             } else if let Some(contract) = &people_contract {
+                contract.validate(&result)?;
+                &result
+            } else if let Some(contract) = &disk_contract {
                 contract.validate(&result)?;
                 &result
             } else {

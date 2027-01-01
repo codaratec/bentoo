@@ -131,12 +131,24 @@ function entry(path) {
 // outside the marker directory, and no other operation, is admitted.
 const TEMP_ROOT = '/bentoo-temp';
 const IDENTITY_PLACEHOLDER = '__bentooPeopleIdentityModule';
+const KERNEL_PREFIX = '__bentooKernelModule__';
 const tempRootPath = () => normalized(TEMP_ROOT);
 const tempModules = new Map(Object.entries(__TEMP_MODULES__));
 const tempBlobUrls = new Map();
+const kernelBlobUrls = new Map();
 let tempBlobCounter = 0;
 let identityBlobUrl = null;
 const tempBlobUrl = (js) => URL.createObjectURL(new Blob([js], { type: 'text/javascript' }));
+const kernelBlob = (name) => {
+  let url = kernelBlobUrls.get(name);
+  if (url === undefined) {
+    const js = tempModules.get(name);
+    if (js === undefined) return deny();
+    url = tempBlobUrl(js.replace(new RegExp('"' + KERNEL_PREFIX + '([^"]+)"', 'g'), (_, nested) => '"' + kernelBlob(nested) + '"'));
+    kernelBlobUrls.set(name, url);
+  }
+  return url;
+};
 const kernelIdentityBlob = () => {
   if (identityBlobUrl === null) {
     const js = tempModules.get('@bentoo/kernel-identity');
@@ -191,7 +203,7 @@ export function mkdirSync(path, options) {
   return undefined;
 }
 export function writeFileSync(path, data) {
-  if (arguments.length !== 2 || !tempFs || typeof data !== 'string' || data.includes('\0') || data.length > 65536) return deny();
+  if (arguments.length !== 2 || !tempFs || typeof data !== 'string' || data.includes('\0') || data.length > 98304) return deny();
   const rel = tempRel(path);
   const parentRel = rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : '';
   if (parentRel && tempDirs.get(parentRel) === undefined) return deny();
@@ -231,12 +243,26 @@ export function rmSync(path, options) {
 // identity module instead of an unimportable file URL.
 export function pathToFileURL(path) {
   if (arguments.length !== 1 || !tempFs) return deny();
+  path = string(path);
+  const slashed = path.replaceAll('\\', '/');
+  const markerAt = slashed.indexOf('/kernel/src/');
+  if (markerAt >= 0) {
+    const name = slashed.slice(markerAt + '/kernel/src/'.length);
+    if (!tempModules.has(name)) return deny();
+    const href = 'file:///' + slashed;
+    auditSink(auditKey, { op: 'temp-kernel-href', path: href });
+    return new URL(href);
+  }
   const rel = tempRel(path);
   let url = tempBlobUrls.get(rel);
   if (url === undefined) {
     const js = tempModules.get(rel);
-    if (js === undefined) return deny();
-    url = tempBlobUrl(js.split(IDENTITY_PLACEHOLDER).join(kernelIdentityBlob()));
+    if (js === undefined)  return deny();
+    let resolved = js.replace(new RegExp('"' + KERNEL_PREFIX + '([^"]+)"', 'g'), (_, name) => '"' + kernelBlob(name) + '"');
+    if (resolved.includes(IDENTITY_PLACEHOLDER)) {
+      resolved = resolved.split(IDENTITY_PLACEHOLDER).join(kernelIdentityBlob());
+    }
+    url = tempBlobUrl(resolved);
     tempBlobUrls.set(rel, url);
   }
   auditSink(auditKey, { op: 'temp-module', path: rel });

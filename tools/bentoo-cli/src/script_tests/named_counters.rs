@@ -20,6 +20,7 @@ pub(crate) enum NamedSourceCounters {
     DocIndex,
     I18nCoverage,
     PeopleTiers,
+    DiskChange,
 }
 /// The completion protocol over a reviewed rig's own counter names. The entry
 /// itself is already authenticated by the registry pin; the names must be plain
@@ -129,9 +130,34 @@ pub(crate) fn source_entry_with_named_counters(
             "{body}\n;__bentooDone({{checks:ROWS.length + MUTANTS.length, failures:failures}});\n"
         ));
     }
+    if profile == NamedSourceCounters::DiskChange {
+        // The reviewed rig counts its assertions inside suite(); the module
+        // scope holds `real` (the unmutated run's tallies) and `failed` (the
+        // total across the control, the pin check and the mutants). The
+        // terminal getter observes them at the reviewed exit.
+        if format!(
+            "{:x}",
+            Sha256::digest(source.replace("\r\n", "\n").as_bytes())
+        ) != "1710df9fee11558abd9d1551a24c67b7065964517672767f50ec3f23a2b90303"
+            || terminal_token.is_none()
+        {
+            return Err(invalid(
+                "disk-change named counters require the complete reviewed adapted body",
+            ));
+        }
+        let body = source
+            .strip_prefix("#!")
+            .and_then(|_| source.split_once('\n').map(|(_, rest)| rest))
+            .unwrap_or(source);
+        let token = serde_json::to_string(terminal_token.unwrap()).map_err(invalid)?;
+        return Ok(format!(
+            "__bentooSetTerminalCapture({token}, () => ({{checks:real.checks + 1, failures:failed}}));\n{body}\n;__bentooTerminalFallthrough();\n"
+        ));
+    }
     let (pin, checks, failures, terminal) = match profile {
         NamedSourceCounters::DocIndex => unreachable!("doc-index handled above"),
         NamedSourceCounters::PeopleTiers => unreachable!("people-tiers handled above"),
+        NamedSourceCounters::DiskChange => unreachable!("disk-change handled above"),
         NamedSourceCounters::TypeChrome => (
             "3cfaf3dd2fd3b49f5dbc589c536f16c6ad518508c82ee434341f980f1c991930",
             "checks",

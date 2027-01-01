@@ -6012,7 +6012,76 @@ over the rig's own `failures` counter. The reviewed adaptations
 LF-normalize the pinned read and make the failure exit conditional for the
 completion protocol. No Node host is loaded.
 
-`node-audit --json` lists 594 native equivalents with `complete: false`,
+`node-audit --json` lists 595 native equivalents with `complete: false`,
+831 legacy command lines, 107 JavaScript/unreviewed actions, 614 historical
+rigs, zero unreviewed entry declarations and 21 declared-native entry
+declarations. `node-audit --strict` still exits 1; no release proof was
+issued. No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed outside-edit guard rig with a kernel blob graph — 2026-12-31
+
+`bentoo test-source-files --test disk-change` now runs the complete original
+outside-edit guard rig (`scripts/test-disk-change.ts`, pin
+`d1752951907fc1940c32d9a4a56ee194f96b27058af3c32030f89c4ce4e13ffd`) over the
+authenticated read-only snapshot: 31/31 assertions — the suite drives the real
+`kernel/src/save.ts` against fake File System Access handles whose disk
+rounds mtime to 2 s, proving own writes never false-alarm (sequential,
+concurrent, and across a held read-back), an outside edit is refused with the
+outside content kept and one event fired, keep-mine overwrites once and
+tracking resumes, load-from-disk holds writes until accept, a same-mtime size
+change and a vanished file are caught, and a stampless handle writes as
+before; the `update.ts` pin proves the in-place update checks the disk before
+its backup; and nine reviewed mutants of the pinned save.ts each turn the
+suite red behind an unmutated positive control, all inside the reviewed Node
+event-loop profile.
+
+The mutant copies and the kernel dependency graph run as blob modules: the
+reviewed write bytes are precomputed from the pinned save.ts and its
+mutation table (parsed from the pinned rig source by the same JavaScript
+string tokenizer) and verified against the audited hex; the capability serves
+the pre-transformed JavaScript behind `pathToFileURL`, both for the temp
+copies and for the real kernel paths the rig embeds (the save → app/net →
+brand/storage graph), with every relative kernel import rewritten to a lazy
+blob of the transformed pinned module. The rig's one `Buffer.byteLength` runs
+on the reviewed UTF-8 byte bridge, and the DiskChange named-counter profile
+observes the suite tallies and mutant results at the reviewed
+`process.exit(failed ? 1 : 0)`. No Node host is loaded.
+
+`node-audit --json` lists 595 native equivalents with `complete: false`,
+831 legacy command lines, 107 JavaScript/unreviewed actions, 614 historical
+rigs, zero unreviewed entry declarations and 21 declared-native entry
+declarations. `node-audit --strict` still exits 1; no release proof was
+issued. No GitHub workflow, release, signing key or publication was touched.
+## Reviewed outside-edit guard rig with a kernel blob graph — 2026-12-31
+
+`bentoo test-source-files --test disk-change` now runs the complete original
+outside-edit guard rig (`scripts/test-disk-change.ts`, pin
+`d1752951907fc1940c32d9a4a56ee194f96b27058af3c32030f89c4ce4e13ffd`) over the
+authenticated read-only snapshot: the suite drives the real
+`kernel/src/save.ts` against fake File System Access handles whose disk
+rounds mtime to 2 s, proving own writes never false-alarm (sequential,
+concurrent, and across a held read-back), an outside edit is refused with the
+outside content kept and one event fired, keep-mine overwrites once and
+tracking resumes, load-from-disk holds writes until accept, a same-mtime size
+change and a vanished file are caught, and a stampless handle writes as
+before; the `update.ts` pin proves the in-place update checks the disk before
+its backup; and nine reviewed mutants of the pinned save.ts each turn the
+suite red behind an unmutated positive control, all inside the reviewed Node
+event-loop profile.
+
+The mutant copies and the kernel dependency graph run as blob modules: the
+reviewed write bytes are precomputed from the pinned save.ts and its
+mutation table (parsed from the pinned rig source by the same JavaScript
+string tokenizer) and verified against the audited hex; the capability serves
+the pre-transformed JavaScript behind `pathToFileURL`, both for the temp
+copies and for the real kernel paths the rig embeds (the save → app/net →
+brand/storage graph), with every relative kernel import rewritten to a lazy
+blob of the transformed pinned module. The rig's one `Buffer.byteLength` runs
+on the reviewed UTF-8 byte bridge, and the DiskChange named-counter profile
+observes the suite tallies and mutant results at the reviewed
+`process.exit(failed ? 1 : 0)`. No Node host is loaded.
+
+`node-audit --json` lists 595 native equivalents with `complete: false`,
 831 legacy command lines, 107 JavaScript/unreviewed actions, 614 historical
 rigs, zero unreviewed entry declarations and 21 declared-native entry
 declarations. `node-audit --strict` still exits 1; no release proof was
