@@ -6243,3 +6243,25 @@ No Node host is loaded.
 rigs, zero unreviewed entry declarations and 21 declared-native entry
 declarations. `node-audit --strict` still exits 1; no release proof was
 issued. No GitHub workflow, release, signing key or publication was touched.
+
+## Reviewed spaces-agent rig — 2027-01-01
+
+`bentoo test-source-files --test spaces-agent` runs the complete original
+`scripts/test-spaces-agent.ts` (pin
+`6d9b18c0c3b129001c4f9e0cc0380710c3fcbacbe89814ec02eafc2e98571dda`) over 32
+pinned `spaces/` and `kernel/` modules plus the reviewed source reads of
+`spaces/src/main.ts` and `spaces/src/editor.ts`: 189/189 checks pass — the
+starter space, the agent plans, the issue tracker over prop blocks, field
+reports, read-only refusals, footnotes, validation and the `window.bento`
+wiring. In the execution copy the page-cycle termination probe is adapted: the
+four reviewed agent calls that ran in a child process under an 8 s timeout run
+in this worker on the same cycle document, so a non-terminating walk now fails
+through the worker's own run limit instead of the child's exit status; the two
+source reads take the audited `fileURLToPath` result instead of URL objects
+(adapted pin recorded as `source_adjustment`). No Node host is loaded.
+
+`node-audit --json` lists 605 native equivalents with `complete: false`,
+831 legacy command lines, 107 JavaScript/unreviewed actions, 614 historical
+rigs, zero unreviewed entry declarations and 21 declared-native entry
+declarations. `node-audit --strict` still exits 1; no release proof was
+issued. No GitHub workflow, release, signing key or publication was touched.

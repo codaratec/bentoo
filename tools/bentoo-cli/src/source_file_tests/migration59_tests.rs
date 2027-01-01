@@ -4,7 +4,7 @@ use super::*;
 #[test]
 fn migration59_admits_only_the_reviewed_doc_index_rig() {
     let names = all().map(|rig| rig.name).collect::<Vec<_>>();
-    assert_eq!(names.len(), 323);
+    assert_eq!(names.len(), 324);
     assert_eq!(
         migration59::MIGRATION59
             .iter()

@@ -340,6 +340,11 @@ mod migration83;
 #[cfg(test)]
 #[path = "migration83_tests.rs"]
 mod migration83_tests;
+#[path = "migration84.rs"]
+mod migration84;
+#[cfg(test)]
+#[path = "migration84_tests.rs"]
+mod migration84_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -416,6 +421,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration81::MIGRATION81.iter())
         .chain(migration82::MIGRATION82.iter())
         .chain(migration83::MIGRATION83.iter())
+        .chain(migration84::MIGRATION84.iter())
 }
 /// Exact-pin acknowledgement of reviewed early `process.exit(0)` branches that
 /// are guarded by CLI flags the reviewed run never supplies. The final exit
@@ -762,6 +768,13 @@ pub(super) fn source_adjustment(rig: &Rig) -> Option<serde_json::Value> {
             "adapted_sha256":"e858850cf2391afa43799e09101c89e9354dc3f4ed01cb20ba5b328326daab31",
             "replaced_statements":2,
             "detail":"Only the child_process import and the tail subprocess that re-imports the pinned mail search modules with WebAssembly deleted are removed; every query, match, scope, callback tape, body, date, UTF16 and history assertion is unchanged, and the reviewed unavailable-engine fallback is the same complete JS path the oversized-query and large-body compatibility cases already exercise"
+        })),
+        "spaces-agent" if spaces_agent(rig) => Some(serde_json::json!({
+            "kind":"reviewed-subprocess-timeout-probe-inlined",
+            "original_sha256":"6d9b18c0c3b129001c4f9e0cc0380710c3fcbacbe89814ec02eafc2e98571dda",
+            "adapted_sha256":"e1d80c179c3944ea24a30c16c0f81f7860eb3cd36693a4d9d397554fc4df1b11",
+            "replaced_statements":4,
+            "detail":"Only the page-cycle termination probe and two source reads are adapted: the four reviewed agent calls that ran in a child process with an 8 s timeout run in this worker with the same fixtures, and the main.ts/editor.ts reads take the audited fileURLToPath result instead of URL objects; every plan, tracker, field, read-only and wiring assertion is unchanged"
         })),
         "i18n-coverage" => Some(serde_json::json!({
             "kind":"reviewed-entry-static-imports",
@@ -1347,6 +1360,47 @@ pub(super) fn entry_adaptation<'a>(rig: &Rig, source: &'a str) -> std::borrow::C
             );
             std::borrow::Cow::Owned(adapted)
         }
+        // The reviewed spaces-agent entry keeps every comparison; only the
+        // subprocess probe and the two URL-object source reads named in
+        // `source_adjustment` are adapted in the copy.
+        "spaces-agent" if spaces_agent(rig) => {
+            use sha2::{Digest, Sha256};
+            let expected = "6d9b18c0c3b129001c4f9e0cc0380710c3fcbacbe89814ec02eafc2e98571dda";
+            let adapted_sha = "e1d80c179c3944ea24a30c16c0f81f7860eb3cd36693a4d9d397554fc4df1b11";
+            let pairs: &[(&str, &str)] = &[
+                (
+                    "  const { execFileSync } = await import('node:child_process')\n  const probe = (expr: string, label: string) => {\n    const src =\n      `import { parseDoc, FORMAT } from '${new URL('../spaces/src/model.ts', import.meta.url).pathname}';` +\n      `import * as A from '${new URL('../spaces/src/agent.ts', import.meta.url).pathname}';` +\n      `const r = parseDoc(JSON.stringify({format:FORMAT,version:1,docId:'c',title:'c',home:'A',pages:[` +\n      `{id:'A',title:'A',parent:'B',blocks:[{id:'a1',type:'p',html:'a'}]},` +\n      `{id:'B',title:'B',parent:'A',blocks:[{id:'b1',type:'p',html:'b'}]},` +\n      `{id:'C',title:'C',blocks:[{id:'c1',type:'p',html:'c'}]}]}));` +\n      `${expr};`\n    try {\n      execFileSync(process.execPath, ['--input-type=module', '-e', src], { timeout: 8000, stdio: 'pipe' })\n      return true\n    } catch {\n      return false\n    }\n  }\n  ok(probe(`A.planUpdatePage(r.doc, 'C', { parent: 'A' })`, ''), 'updatePage terminates on a page cycle')\n  ok(probe(`A.validateDoc(r.doc)`, ''), 'validate terminates on a page cycle')\n  ok(probe(`A.outlineDoc(r.doc)`, ''), 'outline terminates on a page cycle')\n  ok(probe(`A.statsDoc(r.doc)`, ''), 'stats terminates on a page cycle')\n",
+                    "  // Reviewed in-process form of the reviewed subprocess probe: the same four\n  // calls run in this worker instead of in a child process with a timeout.\n  const { parseDoc: __probeParse, FORMAT: __probeFormat } = await import('../spaces/src/model.ts')\n  const __probe = async (call: (A: typeof import('../spaces/src/agent.ts'), doc: unknown) => unknown) => {\n    const A = await import('../spaces/src/agent.ts')\n    const r = __probeParse(JSON.stringify({format:__probeFormat,version:1,docId:'c',title:'c',home:'A',pages:[\n      {id:'A',title:'A',parent:'B',blocks:[{id:'a1',type:'p',html:'a'}]},\n      {id:'B',title:'B',parent:'A',blocks:[{id:'b1',type:'p',html:'b'}]},\n      {id:'C',title:'C',blocks:[{id:'c1',type:'p',html:'c'}]}]}))\n    try { await call(A, r.doc); return true } catch { return false }\n  }\n  ok(await __probe((A, doc) => A.planUpdatePage(doc, 'C', { parent: 'A' })), 'updatePage terminates on a page cycle')\n  ok(await __probe((A, doc) => A.validateDoc(doc)), 'validate terminates on a page cycle')\n  ok(await __probe((A, doc) => A.outlineDoc(doc)), 'outline terminates on a page cycle')\n  ok(await __probe((A, doc) => A.statsDoc(doc)), 'stats terminates on a page cycle')\n",
+                ),
+                (
+                    "  const fs = await import('node:fs')\n",
+                    "  const fs = await import('node:fs')\n  const { fileURLToPath: __bentooFileURLToPath } = await import('node:url')\n",
+                ),
+                (
+                    "fs.readFileSync(new URL('../spaces/src/main.ts', import.meta.url), 'utf8')",
+                    "fs.readFileSync(__bentooFileURLToPath(new URL('../spaces/src/main.ts', import.meta.url)), 'utf8')",
+                ),
+                (
+                    "fs.readFileSync(new URL('../spaces/src/editor.ts', import.meta.url), 'utf8')",
+                    "fs.readFileSync(__bentooFileURLToPath(new URL('../spaces/src/editor.ts', import.meta.url)), 'utf8')",
+                ),
+            ];
+            let normalized = source.replace("\r\n", "\n");
+            assert_eq!(
+                format!("{:x}", Sha256::digest(normalized.as_bytes())),
+                expected
+            );
+            let mut adapted = normalized;
+            for (from, to) in pairs {
+                assert_eq!(adapted.matches(from).count(), 1);
+                adapted = adapted.replace(from, to);
+            }
+            assert_eq!(
+                format!("{:x}", Sha256::digest(adapted.as_bytes())),
+                adapted_sha
+            );
+            std::borrow::Cow::Owned(adapted)
+        }
         "slides-links" if slides_links_probe(rig) => {
             use sha2::{Digest, Sha256};
             let expected = "f105aa813b50552c11d7e40e1c8995049c5088661edca3e66c8877a560056751";
@@ -1595,6 +1649,11 @@ pub(super) fn assert_module(rig: &Rig) -> bool {
             | "spaces-rust-calc"
             | "mail-rust-search"
     )
+}
+/// Exact-pin predicate for the reviewed spaces-agent rig.
+pub(super) fn spaces_agent(rig: &Rig) -> bool {
+    rig.name == "spaces-agent"
+        && rig.pin == "6d9b18c0c3b129001c4f9e0cc0380710c3fcbacbe89814ec02eafc2e98571dda"
 }
 /// Exact-pin capability: `assert.throws` on the reviewed strict assertion
 /// shim, used only with a constructor, a validator function or a RegExp.
