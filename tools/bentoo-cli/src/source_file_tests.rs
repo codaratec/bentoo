@@ -1729,6 +1729,8 @@ fn execute(
         )?;
         capability.bootstrap.push_str(&observed.trusted_bootstrap);
         observed.source
+    } else if registry::strict_assert_counter(rig) {
+        script_tests::source_entry_with_assert_counter(source)?
     } else if let Some(profile) = registry::named_counter_profile(rig) {
         script_tests::source_entry_with_named_counters(source, profile, token.as_deref())?
     } else if let Some((checks, bad)) = registry::counter_names(rig) {
@@ -1788,12 +1790,19 @@ fn execute(
         rig.minimum,
         utf8_buffer,
         "UTC",
-        script_tests::WorkerExecution::source(
-            audit,
-            registry::event_loop(rig),
-            registry::audit_bytes_limit(rig),
-            capability.versions_unicode,
-        ),
+        {
+            let execution = script_tests::WorkerExecution::source(
+                audit,
+                registry::event_loop(rig),
+                registry::audit_bytes_limit(rig),
+                capability.versions_unicode,
+            );
+            if registry::mutable_timezone(rig) {
+                execution.with_mutable_timezone()
+            } else {
+                execution
+            }
+        },
     )?;
     let error = verdict
         .and_then(|_| {

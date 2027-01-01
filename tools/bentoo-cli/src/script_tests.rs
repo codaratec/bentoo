@@ -155,6 +155,18 @@ pub(crate) fn source_entry(
         ))
     }
 }
+/// Completion for a whole-source-pinned strict-assertion rig whose own lexical
+/// `checks` counter has no `failures` companion: an assertion failure throws,
+/// and the worker's own assertion count must match every increment of `checks`.
+pub(crate) fn source_entry_with_assert_counter(source: &str) -> io::Result<String> {
+    let body = source
+        .strip_prefix("#!")
+        .and_then(|_| source.split_once('\n').map(|(_, rest)| rest))
+        .unwrap_or(source);
+    Ok(format!(
+        "{body}\n;__bentooDone({{checks, failures: __bentooNodeAssertions === checks ? 0 : 1}});\n"
+    ))
+}
 const TESTS: &[SourceRig] = &[
     rig("spaces-calc", 90),
     rig("dash-formula", 55),
@@ -702,6 +714,7 @@ pub fn run(args: &[String]) -> io::Result<()> {
                     event_loop,
                     audit_bytes_limit: DEFAULT_AUDIT_BYTES_LIMIT,
                     versions_unicode: None,
+                    mutable_timezone: false,
                 },
             )?;
             if let Some(runtime) = &variant_runtime {
@@ -843,6 +856,7 @@ pub(crate) struct WorkerExecution<'a> {
     pub(crate) event_loop: Option<u64>,
     pub(crate) audit_bytes_limit: usize,
     pub(crate) versions_unicode: Option<&'static str>,
+    pub(crate) mutable_timezone: bool,
 }
 impl<'a> WorkerExecution<'a> {
     pub(crate) fn source(
@@ -857,7 +871,14 @@ impl<'a> WorkerExecution<'a> {
             event_loop,
             audit_bytes_limit,
             versions_unicode,
+            mutable_timezone: false,
         }
+    }
+    /// Reviewed in-process `process.env.TZ` → `Date` local-time bridge. Only
+    /// exact-pin timezone rigs admitted by the source-file registry get it.
+    pub(crate) fn with_mutable_timezone(mut self) -> Self {
+        self.mutable_timezone = true;
+        self
     }
 }
 
@@ -886,6 +907,7 @@ pub(crate) fn execute_worker_with_terminal_audit(
             event_loop: None,
             audit_bytes_limit: DEFAULT_AUDIT_BYTES_LIMIT,
             versions_unicode: None,
+            mutable_timezone: false,
         },
     )
 }
@@ -925,6 +947,7 @@ pub(crate) fn execute_worker_with_event_loop(
             event_loop: Some(profile.idle_ms),
             audit_bytes_limit: profile.audit_bytes_limit,
             versions_unicode: profile.versions_unicode,
+            mutable_timezone: false,
         },
     )
 }
@@ -966,6 +989,7 @@ fn execute_worker_configured(
         event_loop,
         audit_bytes_limit,
         versions_unicode,
+        mutable_timezone,
     } = execution;
     if !(DEFAULT_AUDIT_BYTES_LIMIT..=8 * 1024 * 1024).contains(&audit_bytes_limit) {
         return Err(invalid("reviewed audit byte budget outside admitted range"));
@@ -1038,7 +1062,7 @@ fn execute_worker_configured(
     let event_loop_enabled = event_loop.is_some();
     let event_loop_idle_ms = event_loop.unwrap_or(0);
     let worker = format!(
-        "const __bentooTimezone={zone};const __bentooSourceEnvironment={variant_environment};const __bentooTerminalEnabled={terminal_success_exit};const __bentooEntryRegistrationToken={registration};const __bentooEventLoopEnabled={event_loop_enabled};const __bentooEventLoopIdleMs={event_loop_idle_ms};const __bentooVersionsUnicode={versions_unicode};\n{}\n{}\n{trusted_bootstrap}\n{variant_bootstrap}\nconst __bentooBundleURL=URL.createObjectURL(new Blob([{bundle_literal}],{{type:'text/javascript'}}));try {{ await import(__bentooBundleURL); }} catch(error) {{ if(!__bentooTerminalProtocol.unwind(error)) __bentooEmit({{kind:'failure', error:String(error?.stack || error),logs:__bentooLogs}}); }} finally {{ URL.revokeObjectURL(__bentooBundleURL); }}",
+        "const __bentooTimezone={zone};const __bentooMutableTimezone={mutable_timezone};const __bentooSourceEnvironment={variant_environment};const __bentooTerminalEnabled={terminal_success_exit};const __bentooEntryRegistrationToken={registration};const __bentooEventLoopEnabled={event_loop_enabled};const __bentooEventLoopIdleMs={event_loop_idle_ms};const __bentooVersionsUnicode={versions_unicode};\n{}\n{}\n{trusted_bootstrap}\n{variant_bootstrap}\nconst __bentooBundleURL=URL.createObjectURL(new Blob([{bundle_literal}],{{type:'text/javascript'}}));try {{ await import(__bentooBundleURL); }} catch(error) {{ if(!__bentooTerminalProtocol.unwind(error)) __bentooEmit({{kind:'failure', error:String(error?.stack || error),logs:__bentooLogs}}); }} finally {{ URL.revokeObjectURL(__bentooBundleURL); }}",
         include_str!("script_tests/worker.js"),
         if utf8_buffer {
             include_str!("script_tests/buffer.js")

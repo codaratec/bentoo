@@ -103,9 +103,118 @@ const __bentooLog = (...args) => {
 // bootstrap continues to see the real global object by default.
 if (__bentooEventLoopEnabled) Object.defineProperty(self, 'self', { value: self, writable: true, configurable: true });
 Object.defineProperty(self, 'console', { value: Object.freeze({ log: __bentooLog, warn: __bentooLog, error: __bentooLog, info: __bentooLog, dir: __bentooLog }) });
+// Exact-pin reviewed capability: an in-process `TZ` → Date local-time bridge.
+// Chrome's own timezone stays on the initial worker zone; local wall time is
+// derived from Intl.DateTimeFormat with an explicit timeZone, with no Node,
+// ICU or tzdata package loaded. UTC methods, Date.UTC/parse/now and explicit
+// Intl timeZone formatting stay untouched.
+let __bentooSetTimezone = () => {};
+if (__bentooMutableTimezone) {
+  const NativeDate = Date;
+  const NativeUTC = NativeDate.UTC;
+  const NativeDTF = Intl.DateTimeFormat;
+  const formatters = new Map();
+  let currentZone = __bentooTimezone;
+  const formatter = (zone) => {
+    let f = formatters.get(zone);
+    if (!f) {
+      if (formatters.size >= 32) formatters.clear();
+      f = new NativeDTF('en-US', {
+        timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+      });
+      formatters.set(zone, f);
+    }
+    return f;
+  };
+  const wallAsUTC = (ms, zone) => {
+    const p = formatter(zone).formatToParts(new NativeDate(ms));
+    let y = 0, mo = 1, d = 1, h = 0, mi = 0, s = 0, bc = false;
+    for (const part of p) {
+      const v = Number(part.value);
+      switch (part.type) {
+        case 'year': y = v; break;
+        case 'month': mo = v; break;
+        case 'day': d = v; break;
+        case 'hour': h = v % 24; break;
+        case 'minute': mi = v; break;
+        case 'second': s = v; break;
+        case 'era': bc = part.value === 'BC'; break;
+      }
+    }
+    return NativeUTC(bc ? 1 - y : y, mo - 1, d, h, mi, s);
+  };
+  const offsetMinutes = (ms, zone) =>
+    Math.round((wallAsUTC(ms, zone) - Math.floor(ms / 1000) * 1000) / 60000);
+  const wallToEpoch = (y, mo, d, h, mi, s, ms, zone) => {
+    const target = NativeUTC(y, mo, d, h, mi, s, ms);
+    if (!Number.isFinite(target)) return NaN;
+    let epoch = target - offsetMinutes(target, zone) * 60000;
+    for (let i = 0; i < 4; i++) {
+      const next = target - offsetMinutes(epoch, zone) * 60000;
+      if (next === epoch) break;
+      epoch = next;
+    }
+    // A DST spring-forward can skip the requested wall time; pick the nearest
+    // neighbouring offset whose wall time matches, as V8 does.
+    if (wallAsUTC(epoch, zone) !== target) {
+      const neighbours = [epoch - 3600000, epoch + 3600000]
+        .filter(t => wallAsUTC(t, zone) === target)
+        .sort((a, b) => Math.abs(a - epoch) - Math.abs(b - epoch));
+      if (neighbours.length) epoch = neighbours[0];
+    }
+    return epoch;
+  };
+  class TimezoneDate extends NativeDate {
+    constructor(...args) {
+      if (args.length === 0) super(NativeDate.now());
+      else if (args.length === 1) super(args[0] instanceof NativeDate ? args[0].getTime() : args[0]);
+      else {
+        const [y, mo, d = 1, h = 0, mi = 0, s = 0, ms = 0] = args;
+        super(wallToEpoch(y >= 0 && y < 100 ? 1900 + y : y, mo, d, h, mi, s, ms, currentZone));
+      }
+    }
+    __wallUTC() {
+      const t = this.getTime();
+      return Number.isFinite(t) ? wallAsUTC(t, currentZone) : NaN;
+    }
+    getFullYear() { return new NativeDate(this.__wallUTC()).getUTCFullYear(); }
+    getMonth() { return new NativeDate(this.__wallUTC()).getUTCMonth(); }
+    getDate() { return new NativeDate(this.__wallUTC()).getUTCDate(); }
+    getDay() { return new NativeDate(this.__wallUTC()).getUTCDay(); }
+    getHours() { return new NativeDate(this.__wallUTC()).getUTCHours(); }
+    getMinutes() { return new NativeDate(this.__wallUTC()).getUTCMinutes(); }
+    getSeconds() { return new NativeDate(this.__wallUTC()).getUTCSeconds(); }
+    getMilliseconds() { return this.getUTCMilliseconds(); }
+    getTimezoneOffset() {
+      const t = this.getTime();
+      return Number.isFinite(t) ? Math.round((t - this.__wallUTC()) / 60000) : NaN;
+    }
+  }
+  Object.defineProperty(TimezoneDate, 'name', { value: 'Date' });
+  Object.defineProperty(self, 'Date', { value: TimezoneDate, writable: true, configurable: true });
+  __bentooSetTimezone = (zone) => {
+    try { formatter(String(zone)); currentZone = String(zone); }
+    catch { currentZone = __bentooTimezone; }
+  };
+}
+const __bentooEnvTarget = { ...__bentooSourceEnvironment, TZ: __bentooTimezone };
 const __bentooProcessShape = {
   argv: Object.freeze([]),
-  env: Object.freeze({ ...__bentooSourceEnvironment, TZ: __bentooTimezone }),
+  env: __bentooMutableTimezone
+    ? new Proxy(__bentooEnvTarget, {
+        set(target, key, value) {
+          const ok = Reflect.set(target, key, String(value));
+          if (key === 'TZ') __bentooSetTimezone(String(value));
+          return ok;
+        },
+        deleteProperty(target, key) {
+          const ok = Reflect.deleteProperty(target, key);
+          if (key === 'TZ' && ok) __bentooSetTimezone(__bentooTimezone);
+          return ok;
+        }
+      })
+    : Object.freeze(__bentooEnvTarget),
   exit(code) {
     __bentooTerminalProtocol.exit(code);
   },

@@ -355,6 +355,11 @@ mod migration86;
 #[cfg(test)]
 #[path = "migration86_tests.rs"]
 mod migration86_tests;
+#[path = "migration87.rs"]
+mod migration87;
+#[cfg(test)]
+#[path = "migration87_tests.rs"]
+mod migration87_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -434,6 +439,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration84::MIGRATION84.iter())
         .chain(migration85::MIGRATION85.iter())
         .chain(migration86::MIGRATION86.iter())
+        .chain(migration87::MIGRATION87.iter())
 }
 /// Exact-pin acknowledgement of reviewed early `process.exit(0)` branches that
 /// are guarded by CLI flags the reviewed run never supplies. The final exit
@@ -1633,6 +1639,30 @@ pub(super) fn fake_idb_helper(rig: &Rig) -> bool {
 pub(super) fn home_inspector(rig: &Rig) -> bool {
     rig.name == "home-inspector" && rig.pin == "a21f02eecee8f070bc8215a396c6af438215badebd5fde1a6f5427617c56252c"
 }
+/// Exact-pin capability for the two reviewed timezone rigs that change
+/// `process.env.TZ` in-process and then read Date's local getters or construct
+/// local component Dates. Only these complete original entries see the live
+/// TZ binding and the Date local-time bridge.
+pub(super) fn mutable_timezone(rig: &Rig) -> bool {
+    matches!(
+        (rig.name, rig.pin),
+        (
+            "dash-dates",
+            "fe3c9fce525a30045cd31fc2c641d1fbd02bb1d159778c306c0094e4632c58f9"
+        ) | (
+            "spaces-rust-query",
+            "42848560dbdb6c6ec95d56b620171474d6b6021966d4e3f7eec99b651489fb1d"
+        )
+    )
+}
+/// Exact-pin completion for the reviewed `spaces-rust-query` rig: it counts
+/// `checks` beside throwing `assert.deepStrictEqual`/`assert.ok` calls, with no
+/// `failures` lexical counter. Completion requires the worker's own assertion
+/// count to equal `checks` exactly.
+pub(super) fn strict_assert_counter(rig: &Rig) -> bool {
+    rig.name == "spaces-rust-query"
+        && rig.pin == "42848560dbdb6c6ec95d56b620171474d6b6021966d4e3f7eec99b651489fb1d"
+}
 /// Exact-pin capability for the blobcache rig: its reviewed adaptation imports
 /// the shipped blobs module through the literal `?tab=N` queries the original
 /// builds at runtime, so esbuild lists each query as its own bundle input of
@@ -1757,6 +1787,7 @@ pub(super) fn assert_module(rig: &Rig) -> bool {
             | "mail-grants"
             | "dash-rust-formula"
             | "spaces-rust-runtime"
+            | "spaces-rust-query"
             | "talk-rust-text"
             | "draw-rust-routing"
             | "spaces-rust-calc"
@@ -2058,6 +2089,7 @@ pub(super) fn ts_hooks(rig: &Rig) -> bool {
             | "type-live"
             | "slides-tokens"
             | "type-font"
+            | "spaces-rust-query"
     )
 }
 /// Exact-pin acknowledgement of two identical reviewed TypeScript hook
@@ -2138,6 +2170,7 @@ pub(super) fn css_hooks(rig: &Rig) -> bool {
             | "dash-sql"
             | "dash-story"
             | "dash-tabs"
+            | "dash-dates"
     )
 }
 /// Exact-pin CSS `resolve` hook declaration: `dash-rust-pivot` uses a single

@@ -6320,13 +6320,46 @@ event-loop profile; its own `pass`/`fail` counters are the terminal counters
 and the final `process.exit(fail ? 1 : 0)` is the approved exit. No Node host
 is loaded.
 
-Two neighbouring rigs were reviewed and left unported: `dash-dates` and
-`spaces-rust-query` change `process.env.TZ` inside one process, which a worker
-page cannot do, and `webext-i18n-runtime` is assertion-only while replacing
-`fetch`, a combination the pure and event-loop profiles do not both admit.
+One neighbouring rig was reviewed and left unported: `webext-i18n-runtime` is
+assertion-only while replacing `fetch`, a combination the pure and event-loop
+profiles do not both admit. `dash-dates` and `spaces-rust-query` were ported in
+the next batch with an exact-pin in-process TZ bridge.
 
-`node-audit --json` lists 607 native equivalents with `complete: false`,
+`node-audit --json` lists 609 native equivalents with `complete: false`,
 831 legacy command lines, 107 JavaScript/unreviewed actions, 614 historical
 rigs, zero unreviewed entry declarations and 21 declared-native entry
 declarations. `node-audit --strict` still exits 1; no release proof was
 issued. No GitHub workflow, release, signing key or publication was touched.
+
+## Batch 78: in-process timezone bridge, dash-dates and spaces-rust-query
+
+The two remaining timezone rigs were ported without a Node host or a timezone
+package. Both change `process.env.TZ` inside one process and then read Date local
+getters or construct local component Dates; Chrome's page timezone cannot change
+mid-worker. For the two exact-pin originals only, `WorkerExecution` admits a
+reviewed mutable-timezone profile in `worker.js`: `process.env.TZ` becomes a live
+proxy binding whose writes and deletes update a `Date` subclass. That subclass
+extends the native `Date`, derives local wall time from `Intl.DateTimeFormat` with
+an explicit `timeZone`, solves the local-component constructor by fixed-point
+offset iteration (including a DST spring-forward neighbour check), and overrides
+only the numeric local getters plus `getTimezoneOffset`. UTC getters,
+`Date.UTC`/`parse`/`now`, `instanceof Date` and explicit-timeZone `Intl` paths
+are untouched; invalid zones fall back to the worker's initial zone as Node does.
+
+`dash-dates` uses the existing CSS-only loader declaration (51 pinned bundle
+inputs including three stylesheets) and passes 161/161 assertions across seven
+timezone/DST instants. `spaces-rust-query` uses the pinned TypeScript resolve
+hook, the strict assertion shim and the actual spaces query WASM (24 pinned
+bundle inputs). It has only a `checks` counter beside throwing assertions, so a
+whole-source-pinned `strict_assert_counter` completion requires the worker's own
+assertion count to equal `checks` exactly; it passes 8962/8962 assertions across
+five timezones and 1739 actual WASM starts.
+
+`worker.js` is shared by every source-file rig, so the release check reran 17
+representative rigs (including all recent batches and the previous event-loop,
+fake-IDB, WASM and strict-assertion profiles): all 17 passed. `node-audit --json`
+now lists 609 native equivalents, 831 legacy command lines, 107
+JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native entry declarations. `node-audit --strict`
+still exits 1; no release proof was issued. No GitHub workflow, release, signing
+key or publication was touched.
