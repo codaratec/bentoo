@@ -295,6 +295,16 @@ mod migration74;
 #[cfg(test)]
 #[path = "migration74_tests.rs"]
 mod migration74_tests;
+#[path = "migration75.rs"]
+mod migration75;
+#[cfg(test)]
+#[path = "migration75_tests.rs"]
+mod migration75_tests;
+#[path = "migration76.rs"]
+mod migration76;
+#[cfg(test)]
+#[path = "migration76_tests.rs"]
+mod migration76_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -362,6 +372,8 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration72::MIGRATION72.iter())
         .chain(migration73::MIGRATION73.iter())
         .chain(migration74::MIGRATION74.iter())
+        .chain(migration75::MIGRATION75.iter())
+        .chain(migration76::MIGRATION76.iter())
 }
 /// Exact-pin acknowledgement of reviewed early `process.exit(0)` branches that
 /// are guarded by CLI flags the reviewed run never supplies. The final exit
@@ -518,7 +530,7 @@ pub(super) fn named_counter_profile(rig: &Rig) -> Option<crate::script_tests::Na
 /// Reviewed rigs whose own counters are not named `checks`/`failures`.
 pub(super) fn counter_names(rig: &Rig) -> Option<(&'static str, &'static str)> {
     match rig.name {
-        "type-fields" | "type-move" | "type-track" | "type-embed" | "type-live" => {
+        "type-fields" | "type-move" | "type-track" | "type-embed" | "type-live" | "type-font" => {
             Some(("checks", "bad"))
         }
         "directory" => Some(("passes", "fails")),
@@ -527,7 +539,9 @@ pub(super) fn counter_names(rig: &Rig) -> Option<(&'static str, &'static str)> {
 }
 pub(super) fn counter_contract(rig: &Rig) -> &'static str {
     match rig.name {
-        "type-fields" | "type-move" | "type-track" | "type-embed" | "type-live" => "checks/bad",
+        "type-fields" | "type-move" | "type-track" | "type-embed" | "type-live" | "type-font" => {
+            "checks/bad"
+        }
         "directory" => "passes/fails",
         "relay-auth" | "relay-broadcast" | "relay-blob-errors" => "observed exported ok/tally",
         "doc-layout" => "observed ok/FAILS.length",
@@ -625,6 +639,22 @@ pub(super) fn source_adjustment(rig: &Rig) -> Option<serde_json::Value> {
             "adapted_sha256":"1436a0bcc3742ed7c408bd6863848ac621aa8f5b280b7b76bd6b0bfc52037956",
             "replaced_statements":2,
             "detail":"Only the dynamic Function evaluation of each generated catalog object literal is replaced by the reviewed parsed snapshot catalog from capabilities/i18n-catalogs.mjs; the source sweep, per-locale reads and every assertion are unchanged"
+        })),
+        "offline" if offline_stat_missing(rig) => Some(serde_json::json!({
+            "kind":"reviewed-policy-regex-and-fetch-stub-binding",
+            "original_sha256":"096e613d409e66893322b2b91eab82fc43cbd1886511f1c879f4a65d6e5b2d33",
+            "adapted_sha256":"34cc0f03cff92cdf262e5c03320cafb630fa6420a4b0ae4025428ca1e91f9b84",
+            "replaced_statements":2,
+            "retained_checks":32,
+            "detail":"form/src/box.ts receives its fetch through the injected Net interface from kernel/src/net.ts, so the `.fetch(` primitive pattern is narrowed to global-object receivers; the rig's fetch stub is bound to globalThis.__bentooFetchStub and esbuild defines the bare fetch identifier in kernel/src/net.ts to that writable binding, avoiding the worker's non-configurable fetch property. No assertion is changed"
+        })),
+        "type-font" if type_font_jsdom(rig) => Some(serde_json::json!({
+            "kind":"reviewed-optional-jsdom-branch-removed",
+            "original_sha256":"62bb9c5c16aed49cdcb143ffa92742e6a0553b872955526d4c6145106b497302",
+            "adapted_sha256":"bc5a7e6979361c0ae9c237cb1175e4f319f3b6048b71aa07d49f13bdeda3a953",
+            "removed_checks":0,
+            "retained_checks":39,
+            "detail":"Only the optional jsdom DOM round-trip block is removed from the reviewed execution copy; in Node without jsdom the original prints a skipped line and runs 39/39 checks. The browser DOM round-trip is covered by test-type-boot-browser; every other assertion is unchanged"
         })),
         "i18n-coverage" => Some(serde_json::json!({
             "kind":"reviewed-entry-static-imports",
@@ -974,6 +1004,75 @@ pub(super) fn entry_adaptation<'a>(rig: &Rig, source: &'a str) -> std::borrow::C
             );
             std::borrow::Cow::Owned(adapted)
         }
+        // The original rig guards its optional jsdom DOM round-trip with a
+        // try/catch that prints a `skipped:` line when jsdom is absent (the
+        // normal Node state). The browser DOM round-trip is covered by
+        // test-type-boot-browser; removing only that optional block from the
+        // reviewed execution copy leaves all 39 executed checks byte-identical.
+        "type-font" if type_font_jsdom(rig) => {
+            use sha2::{Digest, Sha256};
+            let normalized = source.replace("\r\n", "\n");
+            assert_eq!(
+                format!("{:x}", Sha256::digest(normalized.as_bytes())),
+                "62bb9c5c16aed49cdcb143ffa92742e6a0553b872955526d4c6145106b497302"
+            );
+            let title = "— the DOM round trip, which is what every keystroke does —";
+            let title_at = normalized.find(title).expect("reviewed DOM block title");
+            let start = normalized[..title_at]
+                .rfind("console.log(")
+                .expect("reviewed DOM block opener");
+            let end_marker =
+                "    if (had === undefined) delete g.document; else g.document = had;\n  }\n}\n";
+            let end = normalized
+                .find(end_marker)
+                .expect("reviewed DOM block closer")
+                + end_marker.len();
+            assert!(end > start);
+            let mut adapted = String::with_capacity(normalized.len());
+            adapted.push_str(&normalized[..start]);
+            adapted.push_str(&normalized[end..]);
+            assert_eq!(
+                format!("{:x}", Sha256::digest(adapted.as_bytes())),
+                "bc5a7e6979361c0ae9c237cb1175e4f319f3b6048b71aa07d49f13bdeda3a953"
+            );
+            std::borrow::Cow::Owned(adapted)
+        }
+        // Two reviewed adaptations for the offline policy rig: the injected
+        // `Net.fetch` in form/src/box.ts is not a direct network primitive,
+        // and the worker's non-configurable `fetch` property cannot be
+        // reassigned by the rig's stub. The stub stays byte-identical and is
+        // bound to writable `globalThis.__bentooFetchStub`, which esbuild's
+        // define maps the bare `fetch` identifier in net.ts to.
+        "offline" if offline_stat_missing(rig) => {
+            use sha2::{Digest, Sha256};
+            let expected = "096e613d409e66893322b2b91eab82fc43cbd1886511f1c879f4a65d6e5b2d33";
+            let adapted_sha = "34cc0f03cff92cdf262e5c03320cafb630fa6420a4b0ae4025428ca1e91f9b84";
+            let pairs: &[(&str, &str)] = &[
+                (
+                    "  [/\\.fetch\\s*\\(/, '.fetch('],\n",
+                    "  [/\\b(?:globalThis|window|self)\\.fetch\\s*\\(/, '.fetch('],\n",
+                ),
+                (
+                    ";(globalThis as any).fetch = (url: any, init: any = {}) => {\n",
+                    ";(globalThis as any).__bentooFetchStub = (url: any, init: any = {}) => {\n",
+                ),
+            ];
+            let normalized = source.replace("\r\n", "\n");
+            assert_eq!(
+                format!("{:x}", Sha256::digest(normalized.as_bytes())),
+                expected
+            );
+            let mut adapted = normalized;
+            for (from, to) in pairs {
+                assert_eq!(adapted.matches(from).count(), 1);
+                adapted = adapted.replace(from, to);
+            }
+            assert_eq!(
+                format!("{:x}", Sha256::digest(adapted.as_bytes())),
+                adapted_sha
+            );
+            std::borrow::Cow::Owned(adapted)
+        }
         _ => std::borrow::Cow::Borrowed(source),
     }
 }
@@ -1144,6 +1243,36 @@ pub(super) fn disk_change(rig: &Rig) -> bool {
     rig.name == "disk-change"
         && rig.pin == "d1752951907fc1940c32d9a4a56ee194f96b27058af3c32030f89c4ce4e13ffd"
 }
+/// Exact-pin audited missing-`src` stat for the offline policy rig: its app
+/// discovery probes every top-level directory for a `src/` child and catches
+/// ENOENT. The missing paths are declared explicitly, never inferred.
+pub(super) fn offline_stat_missing_probes() -> &'static [&'static str] {
+    OFFLINE_STAT_MISSING_PROBES
+}
+pub(super) fn offline_stat_missing(rig: &Rig) -> bool {
+    rig.name == "offline"
+        && rig.pin == "096e613d409e66893322b2b91eab82fc43cbd1886511f1c879f4a65d6e5b2d33"
+}
+pub(super) const OFFLINE_STAT_MISSING_PROBES: &[&str] = &[
+    "AGENTS.md/src",
+    "CHANGELOG.md/src",
+    "CLAUDE.md/src",
+    "CONTRIBUTING.md/src",
+    "LICENSE/src",
+    "README.md/src",
+    "SECURITY.md/src",
+    "THIRD_PARTY_NOTICES.md/src",
+    "deploy/src",
+    "docs/src",
+    "home/src",
+    "plugins/src",
+    "runtime/src",
+    "schema/src",
+    "scripts/src",
+    "server/src",
+    "site-src/src",
+    "tools/src",
+];
 /// Exact-pin closed mutant-blob capability for the People tiers rig: the
 /// reviewed copies of vouchstate.ts are served as pre-transformed modules
 /// behind the virtual temp filesystem.
@@ -1183,6 +1312,14 @@ pub(super) fn spaces_css_loader(rig: &Rig) -> bool {
             | "dc00b8e80bb6aa8d55127987721ae317e0275c34c4ea2deffdf99ad809e76143"
             | "a24e8212033d91a91c6ca0ea6260f176dcc93e2c7aa8624b7a99dd9a9f4dd6f4"
     )
+}
+/// Exact-pin acknowledged optional `jsdom` import in `type-font`. The original
+/// rig catches import failure and skips its DOM round-trip when jsdom is absent;
+/// the native bundle resolves the bare specifier to a module with no `JSDOM`
+/// export, following the exact same skip path.
+pub(super) fn type_font_jsdom(rig: &Rig) -> bool {
+    rig.name == "type-font"
+        && rig.pin == "62bb9c5c16aed49cdcb143ffa92742e6a0553b872955526d4c6145106b497302"
 }
 /// Exact-pin acknowledged dead `--browser` branch in `dash-rust-formula`.
 pub(super) fn guarded_browser_branch(rig: &Rig) -> bool {
@@ -1308,6 +1445,7 @@ pub(super) fn ts_hooks(rig: &Rig) -> bool {
             | "rust-apps"
             | "type-live"
             | "slides-tokens"
+            | "type-font"
     )
 }
 /// Exact-pin acknowledgement of two identical reviewed TypeScript hook
@@ -1472,6 +1610,66 @@ pub(super) fn optional_reads(rig: &Rig) -> &'static [&'static str] {
 pub(super) fn directory_rules(rig: &Rig) -> &'static [super::directories::Rule] {
     use super::directories::Rule;
     match rig.name {
+        // The offline policy rig discovers apps by listing the repo root and
+        // scanning every `<app>/src` tree for network primitives. The root is
+        // listed only; each app's src tree is read recursively for `.ts`.
+        "offline" if offline_stat_missing(rig) => &[
+            Rule {
+                path: ".",
+                recursive: false,
+                extensions: &[],
+            },
+            Rule {
+                path: "convert/src",
+                recursive: true,
+                extensions: &["ts"],
+            },
+            Rule {
+                path: "dash/src",
+                recursive: true,
+                extensions: &["ts"],
+            },
+            Rule {
+                path: "draw/src",
+                recursive: true,
+                extensions: &["ts"],
+            },
+            Rule {
+                path: "form/src",
+                recursive: true,
+                extensions: &["ts"],
+            },
+            Rule {
+                path: "kernel/src",
+                recursive: true,
+                extensions: &["ts"],
+            },
+            Rule {
+                path: "mail/src",
+                recursive: true,
+                extensions: &["ts"],
+            },
+            Rule {
+                path: "slides/src",
+                recursive: true,
+                extensions: &["ts"],
+            },
+            Rule {
+                path: "spaces/src",
+                recursive: true,
+                extensions: &["ts"],
+            },
+            Rule {
+                path: "talk/src",
+                recursive: true,
+                extensions: &["ts"],
+            },
+            Rule {
+                path: "type/src",
+                recursive: true,
+                extensions: &["ts"],
+            },
+        ],
         "dash-stopsharing" | "dash-theme" => &[Rule {
             path: "dash/src",
             recursive: false,

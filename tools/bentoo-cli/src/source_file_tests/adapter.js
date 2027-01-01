@@ -78,6 +78,19 @@ export function resolve(...parts) {
   if (!absolute) return deny();
   return normalized(parts.join(windows ? '\\' : '/'));
 }
+// Bounded Node-compatible `path.relative` for the offline policy rig, whose
+// discovered source paths are all normalized children of its canonical root.
+export function relative(from, to) {
+  if (arguments.length !== 2) return deny();
+  const sep = windows ? '\\' : '/';
+  const a = normalized(string(from)), b = normalized(string(to));
+  const strip = (p) => (p.length > 1 && p.endsWith(sep) ? p.slice(0, -1) : p);
+  const pa = strip(a).split(sep), pb = strip(b).split(sep);
+  let shared = 0;
+  while (shared < pa.length && shared < pb.length && pa[shared] === pb[shared]) shared++;
+  const up = pa.length - shared;
+  return up === 0 && pb.length === shared ? '.' : [...Array(up).fill('..'), ...pb.slice(shared)].join('/');
+}
 export function dirname(path) {
   path = string(path);
   const separator = windows ? /[\\/]/ : /\//;
@@ -363,7 +376,10 @@ export function readdirSync(path, options) {
 export function statSync(path) {
   if (arguments.length !== 1) return deny();
   const value = entry(path);
-  if (value.missing || value.missing_directory) return deny();
+  if (value.missing || value.missing_directory) {
+    auditSink(auditKey, {op:'stat-missing', path:value.path, missing:true, sha256:null, bytes:0});
+    throw Object.assign(new Error('ENOENT: reviewed missing source-file stat'), {code:'ENOENT'});
+  }
   const directory = !!value.directory;
   auditSink(auditKey, directory
     ? {op:'stat-directory', path:value.path, sha256:value.sha256, bytes:0, count:value.entries.length, order_mode:value.order_mode}

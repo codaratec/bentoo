@@ -6086,3 +6086,37 @@ observes the suite tallies and mutant results at the reviewed
 rigs, zero unreviewed entry declarations and 21 declared-native entry
 declarations. `node-audit --strict` still exits 1; no release proof was
 issued. No GitHub workflow, release, signing key or publication was touched.
+## Reviewed type-font and offline policy rigs — 2026-12-31
+
+`bentoo test-source-files --test type-font` runs the complete original
+`scripts/test-type-font.ts` (pin
+`62bb9c5c16aed49cdcb143ffa92742e6a0553b872955526d4c6145106b497302`) over
+37 pinned `kernel/` and `type/` modules with the `checks`/`bad` counter profile:
+39/39 original assertions pass, including font metrics, fallback stacks,
+inline/runtime byte parity and layout compatibility. The optional `jsdom` DOM
+round-trip branch is removed from the reviewed execution copy (adapted pin
+`bc5a7e69...`, recorded as `source_adjustment`), so no skipped-check output can
+mask a vacuous pass; the original file stays hash-pinned and the optional
+`jsdom` import is acknowledged as an absent alias.
+
+`bentoo test-source-files --test offline` runs the complete original
+`scripts/test-offline.ts` (pin
+`096e613d409e66893322b2b91eab82fc43cbd1886511f1c879f4a65d6e5b2d33`) over
+two pinned modules (`kernel/src/net.ts`, `kernel/src/storage.ts`): 33/33
+original assertions pass. The rig enumerates the repo root and all ten
+`<app>/src` trees through 11 directory rules, classifies every entry with a
+bounded `statSync` (non-`.ts` entries audited as `stat_only` hash/byte rows,
+18 top-level `<entry>/src` probes audited as `stat-missing` ENOENT, POSIX
+`/`-separated `path.relative`), then verifies `setOffline`, `netFetch`,
+`netWebSocket`, `startNetGuard`, `isRemoteUrl` and `remoteSrcBlocked` against
+stubbed globals. Because the worker's `fetch` property is non-configurable,
+the esbuild transform binds bare `fetch` in the pinned `kernel/src/net.ts` to
+the original rig's reviewed stub via `--define:fetch=globalThis.__bentooFetchStub`;
+the policy regex is narrowed to direct `globalThis`/`window`/`self` fetch calls
+(adapted pin `34cc0f03...`). No Node host is loaded.
+
+`node-audit --json` lists 597 native equivalents with `complete: false`,
+831 legacy command lines, 107 JavaScript/unreviewed actions, 614 historical
+rigs, zero unreviewed entry declarations and 21 declared-native entry
+declarations. `node-audit --strict` still exits 1; no release proof was
+issued. No GitHub workflow, release, signing key or publication was touched.

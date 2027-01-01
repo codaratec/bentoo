@@ -4,7 +4,7 @@ use super::*;
 #[test]
 fn migration74_admits_only_the_disk_change_mutant_rig() {
     let names = all().map(|rig| rig.name).collect::<Vec<_>>();
-    assert_eq!(names.len(), 314);
+    assert_eq!(names.len(), 316);
     assert_eq!(
         migration74::MIGRATION74
             .iter()

@@ -4,7 +4,7 @@ use super::*;
 #[test]
 fn migration70_admits_only_the_identity_contract_rig() {
     let names = all().map(|rig| rig.name).collect::<Vec<_>>();
-    assert_eq!(names.len(), 314);
+    assert_eq!(names.len(), 316);
     assert_eq!(
         migration70::MIGRATION70
             .iter()
@@ -90,7 +90,13 @@ fn migration70_sweep_capability_is_exact_pin_only() {
             .filter(|rig| super::super::migration14_caps::fs_exports_for(rig).contains("statSync"))
             .map(|rig| (rig.name, rig.pin))
             .collect::<Vec<_>>(),
-        vec![("identity", pin)]
+        vec![
+            ("identity", pin),
+            (
+                "offline",
+                "096e613d409e66893322b2b91eab82fc43cbd1886511f1c879f4a65d6e5b2d33",
+            ),
+        ]
     );
     assert_eq!(
         all()

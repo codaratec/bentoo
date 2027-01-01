@@ -14,12 +14,10 @@ pub(super) const MIGRATION24: &[Rig] = &[
         terminal: true,
         minimum: 7,
         reads: &[],
-        modules: &[
-            (
-                "kernel/src/convert/zip.ts",
-                "bf4b8023c29752a7a72f54c620d94939ac5512c0eeedb4f4ede153774ad121b9",
-            ),
-        ],
+        modules: &[(
+            "kernel/src/convert/zip.ts",
+            "bf4b8023c29752a7a72f54c620d94939ac5512c0eeedb4f4ede153774ad121b9",
+        )],
     },
     // scripts/test-savequeue.ts
     Rig {

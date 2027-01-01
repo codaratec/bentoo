@@ -24,6 +24,9 @@ pub(super) struct Directory {
     pub order_mode: &'static str,
 }
 pub(super) fn safe_dir(root: &Path, name: &str) -> io::Result<PathBuf> {
+    if name == "." {
+        return Ok(root.to_path_buf());
+    }
     if name.is_empty()
         || name.contains(['\\', ':'])
         || name

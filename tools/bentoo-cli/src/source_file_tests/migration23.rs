@@ -14,12 +14,10 @@ pub(super) const MIGRATION23: &[Rig] = &[
         terminal: true,
         minimum: 17,
         reads: &[],
-        modules: &[
-            (
-                "dash/src/csvout.ts",
-                "52908cbf38e1fd3e2e733e0ddab6117c1cf4ddfac3d9e3246e5f48ce9e0b4baa",
-            ),
-        ],
+        modules: &[(
+            "dash/src/csvout.ts",
+            "52908cbf38e1fd3e2e733e0ddab6117c1cf4ddfac3d9e3246e5f48ce9e0b4baa",
+        )],
     },
     // scripts/test-type-image.ts
     Rig {
@@ -366,11 +364,9 @@ pub(super) const MIGRATION23: &[Rig] = &[
         terminal: true,
         minimum: 26,
         reads: &[],
-        modules: &[
-            (
-                "slides/src/follow.ts",
-                "ced3ba1a899373d0e459df87afe482d67ccdfeb29903dd878e31737110c57b94",
-            ),
-        ],
+        modules: &[(
+            "slides/src/follow.ts",
+            "ced3ba1a899373d0e459df87afe482d67ccdfeb29903dd878e31737110c57b94",
+        )],
     },
 ];

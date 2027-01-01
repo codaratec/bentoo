@@ -14,12 +14,10 @@ pub(super) const MIGRATION22: &[Rig] = &[
         terminal: true,
         minimum: 10,
         reads: &[],
-        modules: &[
-            (
-                "slides/src/editor/hints.ts",
-                "fa0ba3eda84c91136602e3a5c432f1c091c2ddad104be2b0caeb148f5fcbed3e",
-            ),
-        ],
+        modules: &[(
+            "slides/src/editor/hints.ts",
+            "fa0ba3eda84c91136602e3a5c432f1c091c2ddad104be2b0caeb148f5fcbed3e",
+        )],
     },
     // scripts/test-slides-presence-toasts.ts
     Rig {
@@ -29,12 +27,10 @@ pub(super) const MIGRATION22: &[Rig] = &[
         terminal: true,
         minimum: 12,
         reads: &[],
-        modules: &[
-            (
-                "slides/src/editor/presencetoasts.ts",
-                "cbd68c6709c18f4aedfbfdce76c4fdc31ba1fea2bc7b9d23be7573fa1d7ec113",
-            ),
-        ],
+        modules: &[(
+            "slides/src/editor/presencetoasts.ts",
+            "cbd68c6709c18f4aedfbfdce76c4fdc31ba1fea2bc7b9d23be7573fa1d7ec113",
+        )],
     },
     // scripts/test-slides-derive.ts
     Rig {
@@ -127,12 +123,10 @@ pub(super) const MIGRATION22: &[Rig] = &[
         terminal: true,
         minimum: 22,
         reads: &[],
-        modules: &[
-            (
-                "slides/src/editor/slidesel.ts",
-                "0add94c504d0ea00f032ba3b91f20ace0880c1301ba2cfee18a0b2086fe4a084",
-            ),
-        ],
+        modules: &[(
+            "slides/src/editor/slidesel.ts",
+            "0add94c504d0ea00f032ba3b91f20ace0880c1301ba2cfee18a0b2086fe4a084",
+        )],
     },
     // scripts/test-slides-measure-geom.ts
     Rig {
@@ -142,12 +136,10 @@ pub(super) const MIGRATION22: &[Rig] = &[
         terminal: false,
         minimum: 32,
         reads: &[],
-        modules: &[
-            (
-                "slides/src/editor/measure-geom.ts",
-                "4945882d0b83d283fe846b83c6b74a523ce368c22bd8774ef5f14c389a52abf5",
-            ),
-        ],
+        modules: &[(
+            "slides/src/editor/measure-geom.ts",
+            "4945882d0b83d283fe846b83c6b74a523ce368c22bd8774ef5f14c389a52abf5",
+        )],
     },
     // scripts/test-slides-gate-keys.ts
     Rig {

@@ -39,6 +39,10 @@ pub(super) fn fs_exports_for(rig: &super::registry::Rig) -> &'static str {
         // The disk-change rig writes pinned save.ts copies into the bounded
         // virtual temp filesystem and imports each fresh.
         "readFileSync, writeFileSync, mkdtempSync, rmSync"
+    } else if rig.pin == "096e613d409e66893322b2b91eab82fc43cbd1886511f1c879f4a65d6e5b2d33" {
+        // The offline policy rig lists the repo root, classifies entries with
+        // the bounded statSync, and reads app source files.
+        "readFileSync, readdirSync, statSync"
     } else {
         fs_exports(super::registry::default_fs_namespace(rig))
     }

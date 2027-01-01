@@ -136,20 +136,37 @@ impl Snapshot {
         paths: impl IntoIterator<Item = String>,
         missing: impl IntoIterator<Item = String>,
     ) -> io::Result<Self> {
-        Self::capture_with_rules(root, paths, missing, &[])
+        Self::capture_with_rules(root, paths, missing, &[], false)
     }
     pub fn capture_with_rules(
         root: &Path,
         paths: impl IntoIterator<Item = String>,
         missing: impl IntoIterator<Item = String>,
         rules: &[directories::Rule],
+        stat_only: bool,
     ) -> io::Result<Self> {
         let root = root.canonicalize()?;
         let names = names(&root)?;
         let (directories, dynamic) = directories::capture(&root, &names, rules)?;
+        let mut requested: Vec<String> = paths.into_iter().collect();
+        // Every captured directory entry is available for bounded `statSync`
+        // classification, even when its extension is outside the reviewed
+        // read scope; only its hash and byte count enter the audit table.
+        if stat_only {
+            for (name, directory) in &directories {
+                if *name == "." || !directories::contains_dir(rules, name) {
+                    continue;
+                }
+                for entry in &directory.entries {
+                    if entry.kind == "file" {
+                        requested.push(format!("{name}/{}", entry.name));
+                    }
+                }
+            }
+        }
         let mut files = BTreeMap::new();
         let mut total = 0;
-        for path in paths.into_iter().chain(dynamic) {
+        for path in requested.into_iter().chain(dynamic) {
             if files.contains_key(&path) {
                 continue;
             }
@@ -268,8 +285,7 @@ impl Snapshot {
             let mut entry = json!({"path":name,"text":String::from_utf8_lossy(&input.content),"sha256":input.sha256,"bytes":input.bytes});
             if binary.contains(name) {
                 entry["binary"] = json!(true);
-                entry["base64"] =
-                    json!(general_purpose::STANDARD.encode(&input.content));
+                entry["base64"] = json!(general_purpose::STANDARD.encode(&input.content));
             }
             entries.insert(path, entry);
         }
@@ -287,11 +303,42 @@ impl Snapshot {
             if !directories::contains_dir(rules, name) {
                 continue;
             }
-            let path = host_path(&self.root)
-                .join(name)
-                .to_string_lossy()
-                .into_owned();
+            let path = if *name == "." {
+                host_path(&self.root).to_string_lossy().into_owned()
+            } else {
+                host_path(&self.root)
+                    .join(name)
+                    .to_string_lossy()
+                    .into_owned()
+            };
             entries.insert(path,json!({"path":name,"directory":true,"sha256":directory.sha256,"entries":directory.entries,"order_mode":directory.order_mode}));
+            if *name == "." {
+                continue;
+            }
+            for child in &directory.entries {
+                if child.kind != "file" {
+                    continue;
+                }
+                let rel = format!("{name}/{}", child.name);
+                if entries.contains_key(
+                    &host_path(&self.root)
+                        .join(&rel)
+                        .to_string_lossy()
+                        .into_owned(),
+                ) {
+                    continue;
+                }
+                if let Some(input) = self.files.get(&rel) {
+                    let path = host_path(&self.root)
+                        .join(&rel)
+                        .to_string_lossy()
+                        .into_owned();
+                    entries.insert(
+                        path,
+                        json!({"path":rel,"stat_only":true,"sha256":input.sha256,"bytes":input.bytes}),
+                    );
+                }
+            }
         }
         Ok(Value::Object(entries))
     }

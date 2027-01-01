@@ -33,7 +33,7 @@ fn fixture() -> frontend::Stage {
 #[test]
 fn actual_directory_snapshot_retains_entries_order_and_refuses_hidden_content_or_links() {
     let stage = fixture();
-    let snapshot = Snapshot::capture_with_rules(&stage.path, [], [], RULES).unwrap();
+    let snapshot = Snapshot::capture_with_rules(&stage.path, [], [], RULES, false).unwrap();
     let directory = &snapshot.directories["data"];
     let actual = directory
         .entries
@@ -67,7 +67,7 @@ fn actual_directory_snapshot_retains_entries_order_and_refuses_hidden_content_or
     fs::write(stage.path.join("data/ignored.ts"), "must not be hidden").unwrap();
     assert!(snapshot.verify().is_err());
     assert!(
-        Snapshot::capture_with_rules(&stage.path, [], [], RULES).is_err(),
+        Snapshot::capture_with_rules(&stage.path, [], [], RULES, false).is_err(),
         "ignored matching content must fail closed, never filter"
     );
     fs::remove_file(stage.path.join("data/ignored.ts")).unwrap();
@@ -76,7 +76,7 @@ fn actual_directory_snapshot_retains_entries_order_and_refuses_hidden_content_or
         .unwrap();
     #[cfg(unix)]
     std::os::unix::fs::symlink("missing-target", stage.path.join("data/dangling.tmp")).unwrap();
-    assert!(Snapshot::capture_with_rules(&stage.path, [], [], RULES).is_err());
+    assert!(Snapshot::capture_with_rules(&stage.path, [], [], RULES, false).is_err());
 }
 fn table(snapshot: &Snapshot) -> Value {
     snapshot
@@ -94,7 +94,7 @@ fn table(snapshot: &Snapshot) -> Value {
 #[test]
 fn directory_and_cwd_marker_evidence_cannot_be_forged_or_omitted() {
     let stage = fixture();
-    let snapshot = Snapshot::capture_with_rules(&stage.path, [], [], RULES).unwrap();
+    let snapshot = Snapshot::capture_with_rules(&stage.path, [], [], RULES, false).unwrap();
     let capability = Capability::new(table(&snapshot))
         .unwrap()
         .with_cwd(&snapshot.root)
@@ -112,6 +112,7 @@ fn directory_and_cwd_marker_evidence_cannot_be_forged_or_omitted() {
         context_required: true,
         observed_helper: None,
         temp_fs: false,
+        stat_missing: false,
     };
     validate_audits_for(&good, &snapshot, &contract).unwrap();
     for (row, field, value) in [
@@ -175,6 +176,7 @@ fn ast_bundle(
         true,
         false,
         false,
+        false,
         "warning",
     )
     .unwrap();
@@ -187,7 +189,7 @@ fn chrome_directory_context_and_collision_controls() {
     let tools = deps::prepare(&root).unwrap();
     let browser = Browser::launch().unwrap();
     let inputs = fixture();
-    let snapshot = Snapshot::capture_with_rules(&inputs.path, [], [], RULES).unwrap();
+    let snapshot = Snapshot::capture_with_rules(&inputs.path, [], [], RULES, false).unwrap();
     let capability = Capability::new(table(&snapshot))
         .unwrap()
         .with_cwd(&snapshot.root)
@@ -236,6 +238,7 @@ fn chrome_directory_context_and_collision_controls() {
             context_required: true,
             observed_helper: None,
             temp_fs: false,
+            stat_missing: false,
         },
     )
     .unwrap();

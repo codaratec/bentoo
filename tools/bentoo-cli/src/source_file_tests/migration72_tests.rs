@@ -4,7 +4,7 @@ use super::*;
 #[test]
 fn migration72_admits_only_the_publish_deletion_gate_rig() {
     let names = all().map(|rig| rig.name).collect::<Vec<_>>();
-    assert_eq!(names.len(), 314);
+    assert_eq!(names.len(), 316);
     assert_eq!(
         migration72::MIGRATION72
             .iter()
@@ -62,11 +62,11 @@ fn migration72_admits_only_the_publish_deletion_gate_rig() {
 #[test]
 fn migration72_temp_capability_is_exact_pin_only() {
     let pin = "42d7c9612ed908070b54c31ded28dd4662e15ab22652d6c6ccea15714a1901f4";
-    assert!(temp_fs(
-        all()
-            .find(|rig| rig.name == "publish-gate")
-            .expect("publish-gate registered")
-    ));
+    let publish_gate = all()
+        .find(|rig| rig.name == "publish-gate")
+        .expect("publish-gate registered");
+    assert_eq!(publish_gate.pin, pin);
+    assert!(temp_fs(publish_gate));
     // The virtual temp filesystem serves exactly two reviewed rigs: this one
     // and the People tiers mutant rig (whose blob-module capability is
     // asserted by its own migration73 tests).

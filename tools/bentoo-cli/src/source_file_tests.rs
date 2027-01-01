@@ -228,6 +228,7 @@ fn transform(
     cwd: bool,
     argv_freeze: bool,
     fake_idb: bool,
+    offline_fetch_stub: bool,
     log_level: &str,
 ) -> io::Result<PathBuf> {
     let input = stage.join(if name.ends_with(".ts") {
@@ -290,6 +291,9 @@ fn transform(
     if argv_freeze {
         command.arg("--define:process.argv=[]");
     }
+    if offline_fetch_stub {
+        command.arg("--define:fetch=globalThis.__bentooFetchStub");
+    }
     if fake_idb {
         // The worker's real IndexedDB is a legacy-unforgeable binding, so the
         // reviewed in-memory shape cannot shadow the global. The original
@@ -340,6 +344,7 @@ fn bundle_configured(
             roster_crypto: false,
             zlib_inert: false,
             temp_fs: false,
+            jsdom_absent: false,
             guarded_browser: false,
             log_level: "warning",
         },
@@ -360,6 +365,7 @@ struct BundleHooks<'a> {
     roster_crypto: bool,
     zlib_inert: bool,
     temp_fs: bool,
+    jsdom_absent: bool,
     guarded_browser: bool,
     log_level: &'a str,
 }
@@ -384,6 +390,7 @@ fn bundle_with_hooks(
         roster_crypto,
         zlib_inert,
         temp_fs,
+        jsdom_absent,
         guarded_browser,
         log_level,
     } = hooks;
@@ -431,6 +438,12 @@ fn bundle_with_hooks(
         command.arg(format!(
             "--alias:node:os={}",
             stage.join("capabilities/os.mjs").display()
+        ));
+    }
+    if jsdom_absent {
+        command.arg(format!(
+            "--alias:jsdom={}",
+            stage.join("capabilities/jsdom-absent.mjs").display()
         ));
     }
     if buffer_module {
@@ -545,6 +558,7 @@ fn validate_audits(
             context_required: false,
             observed_helper: None,
             temp_fs: false,
+            stat_missing: false,
         },
     )
 }
@@ -558,6 +572,7 @@ struct ReadContract<'a> {
     context_required: bool,
     observed_helper: Option<script_tests::ObservedHelper>,
     temp_fs: bool,
+    stat_missing: bool,
 }
 #[cfg(test)]
 fn validate_audits_for(
@@ -593,6 +608,7 @@ fn validate_audits_all(
         context_required,
         observed_helper,
         temp_fs,
+        stat_missing,
     } = contract;
     let empty_contract = required.is_empty()
         && allowed.is_empty()
@@ -603,6 +619,7 @@ fn validate_audits_all(
         && !*context_required
         && observed_helper.is_none()
         && !*temp_fs
+        && !*stat_missing
         && css.is_none()
         && ts.is_none();
     if css.is_some() && ts.is_some() {
@@ -621,6 +638,31 @@ fn validate_audits_all(
         .ok_or_else(|| invalid("missing authenticated source-file read evidence"))?;
     let mut seen = BTreeSet::new();
     let mut seen_directories = BTreeSet::new();
+    let mut seen_stat_only = BTreeSet::new();
+    // The offline policy rig classifies every entry of each discovered app
+    // source tree with statSync before reading only the `.ts` files. Entries
+    // outside the read extension are admitted for stat alone, with exact byte
+    // and hash evidence from the same captured snapshot.
+    let mut stat_only: BTreeMap<String, (String, usize)> = BTreeMap::new();
+    if *stat_missing {
+        for (name, directory) in &snapshot.directories {
+            if *name == "." || !directories::contains_dir(rules, name) {
+                continue;
+            }
+            for entry in &directory.entries {
+                if entry.kind != "file" {
+                    continue;
+                }
+                let rel = format!("{name}/{}", entry.name);
+                if allowed.contains(&rel.as_str()) || missing.contains(&rel.as_str()) {
+                    continue;
+                }
+                if let Some(input) = snapshot.files.get(&rel) {
+                    stat_only.insert(rel, (input.sha256.clone(), input.bytes));
+                }
+            }
+        }
+    }
     let mut saw_cwd = false;
     let mut helper_consumed = false;
     let mut helper_finalized = false;
@@ -872,6 +914,38 @@ fn validate_audits_all(
             seen.insert(path);
             continue;
         }
+        if let Some((sha256, bytes)) = stat_only.get(path) {
+            if event["seq"].as_u64() != Some(at as u64 + 1)
+                || event["op"] != "stat"
+                || event["sha256"] != *sha256
+                || event["bytes"].as_u64() != Some(*bytes as u64)
+                || event.get("capability").is_some()
+            {
+                return Err(invalid("invalid stat-only directory entry evidence"));
+            }
+            seen_stat_only.insert(path);
+            continue;
+        }
+        if event["op"] == "stat-missing" {
+            if !*stat_missing
+                || !registry::offline_stat_missing_probes().contains(&path)
+                || event["seq"].as_u64() != Some(at as u64 + 1)
+                || event["missing"] != true
+                || event["sha256"] != Value::Null
+                || event["bytes"] != 0
+                || event.get("capability").is_some()
+                || snapshot.directories.contains_key(path)
+                || !path.ends_with("/src")
+                || !snapshot.directories.get(".").is_some_and(|root| {
+                    let parent = path.trim_end_matches("/src");
+                    root.entries.iter().any(|e| e.name == parent)
+                })
+            {
+                return Err(invalid("invalid offline missing-probe stat evidence"));
+            }
+            seen.insert(path);
+            continue;
+        }
         if missing.contains(&path) {
             if !snapshot.is_missing(path)
                 || event["seq"].as_u64() != Some(at as u64 + 1)
@@ -924,6 +998,16 @@ fn validate_audits_all(
     {
         return Err(invalid(
             "original source-file rig did not exercise every reviewed input",
+        ));
+    }
+    if seen_stat_only.len() != stat_only.len()
+        || (*stat_missing
+            && registry::offline_stat_missing_probes()
+                .iter()
+                .any(|probe| !seen.contains(probe)))
+    {
+        return Err(invalid(
+            "original offline policy rig did not stat every reviewed directory entry and missing probe",
         ));
     }
     if rules
@@ -1030,6 +1114,31 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
     let fake_idb = registry::fake_idb_helper(rig);
     let missing_directories = registry::declared_missing_directories(rig);
     let mut table = snapshot.table_with_binary(&allowed_reads, missing, rules, binary_reads)?;
+    if registry::offline_stat_missing(rig) {
+        let root_dir = snapshot
+            .directories
+            .get(".")
+            .ok_or_else(|| invalid("offline policy rig has no root directory snapshot"))?;
+        for name in registry::offline_stat_missing_probes() {
+            let (parent, child) = name
+                .rsplit_once('/')
+                .ok_or_else(|| invalid("invalid offline missing probe"))?;
+            if child != "src"
+                || !root_dir.entries.iter().any(|e| e.name == parent)
+                || snapshot.directories.contains_key(*name)
+            {
+                return Err(invalid("offline missing probe is not absent from snapshot"));
+            }
+            let path = host_path(&snapshot.root)
+                .join(name)
+                .to_string_lossy()
+                .into_owned();
+            table
+                .as_object_mut()
+                .ok_or_else(|| invalid("source-file table is not a record"))?
+                .insert(path, json!({"path":name,"missing":true}));
+        }
+    }
     for name in missing_directories {
         if snapshot.files.contains_key(*name) || snapshot.directories.contains_key(*name) {
             return Err(invalid(
@@ -1051,6 +1160,15 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
     if registry::node_self_origin(rig) {
         capability.bootstrap.push_str(
             "Object.defineProperty(globalThis,'self',{value:{origin:'null'},writable:true,configurable:true});\n",
+        );
+    }
+    if registry::offline_stat_missing(rig) {
+        // The reviewed rig stubs platform globals BEFORE importing net.ts.
+        // DedicatedWorkerGlobalScope exposes `fetch` and `WebSocket` as
+        // read-only prototype accessors, so promote each stubbed binding to
+        // a writable own property with its original value first.
+        capability.bootstrap.push_str(
+            "for (const key of ['WebSocket','document','addEventListener','localStorage']) { Object.defineProperty(globalThis, key, {value:globalThis[key], writable:true, configurable:true}); }\n",
         );
     }
     let assertions = migration16_assertions::Contract::capture(rig, source, &capability.key)?;
@@ -1213,7 +1331,9 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         ("fs", migration14_caps::fs_exports_for(rig)),
         (
             "path",
-            if capability.path_resolve {
+            if registry::offline_stat_missing(rig) {
+                "join, dirname, relative"
+            } else if capability.path_resolve {
                 "join, dirname, resolve"
             } else {
                 "join, dirname"
@@ -1270,6 +1390,17 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             &stage.path,
             "capabilities/url.mjs",
             "export { fileURLToPath, pathToFileURL } from './core.mjs';",
+            &mut allowed,
+        )?;
+    }
+    if registry::type_font_jsdom(rig) {
+        // The reviewed rig treats an unavailable jsdom as an expected skip.
+        // Aliasing the bare specifier to an empty module reproduces Node's
+        // missing-package import failure path without installing jsdom.
+        write(
+            &stage.path,
+            "capabilities/jsdom-absent.mjs",
+            "export {};\n",
             &mut allowed,
         )?;
     }
@@ -1419,6 +1550,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
                 cwd,
                 registry::argv_freeze(rig),
                 registry::fake_idb_global(rig),
+                registry::offline_stat_missing(rig),
                 if benign_warning { "error" } else { "warning" },
             )?;
         }
@@ -1485,6 +1617,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
         cwd,
         registry::argv_freeze(rig),
         registry::fake_idb_global(rig),
+        registry::offline_stat_missing(rig),
         if benign_warning { "error" } else { "warning" },
     )?;
     let bundled = bundle_with_hooks(
@@ -1506,6 +1639,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
             roster_crypto: roster_contract.is_some(),
             zlib_inert: registry::apphash_hash(rig),
             temp_fs: registry::temp_fs(rig),
+            jsdom_absent: registry::type_font_jsdom(rig),
             guarded_browser,
             log_level: if benign_warning { "error" } else { "warning" },
         },
@@ -1587,6 +1721,7 @@ fn execute(browser: &Browser, esbuild: &Path, snapshot: &Snapshot, rig: &Rig) ->
                     context_required: registry::cwd_required(rig),
                     observed_helper,
                     temp_fs: registry::temp_fs(rig),
+                    stat_missing: registry::offline_stat_missing(rig),
                 },
                 css.as_ref(),
                 ts.as_ref(),
@@ -1675,6 +1810,9 @@ pub fn run(args: &[String], default_root: &Path) -> io::Result<()> {
                 .map(|path| path.to_string())
         }),
         &rules,
+        selected
+            .iter()
+            .any(|rig| registry::offline_stat_missing(rig)),
     )?;
     for rig in &selected {
         approval(snapshot.text(&entry_path(rig))?, rig.pin)?;

@@ -4,7 +4,7 @@ use super::*;
 #[test]
 fn migration62_admits_only_the_six_reviewed_rigs() {
     let names = all().map(|rig| rig.name).collect::<Vec<_>>();
-    assert_eq!(names.len(), 314);
+    assert_eq!(names.len(), 316);
     assert_eq!(
         migration62::MIGRATION62
             .iter()
@@ -25,11 +25,12 @@ fn migration62_admits_only_the_six_reviewed_rigs() {
         assert!(rig.reads.is_empty());
         assert!(named_counter_profile(rig).is_none());
         assert_eq!(counter_contract(rig), "checks/failures");
+        let source = std::fs::read_to_string(root.join(super::super::entry_path(rig))).unwrap();
         if rig.name == "sync-type" {
             assert!(source_adjustment(rig).is_some());
             assert_eq!(
-                entry_adaptation(rig, "export { TYPE_SHAPE };"),
-                std::borrow::Cow::Borrowed("")
+                entry_adaptation(rig, &source),
+                std::borrow::Cow::<str>::Owned(source.replace("export { TYPE_SHAPE };", ""))
             );
         } else {
             assert!(source_adjustment(rig).is_none());
@@ -38,7 +39,6 @@ fn migration62_admits_only_the_six_reviewed_rigs() {
                 std::borrow::Cow::Borrowed("source")
             ));
         }
-        let source = std::fs::read_to_string(root.join(super::super::entry_path(rig))).unwrap();
         super::super::approval(&source, rig.pin).unwrap();
         for (path, pin) in rig.modules {
             super::super::approval(&std::fs::read_to_string(root.join(path)).unwrap(), pin)

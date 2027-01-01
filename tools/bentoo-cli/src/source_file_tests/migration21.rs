@@ -123,12 +123,10 @@ pub(super) const MIGRATION21: &[Rig] = &[
         terminal: true,
         minimum: 30,
         reads: &["slides/src/present.ts"],
-        modules: &[
-            (
-                "slides/src/countnumber.ts",
-                "72b075cd5bbc4e85af8b051a3a7f79320bef18b35357ebfae89f2665dbcc66eb",
-            ),
-        ],
+        modules: &[(
+            "slides/src/countnumber.ts",
+            "72b075cd5bbc4e85af8b051a3a7f79320bef18b35357ebfae89f2665dbcc66eb",
+        )],
     },
     // scripts/test-slides-paint.ts
     Rig {

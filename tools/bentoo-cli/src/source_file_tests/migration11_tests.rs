@@ -146,6 +146,7 @@ fn observed_helper_audits_are_explicit_complete_and_final() {
         context_required: false,
         observed_helper: Some(crate::script_tests::ObservedHelper::Ok),
         temp_fs: false,
+        stat_missing: false,
     };
     let good = json!({"results":[{"checks":3}],"fileAudits":[{"kind":"source-file-audit","op":"helper-consumed","path":"@observed/ok","helper":"ok","count":0,"seq":1},{"kind":"source-file-audit","op":"helper-finalized","path":"@observed/ok","helper":"ok","count":3,"seq":2}]});
     super::super::validate_audits_for(&good, &snapshot, &contract).unwrap();
