@@ -21,6 +21,8 @@ pub(crate) enum NamedSourceCounters {
     I18nCoverage,
     PeopleTiers,
     DiskChange,
+    SpacesRustRuntime,
+    TalkRustText,
 }
 /// The completion protocol over a reviewed rig's own counter names. The entry
 /// itself is already authenticated by the registry pin; the names must be plain
@@ -242,6 +244,21 @@ pub(crate) fn source_entry_with_named_counters(
         NamedSourceCounters::RustApps => (
             "a52cc9286ee5d87436c7a871e29e91af0b7613f50a2d161016c9e9db7d25de89",
             "globalThis.__bentooNodeAssertions",
+            "0",
+            false,
+        ),
+        // These two differential rust-runtime rigs increment their own `checks`
+        // counter once per reviewed comparison; the assertion shim also counts
+        // each `node:assert` call, so the rig's own counter is the exact tally.
+        NamedSourceCounters::SpacesRustRuntime => (
+            "61baa04a705033d6d1592b122a4f23b91b7b45e0d7dee735cf960905dccd4590",
+            "checks",
+            "0",
+            false,
+        ),
+        NamedSourceCounters::TalkRustText => (
+            "9d449104c3ba1aefa997c9257edf619b3172421bbf2fea935e3f648f29c360da",
+            "checks",
             "0",
             false,
         ),

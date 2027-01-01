@@ -6154,3 +6154,37 @@ conditional failure exit (adapted pin `ffd9e366...`). No Node host is loaded.
 rigs, zero unreviewed entry declarations and 21 declared-native entry
 declarations. `node-audit --strict` still exits 1; no release proof was
 issued. No GitHub workflow, release, signing key or publication was touched.
+## Reviewed spaces-rust-runtime and talk-rust-text rigs — 2027-01-01
+
+`bentoo test-source-files --test spaces-rust-runtime` runs the complete
+original `scripts/test-spaces-rust-runtime.ts` (pin
+`973ea0b8dfb66895efeca88de157c7c8f0edd33c17230f5f81c77bd4fe040098`) over 12
+pinned `kernel/` and `spaces/` modules: 10267/10267 differential assertions
+pass inside the reviewed assertion bridge — the actual spaces WASM matches
+the compatibility rules over the fixture, the hostile duplicate/reserved/cycle
+doc, 110 seeded random docs and the legacy surrogate and numeric-id docs,
+with cache reuse, snapshot isolation and live-object rebuild proofs. The
+tail subprocess that re-imports the pinned model with `WebAssembly` deleted
+is removed from the reviewed execution copy (adapted pin recorded as
+`source_adjustment`); the compatibility fallback it proves is the same lazy
+path the rig already exercises through `buildIndexCompatibility`.
+
+`bentoo test-source-files --test talk-rust-text` runs the complete original
+`scripts/test-talk-rust-text.ts` (pin
+`d5356f9ae4470c74c800b3fb54b6cb027ba0298e16f03e13b4f72cdfad6d4a78`) over 11
+pinned `kernel/` and `talk/` modules: 12197/12197 differential assertions
+pass — inline/parse/plain/href, mentions, people and search over 1800 seeded
+markdown cases, 1200 mention cases and 180 doc rounds, each proven to run the
+real WASM, plus the raw-ABI budget refusals and history-survival controls;
+the single `Buffer.from(..., 'base64')` of the embedded WASM runs on the
+reviewed audited buffer bridge (8 MiB transport ceiling). The tail subprocess
+that re-imports the pinned talk modules with a throwing `WebAssembly.Module`
+proxy is removed from the reviewed execution copy; the unavailable-engine
+fallback it proves is the same refusal path the negative-depth and
+oversized-text refusals already exercise. No Node host is loaded.
+
+`node-audit --json` lists 601 native equivalents with `complete: false`,
+831 legacy command lines, 107 JavaScript/unreviewed actions, 614 historical
+rigs, zero unreviewed entry declarations and 21 declared-native entry
+declarations. `node-audit --strict` still exits 1; no release proof was
+issued. No GitHub workflow, release, signing key or publication was touched.

@@ -39,6 +39,21 @@ struct Profile {
 impl Profile {
     fn for_name(name: &str) -> Option<Self> {
         Some(match name {
+            // The talk differential rig decodes its embedded WASM exactly once.
+            "talk-rust-text" => Self {
+                name: "talk-rust-text-base64-buffer",
+                entry_pin: "d5356f9ae4470c74c800b3fb54b6cb027ba0298e16f03e13b4f72cdfad6d4a78",
+                terminal: false,
+                from_single: 0,
+                from_base64: 1,
+                from_base64url: 0,
+                from_hex: 0,
+                to_plain: 0,
+                to_base64: 0,
+                to_base64url: 0,
+                to_hex: 0,
+                equals: 0,
+            },
             "dash-xlsx-package" => Self {
                 name: "dash-xlsx-package-base64-buffer",
                 entry_pin: "95fff81daffebaf3ce929ddee5a8c74865af372ec30a791fd3910ce099702060",
@@ -466,6 +481,7 @@ fn entry_of(profile: &Profile) -> &'static str {
         "type-canon-base64url-buffer" => "scripts/test-type-canon.ts",
         "dash-rust-formula-base64-buffer" => "scripts/test-dash-rust-formula.ts",
         "identityport-roster-buffer" => "scripts/test-identityport.ts",
+        "talk-rust-text-base64-buffer" => "scripts/test-talk-rust-text.ts",
         _ => unreachable!(),
     }
 }

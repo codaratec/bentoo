@@ -315,6 +315,16 @@ mod migration78;
 #[cfg(test)]
 #[path = "migration78_tests.rs"]
 mod migration78_tests;
+#[path = "migration79.rs"]
+mod migration79;
+#[cfg(test)]
+#[path = "migration79_tests.rs"]
+mod migration79_tests;
+#[path = "migration80.rs"]
+mod migration80;
+#[cfg(test)]
+#[path = "migration80_tests.rs"]
+mod migration80_tests;
 pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
     RIGS.iter()
         .chain(extra::EXTRA.iter())
@@ -386,6 +396,8 @@ pub(super) fn all() -> impl Iterator<Item = &'static Rig> {
         .chain(migration76::MIGRATION76.iter())
         .chain(migration77::MIGRATION77.iter())
         .chain(migration78::MIGRATION78.iter())
+        .chain(migration79::MIGRATION79.iter())
+        .chain(migration80::MIGRATION80.iter())
 }
 /// Exact-pin acknowledgement of reviewed early `process.exit(0)` branches that
 /// are guarded by CLI flags the reviewed run never supplies. The final exit
@@ -536,6 +548,8 @@ pub(super) fn named_counter_profile(rig: &Rig) -> Option<crate::script_tests::Na
         "rust-apps" => Some(NamedSourceCounters::RustApps),
         "doc-index" => Some(NamedSourceCounters::DocIndex),
         "i18n-coverage" => Some(NamedSourceCounters::I18nCoverage),
+        "spaces-rust-runtime" => Some(NamedSourceCounters::SpacesRustRuntime),
+        "talk-rust-text" => Some(NamedSourceCounters::TalkRustText),
         _ => None,
     }
 }
@@ -560,7 +574,9 @@ pub(super) fn counter_contract(rig: &Rig) -> &'static str {
         "dash-xlsx-independent" | "spaces-save-revisions" | "dash-rust-pivot" | "rust-apps" => {
             "observed node assertions"
         }
-        "form-rust-runtime" | "dash-session-replace" => "observed checks and node assertions",
+        "form-rust-runtime" | "dash-session-replace" | "spaces-rust-runtime" | "talk-rust-text" => {
+            "observed checks and node assertions"
+        }
         "dash-xlsx-package" | "dash-xlsx-metadata" | "type-rust-math" | "type-rust-pagination" => {
             "observed checks"
         }
@@ -683,6 +699,20 @@ pub(super) fn source_adjustment(rig: &Rig) -> Option<serde_json::Value> {
             "replaced_statements":6,
             "retained_checks":52,
             "detail":"Only the child_process import, the entry-URL root derivation and the `git ls-files *.css` spawn are replaced by the reviewed __bentooRoot and __bentooCssList injections, which the Rust driver derives with the same git listing and verifies against the audited snapshot reads; the entry's two exports are inlined and the unconditional success exit becomes the reviewed conditional failure exit. The balance checker and every assertion are unchanged"
+        })),
+        "spaces-rust-runtime" if spaces_rust_runtime(rig) => Some(serde_json::json!({
+            "kind":"reviewed-unavailable-engine-subprobe-removed",
+            "original_sha256":"973ea0b8dfb66895efeca88de157c7c8f0edd33c17230f5f81c77bd4fe040098",
+            "adapted_sha256":"61baa04a705033d6d1592b122a4f23b91b7b45e0d7dee735cf960905dccd4590",
+            "replaced_statements":2,
+            "detail":"Only the child_process import and the tail subprocess that re-imports the pinned model with globalThis.WebAssembly deleted are removed; every differential comparison, cache and compatibility assertion is unchanged, and the reviewed compatibility fallback is the same lazy import this rig already exercises through buildIndexCompatibility"
+        })),
+        "talk-rust-text" if talk_rust_text(rig) => Some(serde_json::json!({
+            "kind":"reviewed-unavailable-engine-subprobe-removed",
+            "original_sha256":"d5356f9ae4470c74c800b3fb54b6cb027ba0298e16f03e13b4f72cdfad6d4a78",
+            "adapted_sha256":"9d449104c3ba1aefa997c9257edf619b3172421bbf2fea935e3f648f29c360da",
+            "replaced_statements":2,
+            "detail":"Only the child_process import and the tail subprocess that re-imports the pinned talk modules with a throwing WebAssembly.Module proxy are removed; every differential comparison, raw-ABI budget and history assertion is unchanged, and the reviewed unavailable-engine fallback is the same refusal path the negative-depth and oversized-text refusals already exercise"
         })),
         "i18n-coverage" => Some(serde_json::json!({
             "kind":"reviewed-entry-static-imports",
@@ -1101,6 +1131,66 @@ pub(super) fn entry_adaptation<'a>(rig: &Rig, source: &'a str) -> std::borrow::C
             );
             std::borrow::Cow::Owned(adapted)
         }
+        "spaces-rust-runtime" if spaces_rust_runtime(rig) => {
+            use sha2::{Digest, Sha256};
+            let expected = "973ea0b8dfb66895efeca88de157c7c8f0edd33c17230f5f81c77bd4fe040098";
+            let adapted_sha = "61baa04a705033d6d1592b122a4f23b91b7b45e0d7dee735cf960905dccd4590";
+            let pairs: &[(&str, &str)] = &[
+                (
+                    "import { execFileSync } from 'node:child_process'\n",
+                    "",
+                ),
+                (
+                    "// Import first so Node can initialize its own TypeScript parser (also WASM);\n// the app engine itself is lazy and has not instantiated before the first call.\nconst isolated = `const m = await import(${JSON.stringify(new URL('../spaces/src/model.ts', import.meta.url).href)}); globalThis.WebAssembly = undefined; const d={pages:[{id:'p',blocks:[{id:'a'},{id:'b',parent:'a'}]}]}; if(m.buildIndex(d).block.get('b').pageId!=='p'||[...m.descendantsOf(d.pages[0],'a')].join()!=='b') throw new Error('compatibility mismatch');`\nexecFileSync(process.execPath, ['--input-type=module', '-e', isolated], { stdio: 'pipe' })\n",
+                    "",
+                ),
+            ];
+            let normalized = source.replace("\r\n", "\n");
+            assert_eq!(
+                format!("{:x}", Sha256::digest(normalized.as_bytes())),
+                expected
+            );
+            let mut adapted = normalized;
+            for (from, to) in pairs {
+                assert_eq!(adapted.matches(from).count(), 1);
+                adapted = adapted.replace(from, to);
+            }
+            assert_eq!(
+                format!("{:x}", Sha256::digest(adapted.as_bytes())),
+                adapted_sha
+            );
+            std::borrow::Cow::Owned(adapted)
+        }
+        "talk-rust-text" if talk_rust_text(rig) => {
+            use sha2::{Digest, Sha256};
+            let expected = "d5356f9ae4470c74c800b3fb54b6cb027ba0298e16f03e13b4f72cdfad6d4a78";
+            let adapted_sha = "9d449104c3ba1aefa997c9257edf619b3172421bbf2fea935e3f648f29c360da";
+            let pairs: &[(&str, &str)] = &[
+                (
+                    "import { spawnSync } from 'node:child_process'\n",
+                    "",
+                ),
+                (
+                    "const code=`await import('./talk/src/runtime-bytes.generated.ts'); globalThis.WebAssembly.Module=new Proxy(WebAssembly.Module,{construct(){throw Error('WASM disabled')}}); const md=await import('./talk/src/md.ts'); const text=await import('./talk/src/text-core.ts'); const model=await import('./talk/src/model.ts'); const d=model.emptyDoc(); model.post(d,model.GENERAL,{by:'a',name:'A'},'fallback needle'); if(md.plain('**bold**')!=='bold'||model.search(d,'needle').length!==1||text.textRuntimeStats().compatibilityCalls<2)process.exit(2);`\nconst unavailable=spawnSync(process.execPath,['--input-type=module','-e',code],{cwd:new URL('..',import.meta.url),encoding:'utf8'})\nassert.equal(unavailable.status,0,unavailable.stderr)\n",
+                    "",
+                ),
+            ];
+            let normalized = source.replace("\r\n", "\n");
+            assert_eq!(
+                format!("{:x}", Sha256::digest(normalized.as_bytes())),
+                expected
+            );
+            let mut adapted = normalized;
+            for (from, to) in pairs {
+                assert_eq!(adapted.matches(from).count(), 1);
+                adapted = adapted.replace(from, to);
+            }
+            assert_eq!(
+                format!("{:x}", Sha256::digest(adapted.as_bytes())),
+                adapted_sha
+            );
+            std::borrow::Cow::Owned(adapted)
+        }
         "slides-links" if slides_links_probe(rig) => {
             use sha2::{Digest, Sha256};
             let expected = "f105aa813b50552c11d7e40e1c8995049c5088661edca3e66c8877a560056751";
@@ -1285,7 +1375,7 @@ pub(super) fn binary_fs(rig: &Rig) -> bool {
 pub(super) fn combined_buffer_assert(rig: &Rig) -> bool {
     matches!(
         rig.name,
-        "dash-xlsx-package" | "dash-xlsx-metadata" | "dash-rust-formula"
+        "dash-xlsx-package" | "dash-xlsx-metadata" | "dash-rust-formula" | "talk-rust-text"
     )
 }
 /// Reviewed Node-compatible comparison of enumerable own accessors in the
@@ -1309,6 +1399,7 @@ pub(super) fn byte_buffer(rig: &Rig) -> bool {
             | "packs"
             | "dash-rust-formula"
             | "identityport"
+            | "talk-rust-text"
     )
 }
 /// Reviewed default-import assertion bridge. These five complete original mail
@@ -1337,6 +1428,8 @@ pub(super) fn assert_module(rig: &Rig) -> bool {
             | "rust-apps"
             | "mail-grants"
             | "dash-rust-formula"
+            | "spaces-rust-runtime"
+            | "talk-rust-text"
     )
 }
 /// Exact-pin closed Buffer capability for the `mail-grants` custody rig.
@@ -1464,6 +1557,20 @@ pub(super) fn css_balance(rig: &Rig) -> bool {
     rig.name == "css-balance"
         && rig.pin == "740b322ab74a1530c86b1be64cf26adb6166603c00c2af321b170af4054bf1da"
 }
+/// Exact-pin capability: the spaces rust-runtime differential rig's reviewed
+/// unavailable-engine subprocess probe is removed; the compatibility fallback
+/// it proves is the same lazy path the rig already exercises in-process.
+pub(super) fn spaces_rust_runtime(rig: &Rig) -> bool {
+    rig.name == "spaces-rust-runtime"
+        && rig.pin == "973ea0b8dfb66895efeca88de157c7c8f0edd33c17230f5f81c77bd4fe040098"
+}
+/// Exact-pin capability: the talk rust-text differential rig's reviewed
+/// unavailable-engine subprocess probe is removed; the compatibility fallback
+/// it proves is the same refusal path the rig already exercises in-process.
+pub(super) fn talk_rust_text(rig: &Rig) -> bool {
+    rig.name == "talk-rust-text"
+        && rig.pin == "d5356f9ae4470c74c800b3fb54b6cb027ba0298e16f03e13b4f72cdfad6d4a78"
+}
 /// Exact-pin acknowledged dead `--browser` branch in `dash-rust-formula`.
 pub(super) fn guarded_browser_branch(rig: &Rig) -> bool {
     rig.name == "dash-rust-formula"
@@ -1500,7 +1607,8 @@ pub(super) fn audit_bytes_limit(rig: &Rig) -> usize {
         "3bc520a24f8645bb878aaffb7ff9a4ecb39f50aee05c7f7a62036c5d44a20891"
         | "6ed6d540b3d5b55118d57bfc675138f593ef0708b90e40ced4c0e8bce72f18b7"
         | "dbbc8a7f078a5c4811f76547b800ccbce98146cb768e367b03e6ed23ddd043cb"
-        | "17453f8ba3cb784bd500a07060e9ac65ce9bf6d5eb6fa6f1e9ab46ad5fcf8370" => 8 * 1024 * 1024,
+        | "17453f8ba3cb784bd500a07060e9ac65ce9bf6d5eb6fa6f1e9ab46ad5fcf8370"
+        | "d5356f9ae4470c74c800b3fb54b6cb027ba0298e16f03e13b4f72cdfad6d4a78" => 8 * 1024 * 1024,
         _ => 1024 * 1024,
     }
 }

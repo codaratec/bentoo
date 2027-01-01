@@ -4,7 +4,7 @@ use super::*;
 #[test]
 fn migration71_admits_only_the_apphash_fingerprint_rig() {
     let names = all().map(|rig| rig.name).collect::<Vec<_>>();
-    assert_eq!(names.len(), 318);
+    assert_eq!(names.len(), 320);
     assert_eq!(
         migration71::MIGRATION71
             .iter()
