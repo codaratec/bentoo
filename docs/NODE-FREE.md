@@ -6599,3 +6599,45 @@ and the beforeunload guard is answered so reloads are not cancelled.
 declarations and 21 declared-native entry declarations. `node-audit --strict`
 still exits 1; no release proof was issued. No GitHub workflow, release,
 signing key or publication was touched.
+
+## Batch 86: native shell unsupported-notice, dash chrome and dash gestures browser rigs
+
+Three packaged browser rigs moved from Playwright to the Rust CDP browser
+driver, with no Node, Playwright, jsdom or JavaScript host process:
+
+`test-shell-unsupported-notice-browser` (original wrapper pinned at
+`5cc1db73075c1b58d5f67af50e3eaa55128b67f65832b0bb6207990a0d65b969`) packs a
+synthetic shell for slides, dash, spaces and type with the native packer
+(`pack_html`), opens each in Chrome with TextDecoder removed and verifies the
+loader's one message names that app's kind of file and no other, then checks
+the built slides shell the same way. All 4 per-app checks pass plus the built
+slides check (5 total). The native packer brands the message `bentoo/<app>
+<kind>` (the platform rename from the bento name the original wrapper's
+literal expected), and the loader and `postbuild-compress.mjs` assets stay
+pinned like the published-loader rig.
+
+`test-dash-chrome-browser` (pinned at
+`a34e6e2b35fd49d337a92534689fa153756ccab0f0a0eba39ed025b81b6e34d9`) measures
+the packaged dash bar order and ink-filled Save, the one-line Save menu, Share
+popover and the single relay socket only after Go live, the Share word at
+1440/1024/768, live Japanese switching without reload, Start from scratch and
+its undo, 320/360/390 phone layouts with touch taps and the closable
+properties panel, and the comment accent. All 38 original assertions pass
+across 51 runtime checks including the width and width-loop rows.
+
+`test-dash-gestures-browser` (pinned at
+`ab9e6310f7ef591d979719895677cd27d0ba5952f068e86e94fc1faf8c4e32d2`) drives
+header click/shift/⌘ selection and column menus on a dataset and spreadsheet,
+sorting from the header ▾ menu with the selected cell following its row,
+in-place rename with one undo or Escape, adding a typed column, copy/cut
+marching ants with range geometry, point mode on a spreadsheet (click,
+shift-click, arrows, shift-arrows, drag, other-sheet tabs and formula entry)
+and on a sorted dataset, plus Escape closing Story/copy marks and leaving a
+pivot sheet. All 67 checks pass. Ctrl/Shift chords send a full keyDown for the
+main key (rawKeyDown did not deliver the physical letter keydown to the grid).
+
+`node-audit --json` now lists 626 native equivalents, 831 legacy command lines,
+107 JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native entry declarations. `node-audit --strict`
+still exits 1; no release proof was issued. No GitHub workflow, release,
+signing key or publication was touched.

@@ -107,6 +107,7 @@ mod seal_gate;
 mod serve;
 mod shell_gate;
 mod shell_loader_published;
+mod shell_unsupported_notice;
 mod shell_standalone;
 mod signin_serve;
 pub mod signin_signing;
@@ -209,6 +210,8 @@ mod slides_paint;
 mod slides_insert_tools;
 mod slides_ux_canvas;
 mod slides_notes_pane;
+mod dash_chrome;
+mod dash_gestures;
 mod slides_typewriter;
 mod slides_ui_fixes;
 mod source_file_tests;
@@ -857,6 +860,12 @@ fn run(args: Vec<String>) -> io::Result<()> {
     if slides_notes_pane::handles(&args[0]) {
         return slides_notes_pane::run(&args, &default_root()?);
     }
+    if dash_chrome::handles(&args[0]) {
+        return dash_chrome::run(&args, &default_root()?);
+    }
+    if dash_gestures::handles(&args[0]) {
+        return dash_gestures::run(&args, &default_root()?);
+    }
     if slides_disk_change_browser::handles(&args[0]) {
         return slides_disk_change_browser::run(&args, &default_root()?);
     }
@@ -1099,6 +1108,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if shell_loader_published::handles(&args[0]) {
         return shell_loader_published::run(&args, &default_root()?);
+    }
+    if shell_unsupported_notice::handles(&args[0]) {
+        return shell_unsupported_notice::run(&args, &default_root()?);
     }
     if shell_standalone::handles(&args[0]) {
         return shell_standalone::run(&args, &default_root()?);

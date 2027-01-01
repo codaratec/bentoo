@@ -175,6 +175,8 @@ fn operational_tools(mut report: Value) -> Value {
         json!("test-slides-insert-tools-browser"),
         json!("test-slides-ux-canvas-browser"),
         json!("test-slides-notes-pane-browser"),
+        json!("test-dash-chrome-browser"),
+        json!("test-dash-gestures-browser"),
         json!("test-slides-disk-change-browser"),
         json!("test-slides-copy-slides-browser"),
         json!("test-slides-shift-select-browser"),
@@ -296,6 +298,7 @@ fn operational_tools(mut report: Value) -> Value {
         json!("test-suite-preview"),
         json!("test-media-autoplay"),
         json!("test-home-launch"),
+        json!("test-shell-unsupported-notice-browser"),
         json!("test-shell-loader-published-browser"),
         json!("test-shell-standalone"),
         json!("test-publish-gate"),
@@ -712,6 +715,24 @@ fn operational_tools(mut report: Value) -> Value {
         "production_engine":"Rust CDP browser driver: blocked HTTP(S), fresh per-viewport browser profiles with touch and reduced-motion emulation, loadDoc fixtures, trusted clicks, keys and drags, geometry reads and explicit exception audit",
         "source_pin":"ca923d6faa53b6ae29ce34afd4ecc5832f0925f03d84a298e73f4879cde834a4",
         "scope":"packaged slides speaker notes pane regressions only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-dash-chrome-browser"] = json!({
+        "original":"scripts/test-dash-chrome-browser.mjs",
+        "original_engine":"Playwright measures the packaged dash bar order and colours, the one-line Save menu, the Share popover and its socket gating, the live language switch, Start from scratch and its undo, phone layouts and the comment accent",
+        "production_engine":"Rust CDP browser driver: fresh per-viewport pages with touch emulation, a WebSocket recorder init script, trusted clicks, taps, keys and drags, DOM/geometry reads, dialog handling and explicit exception audit",
+        "source_pin":"a34e6e2b35fd49d337a92534689fa153756ccab0f0a0eba39ed025b81b6e34d9",
+        "scope":"packaged dash chrome, menus, sharing gate, language, scratch reset and phone layout regressions only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-dash-gestures-browser"] = json!({
+        "original":"scripts/test-dash-gestures-browser.mjs",
+        "original_engine":"Playwright drives dash header selection, sorting from the menu, in-place rename, adding a typed column, copy marks, point mode on spreadsheets and datasets, and Escape on Story and pivot sheets",
+        "production_engine":"Rust CDP browser driver: trusted pointer clicks, double-clicks, drags and modifier keys, per-character key events, clipboard event fixtures, geometry and formula reads, and explicit exception audit",
+        "source_pin":"ab9e6310f7ef591d979719895677cd27d0ba5952f068e86e94fc1faf8c4e32d2",
+        "scope":"packaged dash grid gestures and point mode regressions only; not a general Playwright runner",
         "execution_status":"not executed by the static inventory",
         "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
@@ -1882,6 +1903,16 @@ fn operational_tools(mut report: Value) -> Value {
         "execution_status":"not executed by the static inventory",
         "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
+    report["native_tooling_boundaries"]["test-shell-unsupported-notice-browser"] = json!({
+        "original":"scripts/test-shell-unsupported-notice-browser.mjs",
+        "original_engine":"Node builds synthetic shells with postbuild-compress.mjs and drives Chromium via Playwright with TextDecoder removed",
+        "production_engine":"Native pack_html synthetic shells for each app + real Chrome over CDP with the pinned loader and pack assets and TextDecoder removed",
+        "source_pin":"5cc1db73075c1b58d5f67af50e3eaa55128b67f65832b0bb6207990a0d65b969",
+        "oracle_pins":{"tools/bentoo-cli/src/pack/assets/loader.js":"8e73cb3ddf60197d966218c22e6648a9a59d0e7462b9d76a2c7d2922060c9abf","scripts/postbuild-compress.mjs":"f3815234aab76c1a26270d18693c60f2119379ca1d5492a21b258e2e463718f2"},
+        "scope":"loader unsupported-browser notice names each app's kind of file and the built slides shell only",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
     report["native_tooling_boundaries"]["test-shell-loader-published-browser"] = json!({
         "original":"scripts/test-shell-loader-published-browser.mjs",
         "original_engine":"Node builds synthetic shells with postbuild-compress.mjs and drives Chromium via Playwright",
@@ -2036,6 +2067,8 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.push("scripts/test-slides-insert-tools-browser.mjs".into());
     native.push("scripts/test-slides-ux-canvas-browser.mjs".into());
     native.push("scripts/test-slides-notes-pane-browser.mjs".into());
+    native.push("scripts/test-dash-chrome-browser.mjs".into());
+    native.push("scripts/test-dash-gestures-browser.mjs".into());
     native.push("scripts/test-slides-disk-change-browser.mjs".into());
     native.push("scripts/test-slides-copy-slides-browser.mjs".into());
     native.push("scripts/test-slides-shift-select-browser.mjs".into());
@@ -2157,6 +2190,7 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.push("scripts/test-suite-preview.mjs".into());
     native.push("scripts/test-media-autoplay.ts".into());
     native.push("scripts/test-home-launch.mjs".into());
+    native.push("scripts/test-shell-unsupported-notice-browser.mjs".into());
     native.push("scripts/test-shell-loader-published-browser.mjs".into());
     native.push("scripts/test-shell-standalone.mjs".into());
     native.push("scripts/test-publish-gate.mjs".into());
@@ -2262,13 +2296,14 @@ mod tests {
         // handles, help-sheet, copy, laser-release, select-tool, figma-paint,
         // paste-position, inspector-tabs, inspector-look, ux-craft, polish3,
         // ux-morph, ux-brand, components, ux-inspector, paint, insert-tools,
-        // ux-canvas, notes-pane, disk-change,
+        // ux-canvas, notes-pane, disk-change, dash-chrome, dash-gestures,
+        // shell-unsupported-notice,
         // draw-boot, type-boot and type-find wrappers are native equivalents;
         // the shared save helper is source evidence only.
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 171;
+            + 174;
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(
             report["native_equivalents_available"]
@@ -2429,8 +2464,8 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 171;
-        assert_eq!(expected, 623);
+            + 174;
+        assert_eq!(expected, 626);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));

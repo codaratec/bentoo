@@ -195,7 +195,10 @@ control fit by `bentoo test-slides-ux-craft-browser`, polish pass three by
 `bentoo test-slides-paint-browser`, one-letter tools and the path bar by
 `bentoo test-slides-insert-tools-browser`, canvas interaction by
 `bentoo test-slides-ux-canvas-browser`, speaker notes pane by
-`bentoo test-slides-notes-pane-browser`, outside-edit disk-change
+`bentoo test-slides-notes-pane-browser`, dash chrome bar, menus, sharing,
+language and phone layouts by `bentoo test-dash-chrome-browser`, dash grid
+gestures, copy marks and point mode by `bentoo test-dash-gestures-browser`,
+outside-edit disk-change
 choices by `bentoo test-slides-disk-change-browser`, multi-thumbnail slide
 copy by
 `bentoo test-slides-copy-slides-browser`, Shift-selection and touch tap by
@@ -322,7 +325,8 @@ coverage by `bentoo test-form-i18n`, Android passkey-probe exclusion by
 `bentoo test-suite-preview`, rendered media autoplay attributes by
 `bentoo test-media-autoplay`, the home launch handle by `bentoo test-home-launch`,
 the shell loader's published-app cascade by
-`bentoo test-shell-loader-published-browser`, standalone-shell offline
+`bentoo test-shell-loader-published-browser`, the unsupported-browser notice
+by `bentoo test-shell-unsupported-notice-browser`, standalone-shell offline
 boot/address rules by `bentoo test-shell-standalone`, the publish deletion gate
 by `bentoo test-publish-gate`, identity-based home/web output placement by
 `bentoo test-home-web-out`, the apex-site unclicked-redirect crawl by
