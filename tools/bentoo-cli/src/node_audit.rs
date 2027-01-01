@@ -165,6 +165,7 @@ fn operational_tools(mut report: Value) -> Value {
         json!("test-slides-paste-position-browser"),
         json!("test-slides-inspector-tabs-browser"),
         json!("test-slides-inspector-look-browser"),
+        json!("test-slides-ux-craft-browser"),
         json!("test-slides-disk-change-browser"),
         json!("test-slides-copy-slides-browser"),
         json!("test-slides-shift-select-browser"),
@@ -251,6 +252,7 @@ fn operational_tools(mut report: Value) -> Value {
         json!("test-mail-rust-search-browser"),
         json!("test-mail-boot-browser"),
         json!("test-mail-reader-local-browser"),
+        json!("test-draw-boot-browser"),
         json!("test-draw-rust-routing-browser"),
         json!("test-disk-change-browser"),
         json!("test-talk-rust-text-browser"),
@@ -611,6 +613,15 @@ fn operational_tools(mut report: Value) -> Value {
         "production_engine":"Rust CDP browser driver: intercepted test origin, OPFS maker page, launchQueue consumer init script, mutation-observer flash log, trusted Ctrl+S key, DOM banner/dialog reads, WebCrypto envelope fixture and explicit exception audit",
         "source_pin":"5e0d50e494f97c0f8e31e641f2c0412516d5a3f7dd255782d115540e712924eb",
         "scope":"packaged slides disk-change choices over real OPFS handles only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-ux-craft-browser"] = json!({
+        "original":"scripts/test-slides-ux-craft-browser.mjs",
+        "original_engine":"Playwright boots the packaged slides editor with a chart/table/code/shape fixture and checks icon pickers, the two-column grid, caption line counts, side-tab truncation, dark-mode control contrast and section naming",
+        "production_engine":"Rust CDP browser driver: fresh browser per boot with blocked HTTP(S), loadDoc fixture, trusted pointer clicks and keys, DOM/geometry reads and explicit exception audit",
+        "source_pin":"8a1a175a6673446474dedb43bf09d79caeaf8e200c7be8d382cb40a578c1519f",
+        "scope":"packaged slides inspector craft and control fit only; not a general Playwright runner",
         "execution_status":"not executed by the static inventory",
         "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
@@ -1416,6 +1427,15 @@ fn operational_tools(mut report: Value) -> Value {
         "execution_status":"not executed by the static inventory",
         "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
+    report["native_tooling_boundaries"]["test-draw-boot-browser"] = json!({
+        "original":"scripts/test-draw-boot-browser.mjs",
+        "original_engine":"Playwright opens the packaged draw shell, checks the inline loader, starter nodes, scripting surface, save round trip gated by shell-gate.mjs, real drag with undo/redo and the preview still rules, with a password-protected save and zero network",
+        "production_engine":"Rust CDP browser driver with the native shell_gate::gate_file authority, blocked HTTP(S) and WebSocket counting, console/exception telemetry, trusted pointer drag and modifier keys, and the real password dialog",
+        "source_pin":"49bf552da3250a4815715a8cfb7bb90e22d4e607a3f4f90d71008dc575779e76",
+        "scope":"packaged draw boot round trip and drag only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
     report["native_tooling_boundaries"]["test-draw-rust-routing-browser"] = json!({
         "original":"scripts/test-draw-rust-routing-browser.mjs",
         "original_engine":"Playwright checks built draw Canvas, Scene SVG and saved file against pinned TypeScript routing rules and golden drawings",
@@ -1916,6 +1936,7 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.push("scripts/test-slides-paste-position-browser.mjs".into());
     native.push("scripts/test-slides-inspector-tabs-browser.mjs".into());
     native.push("scripts/test-slides-inspector-look-browser.mjs".into());
+    native.push("scripts/test-slides-ux-craft-browser.mjs".into());
     native.push("scripts/test-slides-disk-change-browser.mjs".into());
     native.push("scripts/test-slides-copy-slides-browser.mjs".into());
     native.push("scripts/test-slides-shift-select-browser.mjs".into());
@@ -2002,6 +2023,7 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.push("scripts/test-mail-rust-search-browser.mjs".into());
     native.push("scripts/test-mail-boot-browser.mjs".into());
     native.push("scripts/test-mail-reader-local-browser.mjs".into());
+    native.push("scripts/test-draw-boot-browser.mjs".into());
     native.push("scripts/test-draw-rust-routing-browser.mjs".into());
     native.push("scripts/test-disk-change-browser.mjs".into());
     native.push("scripts/test-talk-rust-text-browser.mjs".into());
@@ -2139,13 +2161,13 @@ mod tests {
         // typed-list, bullet-indent, paste-spaces, autolink, command-palette,
         // hints, stacks, drag-copy, scrub-coverage, press-handoff, segmented,
         // handles, help-sheet, copy, laser-release, select-tool, figma-paint,
-        // paste-position, inspector-tabs, inspector-look, disk-change, type-boot
-        // and type-find wrappers are
+        // paste-position, inspector-tabs, inspector-look, ux-craft, disk-change,
+        // draw-boot, type-boot and type-find wrappers are
         // native equivalents; the shared save helper is source evidence only.
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 160;
+            + 162;
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(
             report["native_equivalents_available"]
@@ -2306,8 +2328,8 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 160;
-        assert_eq!(expected, 612);
+            + 162;
+        assert_eq!(expected, 614);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));

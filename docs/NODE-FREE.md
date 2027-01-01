@@ -6442,3 +6442,42 @@ refusal is preserved throughout. All 41 original assertions pass.
 declarations and 21 declared-native entry declarations. `node-audit --strict`
 still exits 1; no release proof was issued. No GitHub workflow, release,
 signing key or publication was touched.
+
+
+## Batch 82: native draw boot and slides ux-craft browser rigs
+
+`bentoo test-draw-boot-browser [--json]` and
+`bentoo test-slides-ux-craft-browser [--json]` now drive the packaged draw and
+slides editors through Rust/CDP. The complete original
+`scripts/test-draw-boot-browser.mjs` is unchanged and pinned at
+`49bf552da3250a4815715a8cfb7bb90e22d4e607a3f4f90d71008dc575779e76`, and
+`scripts/test-slides-ux-craft-browser.mjs` is unchanged and pinned at
+`8a1a175a6673446474dedb43bf09d79caeaf8e200c7be8d382cb40a578c1519f`;
+assertions were reproduced in real Chrome, without Node, Playwright, jsdom or a
+JavaScript host process.
+
+The draw driver opens `draw/dist-single/Bento_Draw.bento.html` with blocked
+HTTP(S) and WebSockets counted through CDP telemetry and a console error hook,
+checks the inline loader path, the 21 mounted starter nodes and `window.bento`
+surface, saves and reopens the file, gates the saved file with the native
+`shell_gate::gate_file` authority instead of `shell-gate.mjs`, drags the `pay`
+node with trusted mouse events and asserts the screen/model displacement, the
+glued `e5` connector and one undo step through Meta+Z, Shift+Meta+Z and
+Control+Z, verifies the preview still placement and removal on a password save
+through the real More menu dialog with zero network requests. All 22 original
+assertions pass.
+
+The slides driver boots a fresh browser per locale (`en-US`, `de-DE`, `pt-BR`
+for captions; all 8 core locales for side tabs; dark theme for control
+contrast), loads the chart/table/code/frame/box/number/line fixture with
+`loadDoc`, selects layers and tabs with trusted clicks and checks the icon
+pickers, equal two-column grid, 26px toolbar, caption line counts, side-tab
+truncation and dark-mode field edge contrast. Locale overrides use
+`Emulation.setLocaleOverride` without writing `bento-lang`, mirroring the shell
+resolver's English fallback. All 34 original assertions pass.
+
+`node-audit --json` now lists 614 native equivalents, 831 legacy command lines,
+107 JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native entry declarations. `node-audit --strict`
+still exits 1; no release proof was issued. No GitHub workflow, release,
+signing key or publication was touched.

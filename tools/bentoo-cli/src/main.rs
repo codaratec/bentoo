@@ -43,6 +43,7 @@ mod directory_logkeys;
 mod disk_change;
 mod display_table;
 mod doc_index;
+mod draw_boot;
 mod draw_rust_routing;
 mod enc_title;
 mod form_i18n;
@@ -198,6 +199,7 @@ mod slides_table_radius;
 mod slides_topbar;
 mod slides_topbar_stable;
 mod slides_typed_list;
+mod slides_ux_craft;
 mod slides_typewriter;
 mod slides_ui_fixes;
 mod source_file_tests;
@@ -816,6 +818,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
     if slides_inspector_look::handles(&args[0]) {
         return slides_inspector_look::run(&args, &default_root()?);
     }
+    if slides_ux_craft::handles(&args[0]) {
+        return slides_ux_craft::run(&args, &default_root()?);
+    }
     if slides_disk_change_browser::handles(&args[0]) {
         return slides_disk_change_browser::run(&args, &default_root()?);
     }
@@ -1172,6 +1177,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if mail_reader_local::handles(&args[0]) {
         return mail_reader_local::run(&args, &default_root()?);
+    }
+    if draw_boot::handles(&args[0]) {
+        return draw_boot::run(&args, &default_root()?);
     }
     if draw_rust_routing::handles(&args[0]) {
         return draw_rust_routing::run(&args, &default_root()?);

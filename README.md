@@ -185,7 +185,8 @@ marquee by `bentoo test-slides-select-tool-browser`, Figma-style paint rows by
 `bentoo test-slides-figma-paint-browser`, clipboard paste position by
 `bentoo test-slides-paste-position-browser`, inspector information architecture
 by `bentoo test-slides-inspector-tabs-browser`, inspector column fit in every
-language by `bentoo test-slides-inspector-look-browser`, outside-edit disk-change
+language by `bentoo test-slides-inspector-look-browser`, inspector craft and
+control fit by `bentoo test-slides-ux-craft-browser`, outside-edit disk-change
 choices by `bentoo test-slides-disk-change-browser`, multi-thumbnail slide
 copy by
 `bentoo test-slides-copy-slides-browser`, Shift-selection and touch tap by
@@ -281,7 +282,8 @@ by `bentoo test-mail-i18n-browser`, QR page hostile-deck isolation by
 `bentoo test-mail-rust-search-browser`, hostile mail boot by
 `bentoo test-mail-boot-browser`, mail reader loopback image consent by
 `bentoo test-mail-reader-local-browser`, draw Rust connector routing by
-`bentoo test-draw-rust-routing-browser`, real outside-edit file-handle guards by
+`bentoo test-draw-rust-routing-browser`, the draw boot round trip and drag by
+`bentoo test-draw-boot-browser`, real outside-edit file-handle guards by
 `bentoo test-disk-change-browser`, and talk Rust message text by
 `bentoo test-talk-rust-text-browser`, and mail real chooser/MIME/composer flow by
 `bentoo test-mail-rust-mime-browser`, mail standalone HTML sanitizer by
