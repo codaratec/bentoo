@@ -6946,3 +6946,51 @@ download policy wants.
 declarations and 21 declared-native entry declarations. `node-audit --strict`
 still exits 1; no release proof was issued. No GitHub workflow, release, signing
 key or publication was touched.
+
+Batch 93 replaced two more packaged browser rigs with native CDP equivalents:
+
+- `test-slides-css-egress-browser` (`test-slides-css-egress-browser.mjs`,
+  pin `d2de8e1d040c2e83b5b0798744863588f742ca7a5289aae776f5d0bde566478f`):
+  132 checks. The newest slides schema is filled in Rust so every string field
+  of every element kind, slide and theme carries a tagged URL payload in ten
+  CSS spellings (bare, colour-prefixed, declaration break, gradient/shadow
+  close, protocol-relative and four CSS-escaped function names). Rust-owned
+  Fetch routes serve the generated decks over HTTPS and record every request
+  to the payload origin; a raw `url()` on each page is the positive control.
+  The walk boots, paints two slides, opens every element's inspector panel,
+  opens the speaker window, presents, advances with morph transitions, prints,
+  serializes and opens the saved file with script execution disabled; a
+  separate deck morphs into payload paint, two force the saved preview's
+  tinted-box and title-card tiers, and ten real BroadcastChannel presence
+  frames paint a peer's colour across canvas, chip and Share panel. Nothing
+  fetched anything except the control.
+- `test-mail-reader-browser` (`test-mail-reader-browser.mjs`,
+  pin `c37506f886ce0f6f969829b503bed1ef63eaeb01cd9cd03fd87fa8b08b7e5685`):
+  70 checks. The pinned hostile RFC822 document is loaded into the packaged
+  mail shell; the opaque sandboxed `about:srcdoc` frame is attached as an
+  OOPIF target to audit its empty sandbox, `default-src 'none'` CSP and
+  stripped active content while a screenshot pixel count proves the green
+  block is painted. Fake link clicks (plain, ctrl, shift, middle) go nowhere,
+  the deceptive link's dialog warns and only its Open button requests
+  `window.open` with `noopener,noreferrer`, keyboard Tab/PageDown reaches and
+  scrolls the frame, message-derived strings stay text, and consent is scoped
+  to one drawing of one message: exactly two images are requested, replies
+  and forwards quote plain text and save plain-text drafts, a hostile .eml
+  import runs nothing, folding/unfolding and reopening the saved file ask
+  again and an older build's sender list is removed. A 5,000-message mailbox
+  draws within the 150 ms bound in two scroll windows with no requests.
+
+It passes in the release build with `--json`: 132/132 and 70/70. Lessons
+written into the rigs: pump the CDP socket before draining the Fetch log so
+paint-triggered requests queued behind an evaluation result are not missed,
+and a popup target can reset to `about:blank` after a blocked DNS lookup so
+assert its observed destination URL and the `window.open` feature string.
+Sandboxed OOPIF subresource requests do not surface on the parent Fetch log, so
+the image-consent row checks the exact allowed `img[src]` set and absence of
+CSS `@import`/`url()` inside the attached frame alongside the app request log.
+
+`node-audit --json` now lists 642 native equivalents, 831 legacy command
+lines, 107 JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed
+entry declarations and 21 declared-native entry declarations. `node-audit
+--strict` still exits 1; no release proof was issued. No GitHub workflow,
+release, signing key or publication was touched.

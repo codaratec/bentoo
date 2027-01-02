@@ -214,7 +214,10 @@ inheritance by `bentoo test-type-printframe-browser`, mail invitation cards by
 `bentoo test-mail-invite-browser`, the outgoing token guard across every way
 out by `bentoo test-mail-outgoing-browser`, the calendar view by
 `bentoo test-mail-calendar-browser`, the canvas XLSX export/import path by
-`bentoo test-dash-xlsx-canvas-browser`, outside-edit disk-change
+`bentoo test-dash-xlsx-canvas-browser`, CSS colour egress across every
+schema field and surface by `bentoo test-slides-css-egress-browser`,
+hostile-mail reader isolation and image consent by
+`bentoo test-mail-reader-browser`, outside-edit disk-change
 choices by `bentoo test-slides-disk-change-browser`, multi-thumbnail slide
 copy by
 `bentoo test-slides-copy-slides-browser`, Shift-selection and touch tap by

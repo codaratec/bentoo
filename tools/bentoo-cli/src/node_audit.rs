@@ -191,6 +191,8 @@ fn operational_tools(mut report: Value) -> Value {
         json!("test-mail-outgoing-browser"),
         json!("test-mail-calendar-browser"),
         json!("test-dash-xlsx-canvas-browser"),
+        json!("test-slides-css-egress-browser"),
+        json!("test-mail-reader-browser"),
         json!("test-slides-disk-change-browser"),
         json!("test-slides-copy-slides-browser"),
         json!("test-slides-shift-select-browser"),
@@ -873,6 +875,24 @@ fn operational_tools(mut report: Value) -> Value {
         "production_engine":"Rust CDP browser driver: zip read/write in Rust for the macro fixture, the xlsx XML parsed the way xlsx.ts reads it, real downloads read once stable with the directory cleared per export, in-memory chooser and drag files through DataTransfer, a fixed Date, blocked HTTP(S) and an explicit exception audit",
         "source_pin":"20d2d58a9e5a93edaa780a9460e8469af7ceba24b0548c00d5a878915a6b573a",
         "scope":"packaged dash canvas XLSX export/import regressions only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-css-egress-browser"] = json!({
+        "original":"scripts/test-slides-css-egress-browser.mjs",
+        "original_engine":"Playwright generates a schema-driven deck carrying URL payloads in ten CSS spellings across every field, serves it over HTTPS, walks boot, canvas, panels, speaker, present, print, serialize and a JS-off thumbnail, and checks presence-colour frames; a raw url() is the positive control",
+        "production_engine":"Rust CDP browser driver: schema fill in Rust, Rust-owned Fetch routes serving HTTPS decks and recording every payload-origin request, real mouse/keyboard input, JS-disabled thumbnail pages, BroadcastChannel presence frames and exception audit",
+        "source_pin":"d2de8e1d040c2e83b5b0798744863588f742ca7a5289aae776f5d0bde566478f",
+        "scope":"packaged slides CSS-egress regressions only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-mail-reader-browser"] = json!({
+        "original":"scripts/test-mail-reader-browser.mjs",
+        "original_engine":"Playwright loads the packaged mail shell with a hostile RFC822 document, audits the opaque sandbox frame, notices, link dialog, consent-scoped image requests, replies/forwards, .eml import, saved-file reopen and a 5,000-message list bound",
+        "production_engine":"Rust CDP browser driver: pinned MIME/hostile oracles, OOPIF frame attachment and real keyboard/mouse input, Fetch request log, screenshot pixel counting, hidden file input injection and stable download handling",
+        "source_pin":"c37506f886ce0f6f969829b503bed1ef63eaeb01cd9cd03fd87fa8b08b7e5685",
+        "scope":"packaged mail hostile-reader regressions only; not a general Playwright runner",
         "execution_status":"not executed by the static inventory",
         "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
@@ -2223,6 +2243,8 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.push("scripts/test-mail-outgoing-browser.mjs".into());
     native.push("scripts/test-mail-calendar-browser.mjs".into());
     native.push("scripts/test-dash-xlsx-canvas-browser.mjs".into());
+    native.push("scripts/test-slides-css-egress-browser.mjs".into());
+    native.push("scripts/test-mail-reader-browser.mjs".into());
     native.push("scripts/test-slides-disk-change-browser.mjs".into());
     native.push("scripts/test-slides-copy-slides-browser.mjs".into());
     native.push("scripts/test-slides-shift-select-browser.mjs".into());
@@ -2461,7 +2483,7 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 188;
+            + 190;
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(
             report["native_equivalents_available"]
@@ -2622,8 +2644,8 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 188;
-        assert_eq!(expected, 640);
+            + 190;
+        assert_eq!(expected, 642);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));
