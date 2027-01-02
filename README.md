@@ -213,7 +213,8 @@ identity-seal and password-space IndexedDB, title and recovery-off regressions b
 inheritance by `bentoo test-type-printframe-browser`, mail invitation cards by
 `bentoo test-mail-invite-browser`, the outgoing token guard across every way
 out by `bentoo test-mail-outgoing-browser`, the calendar view by
-`bentoo test-mail-calendar-browser`, outside-edit disk-change
+`bentoo test-mail-calendar-browser`, the canvas XLSX export/import path by
+`bentoo test-dash-xlsx-canvas-browser`, outside-edit disk-change
 choices by `bentoo test-slides-disk-change-browser`, multi-thumbnail slide
 copy by
 `bentoo test-slides-copy-slides-browser`, Shift-selection and touch tap by

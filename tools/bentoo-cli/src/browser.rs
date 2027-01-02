@@ -218,6 +218,7 @@ impl Browser {
             mock_log: vec![],
             events: EventQueue::default(),
             auto_dismiss_dialogs: false,
+            accept_beforeunload: false,
             accept_dialogs: false,
             dialog_prompt: None,
         })
@@ -327,6 +328,7 @@ pub struct Page {
     mock_log: Vec<String>,
     events: EventQueue,
     auto_dismiss_dialogs: bool,
+    accept_beforeunload: bool,
     accept_dialogs: bool,
     dialog_prompt: Option<String>,
 }
@@ -393,6 +395,17 @@ impl Page {
             .unwrap_or("")
             .to_string())
     }
+    /// Accept `beforeunload` and dismiss every other dialog — the mode the
+    /// dash/browser rigs run in: leaving a dirty page must be allowed while an
+    /// app alert still gets the dismissal a user's "cancel" would give.
+    pub fn set_accept_beforeunload(&mut self, enabled: bool) {
+        self.accept_beforeunload = enabled;
+        if enabled {
+            self.auto_dismiss_dialogs = true;
+            self.accept_dialogs = false;
+        }
+    }
+
     pub fn set_auto_dismiss_dialogs(&mut self, enabled: bool) {
         self.auto_dismiss_dialogs = enabled;
     }
@@ -475,8 +488,12 @@ impl Page {
             if (self.auto_dismiss_dialogs || self.accept_dialogs)
                 && value["method"] == "Page.javascriptDialogOpening"
             {
+                let is_beforeunload =
+                    value["params"]["type"].as_str() == Some("beforeunload");
+                let accept = self.accept_dialogs
+                    || (self.accept_beforeunload && is_beforeunload);
                 self.next_id += 1;
-                let mut params = json!({"accept":self.accept_dialogs});
+                let mut params = json!({"accept":accept});
                 if self.accept_dialogs {
                     if let Some(text) = &self.dialog_prompt {
                         params["promptText"] = json!(text);

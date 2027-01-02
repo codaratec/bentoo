@@ -6905,3 +6905,44 @@ debug probes remain in the shipped source.
 declarations and 21 declared-native entry declarations. `node-audit --strict`
 still exits 1; no release proof was issued. No GitHub workflow, release, signing
 key or publication was touched.
+
+## Batch 92: native dash canvas-XLSX browser rig
+
+`Page` gains `set_accept_beforeunload`: accept a `beforeunload` dialog and
+dismiss every other kind, the mode the original's dialog handler runs in —
+without it a dirty page refuses the fixture navigation and every later load
+silently aborts with `net::ERR_ABORTED` while the boot wait keeps passing on
+the old page.
+
+- `bentoo test-dash-xlsx-canvas-browser` (`test-dash-xlsx-canvas-browser.mjs`,
+  pin `20d2d58a9e5a93edaa780a9460e8469af7ceba24b0548c00d5a878915a6b573a`): 33
+  checks under zh-CN. The real Export Excel button downloads packages read in
+  Rust the way xlsx.ts reads them: a canvas-only workbook keeps identity,
+  sparse positions, typed values, a compatible formula while formula-looking
+  text stays inert, the date serial, an array formula and its spill, frozen
+  panes, widths and bold styling, with the compatibility limits explained; a
+  mixed workbook exports in document order with the inactive dataset's formula
+  columns calculated and the canvas-to-dataset reference rebased; an explicit
+  Chinese locale translates the notices; whole-document API replacement keeps
+  incoming identity and unknown fields, clears history, cancels the old editor,
+  reconciles the formula bar and tab, and keeps both kinds of replacement
+  undoable; the real Excel chooser installs source assets and a baseline while
+  retaining identity, a cell edit maps back to the original Excel cell, and the
+  retained chart, picture, comments, VML and table parts survive byte-for-byte
+  across export and save/reopen; a dropped macro workbook exports as .xlsm
+  with the macro-enabled MIME and opaque VBA bytes; a missing retained source
+  refuses the export visibly without a lossy download; and no page errors.
+
+It passes in the release build with `--json`: 33/33. Lessons written into the
+rig: fixtures splice from the base doc captured at boot (never the live page's
+doc, which may already carry imported sources), each export clears the download
+directory and consumes files by name (Chrome's repeated suggested name), the
+chooser opens only for a `userGesture` click, and a real mouse click before the
+programmatic export click grants the user activation Chrome's automatic-
+download policy wants.
+
+`node-audit --json` now lists 640 native equivalents, 831 legacy command lines,
+107 JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native entry declarations. `node-audit --strict`
+still exits 1; no release proof was issued. No GitHub workflow, release, signing
+key or publication was touched.

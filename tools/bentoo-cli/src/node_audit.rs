@@ -190,6 +190,7 @@ fn operational_tools(mut report: Value) -> Value {
         json!("test-mail-invite-browser"),
         json!("test-mail-outgoing-browser"),
         json!("test-mail-calendar-browser"),
+        json!("test-dash-xlsx-canvas-browser"),
         json!("test-slides-disk-change-browser"),
         json!("test-slides-copy-slides-browser"),
         json!("test-slides-shift-select-browser"),
@@ -863,6 +864,15 @@ fn operational_tools(mut report: Value) -> Value {
         "production_engine":"Rust CDP browser driver: a fixed Date installed as an init script, timezone and locale emulation, trusted mouse drags and keys, in-memory .ics files through DataTransfer, real .ics downloads read by Rust, prefers-color-scheme emulation with canvas-measured contrast, a 390px viewport and popup counting over the target list",
         "source_pin":"e0ace9e8d27e0231d1fece54e786c93225f780e4ec24185b39125c053ef74ccb",
         "scope":"packaged mail calendar view regressions only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-dash-xlsx-canvas-browser"] = json!({
+        "original":"scripts/test-dash-xlsx-canvas-browser.mjs",
+        "original_engine":"Playwright boots the packaged dash shell under zh-CN, splices canvas/dataset fixtures into the document block, drives the real Export Excel button and reads the downloaded packages' XML, drives in-memory files through the real file chooser and a real drag, and checks identity, formulas, panes, locales, API replacement semantics, retained Excel parts byte-for-byte, macro MIME routing and export refusals",
+        "production_engine":"Rust CDP browser driver: zip read/write in Rust for the macro fixture, the xlsx XML parsed the way xlsx.ts reads it, real downloads read once stable with the directory cleared per export, in-memory chooser and drag files through DataTransfer, a fixed Date, blocked HTTP(S) and an explicit exception audit",
+        "source_pin":"20d2d58a9e5a93edaa780a9460e8469af7ceba24b0548c00d5a878915a6b573a",
+        "scope":"packaged dash canvas XLSX export/import regressions only; not a general Playwright runner",
         "execution_status":"not executed by the static inventory",
         "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
@@ -2212,6 +2222,7 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.push("scripts/test-mail-invite-browser.mjs".into());
     native.push("scripts/test-mail-outgoing-browser.mjs".into());
     native.push("scripts/test-mail-calendar-browser.mjs".into());
+    native.push("scripts/test-dash-xlsx-canvas-browser.mjs".into());
     native.push("scripts/test-slides-disk-change-browser.mjs".into());
     native.push("scripts/test-slides-copy-slides-browser.mjs".into());
     native.push("scripts/test-slides-shift-select-browser.mjs".into());
@@ -2443,13 +2454,14 @@ mod tests {
         // dash-firstrun, form-password, draw-png, type-sealed, dash-sealed,
         // slides-sealed-guards, spaces-sealed, dash-pivotchart, type-password,
         // type-printframe, mail-invite, mail-outgoing, mail-calendar,
+        // dash-xlsx-canvas,
         // shell-unsupported-notice,
         // draw-boot, type-boot and type-find wrappers are native equivalents;
         // the shared save helper is source evidence only.
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 187;
+            + 188;
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(
             report["native_equivalents_available"]
@@ -2610,8 +2622,8 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 187;
-        assert_eq!(expected, 639);
+            + 188;
+        assert_eq!(expected, 640);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));

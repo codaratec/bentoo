@@ -226,6 +226,7 @@ mod type_printframe;
 mod mail_invite;
 mod mail_outgoing;
 mod mail_calendar;
+mod dash_xlsx_canvas;
 mod slides_typewriter;
 mod slides_ui_fixes;
 mod source_file_tests;
@@ -918,6 +919,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if mail_calendar::handles(&args[0]) {
         return mail_calendar::run(&args, &default_root()?);
+    }
+    if dash_xlsx_canvas::handles(&args[0]) {
+        return dash_xlsx_canvas::run(&args, &default_root()?);
     }
     if slides_disk_change_browser::handles(&args[0]) {
         return slides_disk_change_browser::run(&args, &default_root()?);
