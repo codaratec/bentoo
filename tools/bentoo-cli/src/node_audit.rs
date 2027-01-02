@@ -187,6 +187,8 @@ fn operational_tools(mut report: Value) -> Value {
         json!("test-dash-pivotchart-browser"),
         json!("test-type-password-browser"),
         json!("test-type-printframe-browser"),
+        json!("test-mail-invite-browser"),
+        json!("test-mail-outgoing-browser"),
         json!("test-slides-disk-change-browser"),
         json!("test-slides-copy-slides-browser"),
         json!("test-slides-shift-select-browser"),
@@ -833,6 +835,24 @@ fn operational_tools(mut report: Value) -> Value {
         "production_engine":"Rust CDP browser driver: blocked HTTP(S) with recorded requests, real downloads read by Rust, preview slicing and scans in the page, SHA-256 hash CSP harnesses written as plain HTML files, a --emit mode for the other engines, and the real printDocument frame inspected under the identity CSP",
         "source_pin":"35581bc2660e19526764d1c0e337d62c26256d3ff08162f2df0c0d2d294c47a3",
         "scope":"packaged type print-frame inertness and CSP inheritance regressions only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-mail-invite-browser"] = json!({
+        "original":"scripts/test-mail-invite-browser.mjs",
+        "original_engine":"Playwright boots the packaged mail shell under Europe/Berlin, builds invitation messages with the app's own MIME builder, and drives the invitation card: answers, updates with change lists and a confirm dialog, calendar moves and cancellations, forged senders, every method's inaction, repeating series and markup shown as text",
+        "production_engine":"Rust CDP browser driver: blocked HTTP(S) with recorded requests, the frozen MIME reference oracle injected as an init script builds the messages and summaries in the page, timezone and locale emulation, trusted clicks and keys, an undo through the app's own store, popup counting over the target list and an explicit exception audit",
+        "source_pin":"faf8aa0f23689f0194cfb6ef0462ba0d93fe6784c2eb8a3c8963cdf6e05d9379",
+        "scope":"packaged mail invitation card regressions only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-mail-outgoing-browser"] = json!({
+        "original":"scripts/test-mail-outgoing-browser.mjs",
+        "original_engine":"Playwright bundles the real mail main.ts with a grants test hook through esbuild, serves it from a local server, and drives every way out: downloads, the Save button and shortcut, a fake file picker for in-place and Save as, bento.serialize, .ics exports, .eml and attachment exports with a base64-hidden token, planted tokens, a token arriving mid-picker, ordinary mail that still saves, and the console and request audit",
+        "production_engine":"Rust CDP browser driver: the same bundle built by the native esbuild into a scratch directory and served from a local one-page server through the mock layer, real downloads read by Rust, the same fake picker and console wraps as init scripts, planted tokens through the app's own store commit, blocked foreign requests and sockets, and an explicit exception audit",
+        "source_pin":"8ea8c0546004b533da1a413f8dda865d9cee314542dd9089e58b07ce5b92af77",
+        "scope":"packaged mail outgoing token guard regressions only; not a general Playwright runner",
         "execution_status":"not executed by the static inventory",
         "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
@@ -2179,6 +2199,8 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.push("scripts/test-dash-pivotchart-browser.mjs".into());
     native.push("scripts/test-type-password-browser.mjs".into());
     native.push("scripts/test-type-printframe-browser.mjs".into());
+    native.push("scripts/test-mail-invite-browser.mjs".into());
+    native.push("scripts/test-mail-outgoing-browser.mjs".into());
     native.push("scripts/test-slides-disk-change-browser.mjs".into());
     native.push("scripts/test-slides-copy-slides-browser.mjs".into());
     native.push("scripts/test-slides-shift-select-browser.mjs".into());
@@ -2409,14 +2431,14 @@ mod tests {
         // ux-canvas, notes-pane, disk-change, dash-chrome, dash-gestures,
         // dash-firstrun, form-password, draw-png, type-sealed, dash-sealed,
         // slides-sealed-guards, spaces-sealed, dash-pivotchart, type-password,
-        // type-printframe,
+        // type-printframe, mail-invite, mail-outgoing,
         // shell-unsupported-notice,
         // draw-boot, type-boot and type-find wrappers are native equivalents;
         // the shared save helper is source evidence only.
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 184;
+            + 186;
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(
             report["native_equivalents_available"]
@@ -2577,8 +2599,8 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 184;
-        assert_eq!(expected, 636);
+            + 186;
+        assert_eq!(expected, 638);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));

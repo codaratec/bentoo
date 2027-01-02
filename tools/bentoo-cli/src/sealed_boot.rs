@@ -45,6 +45,9 @@ impl Scratch {
     pub fn join(&self, name: &str) -> PathBuf {
         self.0.join(name)
     }
+    pub fn path(&self) -> &Path {
+        &self.0
+    }
 }
 impl Drop for Scratch {
     fn drop(&mut self) {
@@ -624,6 +627,24 @@ pub fn click_sel(page: &mut Page, selector: &str) -> io::Result<()> {
     click_expr(page, &format!("document.querySelector({})", json!(selector)))?;
     thread::sleep(Duration::from_millis(30));
     Ok(())
+}
+
+/// Trusted click on the first element matching `selector` whose text contains
+/// `needle`, found the way a locator with hasText matches.
+pub fn click_text_first(page: &mut Page, selector: &str, needle: &str, what: &str) -> io::Result<()> {
+    let expression = format!(
+        "[...document.querySelectorAll({sel})].find((el)=>el.textContent.includes({needle}))",
+        sel = json!(selector),
+        needle = json!(needle)
+    );
+    match point_expr(page, &expression)? {
+        Some((x, y)) => {
+            mouse_click(page, x, y)?;
+            thread::sleep(Duration::from_millis(30));
+            Ok(())
+        }
+        None => Err(invalid(format!("missing visible element for {what}"))),
+    }
 }
 
 pub fn click_nth(page: &mut Page, selector: &str, index: usize) -> io::Result<()> {

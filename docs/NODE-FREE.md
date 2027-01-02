@@ -6824,3 +6824,53 @@ pass, and no debug probes remain in the shipped source.
 declarations and 21 declared-native entry declarations. `node-audit --strict`
 still exits 1; no release proof was issued. No GitHub workflow, release, signing
 key or publication was touched.
+
+## Batch 90: native mail invitation and outgoing-token browser rigs
+
+The frozen MIME reference oracle (`mail/src/mime-reference.ts`, pinned) is now
+injected with `buildMessage` alongside `summarize`, so the invitation fixtures
+are built in the page by the same code the app's WASM is held to. `Browser
+::page_target_urls` counts live page targets, letting a rig prove a popup never
+opened without a context event stream.
+
+- `bentoo test-mail-invite-browser` (`test-mail-invite-browser.mjs`, pin
+  `faf8aa0f23689f0194cfb6ef0462ba0d93fe6784c2eb8a3c8963cdf6e05d9379`): 47 checks
+  under Europe/Berlin and en-GB. The card shows the organiser's address and
+  says the sender is not verified, Accept/Maybe/Decline each take one click and
+  write the event and the reply draft, an update lists every change on the card
+  and in the dialog (the person's own note included) with Esc changing nothing
+  and the second click applying it and one undo taking both back, another
+  calendar says it moves and then does, two stored copies become one, declining
+  says it removes before it does, a calendar change while the dialog is open
+  does nothing, another sender gets no buttons even naming themselves organiser,
+  a forged From passes the rules but still needs the list, the warning and a
+  second click, opening a message acts on nothing across all eight methods, a
+  repeating event stores one series with rule changes listed and one-date
+  messages refused, and markup in every field is text with nothing run,
+  requested or opened.
+- `bentoo test-mail-outgoing-browser` (`test-mail-outgoing-browser.mjs`, pin
+  `8ea8c0546004b533da1a413f8dda865d9cee314542dd9089e58b07ce5b92af77`): 26 checks.
+  The real mail main.ts is bundled by the native esbuild around a grants test
+  hook and served from a local one-page server through the mock layer. For
+  every way out — save as a download, the Save button and Ctrl+S, save in place
+  and Save as through a fake picker, bento.serialize, .ics exports all and one,
+  a message and attachment as .eml, a draft as .eml — a held sign-in token
+  produces nothing written, an unsaved document, and a message that names the
+  place and never the token (the token's backslash means it is interpolated as
+  a JSON string literal, never through a template literal); JSON escapes and
+  .ics folding cannot hide it, a field name counts, a planted account is
+  stripped while the save goes on, a token arriving while the picker is open
+  stays out of the file, forgotten tokens stop being tokens, ordinary mail with
+  a bearer header and a JWT still saves, and no request leaves the rig's server,
+  no page error is thrown and the console never shows the token.
+
+Both pass in the release build with `--json`: 47/47 and 26/26. Each rig pins the
+complete original it replaces. `cargo clippy -- -D warnings` is clean, the 16
+`node_audit` unit tests and 86 `pins_the_complete_original` tests pass, and no
+debug probes remain in the shipped source.
+
+`node-audit --json` now lists 638 native equivalents, 831 legacy command lines,
+107 JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native entry declarations. `node-audit --strict`
+still exits 1; no release proof was issued. No GitHub workflow, release, signing
+key or publication was touched.

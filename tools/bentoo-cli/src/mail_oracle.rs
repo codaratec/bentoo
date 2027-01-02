@@ -44,7 +44,7 @@ pub fn reference_oracle(root: &Path) -> io::Result<String> {
         .collect::<Vec<_>>()
         .join("\n");
     Ok(format!(
-        "(()=>{{{cleaned}\nwindow.__mailRef={{summarize,parseMessage,splitMbox}}}})();"
+        "(()=>{{{cleaned}\nwindow.__mailRef={{summarize,parseMessage,splitMbox,buildMessage}}}})();"
     ))
 }
 

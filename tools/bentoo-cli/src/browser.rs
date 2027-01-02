@@ -224,6 +224,28 @@ impl Browser {
     }
     /// Wait for a newly opened popup page whose URL starts with `url_prefix`,
     /// excluding the caller's own target id, and attach a native CDP Page.
+    /// URLs of every live `page` target, so a rig can prove a popup never
+    /// opened (or capture one that did) without a context event stream.
+    pub fn page_target_urls(&self) -> io::Result<Vec<String>> {
+        let list = reqwest::blocking::get(format!("http://127.0.0.1:{}/json/list", self.port))
+            .map_err(invalid)?
+            .error_for_status()
+            .map_err(invalid)?
+            .text()
+            .map_err(invalid)?;
+        let targets: Value = serde_json::from_str(&list).map_err(invalid)?;
+        Ok(targets
+            .as_array()
+            .map(|items| {
+                items
+                    .iter()
+                    .filter(|t| t["type"] == "page")
+                    .filter_map(|t| t["url"].as_str().map(str::to_string))
+                    .collect()
+            })
+            .unwrap_or_default())
+    }
+
     pub fn wait_for_popup(
         &self,
         url_prefix: &str,

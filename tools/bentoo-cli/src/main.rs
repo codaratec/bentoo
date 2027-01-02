@@ -223,6 +223,8 @@ mod spaces_sealed;
 mod dash_pivotchart;
 mod type_password;
 mod type_printframe;
+mod mail_invite;
+mod mail_outgoing;
 mod slides_typewriter;
 mod slides_ui_fixes;
 mod source_file_tests;
@@ -906,6 +908,12 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if type_printframe::handles(&args[0]) {
         return type_printframe::run(&args, &default_root()?);
+    }
+    if mail_invite::handles(&args[0]) {
+        return mail_invite::run(&args, &default_root()?);
+    }
+    if mail_outgoing::handles(&args[0]) {
+        return mail_outgoing::run(&args, &default_root()?);
     }
     if slides_disk_change_browser::handles(&args[0]) {
         return slides_disk_change_browser::run(&args, &default_root()?);
