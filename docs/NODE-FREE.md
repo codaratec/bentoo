@@ -6994,3 +6994,35 @@ lines, 107 JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed
 entry declarations and 21 declared-native entry declarations. `node-audit
 --strict` still exits 1; no release proof was issued. No GitHub workflow,
 release, signing key or publication was touched.
+
+## Batch 94: slides Chrome polish and type fuzz
+
+`test-slides-chrome-polish-browser` (pin
+`0a9a2ce35fbdd9bab263fab24b4a67eeda1014332fb95180724e026e0aff3eb2`,
+152 checks) and `test-type-fuzz-browser` (pin
+`e0b169c97ce1efc7940633a1fdaa5f6f9b7478a0f3b9c8d4bec44fb6f3451768`,
+32 checks) now run as `bentoo` CDP browser commands. The chrome-polish rig
+checks the drag insertion gap and drop order, narrow-sidebar tab fit in en/pt/de,
+the sliding tab pill across widths and selection changes, speaker hints,
+theme/token picker behaviour, token binding and the Code colors section. The
+type fuzz rig splices its seed document into a fresh HTML file per fixture,
+boots an isolated Chrome profile for every run, drives 16 seeds × 60 randomized
+real keystroke steps over the HOLDS classes, checks screen pictures against
+forced model renders plus document/shape intents, shrinks any divergence to a
+replayable op list, and keeps all five BROKEN classes as positive controls
+alongside recovery isolation, clipboard paste, sockets and comment threads.
+It passes in the release build with `--json`: 152/152 and 32/32.
+
+Two CDP details mattered. `Emulation.setLocaleOverride` alone left
+`navigator.language` at the host locale, so the packaged shell drew English
+strings and placed the resize-edge hint over the inspector tab bar; seeding
+`bento-lang` together with a `navigator.language` override restores the pt/de
+locales the original Playwright context had. Accepting `beforeunload` on every
+page is also required for the recovery-isolation reload, otherwise the dirty
+document's dialog blocks the DevTools socket until it times out.
+
+`node-audit --json` now lists 644 native equivalents, 831 legacy command
+lines, 107 JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed
+entry declarations and 21 declared-native entry declarations. `node-audit
+--strict` still exits 1; no release proof was issued. No GitHub workflow,
+release, signing key or publication was touched.

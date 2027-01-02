@@ -217,7 +217,10 @@ out by `bentoo test-mail-outgoing-browser`, the calendar view by
 `bentoo test-dash-xlsx-canvas-browser`, CSS colour egress across every
 schema field and surface by `bentoo test-slides-css-egress-browser`,
 hostile-mail reader isolation and image consent by
-`bentoo test-mail-reader-browser`, outside-edit disk-change
+`bentoo test-mail-reader-browser`, slides Chrome polish by
+`bentoo test-slides-chrome-polish-browser`, and screen/model editor integrity
+over randomized real keystrokes by `bentoo test-type-fuzz-browser`,
+outside-edit disk-change
 choices by `bentoo test-slides-disk-change-browser`, multi-thumbnail slide
 copy by
 `bentoo test-slides-copy-slides-browser`, Shift-selection and touch tap by

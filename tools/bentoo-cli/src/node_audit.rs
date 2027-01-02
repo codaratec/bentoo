@@ -193,6 +193,8 @@ fn operational_tools(mut report: Value) -> Value {
         json!("test-dash-xlsx-canvas-browser"),
         json!("test-slides-css-egress-browser"),
         json!("test-mail-reader-browser"),
+        json!("test-slides-chrome-polish-browser"),
+        json!("test-type-fuzz-browser"),
         json!("test-slides-disk-change-browser"),
         json!("test-slides-copy-slides-browser"),
         json!("test-slides-shift-select-browser"),
@@ -893,6 +895,24 @@ fn operational_tools(mut report: Value) -> Value {
         "production_engine":"Rust CDP browser driver: pinned MIME/hostile oracles, OOPIF frame attachment and real keyboard/mouse input, Fetch request log, screenshot pixel counting, hidden file input injection and stable download handling",
         "source_pin":"c37506f886ce0f6f969829b503bed1ef63eaeb01cd9cd03fd87fa8b08b7e5685",
         "scope":"packaged mail hostile-reader regressions only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-chrome-polish-browser"] = json!({
+        "original":"scripts/test-slides-chrome-polish-browser.mjs",
+        "original_engine":"Playwright checks the drag insertion line, narrow-sidebar tab fit in en/pt/de, tab pills, speaker-view hints, and theme/token picker behaviour in the packaged slides shell",
+        "production_engine":"Rust CDP browser driver: fresh Chrome profiles per locale with bento-lang and navigator.language seeds, real mouse drags/hovers and keyboard input, speaker popup attachment, DOM/geometry assertions and exception audit",
+        "source_pin":"0a9a2ce35fbdd9bab263fab24b4a67eeda1014332fb95180724e026e0aff3eb2",
+        "scope":"packaged slides Chrome polish regressions only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-type-fuzz-browser"] = json!({
+        "original":"scripts/test-type-fuzz-browser.mjs",
+        "original_engine":"Playwright boots a spliced seed document in its own context, drives 16×60 randomized real keystrokes, compares screen pictures with forced model renders and checks known divergences, recovery isolation, sockets and clipboard",
+        "production_engine":"Rust CDP browser driver: mulberry32 op generator in Rust, seed-file splicing, fresh Chrome profile per run, real CDP key/clipboard/mouse input, page-installed picture oracle, intent and shape checks, shrink reporting and exception audit",
+        "source_pin":"e0b169c97ce1efc7940633a1fdaa5f6f9b7478a0f3b9c8d4bec44fb6f3451768",
+        "scope":"packaged bento/type editor-integrity fuzz only; not a general Playwright runner",
         "execution_status":"not executed by the static inventory",
         "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
@@ -2245,6 +2265,8 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.push("scripts/test-dash-xlsx-canvas-browser.mjs".into());
     native.push("scripts/test-slides-css-egress-browser.mjs".into());
     native.push("scripts/test-mail-reader-browser.mjs".into());
+    native.push("scripts/test-slides-chrome-polish-browser.mjs".into());
+    native.push("scripts/test-type-fuzz-browser.mjs".into());
     native.push("scripts/test-slides-disk-change-browser.mjs".into());
     native.push("scripts/test-slides-copy-slides-browser.mjs".into());
     native.push("scripts/test-slides-shift-select-browser.mjs".into());
@@ -2483,7 +2505,7 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 190;
+            + 192;
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(
             report["native_equivalents_available"]
@@ -2644,8 +2666,8 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 190;
-        assert_eq!(expected, 642);
+            + 192;
+        assert_eq!(expected, 644);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));
