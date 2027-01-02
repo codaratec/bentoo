@@ -25,11 +25,21 @@ fn invalid(message: impl std::fmt::Display) -> io::Error {
 pub struct Browser {
     process: Child,
     profile: PathBuf,
+    owns_profile: bool,
     port: u16,
 }
 impl Browser {
     pub fn launch() -> io::Result<Self> {
-        Self::launch_inner(None, false)
+        Self::launch_inner(None, false, None)
+    }
+    /// Launch Chrome against a caller-owned directory on disk so IndexedDB and
+    /// WebCrypto keys survive closing and reopening the browser. The caller is
+    /// responsible for removing that directory.
+    pub fn launch_with_profile(profile: &Path) -> io::Result<Self> {
+        if !profile.is_absolute() || !profile.is_dir() {
+            return Err(invalid("browser profile must be an existing absolute directory"));
+        }
+        Self::launch_inner(None, false, Some(profile))
     }
     pub fn launch_with_proxy(proxy: &SocketAddr) -> io::Result<Self> {
         if !proxy.ip().is_loopback() || proxy.port() == 0 {
@@ -37,7 +47,7 @@ impl Browser {
                 "browser proxy must be an explicit loopback socket with a nonzero port",
             ));
         }
-        Self::launch_inner(Some(proxy), false)
+        Self::launch_inner(Some(proxy), false, None)
     }
     /// Launch through a loopback off-box proxy while writing a Chrome net log,
     /// so a rig can prove that no routed hostname was resolved by the engine.
@@ -50,7 +60,7 @@ impl Browser {
                 "browser off-box launch needs an explicit loopback proxy and a writable log directory",
             ));
         }
-        Self::launch_inner_with_extension(Some(proxy), false, None, Some(netlog))
+        Self::launch_inner_with_extension(Some(proxy), false, None, Some(netlog), None)
     }
     #[cfg(test)]
     pub(crate) fn launch_for_extension_checks(
@@ -62,16 +72,21 @@ impl Browser {
                 "extension check proxy must be an explicit loopback socket with a nonzero port",
             ));
         }
-        Self::launch_inner_with_extension(Some(proxy), true, extension, None)
+        Self::launch_inner_with_extension(Some(proxy), true, extension, None, None)
     }
-    fn launch_inner(proxy: Option<&SocketAddr>, extension_checks: bool) -> io::Result<Self> {
-        Self::launch_inner_with_extension(proxy, extension_checks, None, None)
+    fn launch_inner(
+        proxy: Option<&SocketAddr>,
+        extension_checks: bool,
+        profile_override: Option<&Path>,
+    ) -> io::Result<Self> {
+        Self::launch_inner_with_extension(proxy, extension_checks, None, None, profile_override)
     }
     fn launch_inner_with_extension(
         proxy: Option<&SocketAddr>,
         extension_checks: bool,
         extension: Option<&Path>,
         netlog: Option<&Path>,
+        profile_override: Option<&Path>,
     ) -> io::Result<Self> {
         if extension.is_some_and(|path| !extension_checks || !path.is_absolute() || !path.is_dir())
         {
@@ -84,11 +99,21 @@ impl Browser {
             .duration_since(UNIX_EPOCH)
             .map_err(invalid)?
             .as_nanos();
-        let profile = std::env::temp_dir().join(format!(
-            "bentoo-native-browser-{}-{nonce}",
-            std::process::id()
-        ));
-        fs::create_dir(&profile)?;
+        let owns_profile = profile_override.is_none();
+        let profile = match profile_override {
+            Some(path) => path.to_path_buf(),
+            None => std::env::temp_dir().join(format!(
+                "bentoo-native-browser-{}-{nonce}",
+                std::process::id()
+            )),
+        };
+        if owns_profile {
+            fs::create_dir(&profile)?;
+        }
+        // A reused disk profile keeps the previous process's DevToolsActivePort;
+        // remove it so a relaunch waits for its own live endpoint.
+        let active_port = profile.join("DevToolsActivePort");
+        let _ = fs::remove_file(&active_port);
         let mut command = Command::new(executable);
         command.args([
             "--headless=new",
@@ -100,7 +125,14 @@ impl Browser {
             "--disable-background-timer-throttling",
             "--disable-backgrounding-occluded-windows",
             "--disable-renderer-backgrounding",
+            "--disable-background-networking",
+            "--disable-component-update",
+            "--disable-sync",
+            "--metrics-recording-only",
         ]);
+        if extension.is_none() {
+            command.arg("--disable-extensions");
+        }
         if extension_checks {
             command.arg("--enable-unsafe-extension-debugging");
         }
@@ -137,14 +169,28 @@ impl Browser {
         let mut browser = Self {
             process,
             profile,
+            owns_profile,
             port: 0,
         };
         let until = Instant::now() + Duration::from_secs(20);
         loop {
-            if let Ok(active) = fs::read_to_string(browser.profile.join("DevToolsActivePort")) {
+            if let Ok(active) = fs::read_to_string(&active_port) {
                 if let Some(port) = active.lines().next().and_then(|s| s.parse().ok()) {
-                    browser.port = port;
-                    return Ok(browser);
+                    let live = reqwest::blocking::Client::builder()
+                        .timeout(Duration::from_millis(500))
+                        .build()
+                        .ok()
+                        .and_then(|client| {
+                            client
+                                .get(format!("http://127.0.0.1:{port}/json/version"))
+                                .send()
+                                .ok()
+                        })
+                        .is_some();
+                    if live {
+                        browser.port = port;
+                        return Ok(browser);
+                    }
                 }
             }
             if browser.process.try_wait()?.is_some() {
@@ -374,7 +420,8 @@ impl Drop for Browser {
         let _ = self.process.kill();
         let _ = self.process.wait();
         // Only remove the unique directory this invocation created in the OS temp directory.
-        if self.profile.parent() == Some(std::env::temp_dir().as_path())
+        if self.owns_profile
+            && self.profile.parent() == Some(std::env::temp_dir().as_path())
             && self
                 .profile
                 .file_name()

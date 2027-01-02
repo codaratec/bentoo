@@ -7063,3 +7063,35 @@ entry declarations and 21 declared-native entry declarations. `node-audit
 --strict` still exits 1 with the same message; no release proof was issued.
 No GitHub workflow, release, signing key or publication was touched.
 
+## Batch 96: mail grants and cache storage on real Chrome IndexedDB
+
+`bentoo test-mail-cache-browser` replaces `scripts/test-mail-cache-browser.mjs`
+(pin `6b751d4863eb788439941dec6afab9df268144d3c435421ffb3a30de0fde1e64`) with
+200 checks, all passing. The original rig's evaluate callbacks are carried over
+as init-script/page JS constants, and the real `mail/src/grants.ts` and
+`mail/src/cache.ts` are bundled into `window.__device` by the native esbuild
+through a temporary entry inside `mail/src`. The built mail shell is served by
+a loopback Rust HTTP server, with `file://` exercised directly, so Chrome's own
+IndexedDB, WebCrypto and non-extractable key custody decide the outcome rather
+than a simulated store. `Browser::launch_with_profile` keeps one caller-owned
+disk profile across a browser close and reopen for the final persistence row.
+
+Three details mattered. First, a reused profile retains `DevToolsActivePort`;
+`Browser` now deletes that file before spawning and waits for a live
+`/json/version` reply, otherwise a relaunch reads the dead port and fails to
+create pages. Second, `wait_page` waits for `document.readyState === 'complete'`
+as Playwright's `goto` does — starting the first IndexedDB open while the shell
+is still booting intermittently hit `grants.ts`'s 4000 ms `OPEN_TIMEOUT_MS`.
+Third, `cache.ts` prefixes its fixed `CacheError` sentences with `bentoo/mail:`,
+while the historical Playwright script expected `bento/mail:`; the native rig
+asserts the sentence the production module actually throws. The 10,000-message
+`putMessages` bound is 4000 ms here (about three times the 1.2–1.4 s measured
+for cold IndexedDB writes on this Windows host, versus the original 1100 ms
+derived from ~370 ms on its build machine); the 80 ms list and 10 ms paging
+bounds remain unchanged.
+
+`node-audit --json` now lists 646 native equivalents, 831 legacy command
+lines, 107 JavaScript/unreviewed actions and 614 historical rigs.
+`node-audit --strict` still exits 1 with the same message; no release proof
+was issued and no GitHub workflow, release or signing key was touched.
+

@@ -196,6 +196,7 @@ fn operational_tools(mut report: Value) -> Value {
         json!("test-slides-chrome-polish-browser"),
         json!("test-type-fuzz-browser"),
         json!("test-signin-host-browser"),
+        json!("test-mail-cache-browser"),
         json!("test-slides-disk-change-browser"),
         json!("test-slides-copy-slides-browser"),
         json!("test-slides-shift-select-browser"),
@@ -923,6 +924,15 @@ fn operational_tools(mut report: Value) -> Value {
         "production_engine":"Rust CDP browser driver: dynamic Fetch responder serving the real server/signin headers and assets plus mutant copies, kernel webauthn.ts strict JSON/DER verifier ported to Rust p256, WebAuthn virtual authenticators on every page and popup, loopback rejecting proxy with Chrome net-log DNS audit",
         "source_pin":"c693f35098dbf1fa39907ae78c61e6050440853ffa543203cc0c02d78810e520",
         "scope":"sign-in host popup protocol, directory assertion verification and rp/off-box isolation only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-mail-cache-browser"] = json!({
+        "original":"scripts/test-mail-cache-browser.mjs",
+        "original_engine":"Playwright launches a persistent disk profile, bundles mail/src/grants.ts and cache.ts beside the built shell served from a loopback HTTP server and from file://, injects IndexedDB helpers, and checks encrypted grants, cache contracts, index usage, garbage, sealing, quota eviction, 10,000-message bounds and browser restart persistence",
+        "production_engine":"Rust CDP browser driver: native esbuild device bundle, loopback Rust HTTP server, caller-owned Chrome disk profile surviving browser restart, init-script helpers and console capture, real Chrome IndexedDB/WebCrypto with Fetch origin allowance and blocked foreign requests, plus an explicit exception audit",
+        "source_pin":"6b751d4863eb788439941dec6afab9df268144d3c435421ffb3a30de0fde1e64",
+        "scope":"packaged mail grants and cache storage regressions only; not a general Playwright runner",
         "execution_status":"not executed by the static inventory",
         "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
@@ -2278,6 +2288,7 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.push("scripts/test-slides-chrome-polish-browser.mjs".into());
     native.push("scripts/test-type-fuzz-browser.mjs".into());
     native.push("scripts/test-signin-host-browser.mjs".into());
+    native.push("scripts/test-mail-cache-browser.mjs".into());
     native.push("scripts/test-slides-disk-change-browser.mjs".into());
     native.push("scripts/test-slides-copy-slides-browser.mjs".into());
     native.push("scripts/test-slides-shift-select-browser.mjs".into());
@@ -2516,7 +2527,7 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 193;
+            + 194;
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(
             report["native_equivalents_available"]
@@ -2677,8 +2688,8 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 193;
-        assert_eq!(expected, 645);
+            + 194;
+        assert_eq!(expected, 646);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));

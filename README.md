@@ -222,6 +222,8 @@ hostile-mail reader isolation and image consent by
 over randomized real keystrokes by `bentoo test-type-fuzz-browser`, and the
 bento/id sign-in host popup protocol, mutants and off-box rp boundary by
 `bentoo test-signin-host-browser`,
+and the encrypted device grants and IndexedDB/memory mail cache by
+`bentoo test-mail-cache-browser`,
 outside-edit disk-change
 choices by `bentoo test-slides-disk-change-browser`, multi-thumbnail slide
 copy by
