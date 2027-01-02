@@ -225,6 +225,7 @@ mod type_password;
 mod type_printframe;
 mod mail_invite;
 mod mail_outgoing;
+mod mail_calendar;
 mod slides_typewriter;
 mod slides_ui_fixes;
 mod source_file_tests;
@@ -914,6 +915,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if mail_outgoing::handles(&args[0]) {
         return mail_outgoing::run(&args, &default_root()?);
+    }
+    if mail_calendar::handles(&args[0]) {
+        return mail_calendar::run(&args, &default_root()?);
     }
     if slides_disk_change_browser::handles(&args[0]) {
         return slides_disk_change_browser::run(&args, &default_root()?);

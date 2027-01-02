@@ -189,6 +189,7 @@ fn operational_tools(mut report: Value) -> Value {
         json!("test-type-printframe-browser"),
         json!("test-mail-invite-browser"),
         json!("test-mail-outgoing-browser"),
+        json!("test-mail-calendar-browser"),
         json!("test-slides-disk-change-browser"),
         json!("test-slides-copy-slides-browser"),
         json!("test-slides-shift-select-browser"),
@@ -853,6 +854,15 @@ fn operational_tools(mut report: Value) -> Value {
         "production_engine":"Rust CDP browser driver: the same bundle built by the native esbuild into a scratch directory and served from a local one-page server through the mock layer, real downloads read by Rust, the same fake picker and console wraps as init scripts, planted tokens through the app's own store commit, blocked foreign requests and sockets, and an explicit exception audit",
         "source_pin":"8ea8c0546004b533da1a413f8dda865d9cee314542dd9089e58b07ce5b92af77",
         "scope":"packaged mail outgoing token guard regressions only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-mail-calendar-browser"] = json!({
+        "original":"scripts/test-mail-calendar-browser.mjs",
+        "original_engine":"Playwright boots the packaged mail shell under Europe/Berlin with a fixed clock, then drives the calendar view with mouse and keyboard: creating by dialog and by grid drag, editing with a refused end, moving and resizing a New York event with its wall time, series overrides, hostile .ics import with in-memory files, export/import round trip, dark and light contrast and a phone viewport",
+        "production_engine":"Rust CDP browser driver: a fixed Date installed as an init script, timezone and locale emulation, trusted mouse drags and keys, in-memory .ics files through DataTransfer, real .ics downloads read by Rust, prefers-color-scheme emulation with canvas-measured contrast, a 390px viewport and popup counting over the target list",
+        "source_pin":"e0ace9e8d27e0231d1fece54e786c93225f780e4ec24185b39125c053ef74ccb",
+        "scope":"packaged mail calendar view regressions only; not a general Playwright runner",
         "execution_status":"not executed by the static inventory",
         "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
@@ -2201,6 +2211,7 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.push("scripts/test-type-printframe-browser.mjs".into());
     native.push("scripts/test-mail-invite-browser.mjs".into());
     native.push("scripts/test-mail-outgoing-browser.mjs".into());
+    native.push("scripts/test-mail-calendar-browser.mjs".into());
     native.push("scripts/test-slides-disk-change-browser.mjs".into());
     native.push("scripts/test-slides-copy-slides-browser.mjs".into());
     native.push("scripts/test-slides-shift-select-browser.mjs".into());
@@ -2431,14 +2442,14 @@ mod tests {
         // ux-canvas, notes-pane, disk-change, dash-chrome, dash-gestures,
         // dash-firstrun, form-password, draw-png, type-sealed, dash-sealed,
         // slides-sealed-guards, spaces-sealed, dash-pivotchart, type-password,
-        // type-printframe, mail-invite, mail-outgoing,
+        // type-printframe, mail-invite, mail-outgoing, mail-calendar,
         // shell-unsupported-notice,
         // draw-boot, type-boot and type-find wrappers are native equivalents;
         // the shared save helper is source evidence only.
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 186;
+            + 187;
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(
             report["native_equivalents_available"]
@@ -2599,8 +2610,8 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 186;
-        assert_eq!(expected, 638);
+            + 187;
+        assert_eq!(expected, 639);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));

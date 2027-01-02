@@ -6874,3 +6874,34 @@ debug probes remain in the shipped source.
 declarations and 21 declared-native entry declarations. `node-audit --strict`
 still exits 1; no release proof was issued. No GitHub workflow, release, signing
 key or publication was touched.
+
+## Batch 91: native mail-calendar browser rig
+
+- `bentoo test-mail-calendar-browser` (`test-mail-calendar-browser.mjs`, pin
+  `e0ace9e8d27e0231d1fece54e786c93225f780e4ec24185b39125c053ef74ccb`): 39 checks
+  under Europe/Berlin and en-GB with a fixed clock (2026-12-02T09:00Z) installed
+  as a Date subclass before the page's own scripts. Creating by dialog saves as
+  typed with Enter and Esc creates nothing; creating by dragging the week grid
+  makes the dragged event; an end before the start is refused; the edit is one
+  undo step; a New York event is drawn at 10:00 Berlin and moved or resized
+  with its wall clock kept and its drawn block measured; one date of a series
+  asks, Esc restores, and "This event" writes one override; a hostile .ics
+  (injected in memory through DataTransfer, its file name markup too) is shown
+  as its characters in every view and the dialog with no element made and
+  nothing run, requested or opened; the calendar's name is shown in the sidebar,
+  agenda, event dialog and export menu and the exported file's name drops the
+  markup; export/import round-trips three events including a New York one and an
+  all-day span; dark and light themes repaint and every text keeps 4.5:1
+  contrast; at 390px nothing scrolls sideways, the dialog fits and creating
+  works.
+
+It passes in the release build with `--json`: 39/39. The rig pins the complete
+original it replaces. `cargo clippy -- -D warnings` is clean, the 16
+`node_audit` unit tests and 87 `pins_the_complete_original` tests pass, and no
+debug probes remain in the shipped source.
+
+`node-audit --json` now lists 639 native equivalents, 831 legacy command lines,
+107 JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native entry declarations. `node-audit --strict`
+still exits 1; no release proof was issued. No GitHub workflow, release, signing
+key or publication was touched.
