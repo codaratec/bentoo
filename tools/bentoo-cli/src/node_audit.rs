@@ -195,6 +195,7 @@ fn operational_tools(mut report: Value) -> Value {
         json!("test-mail-reader-browser"),
         json!("test-slides-chrome-polish-browser"),
         json!("test-type-fuzz-browser"),
+        json!("test-signin-host-browser"),
         json!("test-slides-disk-change-browser"),
         json!("test-slides-copy-slides-browser"),
         json!("test-slides-shift-select-browser"),
@@ -913,6 +914,15 @@ fn operational_tools(mut report: Value) -> Value {
         "production_engine":"Rust CDP browser driver: mulberry32 op generator in Rust, seed-file splicing, fresh Chrome profile per run, real CDP key/clipboard/mouse input, page-installed picture oracle, intent and shape checks, shrink reporting and exception audit",
         "source_pin":"e0b169c97ce1efc7940633a1fdaa5f6f9b7478a0f3b9c8d4bec44fb6f3451768",
         "scope":"packaged bento/type editor-integrity fuzz only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-signin-host-browser"] = json!({
+        "original":"scripts/test-signin-host-browser.mjs",
+        "original_engine":"Playwright routes the real sign-in worker, opener pages, directory stub and nine source mutants, attaches a CDP virtual authenticator holding the person's passkey to every page and checks the popup protocol, consent, rp boundary and off-box isolation",
+        "production_engine":"Rust CDP browser driver: dynamic Fetch responder serving the real server/signin headers and assets plus mutant copies, kernel webauthn.ts strict JSON/DER verifier ported to Rust p256, WebAuthn virtual authenticators on every page and popup, loopback rejecting proxy with Chrome net-log DNS audit",
+        "source_pin":"c693f35098dbf1fa39907ae78c61e6050440853ffa543203cc0c02d78810e520",
+        "scope":"sign-in host popup protocol, directory assertion verification and rp/off-box isolation only; not a general Playwright runner",
         "execution_status":"not executed by the static inventory",
         "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
@@ -2267,6 +2277,7 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.push("scripts/test-mail-reader-browser.mjs".into());
     native.push("scripts/test-slides-chrome-polish-browser.mjs".into());
     native.push("scripts/test-type-fuzz-browser.mjs".into());
+    native.push("scripts/test-signin-host-browser.mjs".into());
     native.push("scripts/test-slides-disk-change-browser.mjs".into());
     native.push("scripts/test-slides-copy-slides-browser.mjs".into());
     native.push("scripts/test-slides-shift-select-browser.mjs".into());
@@ -2505,7 +2516,7 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 192;
+            + 193;
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(
             report["native_equivalents_available"]
@@ -2666,8 +2677,8 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 192;
-        assert_eq!(expected, 644);
+            + 193;
+        assert_eq!(expected, 645);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));

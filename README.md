@@ -219,7 +219,9 @@ schema field and surface by `bentoo test-slides-css-egress-browser`,
 hostile-mail reader isolation and image consent by
 `bentoo test-mail-reader-browser`, slides Chrome polish by
 `bentoo test-slides-chrome-polish-browser`, and screen/model editor integrity
-over randomized real keystrokes by `bentoo test-type-fuzz-browser`,
+over randomized real keystrokes by `bentoo test-type-fuzz-browser`, and the
+bento/id sign-in host popup protocol, mutants and off-box rp boundary by
+`bentoo test-signin-host-browser`,
 outside-edit disk-change
 choices by `bentoo test-slides-disk-change-browser`, multi-thumbnail slide
 copy by

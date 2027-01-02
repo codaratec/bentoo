@@ -230,6 +230,7 @@ mod dash_xlsx_canvas;
 mod slides_css_egress;
 mod mail_reader;
 mod slides_chrome_polish;
+mod signin_host;
 mod type_fuzz;
 mod slides_typewriter;
 mod slides_ui_fixes;
@@ -938,6 +939,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if type_fuzz::handles(&args[0]) {
         return type_fuzz::run(&args, &default_root()?);
+    }
+    if signin_host::handles(&args[0]) {
+        return signin_host::run(&args, &default_root()?);
     }
     if slides_disk_change_browser::handles(&args[0]) {
         return slides_disk_change_browser::run(&args, &default_root()?);

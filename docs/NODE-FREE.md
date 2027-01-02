@@ -7026,3 +7026,40 @@ lines, 107 JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed
 entry declarations and 21 declared-native entry declarations. `node-audit
 --strict` still exits 1; no release proof was issued. No GitHub workflow,
 release, signing key or publication was touched.
+## Batch 95: sign-in host popup protocol and off-box rp boundary
+
+`bentoo test-signin-host-browser` replaces `scripts/test-signin-host-browser.mjs`
+(pin `c693f35098dbf1fa39907ae78c61e6050440853ffa543203cc0c02d78810e520`) with
+a Rust-owned browser check. A browser-level CDP `Target.setAutoAttach`
+(`waitForDebuggerOnStart`, flattened) and `Fetch.enable` intercept every page
+and iframe before its first request: the real `server/signin/src/worker.js`
+header set and `public/` assets (including all nine source mutants rebuilt from
+copies), the opener pages at `https://home.bento.page`, `https://attacker.example`
+and `https://bento.page`, and the `https://id.bento.page` directory stub. The
+directory verifies each enrolment assertion offline with a Rust port of
+`kernel/src/webauthn.ts` (`p256`, strict UTF-8 JSON with duplicate-key detection,
+strict DER with high-S normalisation, rpHash, UP/UV, challenge and closed origin
+list). Every page and popup carries a CDP virtual authenticator holding the
+fixed P-256 passkey for `id.bento.page`; the browser keys W and kx are generated
+with `p256` in Rust. A loopback rejecting proxy and Chrome net log prove that
+unrouted requests reach only the proxy and that no hostname was resolved.
+
+`test-signin-host-browser --json` passes 61/61 in the release build, including
+the positive round trip, 503 incident pause, foreign opener, opener navigation,
+noopener, the ten malformed-request tries, one-request-per-window, Signal API,
+URL requests, COOP, framing, the hostile-home key substitution, each rp origin
+probe and both off-box rows.
+
+The context-wide CDP socket reports flattened event `sessionId` at the message
+top level (only `Target.attachedToTarget` carries it inside `params`); using
+`params.sessionId` for `Fetch.requestPaused` left every paused request
+unanswered. Iframe framing also needs `Page.getFrameTree` plus
+`Page.createIsolatedWorld` on the child frame, because the cross-origin iframe
+has no OOPIF target and its `contentDocument` is not readable from the parent.
+
+`node-audit --json` now lists 645 native equivalents, 831 legacy command
+lines, 107 JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed
+entry declarations and 21 declared-native entry declarations. `node-audit
+--strict` still exits 1 with the same message; no release proof was issued.
+No GitHub workflow, release, signing key or publication was touched.
+

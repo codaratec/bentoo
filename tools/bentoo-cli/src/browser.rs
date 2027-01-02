@@ -39,6 +39,19 @@ impl Browser {
         }
         Self::launch_inner(Some(proxy), false)
     }
+    /// Launch through a loopback off-box proxy while writing a Chrome net log,
+    /// so a rig can prove that no routed hostname was resolved by the engine.
+    pub fn launch_with_netlog(proxy: &SocketAddr, netlog: &Path) -> io::Result<Self> {
+        if !proxy.ip().is_loopback()
+            || proxy.port() == 0
+            || netlog.parent().is_none_or(|p| !p.is_dir())
+        {
+            return Err(invalid(
+                "browser off-box launch needs an explicit loopback proxy and a writable log directory",
+            ));
+        }
+        Self::launch_inner_with_extension(Some(proxy), false, None, Some(netlog))
+    }
     #[cfg(test)]
     pub(crate) fn launch_for_extension_checks(
         proxy: &SocketAddr,
@@ -49,15 +62,16 @@ impl Browser {
                 "extension check proxy must be an explicit loopback socket with a nonzero port",
             ));
         }
-        Self::launch_inner_with_extension(Some(proxy), true, extension)
+        Self::launch_inner_with_extension(Some(proxy), true, extension, None)
     }
     fn launch_inner(proxy: Option<&SocketAddr>, extension_checks: bool) -> io::Result<Self> {
-        Self::launch_inner_with_extension(proxy, extension_checks, None)
+        Self::launch_inner_with_extension(proxy, extension_checks, None, None)
     }
     fn launch_inner_with_extension(
         proxy: Option<&SocketAddr>,
         extension_checks: bool,
         extension: Option<&Path>,
+        netlog: Option<&Path>,
     ) -> io::Result<Self> {
         if extension.is_some_and(|path| !extension_checks || !path.is_absolute() || !path.is_dir())
         {
@@ -89,6 +103,9 @@ impl Browser {
         ]);
         if extension_checks {
             command.arg("--enable-unsafe-extension-debugging");
+        }
+        if let Some(netlog) = netlog {
+            command.arg(format!("--log-net-log={}", netlog.display()));
         }
         if let Some(path) = extension {
             command
@@ -215,7 +232,11 @@ impl Browser {
             http_requests: vec![],
             allowed_http_prefix: None,
             mock_routes: vec![],
+            mock_header_mode: false,
             mock_log: vec![],
+            mock_hits: vec![],
+            mock_refused: vec![],
+            responder: None,
             events: EventQueue::default(),
             auto_dismiss_dialogs: false,
             accept_beforeunload: false,
@@ -228,6 +249,15 @@ impl Browser {
     /// URLs of every live `page` target, so a rig can prove a popup never
     /// opened (or capture one that did) without a context event stream.
     pub fn page_target_urls(&self) -> io::Result<Vec<String>> {
+        Ok(self
+            .page_targets()?
+            .into_iter()
+            .map(|(_, url)| url)
+            .collect())
+    }
+
+    /// Every live page target as `(target_id, url)`.
+    pub fn page_targets(&self) -> io::Result<Vec<(String, String)>> {
         let list = reqwest::blocking::get(format!("http://127.0.0.1:{}/json/list", self.port))
             .map_err(invalid)?
             .error_for_status()
@@ -241,10 +271,54 @@ impl Browser {
                 items
                     .iter()
                     .filter(|t| t["type"] == "page")
-                    .filter_map(|t| t["url"].as_str().map(str::to_string))
+                    .filter_map(|t| {
+                        Some((
+                            t["id"].as_str()?.to_string(),
+                            t["url"].as_str().unwrap_or("").to_string(),
+                        ))
+                    })
                     .collect()
             })
             .unwrap_or_default())
+    }
+
+    /// The browser-level CDP WebSocket URL (for context-wide Fetch interception).
+    pub fn debugger_url(&self) -> io::Result<String> {
+        let version = reqwest::blocking::get(format!("http://127.0.0.1:{}/json/version", self.port))
+            .map_err(invalid)?
+            .error_for_status()
+            .map_err(invalid)?
+            .text()
+            .map_err(invalid)?;
+        let value: Value = serde_json::from_str(&version).map_err(invalid)?;
+        value["webSocketDebuggerUrl"]
+            .as_str()
+            .map(str::to_string)
+            .ok_or_else(|| invalid("Chrome returned no browser debugger URL"))
+    }
+
+    /// Attach a native CDP session to a known page target (e.g. a popup).
+    pub fn attach_page(&self, id: &str) -> io::Result<Page> {
+        let list = reqwest::blocking::get(format!("http://127.0.0.1:{}/json/list", self.port))
+            .map_err(invalid)?
+            .error_for_status()
+            .map_err(invalid)?
+            .text()
+            .map_err(invalid)?;
+        let targets: Value = serde_json::from_str(&list).map_err(invalid)?;
+        let ws = targets
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|target| target["type"] == "page" && target["id"] == id)
+            .and_then(|target| target["webSocketDebuggerUrl"].as_str())
+            .ok_or_else(|| invalid(format!("page target {id} is no longer available")))?;
+        let mut page = Self::connect_page(ws)
+            .map_err(|e| invalid(format!("attach page {id}: {e}")))?;
+        page.command("Page.enable", json!({}))?;
+        page.command("Runtime.enable", json!({}))?;
+        page.command("Network.enable", json!({}))?;
+        Ok(page)
     }
 
     pub fn wait_for_popup(
@@ -315,6 +389,55 @@ impl Drop for Browser {
         }
     }
 }
+/// A Rust-owned HTTP(S) response used by `Page::set_mock_routes` and
+/// `Page::set_header_routes`. Headers are explicit so security-sensitive rigs
+/// can serve the exact CSP, COOP and X-Frame-Options of the real origin.
+#[derive(Clone, Debug)]
+pub struct MockRoute {
+    pub prefix: String,
+    pub status: u16,
+    pub headers: Vec<(String, String)>,
+    pub body: Vec<u8>,
+}
+impl MockRoute {
+    pub fn simple(
+        prefix: impl Into<String>,
+        status: u16,
+        content_type: impl Into<String>,
+        body: Vec<u8>,
+    ) -> Self {
+        Self {
+            prefix: prefix.into(),
+            status,
+            headers: vec![
+                ("Content-Type".into(), content_type.into()),
+                ("Access-Control-Allow-Origin".into(), "*".into()),
+                (
+                    "Access-Control-Allow-Methods".into(),
+                    "GET, POST, OPTIONS".into(),
+                ),
+                ("Access-Control-Allow-Headers".into(), "*".into()),
+            ],
+            body,
+        }
+    }
+}
+/// One intercepted request's method, Origin header and POST body.
+#[derive(Clone, Debug)]
+pub struct MockHit {
+    pub url: String,
+    pub method: String,
+    pub origin: Option<String>,
+    pub post_data: String,
+}
+/// A response computed at request time by a Rust-owned `Page::set_dynamic_routes` handler.
+#[derive(Clone, Debug)]
+pub struct DynamicResponse {
+    pub status: u16,
+    pub headers: Vec<(String, String)>,
+    pub body: Vec<u8>,
+}
+type DynamicResponder = Box<dyn FnMut(&MockHit) -> Option<DynamicResponse>>;
 pub struct Page {
     socket: WebSocket<MaybeTlsStream<TcpStream>>,
     next_id: u64,
@@ -324,8 +447,12 @@ pub struct Page {
     file_chooser_seen: bool,
     http_requests: Vec<String>,
     allowed_http_prefix: Option<String>,
-    mock_routes: Vec<(String, u16, String, Vec<u8>)>,
+    mock_routes: Vec<MockRoute>,
+    mock_header_mode: bool,
     mock_log: Vec<String>,
+    mock_hits: Vec<MockHit>,
+    mock_refused: Vec<String>,
+    responder: Option<DynamicResponder>,
     events: EventQueue,
     auto_dismiss_dialogs: bool,
     accept_beforeunload: bool,
@@ -442,17 +569,53 @@ impl Page {
         &mut self,
         routes: Vec<(String, u16, String, Vec<u8>)>,
     ) -> io::Result<()> {
-        for (prefix, status, _, _) in &routes {
-            if !(prefix.starts_with("http://") || prefix.starts_with("https://"))
-                || *status < 100
-                || *status > 599
+        let routes = routes
+            .into_iter()
+            .map(|(prefix, status, content_type, body)| {
+                MockRoute::simple(prefix, status, content_type, body)
+            })
+            .collect();
+        self.set_route_list(routes, false)
+    }
+    /// Serve intercepted HTTP(S) requests from a Rust-owned request handler.
+    /// Headers are verbatim (for exact CSP/COOP/frame-ancestors proofs), and
+    /// every request is recorded as a hit or a refusal for egress assertions.
+    pub fn set_dynamic_routes(
+        &mut self,
+        responder: impl FnMut(&MockHit) -> Option<DynamicResponse> + 'static,
+    ) -> io::Result<()> {
+        self.mock_routes.clear();
+        self.mock_header_mode = true;
+        self.responder = Some(Box::new(responder));
+        self.mock_hits.clear();
+        self.mock_refused.clear();
+        self.allowed_http_prefix = None;
+        self.command(
+            "Fetch.enable",
+            json!({"patterns":[{"urlPattern":"*","requestStage":"Request"}]}),
+        )?;
+        Ok(())
+    }
+    fn set_route_list(&mut self, routes: Vec<MockRoute>, header_mode: bool) -> io::Result<()> {
+        for route in &routes {
+            if !(route.prefix.starts_with("http://") || route.prefix.starts_with("https://"))
+                || !(100..=599).contains(&route.status)
             {
                 return Err(invalid(
                     "mock route needs an absolute HTTP(S) prefix and a valid status",
                 ));
             }
+            for (name, value) in &route.headers {
+                if name.is_empty() || name.contains(['\r', '\n', ':']) || value.contains(['\r', '\n'])
+                {
+                    return Err(invalid("mock route header contains invalid characters"));
+                }
+            }
         }
         self.mock_routes = routes;
+        self.mock_header_mode = header_mode;
+        self.mock_hits.clear();
+        self.mock_refused.clear();
         self.allowed_http_prefix = None;
         self.command(
             "Fetch.enable",
@@ -462,6 +625,12 @@ impl Page {
     }
     pub fn take_mock_log(&mut self) -> Vec<String> {
         std::mem::take(&mut self.mock_log)
+    }
+    pub fn take_route_hits(&mut self) -> Vec<MockHit> {
+        std::mem::take(&mut self.mock_hits)
+    }
+    pub fn take_route_refused(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.mock_refused)
     }
     pub fn command(&mut self, method: &str, params: Value) -> io::Result<Value> {
         if self.events.overflow {
@@ -502,7 +671,8 @@ impl Page {
                 self.socket.send(Message::Text(json!({"id":self.next_id,"method":"Page.handleJavaScriptDialog","params":params}).to_string().into())).map_err(invalid)?;
             }
             if value["method"] == "Fetch.requestPaused" {
-                let url = value["params"]["request"]["url"].as_str().unwrap_or("");
+                let request = &value["params"]["request"];
+                let url = request["url"].as_str().unwrap_or("");
                 let request_id = value["params"]["requestId"].clone();
                 if url.starts_with("file:") || url.starts_with("data:") || url.starts_with("blob:")
                 {
@@ -514,12 +684,76 @@ impl Page {
                                 .into(),
                         ))
                         .map_err(invalid)?;
-                } else if let Some((_, status, content_type, body)) = self
+                } else if self.mock_header_mode {
+                    let hit = MockHit {
+                        url: url.to_string(),
+                        method: request["method"].as_str().unwrap_or("GET").to_string(),
+                        origin: request["headers"].as_object().and_then(|headers| {
+                            headers
+                                .iter()
+                                .find(|(name, _)| name.eq_ignore_ascii_case("origin"))
+                                .and_then(|(_, value)| value.as_str())
+                                .map(str::to_string)
+                        }),
+                        post_data: request["postData"].as_str().unwrap_or("").to_string(),
+                    };
+                    let matched = self
+                        .mock_routes
+                        .iter()
+                        .find(|route| url.starts_with(&route.prefix))
+                        .map(|route| DynamicResponse {
+                            status: route.status,
+                            headers: route.headers.clone(),
+                            body: route.body.clone(),
+                        })
+                        .or_else(|| self.responder.as_mut().and_then(|responder| responder(&hit)));
+                    if let Some(response) = matched {
+                        self.mock_log.push(url.to_string());
+                        self.mock_hits.push(hit);
+                        let headers: Vec<Value> = response
+                            .headers
+                            .iter()
+                            .map(|(name, value)| json!({"name":name,"value":value}))
+                            .collect();
+                        self.next_id += 1;
+                        self.socket
+                            .send(Message::Text(
+                                json!({
+                                    "id":self.next_id,
+                                    "method":"Fetch.fulfillRequest",
+                                    "params":{
+                                        "requestId":request_id,
+                                        "responseCode":response.status,
+                                        "responseHeaders":headers,
+                                        "body":STANDARD.encode(&response.body)
+                                    }
+                                })
+                                .to_string()
+                                .into(),
+                            ))
+                            .map_err(invalid)?;
+                    } else {
+                        self.mock_refused.push(url.to_string());
+                        self.next_id += 1;
+                        self.socket
+                            .send(Message::Text(
+                                json!({"id":self.next_id,"method":"Fetch.failRequest","params":{"requestId":request_id,"errorReason":"BlockedByClient"}})
+                                    .to_string()
+                                    .into(),
+                            ))
+                            .map_err(invalid)?;
+                    }
+                } else if let Some(route) = self
                     .mock_routes
                     .iter()
-                    .find(|(prefix, _, _, _)| url.starts_with(prefix))
+                    .find(|route| url.starts_with(&route.prefix))
                 {
                     self.mock_log.push(url.to_string());
+                    let headers: Vec<Value> = route
+                        .headers
+                        .iter()
+                        .map(|(name, value)| json!({"name":name,"value":value}))
+                        .collect();
                     self.next_id += 1;
                     self.socket
                         .send(Message::Text(
@@ -528,14 +762,9 @@ impl Page {
                                 "method":"Fetch.fulfillRequest",
                                 "params":{
                                     "requestId":request_id,
-                                    "responseCode":status,
-                                    "responseHeaders":[
-                                        {"name":"Content-Type","value":content_type},
-                                        {"name":"Access-Control-Allow-Origin","value":"*"},
-                                        {"name":"Access-Control-Allow-Methods","value":"GET, POST, OPTIONS"},
-                                        {"name":"Access-Control-Allow-Headers","value":"*"}
-                                    ],
-                                    "body":STANDARD.encode(body)
+                                    "responseCode":route.status,
+                                    "responseHeaders":headers,
+                                    "body":STANDARD.encode(&route.body)
                                 }
                             })
                             .to_string()
