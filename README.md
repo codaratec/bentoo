@@ -201,7 +201,13 @@ gestures, copy marks and point mode by `bentoo test-dash-gestures-browser`,
 dash first-run boot, locale sweep, formula dialog and keyboard traversal by
 `bentoo test-dash-firstrun-browser`, form password protection, envelope saves
 and copies by `bentoo test-form-password-browser`, draw PNG export pixels,
-budgets and password gating by `bentoo test-draw-png-browser`, outside-edit disk-change
+budgets and password gating by `bentoo test-draw-png-browser`, identity-sealed type
+boot, neutral title and refusal by `bentoo test-type-sealed-browser`, sealed and
+unsealed dash workbook saves and IndexedDB plaintext scans by
+`bentoo test-dash-sealed-browser`, slides' sealed-boot left-over plaintext purge
+and store guards by `bentoo test-slides-sealed-guards-browser`, spaces'
+identity-seal and password-space IndexedDB, title and recovery-off regressions by
+`bentoo test-spaces-sealed-browser`, outside-edit disk-change
 choices by `bentoo test-slides-disk-change-browser`, multi-thumbnail slide
 copy by
 `bentoo test-slides-copy-slides-browser`, Shift-selection and touch tap by

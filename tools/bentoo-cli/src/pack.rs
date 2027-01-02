@@ -55,6 +55,24 @@ fn error(message: &str) -> String {
 
 /// Package fresh inline frontend output, preserving document bytes and identity.
 pub fn pack_html(root: &Path, app: &str, html: &str) -> Result<String, String> {
+    pack_html_mode(root, app, html, false)
+}
+
+/// Pack a build:sealtest shell for the sealed browser rigs. The same
+/// conformance checks as a release shell apply, except that the sealed-test key
+/// handoff is required instead of refused. The result is test-only tooling:
+/// `shell-gate` and the release pipeline keep refusing it, so it must never be
+/// installed as `dist-single`.
+pub fn pack_sealtest_html(root: &Path, app: &str, html: &str) -> Result<String, String> {
+    pack_html_mode(root, app, html, true)
+}
+
+fn pack_html_mode(
+    root: &Path,
+    app: &str,
+    html: &str,
+    sealtest: bool,
+) -> Result<String, String> {
     if !APPS.contains(&app) {
         return Err(error("unknown application"));
     }
@@ -207,7 +225,7 @@ pub fn pack_html(root: &Path, app: &str, html: &str) -> Result<String, String> {
         return Err(error("frontend generator does not match this app"));
     }
     check_source_contract(root)?;
-    gate_html(&output)?;
+    gate_html_mode(&output, sealtest)?;
     Ok(output)
 }
 
@@ -257,6 +275,10 @@ fn runtime_payload(html: &str, id: &str) -> Result<String, String> {
 }
 
 pub fn gate_html(html: &str) -> Result<(), String> {
+    gate_html_mode(html, false)
+}
+
+fn gate_html_mode(html: &str, sealtest: bool) -> Result<(), String> {
     if html.len() > MAX_HTML {
         return Err(error("shell exceeds the inspection budget"));
     }
@@ -351,7 +373,7 @@ pub fn gate_html(html: &str) -> Result<(), String> {
         &html[doc.end..]
     );
     check_data(&spliced, &scan(&spliced)?)?;
-    conformance::check(html, &payloads)?;
+    conformance::check_mode(html, &payloads, sealtest)?;
     Ok(())
 }
 

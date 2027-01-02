@@ -6706,3 +6706,55 @@ Enter is a full `keyDown` with text `\r`.
 declarations and 21 declared-native entry declarations. `node-audit --strict`
 still exits 1; no release proof was issued. No GitHub workflow, release,
 signing key or publication was touched.
+
+## Batch 88: native sealed-shell browser rigs (type, dash, slides guards, spaces)
+
+The `build:sealtest` shells the sealed browser rigs drive are now built by the native
+frontend in the test's scratch directory, never into `dist-single`: `frontend::build_frontend`
+with `__BENTO_TEST_SEAL__` enabled and `pack::pack_sealtest_html` / `conformance::check_mode`
+require the key handoff in a sealtest shell while `pack_html` / `gate_html` keep refusing it in
+any release shell. `sealed_boot.rs` is the native counterpart of
+`scripts/lib/sealed-boot.mjs`: pinned test kdoc handoff through an init script, the seal state
+proof on both sealed and unsealed pages, `shell_with_doc` replacing the `#bento-doc` block,
+IndexedDB scans and saved-file probe, trusted click/type/key helpers, a `wait_until` that treats
+a mid-navigation throw as "not yet" like Playwright's `waitForFunction`, and a two-frame plus
+short settle after boot so the first repaint cannot swallow the first keystroke.
+
+- `bentoo test-type-sealed-browser` (`test-type-sealed-browser.mjs`, pin
+  `406247e86a77332a7de4c4e5599439fe4b6a0d719d5e9c2d8f903b69d689709d`): 16 checks. An
+  identity-sealed type document boots sealed, edits and saves without leaving its marker in any
+  IndexedDB store, keeps the neutral `bentoo/type` tab title, offers no recovery banner and
+  purges the marker's plaintext left by an unsealed session while another document's copy
+  survives; the unsealed control puts the marker in recovery and versions; a refused
+  identity-sealed envelope lands on the refusal with `window.bento.refused` and the neutral
+  title.
+- `bentoo test-dash-sealed-browser` (`test-dash-sealed-browser.mjs`, pin
+  `a20925b1effffca8b11e60e0eaea9b4eccdd3ec055041cff67cddb4d0fc56deb`): 27 checks. The sealed
+  workbook and its unsealed control both boot, retitle, edit a grid cell, save and reload; the
+  sealed save carries no marker anywhere (body, preview, `<title>` which is
+  `bentoo/dash`), leaves nothing in IndexedDB recovery or versions, and the second workbook's
+  snapshot and versions survive the purge.
+- `bentoo test-slides-sealed-guards-browser` (`test-slides-sealed-guards-browser.mjs`, pin
+  `c1d3c8176e25a186dd4e15f0b7f2874dd4ff83628635e38faf8c93b479a49894`): 19 checks. Unsealed
+  sessions leave snapshots A and B; an unsealed reboot of A is offered the restore banner and
+  version history; a sealed boot of A offers neither, deletes A's plaintext and leaves B's
+  snapshot and versions, with the kernel store refusing nothing on the sealed page.
+- `bentoo test-spaces-sealed-browser` (`test-spaces-sealed-browser.mjs`, pin
+  `029de5d95eeaf09589cb45a87d66c90ce96712ba8fb1259c78120eb4a91679c1`): 72 checks. The
+  identity-sealed space keeps its marker out of IndexedDB and its save preview, keeps the
+  neutral `bentoo/spaces` tab title at boot, rename, navigation, gate and unlock, saves through
+  a mocked file picker, shows no recovery banner on a refused file, gates and unlocks a
+  password space, shows the recovery-off notice once for an unsealed space under a refusing
+  host and none sealed, and a sealed boot purges an earlier unsealed document's snapshot and
+  version while a second document's survive.
+
+All four pass in the release build with `--json`: 16/16, 27/27, 19/19 and 72/72. Each rig pins
+the complete original it replaces and its `--json` line matches the original shape.
+`cargo clippy -- -D warnings` is clean (the now-unused `conformance::check` wrapper was removed
+and the regex/preview helpers are hoisted out of the sealed walk loop), the 16 `node_audit`
+unit tests and 81 `pins_the_complete_original` tests pass, and no debug probes remain.
+
+`node-audit --json` now lists 633 native equivalents, 831 legacy command lines, 107
+JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry declarations and 21
+declared-native entry declarations. `node-audit --strict` still exits 1; no release proof was
+issued. No GitHub workflow, release, signing key or publication was touched.

@@ -180,6 +180,10 @@ fn operational_tools(mut report: Value) -> Value {
         json!("test-dash-firstrun-browser"),
         json!("test-form-password-browser"),
         json!("test-draw-png-browser"),
+        json!("test-type-sealed-browser"),
+        json!("test-dash-sealed-browser"),
+        json!("test-slides-sealed-guards-browser"),
+        json!("test-spaces-sealed-browser"),
         json!("test-slides-disk-change-browser"),
         json!("test-slides-copy-slides-browser"),
         json!("test-slides-shift-select-browser"),
@@ -763,6 +767,42 @@ fn operational_tools(mut report: Value) -> Value {
         "production_engine":"Rust CDP browser driver: isolated browser profiles per fresh() session, blocked HTTP(S) with recorded requests, per-export download directories, PNG signature/IHDR parsing and in-page canvas pixel statistics, trusted menu clicks and keys",
         "source_pin":"5daa7af3c239034a4582bae8d0711a876a8dab3d3827161334f4c0b54fcac6a7",
         "scope":"packaged draw PNG export dimensions, pixels, budgets, failure recovery, read-only and password gating regressions only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-type-sealed-browser"] = json!({
+        "original":"scripts/test-type-sealed-browser.mjs",
+        "original_engine":"Playwright boots type's build:sealtest shell with the identity key handoff, proves the seal, edits and saves, then scans IndexedDB and checks the neutral title, the refusal path and the plaintext purge",
+        "production_engine":"Rust CDP browser driver: per-run native sealtest shell build and test-only pack, key handoff init script, schema-arranged sessions with blocked HTTP(S), IndexedDB scans in the page, trusted typing and keys, explicit exception audit",
+        "source_pin":"406247e86a77332a7de4c4e5599439fe4b6a0d719d5e9c2d8f903b69d689709d",
+        "scope":"packaged type identity-seal browser regressions only (no plaintext in IndexedDB, neutral title, refusal); not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-dash-sealed-browser"] = json!({
+        "original":"scripts/test-dash-sealed-browser.mjs",
+        "original_engine":"Playwright boots dash's build:sealtest shell identity-sealed and unsealed, proves the seal, edits a cell and saves, checks the neutral title, the save envelope and that no IndexedDB store keeps the marker",
+        "production_engine":"Rust CDP browser driver: per-run native sealtest shell build and test-only pack, key handoff init script, two-fresh-profile sealed and unsealed walks, trusted cell typing and keys, saved-file probe and IndexedDB scans",
+        "source_pin":"a20925b1effffca8b11e60e0eaea9b4eccdd3ec055041cff67cddb4d0fc56deb",
+        "scope":"packaged dash identity-seal browser regressions only (no plaintext in IndexedDB or versions, neutral title, no preview); not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-sealed-guards-browser"] = json!({
+        "original":"scripts/test-slides-sealed-guards-browser.mjs",
+        "original_engine":"Playwright runs slides' build:sealtest shell sealed over unsealed left-over snapshots, checking the restore banner, version history, store refusals and the docId-scoped purge against unsealed controls",
+        "production_engine":"Rust CDP browser driver: per-run native sealtest shell build and test-only pack, key handoff init script, isolated browser profiles, IndexedDB direct reads and scans, store-refusal counters and explicit exception audit",
+        "source_pin":"c1d3c8176e25a186dd4e15f0b7f2874dd4ff83628635e38faf8c93b479a49894",
+        "scope":"packaged slides identity-seal left-over plaintext purge and guard regressions only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-spaces-sealed-browser"] = json!({
+        "original":"scripts/test-spaces-sealed-browser.mjs",
+        "original_engine":"Playwright boots spaces' build:sealtest shell sealed and unsealed through rename, navigation and save, checks IndexedDB plaintext, the saved envelope and preview, neutral titles at boot/rename/navigation/gate/unlock, the recovery-off notice and the docId-scoped purge",
+        "production_engine":"Rust CDP browser driver: per-run native sealtest shell build and test-only pack, key handoff init script, per-scenario page mocks for save handles and a refusing host, trusted typing and keys, IndexedDB reads and scans, saved-file probe and explicit exception audit",
+        "source_pin":"029de5d95eeaf09589cb45a87d66c90ce96712ba8fb1259c78120eb4a91679c1",
+        "scope":"packaged spaces identity-seal and password-space browser regressions only; not a general Playwright runner",
         "execution_status":"not executed by the static inventory",
         "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
@@ -2102,6 +2142,10 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.push("scripts/test-dash-firstrun-browser.mjs".into());
     native.push("scripts/test-form-password-browser.mjs".into());
     native.push("scripts/test-draw-png-browser.mjs".into());
+    native.push("scripts/test-type-sealed-browser.mjs".into());
+    native.push("scripts/test-dash-sealed-browser.mjs".into());
+    native.push("scripts/test-slides-sealed-guards-browser.mjs".into());
+    native.push("scripts/test-spaces-sealed-browser.mjs".into());
     native.push("scripts/test-slides-disk-change-browser.mjs".into());
     native.push("scripts/test-slides-copy-slides-browser.mjs".into());
     native.push("scripts/test-slides-shift-select-browser.mjs".into());
@@ -2330,14 +2374,15 @@ mod tests {
         // paste-position, inspector-tabs, inspector-look, ux-craft, polish3,
         // ux-morph, ux-brand, components, ux-inspector, paint, insert-tools,
         // ux-canvas, notes-pane, disk-change, dash-chrome, dash-gestures,
-        // dash-firstrun, form-password, draw-png,
+        // dash-firstrun, form-password, draw-png, type-sealed, dash-sealed,
+        // slides-sealed-guards, spaces-sealed,
         // shell-unsupported-notice,
         // draw-boot, type-boot and type-find wrappers are native equivalents;
         // the shared save helper is source evidence only.
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 177;
+            + 181;
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(
             report["native_equivalents_available"]
@@ -2498,8 +2543,8 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 177;
-        assert_eq!(expected, 629);
+            + 181;
+        assert_eq!(expected, 633);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));

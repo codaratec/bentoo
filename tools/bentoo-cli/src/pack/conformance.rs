@@ -178,8 +178,16 @@ fn compressed_only(html: &str, payloads: &BTreeMap<&str, String>) -> Result<(), 
     }
     Ok(())
 }
-pub(super) fn check(html: &str, payloads: &BTreeMap<&str, String>) -> Result<(), String> {
-    if html.contains(SEAL) || payloads.values().any(|s| s.contains(SEAL)) {
+pub(super) fn check_mode(
+    html: &str,
+    payloads: &BTreeMap<&str, String>,
+    sealtest: bool,
+) -> Result<(), String> {
+    let carries_seal = html.contains(SEAL) || payloads.values().any(|s| s.contains(SEAL));
+    if sealtest && !carries_seal {
+        return Err(error("sealed-test build is missing the key handoff"));
+    }
+    if !sealtest && carries_seal {
         return Err(error("sealed-test key handoff in release shell"));
     }
     let parsed = scan(html)?;
