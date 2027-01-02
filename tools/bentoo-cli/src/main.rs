@@ -220,6 +220,9 @@ mod type_sealed;
 mod dash_sealed;
 mod slides_sealed_guards;
 mod spaces_sealed;
+mod dash_pivotchart;
+mod type_password;
+mod type_printframe;
 mod slides_typewriter;
 mod slides_ui_fixes;
 mod source_file_tests;
@@ -894,6 +897,15 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if spaces_sealed::handles(&args[0]) {
         return spaces_sealed::run(&args, &default_root()?);
+    }
+    if dash_pivotchart::handles(&args[0]) {
+        return dash_pivotchart::run(&args, &default_root()?);
+    }
+    if type_password::handles(&args[0]) {
+        return type_password::run(&args, &default_root()?);
+    }
+    if type_printframe::handles(&args[0]) {
+        return type_printframe::run(&args, &default_root()?);
     }
     if slides_disk_change_browser::handles(&args[0]) {
         return slides_disk_change_browser::run(&args, &default_root()?);

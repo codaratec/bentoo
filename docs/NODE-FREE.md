@@ -6758,3 +6758,69 @@ unit tests and 81 `pins_the_complete_original` tests pass, and no debug probes r
 JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry declarations and 21
 declared-native entry declarations. `node-audit --strict` still exits 1; no release proof was
 issued. No GitHub workflow, release, signing key or publication was touched.
+
+## Batch 89: native pivot/chart, type password and type print-frame browser rigs
+
+- `bentoo test-dash-pivotchart-browser` (`test-dash-pivotchart-browser.mjs`, pin
+  `3043e5a268619a61f551e12149249eee74ac5b6aaee1864ac3bd253f2fa87ac2`): 44 checks
+  across four sections. The pivot opens as a sheet with the field editor, the
+  Grand total column is reachable at 1440px and scrolls into view at 900px, a
+  field dragged into Columns regroups the table (the drop reaches the well with
+  the same `application/x-bento-dash-pivot-field` payload the field's dragstart
+  would write, since this headless Chromium never starts a native HTML5 drag
+  from CDP mouse events), a distinct aggregate counts names, a filter checklist
+  stores an isOneOf predicate and undo takes it back, typing with the pivot up
+  never reaches the hidden grid, the pivot TAB opens the pivot and a saved file
+  reopens with the same spec and total, the chart binds one series from the
+  selection and refuses a line over Region until asked, the title and a series
+  colour are stored and painted, the 3D button hides behind the dev flag, and
+  the money filter checklist formats and searches formatted values.
+- `bentoo test-type-password-browser` (`test-type-password-browser.mjs`, pin
+  `41b8a9fd617198dd20570d4f9564b0eab47e586275f8cbe33cda7d964b89d8aa`): 51 checks.
+  The original's FSA stub runs as an init script on one isolated profile per
+  opened page; the control types into the document and the recovery write is
+  polled (the type autosave debounce is 2.5s, and a first IndexedDB open on a
+  fresh profile can land late), the password dialogs reject empty and mismatched
+  entries, setting a password purges this document's plaintext while another
+  document's record survives, scripting serialization refuses, the About menu
+  disables the JSON export and version history, a cancelled save keeps the
+  change unsaved, the real Save writes a `bento/enc` envelope with no title,
+  body, password or preview plaintext and keeps the neutral filename, the saved
+  file reopens at one gate (wrong password stays locked, the Unicode password
+  restores content and docId), later saves stay encrypted and write no plaintext
+  recovery, Save a copy uses a new handle while the next save targets the
+  original, the re-keyed copy opens only with the new password, removal restores
+  the plain format and title, the download fallback keeps the neutral name and
+  the encryption, read-only and receive-only copies (sealed through the app's
+  own dialog, the reader capability restored into the doc before the save
+  serializes it) refuse password changes, a held recovery write cannot restore
+  plaintext after the purge, and queued saves serialize one at a time and finish
+  with the protected format.
+- `bentoo test-type-printframe-browser` (`test-type-printframe-browser.mjs`, pin
+  `35581bc2660e19526764d1c0e337d62c26256d3ff08162f2df0c0d2d294c47a3`): 84 checks.
+  Every page/type value carrying a `</style>` breakout lands inert in the saved
+  file's preview and runs nothing when the file reopens, CSS-only payloads (no
+  `<`) reach neither the print output nor the saved preview and fetch nothing
+  from `rc.test`, a style id with a newline, CR or form feed stays inside its
+  selector (the control proves the oracle fires, parseDoc refuses the id, the
+  synced path still applies the style), the hostile document prints inert markup
+  (no script, no on* attribute, no dangerous URL, no frame/object/embed/base or
+  form, print's own CSP the only meta, exactly one style) and runs inert in a
+  same-origin frame, every interpolated field prints inert one at a time from a
+  synced op, the per-engine harness files are written from the real print output
+  with SHA-256 hash CSPs (`--emit` writes them for the other engines), the
+  control without CSP fires both probes, the hash-only CSP and print's own meta
+  both refuse them while the parent keeps post-processing the frame, and the
+  real shell boots and prints under a hash-only policy built from its own
+  executable inline scripts with the print frame inheriting it.
+
+All three pass in the release build with `--json`: 44/44, 51/51 and 84/84. Each
+rig pins the complete original it replaces. `cargo clippy -- -D warnings` is
+clean, the 16 `node_audit` unit tests and 84 `pins_the_complete_original` tests
+pass, and no debug probes remain in the shipped source.
+
+`node-audit --json` now lists 636 native equivalents, 831 legacy command lines,
+107 JavaScript/unreviewed actions, 614 historical rigs, zero unreviewed entry
+declarations and 21 declared-native entry declarations. `node-audit --strict`
+still exits 1; no release proof was issued. No GitHub workflow, release, signing
+key or publication was touched.

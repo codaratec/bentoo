@@ -184,6 +184,9 @@ fn operational_tools(mut report: Value) -> Value {
         json!("test-dash-sealed-browser"),
         json!("test-slides-sealed-guards-browser"),
         json!("test-spaces-sealed-browser"),
+        json!("test-dash-pivotchart-browser"),
+        json!("test-type-password-browser"),
+        json!("test-type-printframe-browser"),
         json!("test-slides-disk-change-browser"),
         json!("test-slides-copy-slides-browser"),
         json!("test-slides-shift-select-browser"),
@@ -803,6 +806,33 @@ fn operational_tools(mut report: Value) -> Value {
         "production_engine":"Rust CDP browser driver: per-run native sealtest shell build and test-only pack, key handoff init script, per-scenario page mocks for save handles and a refusing host, trusted typing and keys, IndexedDB reads and scans, saved-file probe and explicit exception audit",
         "source_pin":"029de5d95eeaf09589cb45a87d66c90ce96712ba8fb1259c78120eb4a91679c1",
         "scope":"packaged spaces identity-seal and password-space browser regressions only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-dash-pivotchart-browser"] = json!({
+        "original":"scripts/test-dash-pivotchart-browser.mjs",
+        "original_engine":"Playwright drives the packaged dash shell through the real pivot and chart UI: the pivot sheet and field editor, a real-mouse field drag, distinct aggregates and filter checklists with undo, the pivot tab and a save/reopen, the chart binding, a refused line over Region, titles, series and colours, the dev-flag 3D button and the money-formatted filter checklist",
+        "production_engine":"Rust CDP browser driver: fresh-storage pages with blocked HTTP(S), trusted clicks and real mouse-drag paths, select/value dispatch, keyboard combos with printable text, DOM/geometry reads, a save/reopen through the file and an explicit exception audit",
+        "source_pin":"3043e5a268619a61f551e12149249eee74ac5b6aaee1864ac3bd253f2fa87ac2",
+        "scope":"packaged dash pivot and chart regressions only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-type-password-browser"] = json!({
+        "original":"scripts/test-type-password-browser.mjs",
+        "original_engine":"Playwright boots the packaged type shell behind a file-system-access stub that captures the real Save bytes, drives the password dialogs, gates and queued saves, scans IndexedDB for plaintext and reopens the encrypted fixtures in fresh contexts",
+        "production_engine":"Rust CDP browser driver: one isolated profile per opened page, the same FSA stub installed as an init script, blocked HTTP(S), captured-write waits, IndexedDB scans and puts in the page, download fallback directories, and the read-only/receive-only copies sealed through the app's own password flow",
+        "source_pin":"41b8a9fd617198dd20570d4f9564b0eab47e586275f8cbe33cda7d964b89d8aa",
+        "scope":"packaged type password protection, envelope saves, gates, purges and queued-save regressions only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-type-printframe-browser"] = json!({
+        "original":"scripts/test-type-printframe-browser.mjs",
+        "original_engine":"Playwright saves hostile documents through the real shell, slices the saved preview, scans the print output with DOMParser, runs it in a same-origin frame, writes the per-engine CSP harness files from the real print output and boots the shell under a hash-only policy built from its own inline scripts",
+        "production_engine":"Rust CDP browser driver: blocked HTTP(S) with recorded requests, real downloads read by Rust, preview slicing and scans in the page, SHA-256 hash CSP harnesses written as plain HTML files, a --emit mode for the other engines, and the real printDocument frame inspected under the identity CSP",
+        "source_pin":"35581bc2660e19526764d1c0e337d62c26256d3ff08162f2df0c0d2d294c47a3",
+        "scope":"packaged type print-frame inertness and CSP inheritance regressions only; not a general Playwright runner",
         "execution_status":"not executed by the static inventory",
         "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
@@ -2146,6 +2176,9 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.push("scripts/test-dash-sealed-browser.mjs".into());
     native.push("scripts/test-slides-sealed-guards-browser.mjs".into());
     native.push("scripts/test-spaces-sealed-browser.mjs".into());
+    native.push("scripts/test-dash-pivotchart-browser.mjs".into());
+    native.push("scripts/test-type-password-browser.mjs".into());
+    native.push("scripts/test-type-printframe-browser.mjs".into());
     native.push("scripts/test-slides-disk-change-browser.mjs".into());
     native.push("scripts/test-slides-copy-slides-browser.mjs".into());
     native.push("scripts/test-slides-shift-select-browser.mjs".into());
@@ -2375,14 +2408,15 @@ mod tests {
         // ux-morph, ux-brand, components, ux-inspector, paint, insert-tools,
         // ux-canvas, notes-pane, disk-change, dash-chrome, dash-gestures,
         // dash-firstrun, form-password, draw-png, type-sealed, dash-sealed,
-        // slides-sealed-guards, spaces-sealed,
+        // slides-sealed-guards, spaces-sealed, dash-pivotchart, type-password,
+        // type-printframe,
         // shell-unsupported-notice,
         // draw-boot, type-boot and type-find wrappers are native equivalents;
         // the shared save helper is source evidence only.
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 181;
+            + 184;
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(
             report["native_equivalents_available"]
@@ -2543,8 +2577,8 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 181;
-        assert_eq!(expected, 633);
+            + 184;
+        assert_eq!(expected, 636);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));

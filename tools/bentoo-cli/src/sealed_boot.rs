@@ -546,7 +546,11 @@ pub fn press(page: &mut Page, combo: &str) -> io::Result<()> {
     let mask = hold_modifiers(page, mods)?;
     if let Some((key, code, vk)) = named_key(main) {
         if *main == "Enter" {
-            key_event(page, "keyDown", key, code, vk, mask)?;
+            // Enter needs its carriage-return text to submit or activate.
+            page.command(
+                "Input.dispatchKeyEvent",
+                json!({"type":"keyDown","key":key,"code":code,"windowsVirtualKeyCode":vk,"nativeVirtualKeyCode":vk,"text":"\r","unmodifiedText":"\r","modifiers":mask}),
+            )?;
         } else {
             key_event(page, "rawKeyDown", key, code, vk, mask)?;
         }
@@ -555,7 +559,13 @@ pub fn press(page: &mut Page, combo: &str) -> io::Result<()> {
         let character = main.chars().next().ok_or_else(|| invalid("empty key"))?;
         let (key, code, vk, char_mods) = char_key(character)?;
         let full = mask | char_mods;
-        key_event(page, "keyDown", &key, &code, vk, full)?;
+        // A printable key carries its text, or the page sees a keydown that
+        // inserts nothing.
+        let text = character.to_string();
+        page.command(
+            "Input.dispatchKeyEvent",
+            json!({"type":"keyDown","key":key,"code":code,"windowsVirtualKeyCode":vk,"nativeVirtualKeyCode":vk,"text":text,"unmodifiedText":text,"modifiers":full}),
+        )?;
         key_event(page, "keyUp", &key, &code, vk, full)?;
     }
     release_modifiers(page, mods, mask);
