@@ -224,6 +224,8 @@ bento/id sign-in host popup protocol, mutants and off-box rp boundary by
 `bentoo test-signin-host-browser`,
 and the encrypted device grants and IndexedDB/memory mail cache by
 `bentoo test-mail-cache-browser`,
+People-panel identity tiers and presence key proofs by
+`bentoo test-slides-people-tiers-browser`,
 outside-edit disk-change
 choices by `bentoo test-slides-disk-change-browser`, multi-thumbnail slide
 copy by

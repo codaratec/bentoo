@@ -197,6 +197,7 @@ fn operational_tools(mut report: Value) -> Value {
         json!("test-type-fuzz-browser"),
         json!("test-signin-host-browser"),
         json!("test-mail-cache-browser"),
+        json!("test-slides-people-tiers-browser"),
         json!("test-slides-disk-change-browser"),
         json!("test-slides-copy-slides-browser"),
         json!("test-slides-shift-select-browser"),
@@ -933,6 +934,15 @@ fn operational_tools(mut report: Value) -> Value {
         "production_engine":"Rust CDP browser driver: native esbuild device bundle, loopback Rust HTTP server, caller-owned Chrome disk profile surviving browser restart, init-script helpers and console capture, real Chrome IndexedDB/WebCrypto with Fetch origin allowance and blocked foreign requests, plus an explicit exception audit",
         "source_pin":"6b751d4863eb788439941dec6afab9df268144d3c435421ffb3a30de0fde1e64",
         "scope":"packaged mail grants and cache storage regressions only; not a general Playwright runner",
+        "execution_status":"not executed by the static inventory",
+        "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
+    });
+    report["native_tooling_boundaries"]["test-slides-people-tiers-browser"] = json!({
+        "original":"scripts/test-slides-people-tiers-browser.mjs",
+        "original_engine":"Playwright opens the packaged editor from file:// with a frozen identity agent, sends real WebCrypto presence key proofs and BroadcastChannel beats, and measures every identity tier, tag, colour, tooltip, phone fold and kill-switch rule",
+        "production_engine":"Rust CDP browser driver: scratch-file packaged editor, init-script descriptor counter and frozen identity agent, real WebCrypto identity keys and presence beats through BroadcastChannel, viewport and locale emulation, Fetch origin blocking with blocked WebSocket count, clipping/hit-test measurement and exception audit",
+        "source_pin":"c6a70842b0217cca0eb033096ed922425dbdc69aee185983cf108ff20bf57784",
+        "scope":"packaged slides People-panel identity tiers only; external RIG_MUTANT rebuilds are not part of this command; not a general Playwright runner",
         "execution_status":"not executed by the static inventory",
         "playwright_credit":false,"historical_test_count_credit":false,"sweep_eligible":false,"release_eligible":false
     });
@@ -2289,6 +2299,7 @@ pub fn inventory(root: &Path) -> io::Result<Value> {
     native.push("scripts/test-type-fuzz-browser.mjs".into());
     native.push("scripts/test-signin-host-browser.mjs".into());
     native.push("scripts/test-mail-cache-browser.mjs".into());
+    native.push("scripts/test-slides-people-tiers-browser.mjs".into());
     native.push("scripts/test-slides-disk-change-browser.mjs".into());
     native.push("scripts/test-slides-copy-slides-browser.mjs".into());
     native.push("scripts/test-slides-shift-select-browser.mjs".into());
@@ -2527,7 +2538,7 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 194;
+            + 195;
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(
             report["native_equivalents_available"]
@@ -2688,8 +2699,8 @@ mod tests {
         let expected = 4
             + crate::script_tests::available_sources().len()
             + crate::source_file_tests::available_sources().len()
-            + 194;
-        assert_eq!(expected, 646);
+            + 195;
+        assert_eq!(expected, 647);
         assert_eq!(report["native_equivalent_count"], expected);
         assert_eq!(sources.len(), expected);
         assert!(!sources.contains(&json!("scripts/guestbook-archive-pull.mjs")));

@@ -227,6 +227,7 @@ mod mail_invite;
 mod mail_outgoing;
 mod mail_calendar;
 mod mail_cache;
+mod slides_people_tiers;
 mod dash_xlsx_canvas;
 mod slides_css_egress;
 mod mail_reader;
@@ -946,6 +947,9 @@ fn run(args: Vec<String>) -> io::Result<()> {
     }
     if mail_cache::handles(&args[0]) {
         return mail_cache::run(&args, &default_root()?);
+    }
+    if slides_people_tiers::handles(&args[0]) {
+        return slides_people_tiers::run(&args, &default_root()?);
     }
     if slides_disk_change_browser::handles(&args[0]) {
         return slides_disk_change_browser::run(&args, &default_root()?);

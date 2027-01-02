@@ -7095,3 +7095,31 @@ lines, 107 JavaScript/unreviewed actions and 614 historical rigs.
 `node-audit --strict` still exits 1 with the same message; no release proof
 was issued and no GitHub workflow, release or signing key was touched.
 
+## Batch 97: slides People-panel identity tiers
+
+`bentoo test-slides-people-tiers-browser` replaces
+`scripts/test-slides-people-tiers-browser.mjs`
+(pin `c6a70842b0217cca0eb033096ed922425dbdc69aee185983cf108ff20bf57784`) with
+136 checks, all passing. The packaged editor is opened from a scratch copy over
+`file://`, with the frozen host identity agent, descriptor counter, kill-switch
+flag and consent-declined seed installed as `Page.addScriptToEvaluateOnNewDocument`
+init scripts. Peers are generated with real WebCrypto ECDSA P-256 identity keys
+and presence key proofs and sent through `BroadcastChannel` from the page, so
+the session's own `idproof.ts` verification decides every tier; the native rig
+only reads the rendered DOM and measures clipping, ellipsis and hit-testing at
+desktop and phone widths. HTTP(S) fetches are refused and blocked WebSocket
+constructions are counted as the positive control.
+
+Two CDP details mattered. `Page.addScriptToEvaluateOnNewDocument` sources must
+be syntactically complete immediately-invoked functions (an arrow function
+whose opening `{` was dropped silently registered nothing); and `Runtime.evaluate`
+with `returnByValue` returns a function object rather than calling it, so a
+polled arrow predicate must be wrapped as `(predicate)()`. Presence beats must
+also pass an explicit `'editor'` default role: JSON `null` for an omitted role
+defeats JavaScript's destructuring default and renders "Slide 1" instead.
+
+`node-audit --json` now lists 647 native equivalents, 831 legacy command
+lines, 107 JavaScript/unreviewed actions and 614 historical rigs.
+`node-audit --strict` still exits 1 with the same message; no release proof
+was issued and no GitHub workflow, release or signing key was touched.
+
